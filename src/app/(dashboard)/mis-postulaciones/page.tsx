@@ -22,6 +22,10 @@ export default async function MisPostulacionesPage() {
                         include: {
                             vacante: {
                                 include: { empresa: true }
+                            },
+                            eventos: {
+                                orderBy: { createdAt: "desc" },
+                                take: 3
                             }
                         },
                         orderBy: { createdAt: "desc" }

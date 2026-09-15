@@ -2,10 +2,11 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 
 export async function GET(request: Request) {
-  // Opcional: Validar token de autorización para evitar ejecuciones externas no autorizadas
+  // Validación estricta de autorización para evitar ejecuciones no autorizadas (Regla H09)
+  const cronSecret = process.env.CRON_SECRET;
   const authHeader = request.headers.get("authorization");
-  if (process.env.CRON_SECRET && authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
-    return new NextResponse("No autorizado", { status: 401 });
+  if (!cronSecret || authHeader !== `Bearer ${cronSecret}`) {
+    return new NextResponse("No autorizado: Se requiere token de cron válido.", { status: 401 });
   }
 
   try {

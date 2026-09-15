@@ -5,6 +5,7 @@ import { MapPin, DollarSign, Briefcase, Building2, Clock } from "lucide-react";
 interface VacanteSlideQRProps {
     vacante: {
         id: number;
+        idHash?: string;
         titulo: string;
         descripcion?: string;
         sueldo_min?: number | null;
@@ -14,11 +15,15 @@ interface VacanteSlideQRProps {
         modalidad?: string | null;
         tipo_contrato?: string | null;
         empresa?: {
-            id: number;
+            id?: number;
+            idHash?: string;
             nombre_comercial: string;
             logo_url?: string | null;
         } | null;
         empresaId?: number | null;
+        url?: string;
+        shortUrl?: string;
+        qrUrl?: string;
     };
 }
 
@@ -28,12 +33,27 @@ export default function VacanteSlideQR({ vacante }: VacanteSlideQRProps) {
 
     useEffect(() => {
         if (typeof window !== "undefined") {
-            const origin = "https://bolsa-trabajo-teal.vercel.app";
+            // Si la vacante ya trae qrUrl pregenerada desde la API, usarla directamente
+            if (vacante.qrUrl) {
+                setUrlApiQr(vacante.qrUrl);
+                setMounted(true);
+                return;
+            }
+
+            const origin = process.env.NEXT_PUBLIC_APP_URL || 
+                           (window.location.hostname !== "localhost" && window.location.hostname !== "127.0.0.1" 
+                               ? window.location.origin 
+                               : "https://bolsa-trabajo-teal.vercel.app");
+
             const empresaId = vacante.empresaId || vacante.empresa?.id;
-            const hashEmpresa = encodeId(empresaId);
+            const hashEmpresa = empresaId ? encodeId(empresaId) : "";
             const hashVacante = encodeId(vacante.id);
-            const urlDestino = `${origin}/perfil-publico-empresa/${hashEmpresa}?vacante=${hashVacante}`;
             
+            // Si tenemos empresaId usamos el enlace corto /e/, si no, enlace directo /v/
+            const urlDestino = hashEmpresa 
+                ? `${origin}/e/${hashEmpresa}?vacante=${hashVacante}`
+                : `${origin}/v/${hashVacante}`;
+
             setUrlApiQr(`${origin}/api/qr?data=${encodeURIComponent(urlDestino)}&dark=009374`);
             setMounted(true);
         }

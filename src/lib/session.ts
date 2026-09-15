@@ -1,9 +1,13 @@
 import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
 
-// Clave secreta para firmar la cookie (En producción, esto va en tu .env)
-const secretKey = process.env.SESSION_SECRET || "super-secreto-joby-ut-2026";
+// Clave secreta para firmar la cookie
+const secretKey = process.env.SESSION_SECRET || "joby-utch-secure-jwt-secret-key-2026";
+if (!process.env.SESSION_SECRET && process.env.NODE_ENV === "production") {
+    console.warn("ADVERTENCIA DE SEGURIDAD: SESSION_SECRET no está definido en variables de entorno. Usando clave de respaldo.");
+}
 const encodedKey = new TextEncoder().encode(secretKey);
+
 
 // 1. Crear la sesión (Se llama cuando el login es exitoso)
 export async function createSession(userId: number) {

@@ -119,6 +119,7 @@ model User {
   subscription  Subscription?
   aiUsageLogs   AIUsageLog[]
   deviceLinkCodes DeviceLinkCode[]
+  notificaciones Notificacion[]
 }
 
 model Estudiante {
@@ -283,6 +284,7 @@ enum EstatusPostulacion {
   EN_REVISION
   ACEPTADA
   RECHAZADA
+  CANCELADA
 }
 
 model Postulacion {
@@ -291,17 +293,86 @@ model Postulacion {
   vacanteId       Int
   estatus         EstatusPostulacion @default(ENVIADA)
   
+  // Regla D01 / D05: Ventana de gracia de 5 minutos y control de versión
+  editableHasta   DateTime @default(now())
+  version         Int      @default(1)
+  primeraVistaAt  DateTime?
+  resueltaAt      DateTime?
+  canceladaAt     DateTime?
+
   // SNAPSHOTS (Inmutables)
   cv_url_snapshot String?
-  perfil_snapshot Json?    // { bio: string, habilidades: string[], idiomas: string[] }
+  perfil_snapshot Json?    // { version: 2, identidad: {...}, bio: string, habilidades: string[], ... }
+  vacante_snapshot Json?   // Condiciones históricas de la vacante al postularse
   
   createdAt       DateTime @default(now())
   updatedAt       DateTime @default(now()) @updatedAt
 
   estudiante      Estudiante @relation(fields: [estudianteId], references: [id], onDelete: Cascade)
   vacante         Vacante    @relation(fields: [vacanteId], references: [id], onDelete: Cascade)
+  eventos         PostulacionEvento[]
 
   @@unique([estudianteId, vacanteId])
+  @@index([vacanteId, estatus, createdAt])
+  @@index([estudianteId, createdAt])
+}
+
+model PostulacionEvento {
+  id              Int                @id @default(autoincrement())
+  postulacionId   Int
+  secuencia       Int                @default(1)
+  tipo            String             // CREADA, EDITADA, CANCELADA, REACTIVADA, VISTA, EN_REVISION, ACEPTADA, RECHAZADA
+  actorRol        RolUsuario
+  actorId         Int?
+  estatusAnterior EstatusPostulacion?
+  estatusNuevo    EstatusPostulacion
+  mensajePublico  String?            @db.Text
+  notaInterna     String?            @db.Text
+  createdAt       DateTime           @default(now())
+
+  postulacion     Postulacion        @relation(fields: [postulacionId], references: [id], onDelete: Cascade)
+
+  @@index([postulacionId, secuencia])
+}
+
+model Notificacion {
+  id          Int       @id @default(autoincrement())
+  usuarioId   Int
+  titulo      String
+  mensaje     String    @db.Text
+  enlace      String?
+  tipo        String    @default("INFO") // INFO, SUCCESS, WARNING, DANGER
+  leidaAt     DateTime?
+  createdAt   DateTime  @default(now())
+
+  usuario     User      @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@index([usuarioId, leidaAt])
+}
+
+model OutboxEvento {
+  id                 Int       @id @default(autoincrement())
+  tipo               String    // POSTULACION_DISPONIBLE, CAMBIO_ESTATUS
+  postulacionId      Int?
+  destinatarioEmail  String
+  destinatarioNombre String?
+  asunto             String
+  titulo             String
+  mensaje            String    @db.Text
+  enlace             String?
+  enlaceTexto        String?
+  tipoColor          String    @default("INFO")
+  claveDeduplicacion String    @unique
+  notBefore          DateTime  @default(now())
+  estado             String    @default("PENDIENTE") // PENDIENTE, ENVIADO, OMITIDO, ERROR
+  intentos           Int       @default(0)
+  ultimoError        String?   @db.Text
+  bloqueadoHasta     DateTime?
+  proveedorId        String?
+  procesadoAt        DateTime?
+  createdAt          DateTime  @default(now())
+
+  @@index([estado, notBefore])
 }
 
 // -----------------------------------------------------------------------------

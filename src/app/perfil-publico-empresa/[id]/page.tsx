@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import {
     Globe,
     MapPin,
@@ -35,7 +35,23 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
     const { id: hashId } = await params;
     const empresaId = decodeId(hashId);
 
-    if (!empresaId) return { title: "Empresa no encontrada" };
+    if (!empresaId) {
+        // Verificar si hashId era de una vacante
+        const potentialVacanteId = decodeId(hashId);
+        if (potentialVacanteId) {
+            const vacante = await prisma.vacante.findUnique({
+                where: { id: potentialVacanteId },
+                include: { empresa: true }
+            });
+            if (vacante?.empresa) {
+                return {
+                    title: `${vacante.titulo} en ${vacante.empresa.nombre_comercial} | Joby`,
+                    description: vacante.descripcion?.substring(0, 160),
+                };
+            }
+        }
+        return { title: "Empresa no encontrada" };
+    }
 
     const empresa = await prisma.empresa.findUnique({
         where: { id: empresaId },
@@ -64,11 +80,9 @@ export default async function EmpresaPublicPage({ params, searchParams }: Params
     const { vacante: vacanteHash } = await searchParams;
 
     const empresaId = decodeId(hashId);
-    if (!empresaId) notFound();
-
     const highlightedVacanteId = vacanteHash ? decodeId(vacanteHash) : null;
 
-    const empresa = await prisma.empresa.findUnique({
+    let empresa = empresaId ? await prisma.empresa.findUnique({
         where: { id: empresaId },
         select: {
             id: true,
@@ -101,16 +115,58 @@ export default async function EmpresaPublicPage({ params, searchParams }: Params
                 orderBy: { createdAt: "desc" }
             }
         }
-    });
+    }) : null;
+
+    // Si no se encontró la empresa por hashId, verificar si hashId era el identificador de una vacante
+    if (!empresa && hashId) {
+        const potentialVacanteId = decodeId(hashId);
+        if (potentialVacanteId) {
+            const vacanteDirecta = await prisma.vacante.findUnique({
+                where: { id: potentialVacanteId },
+                select: { id: true, empresaId: true }
+            });
+            if (vacanteDirecta) {
+                const targetEmpresaHash = encodeId(vacanteDirecta.empresaId);
+                const targetVacanteHash = encodeId(vacanteDirecta.id);
+                redirect(`/perfil-publico-empresa/${targetEmpresaHash}?vacante=${targetVacanteHash}`);
+            }
+        }
+        notFound();
+    }
 
     if (!empresa) notFound();
 
-    const highlightedVacante = highlightedVacanteId
+    let highlightedVacante = highlightedVacanteId
         ? empresa.vacantes.find(v => v.id === highlightedVacanteId)
         : null;
 
+    // Si se especificó una vacante pero no vino en la lista general de abiertas (ej. fecha límite vencida recientemente), buscarla directamente
+    if (!highlightedVacante && highlightedVacanteId) {
+        const vacanteIndividual = await prisma.vacante.findFirst({
+            where: {
+                id: highlightedVacanteId,
+                empresaId: empresa.id
+            },
+            select: {
+                id: true,
+                titulo: true,
+                descripcion: true,
+                tipo_contrato: true,
+                modalidad: true,
+                municipio: true,
+                sueldo_min: true,
+                sueldo_max: true,
+                horario: true,
+                createdAt: true
+            }
+        });
+        if (vacanteIndividual) {
+            highlightedVacante = vacanteIndividual;
+        }
+    }
+
     const otrasVacantes = highlightedVacante
-        ? empresa.vacantes.filter(v => v.id !== highlightedVacanteId)
+        ? empresa.vacantes.filter(v => v.id !== highlightedVacante.id)
         : empresa.vacantes;
 
     const session = await getSession();
@@ -235,7 +291,7 @@ export default async function EmpresaPublicPage({ params, searchParams }: Params
                                 {empresa.nombre_comercial}
                             </h1>
 
-                            <div className="pt-2 flex justify-center md:justify-start">
+                            <div className="pt-2 flex flex-wrap items-center gap-3 justify-center md:justify-start">
                                 <ShareButton
                                     title={empresa.nombre_comercial}
                                     text={`¡Mira las vacantes de ${empresa.nombre_comercial} en Joby!`}
@@ -243,6 +299,14 @@ export default async function EmpresaPublicPage({ params, searchParams }: Params
                                     variant="premium"
                                     showQR={true}
                                 />
+                                {highlightedVacante && (
+                                    <a 
+                                        href="#vacante-seleccionada"
+                                        className="inline-flex items-center gap-2 px-4 py-2 bg-teal-500 hover:bg-teal-400 text-white font-extrabold text-xs uppercase tracking-wider rounded-2xl shadow-lg shadow-teal-500/20 transition-all"
+                                    >
+                                        <span>🎯 Ver vacante seleccionada</span>
+                                    </a>
+                                )}
                             </div>
                         </div>
                     </div>
@@ -256,7 +320,7 @@ export default async function EmpresaPublicPage({ params, searchParams }: Params
                     <div className="lg:col-span-8 space-y-8">
                         {/* Vacante Destacada / Seleccionada */}
                         {highlightedVacante && (
-                            <div className="bg-white rounded-[40px] p-8 shadow-sm border-2 border-teal-500 relative overflow-hidden group">
+                            <div id="vacante-seleccionada" className="bg-white rounded-[40px] p-8 shadow-sm border-2 border-teal-500 relative overflow-hidden group scroll-mt-24">
                                 <div className="absolute top-0 right-0 w-32 h-32 bg-teal-500/5 rounded-full blur-3xl"></div>
                                 <div className="relative z-10">
                                     <div className="flex items-center justify-between gap-4 mb-4">
