@@ -9,6 +9,9 @@ import ListaEducacion from "@/app/perfil/components/ListaEducacion";
 import AvatarEditor from "@/app/perfil/components/AvatarEditor";
 import GestionCV from "@/app/perfil/components/GestionCV";
 import CompartirPerfil from "@/app/perfil/components/CompartirPerfil";
+import { SeccionMisDocumentos } from "@/components/perfil/SeccionMisDocumentos";
+import { SeccionExperiencias } from "@/components/perfil/SeccionExperiencias";
+import { obtenerMisExperienciasAction } from "@/actions/experiencias/gestion";
 import { encryptId } from "@/lib/utils/encryption";
 import { MapPin, ArrowLeft } from "lucide-react";
 
@@ -16,20 +19,28 @@ export default async function PerfilPage() {
     const session = await getSession();
     if (!session) redirect("/login");
 
-    const usuarioInfo = await prisma.user.findUnique({
-        where: { id: session.userId },
-        include: {
-            estudiante: {
-                include: {
-                    universidad: true,
-                    carrera: true,
-                    experiencias: true,
-                    proyectos: true,
-                    educacion_extra: true,
+    const [usuarioInfo, experienciasAcreditadas, empresasDisponibles] = await Promise.all([
+        prisma.user.findUnique({
+            where: { id: session.userId },
+            include: {
+                estudiante: {
+                    include: {
+                        universidad: true,
+                        carrera: true,
+                        experiencias: true,
+                        proyectos: true,
+                        educacion_extra: true,
+                    }
                 }
             }
-        }
-    });
+        }),
+        obtenerMisExperienciasAction(),
+        prisma.empresa.findMany({
+            where: { estatus_verificacion: "APROBADA" },
+            select: { id: true, nombre_comercial: true, logo_url: true },
+            orderBy: { nombre_comercial: "asc" }
+        })
+    ]);
 
     if (!usuarioInfo || !usuarioInfo.estudiante) {
         return <div>Error: Perfil no encontrado</div>;
@@ -123,9 +134,10 @@ export default async function PerfilPage() {
 
             <div className="grid grid-cols-1 lg:grid-cols-3 xl:grid-cols-4 gap-6 items-start">
                 <div className="lg:col-span-2 xl:col-span-3 space-y-6 lg:sticky lg:top-6 self-start">
-                    <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
-                        <ListaExperiencias experiencias={estudiante.experiencias} />
-                    </div>
+                    <SeccionExperiencias
+                        experienciasIniciales={experienciasAcreditadas as any}
+                        empresasDisponibles={empresasDisponibles as any}
+                    />
                     <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
                         <ListaProyectos proyectos={estudiante.proyectos} />
                     </div>
@@ -172,13 +184,13 @@ export default async function PerfilPage() {
                     </div>
 
                     <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
-                        <h3 className="font-bold text-gray-800 mb-4">Documentos y Redes</h3>
+                        <h3 className="font-bold text-gray-800 mb-4">Currículum Principal</h3>
                         <div className="space-y-4">
                             <GestionCV cvUrl={estudiante.cv_url} />
-                            
-                            {/* ... Redes ... */}
                         </div>
                     </div>
+
+                    <SeccionMisDocumentos />
 
                     <CompartirPerfil 
                         idEncriptado={encryptId(estudiante.id)} 

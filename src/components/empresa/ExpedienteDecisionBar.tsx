@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Settings, CheckCircle2, Clock, XCircle } from "lucide-react";
+import { Settings, CheckCircle2, Clock, XCircle, MessageSquare } from "lucide-react";
 import ModalCambiarEstatusCandidato from "./ModalCambiarEstatusCandidato";
+import { ModalInvitarConversar } from "@/components/chat/ModalInvitarConversar";
 import { useRouter } from "next/navigation";
 import { EstatusPostulacion } from "@prisma/client";
 import { cn } from "@/lib/utils";
@@ -22,6 +23,7 @@ export default function ExpedienteDecisionBar({
 }: ExpedienteDecisionBarProps) {
     const router = useRouter();
     const [showModal, setShowModal] = useState(false);
+    const [showModalChat, setShowModalChat] = useState(false);
 
     const esFinal = estatusActual === EstatusPostulacion.ACEPTADA || estatusActual === EstatusPostulacion.RECHAZADA;
 
@@ -47,15 +49,25 @@ export default function ExpedienteDecisionBar({
                     </div>
                 </div>
 
-                {!esFinal && (
+                <div className="flex flex-col sm:flex-row items-center gap-2.5 w-full sm:w-auto">
                     <button
-                        onClick={() => setShowModal(true)}
-                        className="w-full sm:w-auto px-6 py-3 bg-slate-900 hover:bg-teal-600 text-white font-black text-xs uppercase tracking-wider rounded-xl transition-all shadow-md flex items-center justify-center gap-2"
+                        onClick={() => setShowModalChat(true)}
+                        className="w-full sm:w-auto px-5 py-3 bg-violet-50 hover:bg-violet-100 text-violet-800 border border-violet-200 font-bold text-xs uppercase tracking-wider rounded-xl transition-all shadow-xs flex items-center justify-center gap-2"
                     >
-                        <Settings className="w-4 h-4" />
-                        <span>Calificar / Decidir Candidato</span>
+                        <MessageSquare className="w-4 h-4 text-violet-600" />
+                        <span>Invitar a Conversar</span>
                     </button>
-                )}
+
+                    {!esFinal && (
+                        <button
+                            onClick={() => setShowModal(true)}
+                            className="w-full sm:w-auto px-6 py-3 bg-slate-900 hover:bg-teal-600 text-white font-black text-xs uppercase tracking-wider rounded-xl transition-all shadow-md flex items-center justify-center gap-2"
+                        >
+                            <Settings className="w-4 h-4" />
+                            <span>Calificar / Decidir Candidato</span>
+                        </button>
+                    )}
+                </div>
             </div>
 
             {showModal && (
@@ -68,6 +80,14 @@ export default function ExpedienteDecisionBar({
                     onSuccess={() => router.refresh()}
                 />
             )}
+
+            <ModalInvitarConversar
+                isOpen={showModalChat}
+                onClose={() => setShowModalChat(false)}
+                candidatoNombre={nombreCandidato}
+                postulacionId={postulacionId}
+                contexto="POSTULACION"
+            />
         </>
     );
 }

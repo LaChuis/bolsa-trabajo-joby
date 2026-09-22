@@ -17,6 +17,8 @@ import { calcularProgresoEstudiante } from "@/lib/perfilEstudiante";
 import { obtenerEstudianteYSincronizarHito } from "@/lib/syncPerfilEstudiante";
 import BienvenidaPerfilCompleto from "./BienvenidaPerfilCompleto";
 import FiltrosVacantes from "./FiltrosVacantes";
+import { obtenerRecomendacionesExplicablesAction } from "@/actions/vacantes/recomendaciones";
+import RecomendacionesExplicablesWidget from "@/components/vacantes/RecomendacionesExplicablesWidget";
 
 // FASE 2: Forzar Datos Frescos (Anti-Stale Cache)
 export const dynamic = 'force-dynamic';
@@ -118,8 +120,10 @@ export default async function InicioPage(props: { searchParams?: Promise<{ [key:
         }
     });
 
+    const recRes = await obtenerRecomendacionesExplicablesAction();
+
     return (
-        <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 max-w-6xl mx-auto">
+        <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 max-w-6xl mx-auto space-y-8">
 
             {perfilCompletado && estudianteId && (
                 <BienvenidaPerfilCompleto estudianteId={estudianteId} />
@@ -186,6 +190,11 @@ export default async function InicioPage(props: { searchParams?: Promise<{ [key:
             </div>
 
             <FiltrosVacantes />
+
+            {/* Recomendaciones Explicables (Fase 5) */}
+            {recRes.success && recRes.recomendaciones && recRes.recomendaciones.length > 0 && (
+                <RecomendacionesExplicablesWidget recomendaciones={recRes.recomendaciones} />
+            )}
 
             {/* FASE 3: Renderizado UI Dinámico */}
             {vacantes && vacantes.length > 0 ? (

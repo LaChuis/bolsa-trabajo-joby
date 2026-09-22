@@ -42,6 +42,6 @@ next-env.d.ts
 
 /src/generated/prisma
 
-/src/generated/prisma
+# local scratchpads and test scripts
+/scratch/
 
-/src/generated/prisma

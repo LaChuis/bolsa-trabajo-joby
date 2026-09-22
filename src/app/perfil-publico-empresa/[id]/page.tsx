@@ -13,7 +13,8 @@ import {
     Facebook,
     Github,
     ExternalLink,
-    CheckCircle2
+    CheckCircle2,
+    Award
 } from "lucide-react";
 import Link from "next/link";
 import ShareButton from "@/components/ShareButton";
@@ -25,6 +26,11 @@ import { cn } from "@/lib/utils";
 import GallerySection from "@/components/GallerySection";
 import { headers } from "next/headers";
 import { calcularProgresoEstudiante } from "@/lib/perfilEstudiante";
+import BotonSeguirEmpresa from "@/components/comunidad/BotonSeguirEmpresa";
+import ModalReportar from "@/components/comunidad/ModalReportar";
+import PublicacionCard from "@/components/comunidad/PublicacionCard";
+import { obtenerTestimoniosEmpresaAction } from "@/actions/empresas/testimonios";
+import SeccionTestimoniosEmpresa from "@/components/empresa/SeccionTestimoniosEmpresa";
 
 interface Params {
     params: Promise<{ id: string }>;
@@ -217,6 +223,145 @@ export default async function EmpresaPublicPage({ params, searchParams }: Params
         }
     }
 
+    // Resolver PerfilComunidad de la empresa para seguidores y comunidad
+    let perfilEmpresa = await prisma.perfilComunidad.findUnique({
+        where: { empresaId: empresa.id }
+    });
+    if (!perfilEmpresa) {
+        perfilEmpresa = await prisma.perfilComunidad.create({
+            data: {
+                empresaId: empresa.id,
+                presenciaSocialActiva: true,
+                permitirPropuestas: true,
+                mostrarEnInternet: true,
+            }
+        });
+    }
+
+    const conteoSeguidores = await prisma.seguimiento.count({
+        where: { seguidoPerfilId: perfilEmpresa.id }
+    });
+
+    let siguiendoEmpresa = false;
+    let miPerfilId: number | null = null;
+    if (session) {
+        const usuarioActual = await prisma.user.findUnique({
+            where: { id: session.userId },
+            include: { estudiante: true, empresa: true }
+        });
+        if (usuarioActual?.estudiante) {
+            const perfilEstudiante = await prisma.perfilComunidad.findUnique({
+                where: { estudianteId: usuarioActual.estudiante.id }
+            });
+            if (perfilEstudiante) {
+                miPerfilId = perfilEstudiante.id;
+                const seg = await prisma.seguimiento.findUnique({
+                    where: {
+                        seguidorPerfilId_seguidoPerfilId: {
+                            seguidorPerfilId: perfilEstudiante.id,
+                            seguidoPerfilId: perfilEmpresa.id
+                        }
+                    }
+                });
+                siguiendoEmpresa = !!seg;
+            }
+        }
+    }
+
+    // Publicaciones de la empresa
+    const publicacionesEmpresaRaw = await prisma.publicacion.findMany({
+        where: {
+            empresaId: empresa.id,
+            activa: true,
+            ocultaPorModeracion: false,
+            audiencia: session ? undefined : "PUBLICA"
+        },
+        orderBy: { createdAt: "desc" },
+        take: 5,
+        include: {
+            vacante: {
+                select: {
+                    id: true,
+                    titulo: true,
+                    modalidad: true,
+                    tipo_contrato: true,
+                    estatus: true,
+                }
+            },
+            _count: {
+                select: { reacciones: true }
+            },
+            reacciones: miPerfilId ? {
+                where: { perfilId: miPerfilId },
+                select: { id: true }
+            } : false
+        }
+    });
+
+    const publicacionesEmpresa = publicacionesEmpresaRaw.map(p => ({
+        id: p.id,
+        contenido: p.contenido,
+        audiencia: p.audiencia,
+        createdAt: p.createdAt,
+        empresa: {
+            id: empresa.id,
+            nombre_comercial: empresa.nombre_comercial,
+            logo_url: empresa.logo_url,
+            estatus_verificacion: "APROBADA",
+        },
+        vacante: p.vacante ? {
+            id: p.vacante.id,
+            titulo: p.vacante.titulo,
+            modalidad: p.vacante.modalidad,
+            tipo_contrato: p.vacante.tipo_contrato,
+            estatus: p.vacante.estatus,
+            disponible: p.vacante.estatus === "ABIERTA",
+        } : null,
+        conteoLikes: p._count.reacciones,
+        dioLike: miPerfilId ? (Array.isArray(p.reacciones) && p.reacciones.length > 0) : false,
+        esMio: session?.userId === empresa.id,
+    }));
+
+    // Experiencias de estudiantes compartidas voluntariamente vinculadas a esta empresa (Fase 4)
+    const experienciasCompartidas = await prisma.experienciaEstudiante.findMany({
+        where: {
+            empresaId: empresa.id,
+            compartidaEnMuro: true
+        },
+        include: {
+            estudiante: {
+                select: {
+                    id: true,
+                    nombre: true,
+                    apellidoPaterno: true,
+                    foto_perfil_url: true,
+                    carrera: { select: { nombre: true } }
+                }
+            }
+        },
+        orderBy: { updatedAt: "desc" },
+        take: 6
+    });
+
+    // Testimonios estructurados sobre estadías (Fase 5)
+    const testimoniosRes = await obtenerTestimoniosEmpresaAction(empresa.id);
+    let experienciaParaEvaluar = null;
+    if (session && esEstudiante) {
+        const usuarioActual = await prisma.user.findUnique({
+            where: { id: session.userId },
+            include: { estudiante: true }
+        });
+        if (usuarioActual?.estudiante) {
+            experienciaParaEvaluar = await prisma.experienciaEstudiante.findFirst({
+                where: {
+                    estudianteId: usuarioActual.estudiante.id,
+                    empresaId: empresa.id,
+                    estatusConfirmacion: { in: ["CONFIRMADA_EMPRESA", "CONFIRMADA_INSTITUCION"] }
+                }
+            });
+        }
+    }
+
     const getSocialIcon = (platform: string) => {
         const p = platform.toLowerCase();
         if (p.includes('linkedin')) return <Linkedin className="w-5 h-5" />;
@@ -298,6 +443,17 @@ export default async function EmpresaPublicPage({ params, searchParams }: Params
                                     url={shortUrl}
                                     variant="premium"
                                     showQR={true}
+                                />
+                                <BotonSeguirEmpresa
+                                    destinoPerfilId={perfilEmpresa.id}
+                                    inicialSiguiendo={siguiendoEmpresa}
+                                    inicialConteoSeguidores={conteoSeguidores}
+                                    nombreEmpresa={empresa.nombre_comercial}
+                                />
+                                <ModalReportar
+                                    tipoDestino="PERFIL_EMPRESA"
+                                    targetId={perfilEmpresa.id}
+                                    tituloElemento={`Empresa ${empresa.nombre_comercial}`}
                                 />
                                 {highlightedVacante && (
                                     <a 
@@ -400,6 +556,81 @@ export default async function EmpresaPublicPage({ params, searchParams }: Params
                                 {empresa.descripcion || "Sin descripción disponible."}
                             </p>
                         </div>
+
+                        {/* Publicaciones Comunitarias de la Empresa */}
+                        {publicacionesEmpresa.length > 0 && (
+                            <div className="space-y-4 pt-4 border-t border-gray-100">
+                                <h3 className="text-xl font-black text-gray-900 flex items-center gap-2">
+                                    <span>Novedades y Publicaciones</span>
+                                    <span className="text-xs font-semibold px-2 py-0.5 bg-teal-50 text-teal-700 rounded-full">
+                                        {publicacionesEmpresa.length}
+                                    </span>
+                                </h3>
+                                <div className="space-y-4">
+                                    {publicacionesEmpresa.map(pub => (
+                                        <PublicacionCard key={pub.id} publicacion={pub as any} />
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+
+                        {/* Experiencias y Prácticas Compartidas Voluntariamente (Fase 4) */}
+                        {experienciasCompartidas.length > 0 && (
+                            <div className="bg-white rounded-[40px] p-8 shadow-sm border border-gray-100 space-y-6">
+                                <div className="flex items-center justify-between">
+                                    <h3 className="text-xl font-black text-gray-900 flex items-center gap-2">
+                                        <Award className="w-5 h-5 text-teal-600" />
+                                        <span>Experiencias y Prácticas Compartidas</span>
+                                        <span className="text-xs font-semibold px-2 py-0.5 bg-teal-50 text-teal-700 rounded-full">
+                                            {experienciasCompartidas.length}
+                                        </span>
+                                    </h3>
+                                </div>
+                                <p className="text-xs text-gray-500">
+                                    Proyectos y testimonios desarrollados por estudiantes de la UT Chetumal que decidieron compartir su experiencia en esta empresa.
+                                </p>
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    {experienciasCompartidas.map(exp => (
+                                        <div key={exp.id} className="p-4 rounded-2xl border border-teal-100 bg-teal-50/30 space-y-2.5">
+                                            <div className="flex items-start justify-between gap-2">
+                                                <div className="min-w-0">
+                                                    <h4 className="text-xs font-bold text-gray-900 truncate">{exp.puestoFuncion}</h4>
+                                                    <p className="text-[11px] text-teal-700 font-semibold truncate">
+                                                        {exp.estudiante.nombre} {exp.estudiante.apellidoPaterno}
+                                                    </p>
+                                                    <p className="text-[10px] text-gray-400">{exp.estudiante.carrera?.nombre || "UT Chetumal"}</p>
+                                                </div>
+                                                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 shrink-0">
+                                                    Confirmada
+                                                </span>
+                                            </div>
+                                            {exp.aportacionLogro && (
+                                                <p className="text-xs text-gray-700 bg-white p-2.5 rounded-xl border border-teal-100/60 italic">
+                                                    "{exp.aportacionLogro}"
+                                                </p>
+                                            )}
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+
+                        {/* Testimonios Estructurados de Estadías (Fase 5) */}
+                        <SeccionTestimoniosEmpresa
+                            empresaId={empresa.id}
+                            empresaNombre={empresa.nombre_comercial}
+                            testimonios={testimoniosRes.testimonios || []}
+                            estadisticas={testimoniosRes.estadisticas || {
+                                total: 0,
+                                promedioGeneral: 0,
+                                promedioAprendizaje: 0,
+                                promedioTutor: 0,
+                                promedioAmbiente: 0,
+                                promedioApoyos: 0,
+                                porcentajeRecomienda: 0
+                            }}
+                            experienciaConfirmadaParaEvaluar={experienciaParaEvaluar}
+                        />
 
                         {/* Instalaciones y Equipo */}
                         {empresa.fotos_empresa && empresa.fotos_empresa.length > 0 && (
