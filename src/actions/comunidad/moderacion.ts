@@ -24,6 +24,14 @@ const crearReporteSchema = z.object({
 });
 
 /**
+ * Verifica de forma ligera si existe una sesión activa para reportar.
+ */
+export async function verificarSesionModeracionAction() {
+    const usuario = await getUsuarioAutenticado({ exigirVerificado: false });
+    return { autenticado: !!usuario };
+}
+
+/**
  * Registra una denuncia capturando evidencia inmutable en el servidor (R03, R04, R05).
  */
 export async function crearReporteAction(input: {

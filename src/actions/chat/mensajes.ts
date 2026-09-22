@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { getUsuarioAutenticado } from "@/lib/auth/requireUser";
 import { obtenerOCrearPerfilComunidad, existeBloqueoBilateral } from "@/actions/comunidad/helpers";
 import { revalidatePath } from "next/cache";
+import { sendEmail } from "@/lib/mail";
 
 export interface EnviarMensajeInput {
     conversacionId: number;
@@ -92,11 +93,11 @@ export async function enviarMensajeAction(input: EnviarMensajeInput) {
     if (contraparte) {
         const bloqueado = await existeBloqueoBilateral(perfilInfo.perfil.id, contraparte.perfilId);
         if (bloqueado) {
-            return { success: false, error: "No es posible enviar mensajes debido a un bloqueo de privacidad activo." };
+            return { success: false, error: "No se puede enviar mensajes a este perfil debido a un bloqueo de interacción." };
         }
     }
 
-    // 3. Si se adjunta un permiso de documento, verificar que sea válido y le pertenezca al remitente
+    // Validar permiso de documento si aplica
     if (input.documentoPermisoId) {
         const permiso = await prisma.permisoDocumento.findUnique({
             where: { id: input.documentoPermisoId },
@@ -171,6 +172,55 @@ export async function enviarMensajeAction(input: EnviarMensajeInput) {
         revalidatePath(`/mensajes/${input.conversacionId}`);
         revalidatePath("/mensajes");
 
+        // Despachar notificación por correo si el destinatario no está activo
+        (async () => {
+            try {
+                const participantes = await prisma.participanteConversacion.findMany({
+                    where: { conversacionId: input.conversacionId },
+                    include: {
+                        perfil: {
+                            include: {
+                                estudiante: { include: { usuario: true } },
+                                empresa: { include: { usuario: true } }
+                            }
+                        }
+                    }
+                });
+
+                const destinatario = participantes.find(p => p.perfilId !== perfilInfo.perfil.id);
+                if (destinatario) {
+                    const ultimaAct = destinatario.ultimaLecturaAt;
+                    const estaEnLinea = Boolean(ultimaAct && (Date.now() - new Date(ultimaAct).getTime() < 60000));
+
+                    if (!estaEnLinea) {
+                        const correoDestino = destinatario.perfil.estudiante?.usuario?.correo || destinatario.perfil.empresa?.usuario?.correo;
+                        const emisorNombre = perfilInfo.tipo === "ESTUDIANTE"
+                            ? `${usuario.estudiante?.nombre || "Un estudiante"} ${usuario.estudiante?.apellidoPaterno || ""}`.trim()
+                            : (usuario.empresa?.nombre_comercial || "Una empresa");
+
+                        if (correoDestino) {
+                            const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://jobychetumal.online";
+                            const linkChat = destinatario.perfil.empresa
+                                ? `${baseUrl}/empresa/mensajes?c=${input.conversacionId}`
+                                : `${baseUrl}/mensajes?c=${input.conversacionId}`;
+
+                            await sendEmail({
+                                to: correoDestino,
+                                subject: `✉️ Tienes un nuevo mensaje de ${emisorNombre} en Joby`,
+                                title: "Nuevo mensaje recibido",
+                                message: `${emisorNombre} te ha enviado un mensaje en Joby:\n\n"${cuerpoLimpio.substring(0, 180)}${cuerpoLimpio.length > 180 ? "..." : ""}"`,
+                                buttonText: "Ver y responder mensaje",
+                                buttonUrl: linkChat,
+                                type: "SUCCESS"
+                            });
+                        }
+                    }
+                }
+            } catch (errEmail) {
+                console.error("Error al enviar notificación de correo por chat:", errEmail);
+            }
+        })();
+
         return {
             success: true,
             duplicado: false,
@@ -202,17 +252,17 @@ export async function enviarMensajeAction(input: EnviarMensajeInput) {
 }
 
 /**
- * Consulta los mensajes nuevos a partir de un cursor de secuencia (sincronización delta).
+ * Consulta los mensajes nuevos a partir de un cursor de secuencia (sincronización delta) y la actividad de los participantes.
  */
 export async function consultarMensajesDeltaAction(input: { conversacionId: number; desdeSecuencia: number }) {
-    const usuario = await getUsuarioAutenticado();
+    const usuario = await getUsuarioAutenticado({ incluirDetalles: false });
     if (!usuario) {
-        return { success: false, error: "No autenticado", mensajes: [] };
+        return { success: false, error: "No autenticado", mensajes: [], participantes: [], resumenBandeja: [] };
     }
 
     const perfilInfo = await obtenerOCrearPerfilComunidad(usuario);
     if (!perfilInfo) {
-        return { success: false, error: "Perfil no encontrado", mensajes: [] };
+        return { success: false, error: "Perfil no encontrado", mensajes: [], participantes: [], resumenBandeja: [] };
     }
 
     const esMiembro = await prisma.participanteConversacion.findUnique({
@@ -225,46 +275,104 @@ export async function consultarMensajesDeltaAction(input: { conversacionId: numb
     });
 
     if (!esMiembro) {
-        return { success: false, error: "No tiene acceso a esta conversación", mensajes: [] };
+        return { success: false, error: "No tiene acceso a esta conversación", mensajes: [], participantes: [], resumenBandeja: [] };
     }
 
-    const mensajes = await prisma.mensaje.findMany({
-        where: {
-            conversacionId: input.conversacionId,
-            secuencia: { gt: input.desdeSecuencia || 0 }
-        },
-        orderBy: { secuencia: "asc" },
-        include: {
-            emisorPerfil: {
-                include: {
-                    estudiante: {
-                        select: {
-                            id: true,
-                            nombre: true,
-                            apellidoPaterno: true,
-                            foto_perfil_url: true
+    await prisma.participanteConversacion.update({
+        where: { id: esMiembro.id },
+        data: { ultimaLecturaAt: new Date() }
+    }).catch(() => null);
+
+    const [mensajes, participantes, misParticipaciones] = await Promise.all([
+        prisma.mensaje.findMany({
+            where: {
+                conversacionId: input.conversacionId,
+                secuencia: { gt: input.desdeSecuencia || 0 }
+            },
+            orderBy: { secuencia: "asc" },
+            include: {
+                emisorPerfil: {
+                    include: {
+                        estudiante: {
+                            select: {
+                                id: true,
+                                nombre: true,
+                                apellidoPaterno: true,
+                                foto_perfil_url: true
+                            }
+                        },
+                        empresa: {
+                            select: {
+                                id: true,
+                                nombre_comercial: true,
+                                logo_url: true
+                            }
                         }
-                    },
-                    empresa: {
-                        select: {
-                            id: true,
-                            nombre_comercial: true,
-                            logo_url: true
+                    }
+                },
+                documentoPermiso: {
+                    include: {
+                        documento: true
+                    }
+                }
+            }
+        }),
+        prisma.participanteConversacion.findMany({
+            where: { conversacionId: input.conversacionId },
+            select: {
+                perfilId: true,
+                ultimaLecturaSecuencia: true,
+                ultimaLecturaAt: true
+            }
+        }),
+        prisma.participanteConversacion.findMany({
+            where: { perfilId: perfilInfo.perfil.id },
+            select: {
+                conversacionId: true,
+                ultimaLecturaSecuencia: true,
+                conversacion: {
+                    select: {
+                        id: true,
+                        ultimaSecuencia: true,
+                        ultimoMensajeAt: true,
+                        mensajes: {
+                            orderBy: { secuencia: "desc" },
+                            take: 1,
+                            select: {
+                                cuerpo: true,
+                                createdAt: true,
+                                secuencia: true,
+                                emisorPerfilId: true
+                            }
                         }
                     }
                 }
-            },
-            documentoPermiso: {
-                include: {
-                    documento: true
-                }
             }
-        }
+        })
+    ]);
+
+    const resumenBandeja = misParticipaciones.map(p => {
+        const ultMsg = p.conversacion.mensajes[0] || null;
+        const sinLeer = Math.max(0, p.conversacion.ultimaSecuencia - p.ultimaLecturaSecuencia);
+        return {
+            conversacionId: p.conversacionId,
+            ultimaSecuencia: p.conversacion.ultimaSecuencia,
+            ultimoMensajeAt: p.conversacion.ultimoMensajeAt,
+            sinLeerCount: sinLeer,
+            ultimoMensaje: ultMsg ? {
+                cuerpo: ultMsg.cuerpo,
+                createdAt: ultMsg.createdAt,
+                secuencia: ultMsg.secuencia,
+                esMio: ultMsg.emisorPerfilId === perfilInfo.perfil.id
+            } : null
+        };
     });
 
     return {
         success: true,
-        mensajes
+        mensajes,
+        participantes,
+        resumenBandeja
     };
 }
 
@@ -272,7 +380,7 @@ export async function consultarMensajesDeltaAction(input: { conversacionId: numb
  * Actualiza la última secuencia leída por el participante en la conversación.
  */
 export async function marcarLecturaConversacionAction(input: { conversacionId: number; secuenciaLeida: number }) {
-    const usuario = await getUsuarioAutenticado();
+    const usuario = await getUsuarioAutenticado({ incluirDetalles: false });
     if (!usuario) return { success: false };
 
     const perfilInfo = await obtenerOCrearPerfilComunidad(usuario);

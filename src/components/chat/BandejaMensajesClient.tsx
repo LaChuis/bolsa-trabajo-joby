@@ -30,6 +30,49 @@ import {
     Loader2
 } from "lucide-react";
 
+const MESES_ABREV = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+
+function formatearFechaCorta(fechaInput: string | Date) {
+    if (!fechaInput) return "";
+    const d = new Date(fechaInput);
+    if (isNaN(d.getTime())) return "";
+    return `${d.getDate()} ${MESES_ABREV[d.getMonth()]}`;
+}
+
+function reproducirSonidoNotificacion() {
+    try {
+        const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(587.33, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.15);
+        gain.gain.setValueAtTime(0.15, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.25);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.25);
+    } catch {
+        // Silent catch for browser autoplay restrictions
+    }
+}
+
+function mostrarNotificacionNavegador(nombreEmisor?: string, mensajeTexto?: string) {
+    if (typeof window !== "undefined" && "Notification" in window) {
+        if (Notification.permission === "granted") {
+            new Notification(nombreEmisor ? `Mensaje de ${nombreEmisor}` : "Nuevo mensaje en Joby", {
+                body: mensajeTexto || "Has recibido un nuevo mensaje en Joby.",
+                icon: "/favicon.ico"
+            });
+        } else if (Notification.permission !== "denied") {
+            Notification.requestPermission().catch(() => {});
+        }
+    }
+}
+
 interface BandejaMensajesClientProps {
     usuario: any;
     perfilComunidad: any;
@@ -66,9 +109,38 @@ export function BandejaMensajesClient({
 
     const messagesEndRef = useRef<HTMLDivElement>(null);
     const pollingRef = useRef<NodeJS.Timeout | null>(null);
+    const mensajesRef = useRef<any[]>(mensajes);
+
+    // Titulo dinamico del documento con mensajes sin leer
+    const totalSinLeerGlobal = conversaciones.reduce((acc, c) => (c.id !== conversacionActivaId ? acc + (c.sinLeerCount || 0) : acc), 0);
+    useEffect(() => {
+        if (typeof document !== "undefined") {
+            if (totalSinLeerGlobal > 0) {
+                document.title = `(${totalSinLeerGlobal}) Mensajes - Joby`;
+            } else {
+                document.title = "Mensajes - Joby";
+            }
+        }
+    }, [totalSinLeerGlobal, conversacionActivaId]);
+
+    useEffect(() => {
+        mensajesRef.current = mensajes;
+    }, [mensajes]);
 
     const conversacionActiva = conversaciones.find(c => c.id === conversacionActivaId) || null;
     const esEstudiante = !!usuario?.estudiante;
+
+    const contraparteParticipante = conversacionActiva?.participantes?.find(
+        (p: any) => p.perfilId !== perfilComunidad?.id
+    );
+    const contraparteLecturaSecuencia = contraparteParticipante?.ultimaLecturaSecuencia || 0;
+    const contraparteUltimaLecturaAt = contraparteParticipante?.ultimaLecturaAt;
+
+    // Estado en línea: si la contraparte tuvo actividad en los últimos 15 segundos (15,000 ms)
+    const estaEnLinea = Boolean(
+        contraparteUltimaLecturaAt &&
+        (Date.now() - new Date(contraparteUltimaLecturaAt).getTime() < 15000)
+    );
 
     // Cargar mensajes al cambiar de conversación activa
     useEffect(() => {
@@ -88,11 +160,26 @@ export function BandejaMensajesClient({
                     desdeSecuencia: 0
                 });
 
-                if (isSubscribed && res.success && res.mensajes) {
-                    setMensajes(res.mensajes);
+                if (isSubscribed && res.success) {
+                    if (res.mensajes) setMensajes(res.mensajes);
+
+                    if (res.participantes) {
+                        setConversaciones(prev => prev.map(c => {
+                            if (c.id === conversacionActivaId) {
+                                return {
+                                    ...c,
+                                    participantes: res.participantes.map((part: any) => {
+                                        const pExist = c.participantes?.find((p: any) => p.perfilId === part.perfilId);
+                                        return { ...pExist, ...part };
+                                    })
+                                };
+                            }
+                            return c;
+                        }));
+                    }
 
                     // Marcar lectura
-                    if (res.mensajes.length > 0) {
+                    if (res.mensajes && res.mensajes.length > 0) {
                         const maxSec = Math.max(...res.mensajes.map((m: any) => m.secuencia));
                         marcarLecturaConversacionAction({
                             conversacionId: conversacionActivaId!,
@@ -109,36 +196,92 @@ export function BandejaMensajesClient({
 
         cargar();
 
-        // Polling delta cada 4 segundos
+        // Polling delta cada 3 segundos
         if (pollingRef.current) clearInterval(pollingRef.current);
         pollingRef.current = setInterval(async () => {
             if (!conversacionActivaId) return;
-            setMensajes(prev => {
-                const ultSec = prev.length > 0 ? Math.max(...prev.map(m => m.secuencia)) : 0;
-                consultarMensajesDeltaAction({
+
+            const ultSec = mensajesRef.current.length > 0
+                ? Math.max(...mensajesRef.current.map((m: any) => m.secuencia))
+                : 0;
+
+            try {
+                const deltaRes = await consultarMensajesDeltaAction({
                     conversacionId: conversacionActivaId,
                     desdeSecuencia: ultSec
-                }).then(deltaRes => {
-                    if (deltaRes.success && deltaRes.mensajes && deltaRes.mensajes.length > 0) {
-                        setMensajes(actual => {
-                            const ids = new Set(actual.map(m => m.id));
-                            const nuevos = deltaRes.mensajes.filter((m: any) => !ids.has(m.id));
-                            if (nuevos.length === 0) return actual;
+                });
+
+                if (isSubscribed && deltaRes.success) {
+                    if (deltaRes.resumenBandeja) {
+                        let hayMensajeNuevoEnOtroChat = false;
+
+                        setConversaciones(prev => {
+                            const actualizadas = prev.map(c => {
+                                const resu = deltaRes.resumenBandeja.find((r: any) => r.conversacionId === c.id);
+                                if (resu) {
+                                    const anteriorSinLeer = c.sinLeerCount || c.noLeidos || 0;
+                                    const nuevoSinLeer = resu.sinLeerCount || 0;
+                                    
+                                    if (c.id !== conversacionActivaId && nuevoSinLeer > anteriorSinLeer) {
+                                        hayMensajeNuevoEnOtroChat = true;
+                                    }
+
+                                    return {
+                                        ...c,
+                                        ultimaSecuencia: resu.ultimaSecuencia,
+                                        ultimoMensajeAt: resu.ultimoMensajeAt,
+                                        sinLeerCount: c.id === conversacionActivaId ? 0 : nuevoSinLeer,
+                                        ultimoMensaje: resu.ultimoMensaje || c.ultimoMensaje
+                                    };
+                                }
+                                return c;
+                            });
+
+                            if (hayMensajeNuevoEnOtroChat) {
+                                reproducirSonidoNotificacion();
+                                mostrarNotificacionNavegador();
+                            }
+
+                            return actualizadas;
+                        });
+                    }
+
+                    if (deltaRes.participantes) {
+                        setConversaciones(prev => prev.map(c => {
+                            if (c.id === conversacionActivaId) {
+                                return {
+                                    ...c,
+                                    participantes: deltaRes.participantes.map((part: any) => {
+                                        const pExist = c.participantes?.find((p: any) => p.perfilId === part.perfilId);
+                                        return { ...pExist, ...part };
+                                    })
+                                };
+                            }
+                            return c;
+                        }));
+                    }
+
+                    if (deltaRes.mensajes && deltaRes.mensajes.length > 0) {
+                        const actual = mensajesRef.current;
+                        const ids = new Set(actual.map(m => m.id));
+                        const nuevos = deltaRes.mensajes.filter((m: any) => !ids.has(m.id));
+                        
+                        if (nuevos.length > 0) {
                             const combinado = [...actual, ...nuevos].sort((a, b) => a.secuencia - b.secuencia);
+                            setMensajes(combinado);
                             
-                            const maxSec = Math.max(...combinado.map(m => m.secuencia));
+                            const maxSec = Math.max(...combinado.map((m: any) => m.secuencia));
                             marcarLecturaConversacionAction({
                                 conversacionId: conversacionActivaId,
                                 secuenciaLeida: maxSec
-                            });
-
-                            return combinado;
-                        });
+                            }).catch(() => {});
+                        }
                     }
-                }).catch(() => {});
-                return prev;
-            });
-        }, 4000);
+                }
+            } catch {
+                // Silently ignore polling errors
+            }
+        }, 3000);
 
         return () => {
             isSubscribed = false;
@@ -364,8 +507,8 @@ export function BandejaMensajesClient({
                                             <div className="flex-1 min-w-0">
                                                 <div className="flex items-center justify-between mb-0.5">
                                                     <h4 className="text-sm font-bold text-gray-900 truncate">{nombre}</h4>
-                                                    <span className="text-[10px] text-gray-400 shrink-0">
-                                                        {new Date(conv.ultimoMensajeAt).toLocaleDateString([], { month: "short", day: "numeric" })}
+                                                    <span suppressHydrationWarning className="text-[10px] text-gray-400 shrink-0">
+                                                        {formatearFechaCorta(conv.ultimoMensajeAt)}
                                                     </span>
                                                 </div>
 
@@ -381,9 +524,9 @@ export function BandejaMensajesClient({
                                                 </p>
                                             </div>
 
-                                            {conv.noLeidos > 0 && (
-                                                <span className="px-1.5 py-0.5 text-[10px] font-bold bg-teal-600 text-white rounded-full shrink-0">
-                                                    {conv.noLeidos}
+                                            {(conv.sinLeerCount > 0 || conv.noLeidos > 0) && conv.id !== conversacionActivaId && (
+                                                <span className="px-2 py-0.5 text-[10px] font-extrabold bg-teal-600 text-white rounded-full shrink-0 animate-pulse shadow-sm shadow-teal-500/50">
+                                                    {conv.sinLeerCount || conv.noLeidos}
                                                 </span>
                                             )}
                                         </button>
@@ -428,9 +571,9 @@ export function BandejaMensajesClient({
                                                 </p>
 
                                                 <div className="flex items-center justify-between text-[10px] text-gray-400">
-                                                    <span className="flex items-center gap-1">
+                                                    <span suppressHydrationWarning className="flex items-center gap-1">
                                                         <Clock className="w-3 h-3" />
-                                                        Expira: {new Date(sol.expiraAt).toLocaleDateString()}
+                                                        Expira: {formatearFechaCorta(sol.expiraAt)}
                                                     </span>
                                                 </div>
 
@@ -530,10 +673,19 @@ export function BandejaMensajesClient({
                                                 Red Académica
                                             </span>
                                         )}
-                                        <span className="text-[11px] text-emerald-600 font-medium flex items-center gap-1">
-                                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                                            Canal Seguro
-                                        </span>
+                                        {estaEnLinea ? (
+                                            <span className="text-[11px] text-emerald-600 font-bold flex items-center gap-1.5 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded-md border border-emerald-200 dark:border-emerald-800">
+                                                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shadow-sm shadow-emerald-500/50" />
+                                                En línea
+                                            </span>
+                                        ) : (
+                                            <span suppressHydrationWarning className="text-[11px] text-stone-500 font-medium flex items-center gap-1.5 bg-stone-100 dark:bg-stone-800 px-2 py-0.5 rounded-md">
+                                                <span className="w-1.5 h-1.5 rounded-full bg-stone-400" />
+                                                {contraparteUltimaLecturaAt
+                                                    ? `Visto ${new Date(contraparteUltimaLecturaAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`
+                                                    : "Desconectado"}
+                                            </span>
+                                        )}
                                     </div>
                                 </div>
                             </div>
@@ -650,14 +802,25 @@ export function BandejaMensajesClient({
                                                     </div>
                                                 )}
 
-                                                {/* Pie del mensaje: Secuencia y Hora */}
+                                                {/* Pie del mensaje: Secuencia, Hora y Estado de Visto */}
                                                 <div
-                                                    className={`text-[10px] mt-1.5 flex items-center justify-end gap-1 ${
-                                                        esMio ? "text-teal-200" : "text-gray-400"
+                                                    className={`text-[10px] mt-1.5 flex items-center justify-end gap-1.5 ${
+                                                        esMio ? "text-teal-100" : "text-gray-400"
                                                     }`}
                                                 >
-                                                    <span>{new Date(msg.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
-                                                    {esMio && <CheckCheck className="w-3 h-3 text-teal-200" />}
+                                                    <span suppressHydrationWarning>{new Date(msg.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
+                                                    {esMio && (
+                                                        msg.secuencia <= contraparteLecturaSecuencia ? (
+                                                            <span title="Visto por el destinatario" className="flex items-center gap-0.5 font-bold text-cyan-200">
+                                                                <CheckCheck className="w-3.5 h-3.5 text-cyan-200" />
+                                                                <span className="text-[9px] uppercase tracking-tighter">Visto</span>
+                                                            </span>
+                                                        ) : (
+                                                            <span title="Entregado" className="flex items-center gap-0.5 text-teal-200/60">
+                                                                <CheckCheck className="w-3.5 h-3.5 text-teal-200/60" />
+                                                            </span>
+                                                        )
+                                                    )}
                                                 </div>
                                             </div>
                                         </div>
@@ -727,14 +890,13 @@ export function BandejaMensajesClient({
                     isOpen={modalCompartirOpen}
                     onClose={() => setModalCompartirOpen(false)}
                     conversacionId={conversacionActivaId}
-                    onDocumentoCompartido={() => {
-                        // Recargar mensajes inmediatamente
-                        consultarMensajesDeltaAction({
+                    onDocumentoCompartido={async () => {
+                        if (!conversacionActivaId) return;
+                        const r = await consultarMensajesDeltaAction({
                             conversacionId: conversacionActivaId,
                             desdeSecuencia: 0
-                        }).then(r => {
-                            if (r.success && r.mensajes) setMensajes(r.mensajes);
                         });
+                        if (r.success && r.mensajes) setMensajes(r.mensajes);
                     }}
                 />
             )}

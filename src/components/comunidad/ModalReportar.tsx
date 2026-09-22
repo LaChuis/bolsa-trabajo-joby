@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { createPortal } from "react-dom";
 import { Flag, X, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
-import { crearReporteAction } from "@/actions/comunidad/moderacion";
+import { crearReporteAction, verificarSesionModeracionAction } from "@/actions/comunidad/moderacion";
 import { TipoReporte, TipoDestinoReporte } from "@prisma/client";
 
 interface ModalReportarProps {
@@ -12,6 +13,7 @@ interface ModalReportarProps {
     tituloElemento?: string;
     onClose?: () => void;
     triggerButton?: React.ReactNode;
+    usuarioAutenticado?: boolean;
 }
 
 export default function ModalReportar({
@@ -20,13 +22,40 @@ export default function ModalReportar({
     tituloElemento,
     onClose,
     triggerButton,
+    usuarioAutenticado,
 }: ModalReportarProps) {
     const [isOpen, setIsOpen] = useState(false);
     const [tipo, setTipo] = useState<TipoReporte>("SPAM");
     const [motivo, setMotivo] = useState("");
     const [enviando, setEnviando] = useState(false);
+    const [mounted, setMounted] = useState(false);
 
-    const handleOpen = () => setIsOpen(true);
+    useEffect(() => {
+        setMounted(true);
+    }, []);
+
+    const handleOpen = async (e?: React.MouseEvent) => {
+        if (e) {
+            e.stopPropagation();
+            e.preventDefault();
+        }
+
+        if (usuarioAutenticado === false) {
+            toast.error("Debes iniciar sesión para reportar contenido.");
+            return;
+        }
+
+        if (usuarioAutenticado === undefined) {
+            const check = await verificarSesionModeracionAction();
+            if (!check.autenticado) {
+                toast.error("Debes iniciar sesión para reportar contenido.");
+                return;
+            }
+        }
+
+        setIsOpen(true);
+    };
+
     const handleClose = () => {
         setIsOpen(false);
         if (onClose) onClose();
@@ -71,9 +100,9 @@ export default function ModalReportar({
                 </button>
             )}
 
-            {isOpen && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-                    <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl max-w-md w-full shadow-2xl overflow-hidden">
+            {isOpen && mounted && createPortal(
+                <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+                    <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl max-w-md w-full shadow-2xl overflow-hidden relative z-[100000]">
                         <div className="flex items-center justify-between px-6 py-4 border-b border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-950">
                             <div className="flex items-center gap-2 text-stone-800 dark:text-stone-200 font-semibold text-base">
                                 <AlertTriangle className="w-5 h-5 text-amber-500" />
@@ -153,7 +182,8 @@ export default function ModalReportar({
                             </div>
                         </form>
                     </div>
-                </div>
+                </div>,
+                document.body
             )}
         </>
     );

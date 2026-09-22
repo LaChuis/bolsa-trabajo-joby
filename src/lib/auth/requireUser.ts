@@ -21,13 +21,16 @@ export interface UsuarioAutenticado {
 export async function getUsuarioAutenticado(opciones?: {
     rolesPermitidos?: RolUsuario[];
     exigirVerificado?: boolean;
+    incluirDetalles?: boolean;
 }): Promise<UsuarioAutenticado | null> {
     const session = await getSession();
     if (!session?.userId) return null;
 
+    const incluirDetalles = opciones?.incluirDetalles ?? true;
+
     const usuario = await prisma.user.findUnique({
         where: { id: session.userId },
-        include: {
+        include: incluirDetalles ? {
             estudiante: {
                 include: {
                     universidad: true,
@@ -37,6 +40,10 @@ export async function getUsuarioAutenticado(opciones?: {
                     educacion_extra: { orderBy: { año: "desc" } },
                 },
             },
+            empresa: true,
+            admin: true,
+        } : {
+            estudiante: true,
             empresa: true,
             admin: true,
         },
