@@ -4,9 +4,12 @@ Scope: testing policy for bolsa-trabajo and the conventions to follow when addin
 
 ## Current state
 
-**There is no test tooling installed yet** — no Vitest, no Jest, no Playwright in `package.json`, and
-no test files. This is the starting point, not a target to preserve. The type gate today is
-`npm run build` (`next build`) plus `npm run lint`.
+**Vitest + Testing Library are installed** (`vitest.config.ts` + `vitest.setup.ts`; run with
+`npm test` → `vitest run`, plus `test:watch` / `test:coverage`). Tests are colocated as
+`*.test.ts` / `*.test.tsx` under `src/**` and cover pure `lib/` helpers and extracted components
+(characterization tests written before each refactor). Playwright (e2e) is **not** set up yet, and
+there is **no CI test gate** yet — `npm run build` (`next build`) plus `npm run lint` remain the
+type/lint gates.
 
 ## Policy for new work
 
@@ -17,27 +20,25 @@ no test files. This is the starting point, not a target to preserve. The type ga
 - Tests should **assert real behavior** (success, error, edge/boundary), be **well-described**
   (`describe` names the unit; `it` states the expected behavior in plain Spanish/English), and follow
   Arrange → Act → Assert, one behavior per test. Coverage counters are a floor, not the goal.
-- Adding tests to a change that has none is encouraged but not a hard blocker while there is no tooling
-  and no CI gate — don't claim a change is "tested" if it isn't.
+- Adding tests to a change that has none is encouraged but not a hard blocker while there is no CI
+  gate — don't claim a change is "tested" if it isn't.
 
-## Recommended tooling (when you add it)
-
-Pick per layer and add the config with the first test:
+## Tooling conventions
 
 - **Unit / integration (functions, actions, components):** **Vitest** + `@vitest/coverage-v8` +
-  `@testing-library/react` + `jsdom`. Colocate as `*.test.ts` / `*.test.tsx`, or under `src/**`.
-  Mock Prisma at the boundary (e.g. inject/mocked `@/lib/prisma`) — don't hit a real database in unit
+  `@testing-library/react` + `jsdom` (already installed). Colocate as `*.test.ts` / `*.test.tsx`
+  under `src/**`. Mock Prisma and server actions at the boundary — don't hit a real database in unit
   tests.
-- **End-to-end:** **Playwright** against `npm run dev` (port 3000), covering the key flows per role
-  (registro + OTP, login, publicar vacante, postularse, admin).
+- **End-to-end (not set up yet):** when added, use **Playwright** against `npm run dev` (port 3000),
+  covering the key flows per role (registro + OTP, login, publicar vacante, postularse, admin).
 
 ```jsonc
-// package.json (when adding Vitest)
+// package.json (scripts already present)
 "scripts": { "test": "vitest run", "test:watch": "vitest", "test:coverage": "vitest run --coverage" }
 ```
 
 ## Summary
 
-- No tooling yet; `next build` + `eslint` are the current gates.
-- When you add tests: Vitest + Testing Library (unit), Playwright (e2e), meaningful and
-  well-described, mock Prisma at the boundary.
+- Vitest + Testing Library installed (unit/component); no Playwright (e2e) and no CI test gate yet.
+- `next build` + `eslint` remain the type/lint gates.
+- New non-trivial logic: add meaningful, well-described tests; mock Prisma/actions at the boundary.

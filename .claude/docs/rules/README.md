@@ -11,9 +11,9 @@ Rules load on demand — the `inject-rules.sh` hook injects the path-matched set
 | Rule | Scope |
 |------|-------|
 | `code-standards.md` | Naming, functions, params, file/function size; **Spanish domain vocabulary** matches the DB/schema |
-| `git.md` | Conventional Commits, atomic commits, staging, authorship; Vercel deploy model (`main` → prod) |
+| `git.md` | Conventional Commits, atomic commits, staging, authorship; branch flow (feature → `develop` → `main`); Vercel deploy model (`main` → prod) |
 | `lint.md` | ESLint flat config (`eslint-config-next`), **npm**, React Compiler, `next build` as type gate |
-| `tests.md` | **No test tooling installed yet**; policy + recommended Vitest/Playwright shape when adding it |
+| `tests.md` | **Vitest + Testing Library installed** (unit/component); no Playwright/CI gate yet; testing policy + conventions |
 
 ## Architecture & data
 | Rule | Scope |
@@ -49,6 +49,6 @@ Rules load on demand — the `inject-rules.sh` hook injects the path-matched set
 - **shadcn/ui + Radix IS the component system** (opposite of a hand-rolled setup) — reuse `@/components/ui`, add new primitives with `npx shadcn@latest add <name>`. Icons: `lucide-react`.
 - **Spanish** is the product language (UI copy, domain vocabulary, DB fields). Do not translate identifiers to English or add i18n.
 - **npm** (there is a `package-lock.json`); deploy target is **Vercel**.
-- **No test tooling yet** — add Vitest + Testing Library (and Playwright for e2e) with the first implementation that ships tests.
+- **Vitest + Testing Library are installed** (unit/component tests, colocated as `*.test.ts(x)` under `src/**`); Playwright (e2e) and a CI test gate are not set up yet.
 
 Keep this index in sync when you add, rename, or repurpose a rule.

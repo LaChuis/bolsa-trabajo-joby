@@ -72,11 +72,12 @@ git add src/actions/vacantes.ts src/app/empresa/(dashboard)/vacantes/nueva/page.
 
 ## Branches & Pull Requests
 
-- Default branch is **`main`**. Do routine work on a short-lived feature branch
-  (`feat/filtro-vacantes`, `fix/otp-cooldown`) and open a PR into `main`.
-- Deployment is **Vercel**: a push/merge to `main` deploys **production**; every PR/branch gets a
-  **Preview deployment** automatically. There is no separate long-lived `develop`/`staging`/`v3`
-  branch model here — don't invent one.
+- Default branch is **`main`** (production). **`develop` is the long-lived integration branch.** Do
+  routine work on a short-lived feature/refactor branch (`feat/filtro-vacantes`, `fix/otp-cooldown`,
+  `refactor/fase-2-...`) and open a PR into **`develop`**; `develop` is promoted to `main` on release.
+- Deployment is **Vercel**: a push/merge to **`main`** deploys **production**; `develop` and every
+  other branch/PR get a **Preview deployment** automatically. `develop` was adopted precisely so that
+  routine refactors don't auto-deploy to production on every merge — target `develop`, not `main`.
 - Because URLs in emails and QR flows depend on the deploy URL, absolute links must come from
   `NEXT_PUBLIC_APP_URL` / `VERCEL_*` env (see services.md/auth.md), not hardcoded hosts — this keeps
   Preview vs Production correct.
