@@ -8,6 +8,7 @@ import { calcularProgresoEstudiante } from "@/lib/perfilEstudiante";
 import { construirSnapshotPerfil, construirSnapshotVacante } from "@/lib/postulaciones/snapshot";
 import { EstatusPostulacion, RolUsuario } from "@prisma/client";
 import { encodeId } from "@/lib/utils/hash";
+import { seleccionarCandidatoService } from "@/lib/postulaciones/seleccionarCandidato";
 
 const CINCO_MINUTOS_MS = 5 * 60 * 1000;
 
@@ -511,8 +512,31 @@ export async function cambiarEstatusPostulacionAction({
             return { error: "La información de la candidatura fue actualizada por otro usuario. Por favor recarga la página." };
         }
 
+        // Si el nuevo estatus es ACEPTADA, delegar al servicio transaccional con bloqueo FOR UPDATE y control de plazas
+        if (nuevoEstatus === EstatusPostulacion.ACEPTADA) {
+            const resSeleccion = await seleccionarCandidatoService({
+                postulacionId,
+                mensajePublico,
+                notaInterna,
+                versionEsperada,
+            });
+
+            if (!resSeleccion.success) {
+                return { error: resSeleccion.error || "No fue posible seleccionar al candidato." };
+            }
+
+            revalidatePath(`/empresa/candidatos/${encodeId(postulacion.vacanteId)}`);
+            revalidatePath(`/perfil-estudiante-snapshot/${encodeId(postulacionId)}`);
+            revalidatePath("/mis-postulaciones");
+
+            return {
+                success: true,
+                message: resSeleccion.message || "Candidato seleccionado con éxito."
+            };
+        }
+
         const ahora = new Date();
-        const esResolucionFinal = nuevoEstatus === EstatusPostulacion.ACEPTADA || nuevoEstatus === EstatusPostulacion.RECHAZADA;
+        const esResolucionFinal = nuevoEstatus === EstatusPostulacion.RECHAZADA;
 
         await prisma.$transaction(async (tx) => {
             const updated = await tx.postulacion.update({
@@ -562,6 +586,14 @@ export async function cambiarEstatusPostulacionAction({
                     tipo: tipoColor[nuevoEstatus] || "INFO",
                 }
             });
+
+            // Actualizar revisión monotónica de BandejaEstado para el estudiante
+            await tx.$executeRaw`
+                INSERT INTO "BandejaEstado" ("usuarioId", "revision", "updatedAt")
+                VALUES (${postulacion.estudiante.usuario.id}, 1, NOW())
+                ON CONFLICT ("usuarioId")
+                DO UPDATE SET "revision" = "BandejaEstado"."revision" + 1, "updatedAt" = NOW()
+            `;
 
             // 3. Crear Outbox para enviar correo al estudiante
             const dedupKey = `postulacion-estatus:${postulacionId}:${nuevoEstatus}:${updated.version}`;
@@ -624,3 +656,37 @@ export async function verificarPostulacionExistente(vacanteId: number) {
         return false;
     }
 }
+
+/**
+ * 7. Estudiante confirma la oferta de plaza reservada.
+ */
+export async function confirmarOfertaPlazaAction(input: {
+    asignacionId: number;
+    versionEsperada?: number;
+}) {
+    const { confirmarOfertaPlazaService } = await import("@/lib/postulaciones/responderOfertaPlaza");
+    const res = await confirmarOfertaPlazaService(input);
+    if (res.success) {
+        revalidatePath("/mis-postulaciones");
+        revalidatePath("/inicio");
+    }
+    return res;
+}
+
+/**
+ * 8. Estudiante declina la oferta de plaza reservada.
+ */
+export async function declinarOfertaPlazaAction(input: {
+    asignacionId: number;
+    versionEsperada?: number;
+    motivoDeclinacion?: string;
+}) {
+    const { declinarOfertaPlazaService } = await import("@/lib/postulaciones/responderOfertaPlaza");
+    const res = await declinarOfertaPlazaService(input);
+    if (res.success) {
+        revalidatePath("/mis-postulaciones");
+        revalidatePath("/inicio");
+    }
+    return res;
+}
+

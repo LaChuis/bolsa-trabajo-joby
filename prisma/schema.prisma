@@ -63,6 +63,13 @@ enum EstatusVacante {
   CERRADA
 }
 
+enum EstatusAsignacionPlaza {
+  RESERVADA
+  CONFIRMADA
+  DECLINADA
+  VENCIDA
+}
+
 enum RolUsuario {
   ESTUDIANTE
   EMPRESA
@@ -121,6 +128,7 @@ model User {
   aiUsageLogs   AIUsageLog[]
   deviceLinkCodes DeviceLinkCode[]
   notificaciones Notificacion[]
+  bandejaEstado BandejaEstado?
 
   // Comunidad y Moderación (Fase 1)
   publicacionesCreadas Publicacion[]  @relation("UsuarioActorPublicacion")
@@ -304,11 +312,18 @@ model Vacante {
   estatus             EstatusVacante @default(ABIERTA)
   fecha_limite        DateTime? // Cuándo caduca la oferta
   cerrada_en          DateTime? // Cuándo la empresa cerró la convocatoria
+
+  // Control de Capacidad y Proceso de Selección
+  numPosiciones       Int            @default(1)
+  procesoConcluidoAt  DateTime?
+  causaConclusion     String?        // CUPO_CUBIERTO, CANCELADA_EMPRESA, VENCIDA
   
   // Relaciones
-  empresa             Empresa       @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  empresa             Empresa        @relation(fields: [empresaId], references: [id], onDelete: Cascade)
   postulaciones       Postulacion[]
-  publicaciones       Publicacion[] @relation("VacantePublicacion")
+  asignacionesPlaza   AsignacionPlaza[]
+  trabajosCierre      TrabajoCierre[]
+  publicaciones       Publicacion[]  @relation("VacantePublicacion")
   solicitudesContacto SolicitudContacto[]
   conversaciones      Conversacion[]
   
@@ -342,6 +357,9 @@ model Postulacion {
   cv_url_snapshot String?
   perfil_snapshot Json?    // { version: 2, identidad: {...}, bio: string, habilidades: string[], ... }
   vacante_snapshot Json?   // Condiciones históricas de la vacante al postularse
+
+  // Resolución y Asignación de Plaza
+  motivoResolucion String? // CUPO_CUBIERTO, DECISION_EMPRESA, RENUNCIA_ASPIRANTE
   
   createdAt       DateTime @default(now())
   updatedAt       DateTime @default(now()) @updatedAt
@@ -349,6 +367,7 @@ model Postulacion {
   estudiante      Estudiante @relation(fields: [estudianteId], references: [id], onDelete: Cascade)
   vacante         Vacante    @relation(fields: [vacanteId], references: [id], onDelete: Cascade)
   eventos         PostulacionEvento[]
+  asignacionPlaza AsignacionPlaza?
   solicitudesContacto SolicitudContacto[]
   conversaciones      Conversacion[]
 
@@ -413,6 +432,48 @@ model OutboxEvento {
   createdAt          DateTime  @default(now())
 
   @@index([estado, notBefore])
+}
+
+model AsignacionPlaza {
+  id              Int                    @id @default(autoincrement())
+  vacanteId       Int
+  postulacionId   Int                    @unique
+  estatus         EstatusAsignacionPlaza @default(RESERVADA)
+  expiraAt        DateTime
+  respondidaAt    DateTime?
+  version         Int                    @default(1)
+  createdAt       DateTime               @default(now())
+  updatedAt       DateTime               @updatedAt
+
+  vacante         Vacante                @relation(fields: [vacanteId], references: [id], onDelete: Cascade)
+  postulacion     Postulacion            @relation(fields: [postulacionId], references: [id], onDelete: Cascade)
+
+  @@index([vacanteId, estatus, expiraAt])
+}
+
+model BandejaEstado {
+  usuarioId       Int                    @id
+  revision        BigInt                 @default(1)
+  updatedAt       DateTime               @updatedAt
+
+  usuario         User                   @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+}
+
+model TrabajoCierre {
+  id                  Int                @id @default(autoincrement())
+  vacanteId           Int
+  version             Int                @default(1)
+  estado              String             @default("PENDIENTE") // PENDIENTE, EN_PROCESO, COMPLETADO, ERROR
+  cursorPostulacionId Int                @default(0)
+  procesadas          Int                @default(0)
+  totalAfectadas      Int                @default(0)
+  ultimoError         String?            @db.Text
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
+
+  vacante             Vacante            @relation(fields: [vacanteId], references: [id], onDelete: Cascade)
+
+  @@index([vacanteId, estado])
 }
 
 // -----------------------------------------------------------------------------

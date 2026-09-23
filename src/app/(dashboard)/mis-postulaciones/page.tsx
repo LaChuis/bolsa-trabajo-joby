@@ -23,6 +23,10 @@ export default async function MisPostulacionesPage() {
                             vacante: {
                                 include: { empresa: true }
                             },
+                            asignacionPlaza: true,
+                            solicitudesContacto: {
+                                where: { estatus: "PENDIENTE" }
+                            },
                             eventos: {
                                 orderBy: { createdAt: "desc" },
                                 take: 3

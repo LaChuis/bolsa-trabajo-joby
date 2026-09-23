@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { procesarOutboxEventos } from "@/lib/notificaciones/outboxProcessor";
+import { procesarLoteCierreVacante } from "@/lib/trabajos/procesarCierreVacante";
 
 export async function GET(request: Request) {
     const cronSecret = process.env.CRON_SECRET;
@@ -11,11 +12,13 @@ export async function GET(request: Request) {
     }
 
     try {
-        const resultado = await procesarOutboxEventos(25);
+        const resultadoCierres = await procesarLoteCierreVacante(25);
+        const resultadoOutbox = await procesarOutboxEventos(25);
         return NextResponse.json({
             ok: true,
             timestamp: new Date().toISOString(),
-            ...resultado,
+            cierres: resultadoCierres,
+            ...resultadoOutbox,
         });
     } catch (error: any) {
         console.error("Error en cron process-outbox:", error);

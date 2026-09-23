@@ -6,6 +6,8 @@ import { calcularProgresoEstudiante } from '@/lib/perfilEstudiante';
 import { obtenerEstudianteYSincronizarHito } from '@/lib/syncPerfilEstudiante';
 import { TipoContrato } from '@prisma/client';
 
+import NotificacionesListener from '@/components/notificaciones/NotificacionesListener';
+
 export default async function DashboardLayout({ children }: { children: React.ReactNode; }) {
     const session = await getSession();
 
@@ -44,7 +46,9 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
     return (
         <DashboardShell perfil={perfilReal}>
+            <NotificacionesListener />
             {children}
         </DashboardShell>
     );
 }
+
