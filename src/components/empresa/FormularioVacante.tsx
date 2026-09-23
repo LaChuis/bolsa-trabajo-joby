@@ -3,80 +3,33 @@
 import * as React from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import * as z from "zod"
 import { crearVacanteAction, editarVacanteAction } from "@/actions/vacantes"
 import { toast } from "sonner"
 import {
-    Plus,
     X,
     Briefcase,
     MapPin,
     DollarSign,
     Sparkles,
-    Wrench,
-    Languages,
     Clock,
-    Check,
-    ChevronsUpDown,
     AlertCircle,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import {
-    Command,
-    CommandEmpty,
-    CommandGroup,
-    CommandInput,
-    CommandItem,
-    CommandList,
-} from "@/components/ui/command"
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { cn } from "@/lib/utils"
-import { habilidades as sugerenciasHabilidades } from "@/lib/data/habilidades"
-import catalogos from "@/lib/data/idiomas.json"
-import locacionesRaw from "@/lib/data/mexico.json"
+import SelectorEstadoMunicipio from "@/components/SelectorEstadoMunicipio"
+import SelectorHabilidades from "@/components/empresa/SelectorHabilidades"
+import SelectorIdiomas from "@/components/empresa/SelectorIdiomas"
+import { separarHabilidadesEIdiomas } from "@/lib/habilidadesVacante"
+import { getMinimaFechaCierreVacanteString } from "@/lib/vacanteFechaLimite"
 import {
-    esFechaCierreVacanteValida,
-    getMinimaFechaCierreVacanteString,
-} from "@/lib/vacanteFechaLimite"
-
-const ubicaciones = locacionesRaw as Record<string, string[]>
-const listaEstados = Object.keys(ubicaciones)
-
-const horarioRegex =
-    /^([01][0-9]|2[0-3]):[0-5][0-9] - ([01][0-9]|2[0-3]):[0-5][0-9]$/
-
-/** Alineado con `vacanteSchema` del servidor (mismos límites y mensajes clave). */
-const vacanteFormSchema = z.object({
-    titulo: z
-        .string()
-        .trim()
-        .min(5, "El título debe tener al menos 5 caracteres")
-        .max(100, "Máximo 100 caracteres"),
-    descripcion: z
-        .string()
-        .trim()
-        .min(20, "La descripción debe ser más detallada (mín. 20 caracteres)"),
-    tipo_contrato: z.enum(["ESTADIA", "MEDIO_TIEMPO", "TIEMPO_COMPLETO"], {
-        message: "Selecciona un tipo de contrato",
-    }),
-    modalidad: z.enum(["PRESENCIAL", "HIBRIDO", "REMOTO"], {
-        message: "Selecciona una modalidad",
-    }),
-    estado: z.string().min(2, "Selecciona un estado"),
-    municipio: z.string().min(2, "Selecciona un municipio"),
-    sueldo_min: z.string().optional(),
-    sueldo_max: z.string().optional(),
-    fecha_limite: z
-        .string()
-        .min(1, "Selecciona la fecha de cierre de la vacante")
-        .refine(esFechaCierreVacanteValida, {
-            message: "La fecha de cierre debe ser como mínimo mañana",
-        }),
-})
-
-type VacanteFormValues = z.infer<typeof vacanteFormSchema>
+    vacanteFormSchema,
+    parseSueldo,
+    formatFechaToLocalString,
+    horarioRegex,
+    type VacanteFormValues,
+} from "@/lib/vacanteForm"
 
 interface FormularioVacanteProps {
     onSuccess: () => void
@@ -84,42 +37,13 @@ interface FormularioVacanteProps {
     vacanteAEditar?: any
 }
 
-function parseSueldo(raw: string | undefined): number | null {
-    if (raw == null || String(raw).trim() === "") return null
-    const n = Number(raw)
-    return Number.isFinite(n) ? n : null
-}
-
-const formatFechaToLocalString = (fechaInput: any) => {
-    if (!fechaInput) return getMinimaFechaCierreVacanteString();
-    const d = new Date(fechaInput);
-    if (isNaN(d.getTime())) return getMinimaFechaCierreVacanteString();
-    const y = d.getFullYear();
-    const m = String(d.getMonth() + 1).padStart(2, "0");
-    const day = String(d.getDate()).padStart(2, "0");
-    return `${y}-${m}-${day}`;
-}
-
 export default function FormularioVacante({ onSuccess, onCancel, vacanteAEditar }: FormularioVacanteProps) {
-    const [inputHabilidad, setInputHabilidad] = React.useState("")
-    const [habilidadesSeleccionadas, setHabilidadesSeleccionadas] = React.useState<string[]>(() => {
-        if (vacanteAEditar?.habilidades_req) {
-            return vacanteAEditar.habilidades_req.filter((h: string) => !h.includes(" - "))
-        }
-        return []
-    })
-    const [idiomaTemp, setIdiomaTemp] = React.useState("")
-    const [nivelTemp, setNivelTemp] = React.useState("")
-    const [idiomasSeleccionados, setIdiomasSeleccionados] = React.useState<string[]>(() => {
-        const list = []
-        if (vacanteAEditar?.idiomas_req) {
-            list.push(...vacanteAEditar.idiomas_req)
-        }
-        if (vacanteAEditar?.habilidades_req) {
-            list.push(...vacanteAEditar.habilidades_req.filter((h: string) => h.includes(" - ")))
-        }
-        return list
-    })
+    const [habilidadesSeleccionadas, setHabilidadesSeleccionadas] = React.useState<string[]>(
+        () => separarHabilidadesEIdiomas(vacanteAEditar?.habilidades_req).habilidades
+    )
+    const [idiomasSeleccionados, setIdiomasSeleccionados] = React.useState<string[]>(
+        () => separarHabilidadesEIdiomas(vacanteAEditar?.habilidades_req, vacanteAEditar?.idiomas_req).idiomas
+    )
     const [horaEntrada, setHoraEntrada] = React.useState(() => {
         if (vacanteAEditar?.horario && horarioRegex.test(vacanteAEditar.horario)) {
             return vacanteAEditar.horario.split(" - ")[0]
@@ -132,8 +56,6 @@ export default function FormularioVacante({ onSuccess, onCancel, vacanteAEditar 
         }
         return "18:00"
     })
-    const [openEstado, setOpenEstado] = React.useState(false)
-    const [openMunicipio, setOpenMunicipio] = React.useState(false)
     const [errorRequisitos, setErrorRequisitos] = React.useState(false)
     const [confirmarGuardar, setConfirmarGuardar] = React.useState(false)
 
@@ -161,58 +83,6 @@ export default function FormularioVacante({ onSuccess, onCancel, vacanteAEditar 
     const estadoActual = watch("estado")
     const municipioActual = watch("municipio")
     const tipoContrato = watch("tipo_contrato")
-
-    const municipiosDisponibles = estadoActual ? ubicaciones[estadoActual] || [] : []
-
-    const sugerenciasFiltradas =
-        inputHabilidad.trim() === ""
-            ? []
-            : (sugerenciasHabilidades || [])
-                  .filter(
-                      (sug) =>
-                          sug.toLowerCase().includes(inputHabilidad.toLowerCase()) &&
-                          !habilidadesSeleccionadas.some((h) => h.toLowerCase() === sug.toLowerCase())
-                  )
-                  .slice(0, 5)
-
-    const agregarHabilidad = (habilidad: string) => {
-        const limpia = habilidad.trim()
-        if (!limpia) return
-        if (habilidadesSeleccionadas.length >= 15) {
-            toast.error("Máximo 15 habilidades.")
-            return
-        }
-        if (habilidadesSeleccionadas.some((h) => h.toLowerCase() === limpia.toLowerCase())) return
-
-        const capitalizada = limpia.charAt(0).toUpperCase() + limpia.slice(1).toLowerCase()
-        setHabilidadesSeleccionadas([...habilidadesSeleccionadas, capitalizada])
-        setErrorRequisitos(false)
-        setInputHabilidad("")
-    }
-
-    const quitarHabilidad = (index: number) => {
-        setHabilidadesSeleccionadas(habilidadesSeleccionadas.filter((_, i) => i !== index))
-    }
-
-    const agregarIdioma = () => {
-        if (!idiomaTemp || !nivelTemp) {
-            toast.error("Selecciona idioma y nivel.")
-            return
-        }
-        const formato = `${idiomaTemp} - ${nivelTemp.split(" - ")[0]}`
-        if (idiomasSeleccionados.some((i) => i.startsWith(idiomaTemp))) {
-            toast.error("Ya agregaste este idioma.")
-            return
-        }
-        setIdiomasSeleccionados([...idiomasSeleccionados, formato])
-        setErrorRequisitos(false)
-        setIdiomaTemp("")
-        setNivelTemp("")
-    }
-
-    const quitarIdioma = (index: number) => {
-        setIdiomasSeleccionados(idiomasSeleccionados.filter((_, i) => i !== index))
-    }
 
     const onSubmit = async (data: VacanteFormValues) => {
         if (habilidadesSeleccionadas.length === 0 && idiomasSeleccionados.length === 0) {
@@ -444,126 +314,17 @@ export default function FormularioVacante({ onSuccess, onCancel, vacanteAEditar 
                             </p>
                         </div>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <div className="flex flex-col space-y-1.5">
-                                <Label className="text-sm font-medium text-gray-700">Estado *</Label>
-                                <Popover open={openEstado} onOpenChange={setOpenEstado}>
-                                    <PopoverTrigger asChild>
-                                        <Button
-                                            type="button"
-                                            variant="outline"
-                                            role="combobox"
-                                            aria-expanded={openEstado}
-                                            className={cn(
-                                                "w-full justify-between bg-white font-normal",
-                                                !estadoActual && "text-muted-foreground",
-                                                errors.estado && "border-red-500"
-                                            )}
-                                        >
-                                            {estadoActual || "Buscar estado..."}
-                                            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                                        </Button>
-                                    </PopoverTrigger>
-                                    <PopoverContent className="w-[300px] p-0 z-[110]" align="start">
-                                        <Command>
-                                            <CommandInput placeholder="Escribe tu estado..." />
-                                            <CommandList>
-                                                <CommandEmpty>No se encontró el estado.</CommandEmpty>
-                                                <CommandGroup>
-                                                    {listaEstados.map((estado) => (
-                                                        <CommandItem
-                                                            key={estado}
-                                                            value={estado}
-                                                            onSelect={(v) => {
-                                                                const estadoReal = listaEstados.find(
-                                                                    (e) => e.toLowerCase() === v.toLowerCase()
-                                                                )
-                                                                setValue("estado", estadoReal || "", {
-                                                                    shouldValidate: true,
-                                                                })
-                                                                setValue("municipio", "", { shouldValidate: true })
-                                                                setOpenEstado(false)
-                                                            }}
-                                                        >
-                                                            <Check
-                                                                className={cn(
-                                                                    "mr-2 h-4 w-4",
-                                                                    estadoActual === estado ? "opacity-100" : "opacity-0"
-                                                                )}
-                                                            />
-                                                            {estado}
-                                                        </CommandItem>
-                                                    ))}
-                                                </CommandGroup>
-                                            </CommandList>
-                                        </Command>
-                                    </PopoverContent>
-                                </Popover>
-                                {errors.estado && (
-                                    <p className="text-xs text-red-500">{errors.estado.message}</p>
-                                )}
-                            </div>
-                            <div className="flex flex-col space-y-1.5">
-                                <Label className="text-sm font-medium text-gray-700">Municipio *</Label>
-                                <Popover open={openMunicipio} onOpenChange={setOpenMunicipio}>
-                                    <PopoverTrigger asChild>
-                                        <Button
-                                            type="button"
-                                            variant="outline"
-                                            role="combobox"
-                                            aria-expanded={openMunicipio}
-                                            disabled={!estadoActual}
-                                            className={cn(
-                                                "w-full justify-between bg-white font-normal",
-                                                !municipioActual && "text-muted-foreground",
-                                                !estadoActual && "bg-gray-100",
-                                                errors.municipio && "border-red-500"
-                                            )}
-                                        >
-                                            {municipioActual ||
-                                                (estadoActual ? "Buscar municipio..." : "Primero elige un estado")}
-                                            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                                        </Button>
-                                    </PopoverTrigger>
-                                    <PopoverContent className="w-[300px] p-0 z-[110]" align="start">
-                                        <Command>
-                                            <CommandInput placeholder="Escribe tu municipio..." />
-                                            <CommandList>
-                                                <CommandEmpty>No se encontró el municipio.</CommandEmpty>
-                                                <CommandGroup>
-                                                    {municipiosDisponibles.map((mun) => (
-                                                        <CommandItem
-                                                            key={mun}
-                                                            value={mun}
-                                                            onSelect={(v) => {
-                                                                const munReal = municipiosDisponibles.find(
-                                                                    (m) => m.toLowerCase() === v.toLowerCase()
-                                                                )
-                                                                setValue("municipio", munReal || "", {
-                                                                    shouldValidate: true,
-                                                                })
-                                                                setOpenMunicipio(false)
-                                                            }}
-                                                        >
-                                                            <Check
-                                                                className={cn(
-                                                                    "mr-2 h-4 w-4",
-                                                                    municipioActual === mun ? "opacity-100" : "opacity-0"
-                                                                )}
-                                                            />
-                                                            {mun}
-                                                        </CommandItem>
-                                                    ))}
-                                                </CommandGroup>
-                                            </CommandList>
-                                        </Command>
-                                    </PopoverContent>
-                                </Popover>
-                                {errors.municipio && (
-                                    <p className="text-xs text-red-500">{errors.municipio.message}</p>
-                                )}
-                            </div>
-                        </div>
+                        <SelectorEstadoMunicipio
+                            className="grid grid-cols-1 sm:grid-cols-2 gap-4"
+                            contentClassName="z-[110]"
+                            align="start"
+                            estado={estadoActual}
+                            municipio={municipioActual}
+                            onEstadoChange={(e) => setValue("estado", e, { shouldValidate: true })}
+                            onMunicipioChange={(m) => setValue("municipio", m, { shouldValidate: true })}
+                            errorEstado={errors.estado?.message}
+                            errorMunicipio={errors.municipio?.message}
+                        />
                     </div>
 
                     <div className="bg-violet-50/40 p-5 rounded-2xl border border-violet-100 space-y-5">
@@ -618,137 +379,23 @@ export default function FormularioVacante({ onSuccess, onCancel, vacanteAEditar 
                     </div>
                 </div>
 
-                <div className={cn(
-                    "bg-gray-50 p-5 rounded-2xl border space-y-4 transition-colors",
-                    errorRequisitos ? "border-red-500 bg-red-50/10" : "border-gray-100"
-                )}>
-                    <h3 className="text-sm font-bold text-gray-800 flex items-center gap-2">
-                        <Wrench className="w-4 h-4 text-violet-600" />
-                        Habilidades requeridas
-                    </h3>
-                    <div className="relative">
-                        <Input
-                            type="text"
-                            value={inputHabilidad}
-                            onChange={(e) => setInputHabilidad(e.target.value)}
-                            onKeyDown={(e) => {
-                                if (e.key === "Enter") {
-                                    e.preventDefault()
-                                    agregarHabilidad(inputHabilidad)
-                                }
-                            }}
-                            placeholder="Ej: React, Cocina Mexicana..."
-                            autoComplete="off"
-                            className="pr-20"
-                        />
-                        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-gray-500 bg-gray-100 px-2 py-0.5 rounded-md">
-                            {habilidadesSeleccionadas.length}/15
-                        </span>
-                        {sugerenciasFiltradas.length > 0 && (
-                            <ul className="absolute z-[110] w-full bg-white border border-gray-200 shadow-lg rounded-xl mt-1 overflow-hidden">
-                                {sugerenciasFiltradas.map((sug, idx) => (
-                                    <li
-                                        key={idx}
-                                        onMouseDown={(e) => {
-                                            e.preventDefault()
-                                            agregarHabilidad(sug)
-                                        }}
-                                        className="px-4 py-2.5 text-sm text-gray-700 hover:bg-violet-50 hover:text-violet-800 cursor-pointer border-b border-gray-50 last:border-0"
-                                    >
-                                        {sug}
-                                    </li>
-                                ))}
-                            </ul>
-                        )}
-                    </div>
-                    <div className="flex flex-wrap gap-2 min-h-[46px] p-2 bg-white rounded-xl border border-dashed border-gray-200">
-                        {habilidadesSeleccionadas.length === 0 && (
-                            <p className="text-xs text-gray-500 italic p-2">
-                                Escribe y presiona Enter para añadir habilidades técnicas...
-                            </p>
-                        )}
-                        {habilidadesSeleccionadas.map((h, i) => (
-                            <span
-                                key={`${h}-${i}`}
-                                className="flex items-center gap-1.5 px-3 py-1.5 bg-violet-50 text-violet-900 border border-violet-200 rounded-lg text-xs font-medium"
-                            >
-                                {h}
-                                <button
-                                    type="button"
-                                    onClick={() => quitarHabilidad(i)}
-                                    className="text-gray-400 hover:text-red-600 transition-colors"
-                                    aria-label={`Quitar ${h}`}
-                                >
-                                    <X className="w-3.5 h-3.5" />
-                                </button>
-                            </span>
-                        ))}
-                    </div>
-                </div>
+                <SelectorHabilidades
+                    habilidades={habilidadesSeleccionadas}
+                    onChange={(nuevas) => {
+                        if (nuevas.length > habilidadesSeleccionadas.length) setErrorRequisitos(false)
+                        setHabilidadesSeleccionadas(nuevas)
+                    }}
+                    error={errorRequisitos}
+                />
 
-                <div className={cn(
-                    "p-5 rounded-2xl border space-y-4 transition-colors",
-                    errorRequisitos ? "bg-red-50/10 border-red-500" : "bg-violet-50/40 border-violet-100"
-                )}>
-                    <h3 className="text-sm font-bold text-violet-900 flex items-center gap-2">
-                        <Languages className="w-4 h-4 text-violet-600" />
-                        Idiomas requeridos
-                    </h3>
-                    <div className="flex flex-col sm:flex-row gap-2">
-                        <select
-                            value={idiomaTemp}
-                            onChange={(e) => setIdiomaTemp(e.target.value)}
-                            className="flex-1 rounded-lg border border-gray-300 bg-white p-2.5 text-sm focus:ring-2 focus:ring-violet-500 outline-none"
-                        >
-                            <option value="">Seleccionar idioma...</option>
-                            {(catalogos?.lista || []).map((i) => (
-                                <option key={i} value={i}>
-                                    {i}
-                                </option>
-                            ))}
-                        </select>
-                        <select
-                            value={nivelTemp}
-                            onChange={(e) => setNivelTemp(e.target.value)}
-                            className="flex-1 rounded-lg border border-gray-300 bg-white p-2.5 text-sm focus:ring-2 focus:ring-violet-500 outline-none"
-                        >
-                            <option value="">Nivel...</option>
-                            {(catalogos?.niveles || []).map((n) => (
-                                <option key={n} value={n}>
-                                    {n}
-                                </option>
-                            ))}
-                        </select>
-                        <Button
-                            type="button"
-                            onClick={agregarIdioma}
-                            className="bg-violet-600 hover:bg-violet-700 text-white shrink-0"
-                        >
-                            <Plus className="w-4 h-4 mr-1.5" />
-                            Añadir
-                        </Button>
-                    </div>
-                    {idiomasSeleccionados.length > 0 && (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                            {idiomasSeleccionados.map((idioma, index) => (
-                                <div
-                                    key={`${idioma}-${index}`}
-                                    className="flex items-center justify-between bg-white p-3 rounded-xl border border-violet-100"
-                                >
-                                    <span className="text-sm font-medium text-violet-900">{idioma}</span>
-                                    <button
-                                        type="button"
-                                        onClick={() => quitarIdioma(index)}
-                                        className="text-gray-400 hover:text-red-600 transition-colors"
-                                        aria-label="Quitar idioma"
-                                    >
-                                        <X className="w-4 h-4" />
-                                    </button>
-                                </div>
-                            ))}
-                        </div>
-                    )}
-                </div>
+                <SelectorIdiomas
+                    idiomas={idiomasSeleccionados}
+                    onChange={(nuevos) => {
+                        if (nuevos.length > idiomasSeleccionados.length) setErrorRequisitos(false)
+                        setIdiomasSeleccionados(nuevos)
+                    }}
+                    error={errorRequisitos}
+                />
                 {errorRequisitos && (
                     <p className="text-sm text-red-500 font-medium animate-in fade-in-50 duration-200">
                         * Debes añadir al menos una habilidad o un idioma requerido.

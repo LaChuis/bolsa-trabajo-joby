@@ -1,8 +1,7 @@
 "use server";
-
-import { getSession } from "@/lib/session";
-import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
+import { prisma } from "@/lib/prisma";
+import { getSession } from "@/lib/session";
 
 export async function updateOpcionesCompartir(data: {
     perfil_publico?: boolean;
@@ -35,6 +34,6 @@ export async function updateOpcionesCompartir(data: {
 
     // Revalidamos la ruta del perfil para que la UI se actualice
     revalidatePath("/perfil");
-    
+
     return { success: true };
 }

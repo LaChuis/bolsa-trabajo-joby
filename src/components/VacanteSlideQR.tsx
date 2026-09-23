@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { encodeId } from "@/lib/hash";
+import { urlCortaVacante } from "@/lib/vacanteUrls";
 import { MapPin, DollarSign, Briefcase, Building2, Clock } from "lucide-react";
 
 interface VacanteSlideQRProps {
@@ -46,13 +47,11 @@ export default function VacanteSlideQR({ vacante }: VacanteSlideQRProps) {
                                : "https://bolsa-trabajo-teal.vercel.app");
 
             const empresaId = vacante.empresaId || vacante.empresa?.id;
-            const hashEmpresa = empresaId ? encodeId(empresaId) : "";
-            const hashVacante = encodeId(vacante.id);
             
             // Si tenemos empresaId usamos el enlace corto /e/, si no, enlace directo /v/
-            const urlDestino = hashEmpresa 
-                ? `${origin}/e/${hashEmpresa}?vacante=${hashVacante}`
-                : `${origin}/v/${hashVacante}`;
+            const urlDestino = empresaId
+                ? urlCortaVacante(empresaId, vacante.id, origin)
+                : `${origin}/v/${encodeId(vacante.id)}`;
 
             setUrlApiQr(`${origin}/api/qr?data=${encodeURIComponent(urlDestino)}&dark=009374`);
             setMounted(true);
