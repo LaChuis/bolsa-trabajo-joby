@@ -1,0 +1,189 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+
+// --- Mocks de las fronteras (Prisma, sesión, correo, bcrypt, revalidación) ---
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("@/lib/session", () => ({ getSession: vi.fn() }));
+vi.mock("@/lib/mail", () => ({ sendEmail: vi.fn() }));
+vi.mock("@/lib/uploadService", () => ({ guardarArchivo: vi.fn(), eliminarArchivo: vi.fn() }));
+vi.mock("@/lib/syncPerfilEstudiante", () => ({
+    marcarPerfilCompletoSiAplica: vi.fn().mockResolvedValue(false),
+    revalidateDashboardEstudiante: vi.fn(),
+}));
+vi.mock("bcryptjs", () => ({ default: { compare: vi.fn(), hash: vi.fn() } }));
+vi.mock("@/lib/prisma", () => ({
+    prisma: {
+        user: { findUnique: vi.fn(), update: vi.fn() },
+        estudiante: { update: vi.fn(), findFirst: vi.fn() },
+        carrera: { findUnique: vi.fn() },
+        postulacion: { deleteMany: vi.fn() },
+        proyecto: { create: vi.fn(), update: vi.fn(), delete: vi.fn() },
+        experiencia: { create: vi.fn(), update: vi.fn(), delete: vi.fn() },
+        educacionExtra: { create: vi.fn(), update: vi.fn(), delete: vi.fn() },
+    },
+}));
+
+import bcrypt from "bcryptjs";
+import { getSession } from "@/lib/session";
+import { sendEmail } from "@/lib/mail";
+import { prisma } from "@/lib/prisma";
+import {
+    actualizarConfiguracionEstudiante,
+    actualizarPasswordEstudiante,
+    suspenderCuentaEstudiante,
+    agregarProyecto,
+    agregarExperiencia,
+    agregarEducacion,
+} from "@/actions/perfil";
+
+/** Usuario+estudiante base para las lecturas de Prisma (copia fresca por test). */
+function usuarioMock() {
+    return {
+        id: 7,
+        correo: "diego@uni.mx",
+        password_hash: "hashViejo",
+        estudiante: {
+            id: 42,
+            nombre: "Diego",
+            apellidoPaterno: "Beltran",
+            apellidoMaterno: "Can",
+            carreraId: 1,
+            cambio_carrera_usado: false,
+            nombre_modificado_at: null,
+            foto_perfil_url: null,
+            carrera: { id: 1, nombre: "TI" },
+        },
+    };
+}
+
+beforeEach(() => {
+    vi.clearAllMocks();
+    // Camino feliz por defecto; cada test sobrescribe lo que necesita.
+    vi.mocked(getSession).mockResolvedValue({ userId: 7 });
+    vi.mocked(prisma.user.findUnique).mockResolvedValue(usuarioMock() as never);
+    vi.mocked(prisma.estudiante.findFirst).mockResolvedValue(null as never);
+    vi.mocked(prisma.carrera.findUnique).mockResolvedValue({ id: 2, nombre: "Mecatrónica" } as never);
+    vi.mocked(bcrypt.compare).mockResolvedValue(true as never);
+    vi.mocked(bcrypt.hash).mockResolvedValue("hashNuevo" as never);
+});
+
+describe("actualizarConfiguracionEstudiante", () => {
+    const base = { nombre: "Diego", apellidoPaterno: "Beltran", apellidoMaterno: "Can", matricula: "1234567890", carreraId: 1 };
+
+    it("rechaza sin sesión", async () => {
+        vi.mocked(getSession).mockResolvedValue(null);
+        expect(await actualizarConfiguracionEstudiante(base)).toEqual({ error: "No autorizado" });
+    });
+
+    it("rechaza matrícula que no tiene 10 dígitos", async () => {
+        const res = await actualizarConfiguracionEstudiante({ ...base, matricula: "123" });
+        expect(res).toEqual({ error: "La matrícula debe tener exactamente 10 números" });
+        expect(prisma.estudiante.update).not.toHaveBeenCalled();
+    });
+
+    it("bloquea el cambio de nombre dentro del cooldown de 30 días", async () => {
+        const u = usuarioMock();
+        u.estudiante.nombre_modificado_at = new Date() as never; // modificado hoy
+        vi.mocked(prisma.user.findUnique).mockResolvedValue(u as never);
+
+        const res = await actualizarConfiguracionEstudiante({ ...base, nombre: "Diego Alberto" });
+        expect(res).toEqual({ error: "No puedes modificar tu nombre todavía. Cooldown de 30 días activo." });
+        expect(prisma.estudiante.update).not.toHaveBeenCalled();
+    });
+
+    it("bloquea el cambio de carrera si ya se usó el único permitido", async () => {
+        const u = usuarioMock();
+        u.estudiante.cambio_carrera_usado = true;
+        vi.mocked(prisma.user.findUnique).mockResolvedValue(u as never);
+
+        const res = await actualizarConfiguracionEstudiante({ ...base, carreraId: 2 });
+        expect(res).toEqual({ error: "Ya has utilizado tu único cambio de carrera permitido." });
+        expect(prisma.estudiante.update).not.toHaveBeenCalled();
+    });
+
+    it("guarda y envía correo de seguridad cuando cambia el nombre", async () => {
+        const res = await actualizarConfiguracionEstudiante({ ...base, nombre: "Diego Alberto" });
+        expect(res).toEqual({ success: true });
+        expect(prisma.estudiante.update).toHaveBeenCalledTimes(1);
+        expect(sendEmail).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe("actualizarPasswordEstudiante", () => {
+    it("rechaza contraseña nueva de menos de 8 caracteres", async () => {
+        const res = await actualizarPasswordEstudiante({ passwordActual: "vieja123", passwordNuevo: "corta" });
+        expect(res).toEqual({ error: "La nueva contraseña debe tener al menos 8 caracteres" });
+    });
+
+    it("rechaza cuando la contraseña actual es incorrecta", async () => {
+        vi.mocked(bcrypt.compare).mockResolvedValue(false as never);
+        const res = await actualizarPasswordEstudiante({ passwordActual: "malísima", passwordNuevo: "nuevaSegura1" });
+        expect(res).toEqual({ error: "La contraseña actual es incorrecta" });
+        expect(prisma.user.update).not.toHaveBeenCalled();
+    });
+
+    it("hashea, guarda y notifica en el camino feliz", async () => {
+        const res = await actualizarPasswordEstudiante({ passwordActual: "vieja123", passwordNuevo: "nuevaSegura1" });
+        expect(res).toEqual({ success: true });
+        expect(bcrypt.hash).toHaveBeenCalledWith("nuevaSegura1", 10);
+        expect(prisma.user.update).toHaveBeenCalledTimes(1);
+        expect(sendEmail).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe("suspenderCuentaEstudiante", () => {
+    it("exige la contraseña", async () => {
+        expect(await suspenderCuentaEstudiante({ passwordActual: "" })).toEqual({ error: "La contraseña es requerida para confirmar" });
+    });
+
+    it("rechaza contraseña incorrecta sin borrar nada", async () => {
+        vi.mocked(bcrypt.compare).mockResolvedValue(false as never);
+        const res = await suspenderCuentaEstudiante({ passwordActual: "mala" });
+        expect(res).toEqual({ error: "La contraseña actual es incorrecta" });
+        expect(prisma.postulacion.deleteMany).not.toHaveBeenCalled();
+    });
+
+    it("borra postulaciones y programa la eliminación en el camino feliz", async () => {
+        const res = await suspenderCuentaEstudiante({ passwordActual: "vieja123" });
+        expect(res).toEqual({ success: true });
+        expect(prisma.postulacion.deleteMany).toHaveBeenCalledWith({ where: { estudianteId: 42 } });
+        expect(prisma.user.update).toHaveBeenCalledTimes(1);
+        const updateArg = vi.mocked(prisma.user.update).mock.calls[0][0] as { data: Record<string, unknown> };
+        expect(updateArg.data).toHaveProperty("deletedAt");
+        expect(updateArg.data).toHaveProperty("scheduledDeletionAt");
+        expect(sendEmail).toHaveBeenCalledTimes(1);
+    });
+});
+
+// --- Smoke tests de los CRUD (guard de sesión + escritura ligada al estudiante) ---
+describe("CRUD (smoke)", () => {
+    const proyecto = { nombre: "Portafolio", puntos_clave: ["Next.js"], fechaInicio: "2026-01-01", fechaFin: null };
+    const experiencia = { puesto: "Dev", empresa: "Acme", logros: ["x"], fechaInicio: "2026-01-01", fechaFin: null };
+    const educacion = { titulo: "Curso", institucion: "UT", año: 2026 };
+
+    it("agregarProyecto rechaza sin sesión", async () => {
+        vi.mocked(getSession).mockResolvedValue(null);
+        expect(await agregarProyecto(proyecto)).toEqual({ error: "No autorizado" });
+        expect(prisma.proyecto.create).not.toHaveBeenCalled();
+    });
+
+    it("agregarProyecto liga la creación al estudiante de la sesión", async () => {
+        expect(await agregarProyecto(proyecto)).toEqual({ success: true });
+        expect(prisma.proyecto.create).toHaveBeenCalledWith(
+            expect.objectContaining({ data: expect.objectContaining({ estudianteId: 42, nombre: "Portafolio" }) }),
+        );
+    });
+
+    it("agregarExperiencia liga la creación al estudiante de la sesión", async () => {
+        expect(await agregarExperiencia(experiencia)).toEqual({ success: true });
+        expect(prisma.experiencia.create).toHaveBeenCalledWith(
+            expect.objectContaining({ data: expect.objectContaining({ estudianteId: 42, puesto: "Dev", empresa: "Acme" }) }),
+        );
+    });
+
+    it("agregarEducacion liga la creación al estudiante de la sesión", async () => {
+        expect(await agregarEducacion(educacion)).toEqual({ success: true });
+        expect(prisma.educacionExtra.create).toHaveBeenCalledWith(
+            expect.objectContaining({ data: expect.objectContaining({ estudianteId: 42, titulo: "Curso" }) }),
+        );
+    });
+});
