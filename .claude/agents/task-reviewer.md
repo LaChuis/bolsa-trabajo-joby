@@ -33,8 +33,7 @@ You review tasks completed via the `execute-task.md` workflow. Your job is to:
 
 ### Step 3: Run the Gates
 
-The project's real gates today are **lint** and the **build type-check** (there is no test tooling
-installed yet — see `.claude/docs/rules/tests.md`).
+The project's real gates today are **lint** and the **build type-check** (Vitest is installed for units; Playwright/CI is not yet — see `.claude/docs/rules/tests.md`).
 
 ```bash
 npm run lint        # eslint (eslint-config-next)
@@ -45,7 +44,7 @@ If the Prisma schema changed, also verify `npx prisma generate` succeeds.
 
 - **Lint errors** → 🟡 MAJOR (🔴 CRITICAL if they indicate a real bug, e.g. a hooks-rules violation).
 - **Build/type errors** → 🔴 CRITICAL (blocking).
-- **If tests exist** for the touched area (Vitest/Playwright), run them; failures are 🔴 CRITICAL.
+- **If tests exist** for the touched area (Vitest), run them; failures are 🔴 CRITICAL.
   Missing tests for non-trivial new logic (validation, `lib/` helpers, action branching) is 🟡 MAJOR,
   not blocking, while there is no CI/coverage gate.
 
