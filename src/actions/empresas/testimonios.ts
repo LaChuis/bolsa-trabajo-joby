@@ -4,6 +4,64 @@ import { prisma } from "@/lib/prisma";
 import { getUsuarioAutenticado } from "@/lib/auth/requireUser";
 import { revalidatePath } from "next/cache";
 
+async function getCatalogoFrasesSafe(filter?: { activo?: boolean; id?: { in: string[] } }): Promise<Array<{ id: string; texto: string; polaridad: any; activo: boolean }>> {
+    try {
+        if ((prisma as any).catalogoFrasesTestimonio?.findMany) {
+            return await (prisma as any).catalogoFrasesTestimonio.findMany({
+                where: filter || { activo: true },
+                orderBy: { creadoEn: "asc" }
+            });
+        }
+    } catch {
+        // Fallback a queryRaw
+    }
+
+    try {
+        if (filter?.id?.in) {
+            if (filter.id.in.length === 0) return [];
+            return await prisma.$queryRaw<Array<{ id: string; texto: string; polaridad: any; activo: boolean }>>`
+                SELECT id, texto, polaridad, activo FROM "CatalogoFrasesTestimonio"
+                WHERE activo = true AND id = ANY(${filter.id.in}::text[])
+                ORDER BY "creadoEn" ASC
+            `;
+        }
+        return await prisma.$queryRaw<Array<{ id: string; texto: string; polaridad: any; activo: boolean }>>`
+            SELECT id, texto, polaridad, activo FROM "CatalogoFrasesTestimonio"
+            WHERE activo = true
+            ORDER BY "creadoEn" ASC
+        `;
+    } catch (e: any) {
+        console.error("Error al consultar CatalogoFrasesTestimonio:", e);
+        return [];
+    }
+}
+
+export async function obtenerCatalogoFrasesAction() {
+    try {
+        const frases = await getCatalogoFrasesSafe();
+        return { success: true, frases };
+    } catch (e: any) {
+        return { success: false, error: e.message, frases: [] };
+    }
+}
+
+export async function obtenerMiTestimonioParaEmpresaAction(empresaId: number) {
+    const usuario = await getUsuarioAutenticado();
+    if (!usuario || !usuario.estudiante) {
+        return { success: false, testimonio: null };
+    }
+
+    const testimonio = await prisma.testimonioEmpresa.findFirst({
+        where: {
+            empresaId,
+            estudianteId: usuario.estudiante.id,
+            archivadoEn: null
+        }
+    });
+
+    return { success: true, testimonio };
+}
+
 export async function crearTestimonioEstadiaAction(input: {
     experienciaId: number;
     calidadAprendizaje: number;
@@ -11,7 +69,8 @@ export async function crearTestimonioEstadiaAction(input: {
     ambienteLaboral: number;
     cumplimientoApoyos: number;
     recomiendaEstadia: boolean;
-    comentario: string;
+    tagsSeleccionados: string[];
+    esAnonimo?: boolean;
 }) {
     const usuario = await getUsuarioAutenticado();
     if (!usuario || !usuario.estudiante) {
@@ -32,10 +91,11 @@ export async function crearTestimonioEstadiaAction(input: {
     }
 
     // Regla de Oro / Axioma: La experiencia debe estar formalmente confirmada
-    if (!["CONFIRMADA_EMPRESA", "CONFIRMADA_INSTITUCION"].includes(experiencia.estatusConfirmacion)) {
+    const estatusValidos = ["CONFIRMADA_EMPRESA", "CONFIRMADA_INSTITUCION", "ACREDITACION_AUTOMATICA"];
+    if (!estatusValidos.includes(experiencia.estatusConfirmacion)) {
         return {
             success: false,
-            error: "Solo puedes publicar un testimonio u opinión si tu estadía o práctica ha sido formalmente acreditada por la empresa o la institución."
+            error: "Solo puedes publicar una opinión si tu estadía o práctica ha sido formalmente acreditada."
         };
     }
 
@@ -59,75 +119,113 @@ export async function crearTestimonioEstadiaAction(input: {
         }
     }
 
-    const comentarioLimpio = (input.comentario || "").trim();
-    if (comentarioLimpio.length < 15) {
-        return { success: false, error: "El comentario debe contener al menos 15 caracteres." };
-    }
-    if (comentarioLimpio.length > 1000) {
-        return { success: false, error: "El comentario no puede exceder 1,000 caracteres." };
+    // Validar tags seleccionados (mínimo 1, máximo 3)
+    if (!Array.isArray(input.tagsSeleccionados) || input.tagsSeleccionados.length < 1 || input.tagsSeleccionados.length > 3) {
+        return { success: false, error: "Debes seleccionar entre 1 y 3 frases que describan tu experiencia." };
     }
 
-    const testimonio = await prisma.testimonioEmpresa.upsert({
-        where: { experienciaId: experiencia.id },
-        create: {
+    // Validar que los tags existan y estén activos en el catálogo
+    const tagsValidos = await getCatalogoFrasesSafe({
+        id: { in: input.tagsSeleccionados },
+        activo: true
+    });
+    const idsValidos = tagsValidos.map(t => t.id);
+    if (idsValidos.length === 0) {
+        return { success: false, error: "Las frases seleccionadas no son válidas o están inactivas." };
+    }
+
+    // Unicidad: buscar si ya existe testimonio activo para este estudiante y empresa
+    const testimonioPrevio = await prisma.testimonioEmpresa.findFirst({
+        where: {
             empresaId: experiencia.empresaId,
             estudianteId: usuario.estudiante.id,
-            experienciaId: experiencia.id,
-            calidadAprendizaje: input.calidadAprendizaje,
-            apoyoTutorEmpresarial: input.apoyoTutorEmpresarial,
-            ambienteLaboral: input.ambienteLaboral,
-            cumplimientoApoyos: input.cumplimientoApoyos,
-            recomiendaEstadia: input.recomiendaEstadia,
-            comentario: comentarioLimpio,
-            publicado: true
-        },
-        update: {
-            calidadAprendizaje: input.calidadAprendizaje,
-            apoyoTutorEmpresarial: input.apoyoTutorEmpresarial,
-            ambienteLaboral: input.ambienteLaboral,
-            cumplimientoApoyos: input.cumplimientoApoyos,
-            recomiendaEstadia: input.recomiendaEstadia,
-            comentario: comentarioLimpio,
-            publicado: true
+            archivadoEn: null
         }
     });
+
+    let testimonioId: number;
+
+    if (testimonioPrevio) {
+        // Actualizar testimonio existente (Modo edición)
+        const actualizado = await prisma.testimonioEmpresa.update({
+            where: { id: testimonioPrevio.id },
+            data: {
+                experienciaId: experiencia.id,
+                calidadAprendizaje: input.calidadAprendizaje,
+                apoyoTutorEmpresarial: input.apoyoTutorEmpresarial,
+                ambienteLaboral: input.ambienteLaboral,
+                cumplimientoApoyos: input.cumplimientoApoyos,
+                recomiendaEstadia: input.recomiendaEstadia,
+                tagsSeleccionados: idsValidos,
+                esAnonimo: Boolean(input.esAnonimo),
+                comentario: null,
+                publicado: true
+            }
+        });
+        testimonioId = actualizado.id;
+    } else {
+        // Crear nuevo testimonio
+        const creado = await prisma.testimonioEmpresa.create({
+            data: {
+                empresaId: experiencia.empresaId,
+                estudianteId: usuario.estudiante.id,
+                experienciaId: experiencia.id,
+                calidadAprendizaje: input.calidadAprendizaje,
+                apoyoTutorEmpresarial: input.apoyoTutorEmpresarial,
+                ambienteLaboral: input.ambienteLaboral,
+                cumplimientoApoyos: input.cumplimientoApoyos,
+                recomiendaEstadia: input.recomiendaEstadia,
+                tagsSeleccionados: idsValidos,
+                esAnonimo: Boolean(input.esAnonimo),
+                comentario: null,
+                publicado: true
+            }
+        });
+        testimonioId = creado.id;
+    }
 
     revalidatePath(`/perfil-publico-empresa/${experiencia.empresaId}`);
     revalidatePath("/perfil");
 
     return {
         success: true,
-        testimonioId: testimonio.id,
-        mensaje: "¡Testimonio publicado con éxito! Tu retroalimentación ayuda a futuros compañeros universitarios."
+        testimonioId,
+        mensaje: "¡Evaluación registrada con éxito! Tu retroalimentación ayuda a futuros compañeros universitarios."
     };
 }
 
 export async function obtenerTestimoniosEmpresaAction(empresaId: number) {
-    const testimonios = await prisma.testimonioEmpresa.findMany({
-        where: {
-            empresaId,
-            publicado: true,
-            ocultoPorModeracion: false
-        },
-        orderBy: { createdAt: "desc" },
-        include: {
-            estudiante: {
-                select: {
-                    nombre: true,
-                    carrera: { select: { nombre: true } }
-                }
+    const [testimonios, catalogo] = await Promise.all([
+        prisma.testimonioEmpresa.findMany({
+            where: {
+                empresaId,
+                publicado: true,
+                ocultoPorModeracion: false,
+                archivadoEn: null
             },
-            experiencia: {
-                select: {
-                    puestoFuncion: true,
-                    tipo: true,
-                    estatusConfirmacion: true,
-                    fechaInicio: true,
-                    fechaFin: true
+            orderBy: { createdAt: "desc" },
+            include: {
+                estudiante: {
+                    select: {
+                        nombre: true,
+                        carrera: { select: { nombre: true } }
+                    }
+                },
+                experiencia: {
+                    select: {
+                        puestoFuncion: true,
+                        tipo: true,
+                        estatusConfirmacion: true,
+                        fechaInicio: true,
+                        fechaFin: true
+                    }
                 }
             }
-        }
-    });
+        }),
+        getCatalogoFrasesSafe()
+    ]);
+
+    const mapaFrases = new Map(catalogo.map(f => [f.id, { id: f.id, texto: f.texto, polaridad: f.polaridad }]));
 
     const total = testimonios.length;
     if (total === 0) {
@@ -159,9 +257,35 @@ export async function obtenerTestimoniosEmpresaAction(empresaId: number) {
     const promedioGeneral = Number(((promedioAprendizaje + promedioTutor + promedioAmbiente + promedioApoyos) / 4).toFixed(1));
     const porcentajeRecomienda = Math.round((totalRecomiendan / total) * 100);
 
+    const testimoniosFormateados = testimonios.map(t => {
+        const tagsResueltos = (t.tagsSeleccionados || [])
+            .map(id => mapaFrases.get(id))
+            .filter(Boolean);
+
+        return {
+            id: t.id,
+            empresaId: t.empresaId,
+            experienciaId: t.experienciaId,
+            calidadAprendizaje: t.calidadAprendizaje,
+            apoyoTutorEmpresarial: t.apoyoTutorEmpresarial,
+            ambienteLaboral: t.ambienteLaboral,
+            cumplimientoApoyos: t.cumplimientoApoyos,
+            recomiendaEstadia: t.recomiendaEstadia,
+            esAnonimo: t.esAnonimo,
+            tags: tagsResueltos,
+            tagsSeleccionados: t.tagsSeleccionados,
+            createdAt: t.createdAt,
+            estudiante: {
+                nombre: t.esAnonimo ? "Estudiante Verificado" : t.estudiante.nombre,
+                carrera: t.estudiante.carrera
+            },
+            experiencia: t.experiencia
+        };
+    });
+
     return {
         success: true,
-        testimonios,
+        testimonios: testimoniosFormateados,
         estadisticas: {
             total,
             promedioGeneral,
@@ -180,10 +304,11 @@ export async function obtenerMisExperienciasParaEvaluarAction() {
         return { success: false, error: "No autenticado." };
     }
 
+    const estatusValidos = ["CONFIRMADA_EMPRESA", "CONFIRMADA_INSTITUCION", "ACREDITACION_AUTOMATICA"];
     const experiencias = await prisma.experienciaEstudiante.findMany({
         where: {
             estudianteId: usuario.estudiante.id,
-            estatusConfirmacion: { in: ["CONFIRMADA_EMPRESA", "CONFIRMADA_INSTITUCION"] },
+            estatusConfirmacion: { in: estatusValidos as any },
             empresaId: { not: null }
         },
         include: {
@@ -203,3 +328,4 @@ export async function obtenerMisExperienciasParaEvaluarAction() {
         experiencias
     };
 }
+

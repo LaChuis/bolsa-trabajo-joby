@@ -18,8 +18,18 @@ export async function registrarEmpresa(datos: {
     apellidoMaterno?: string;
     cargo_contacto: string;
     correoAnterior?: string;
+    aceptaTerminos?: boolean;
+    aceptaNotificacionesEmpleo?: boolean;
 }) {
     try {
+        // Validación obligatoria de términos y condiciones para empresas
+        if (!datos.aceptaTerminos) {
+            return {
+                success: false,
+                error: "La empresa debe aceptar el Aviso de Privacidad y los Términos del Servicio para registrarse."
+            };
+        }
+
         // Si la empresa cambió su correo desde la pantalla de verificación, eliminamos el limbo anterior
         if (datos.correoAnterior && datos.correoAnterior !== datos.correo) {
             const oldUser = await prisma.user.findUnique({
@@ -51,6 +61,9 @@ export async function registrarEmpresa(datos: {
                 where: { id: usuarioExistente.id },
                 data: {
                     password_hash: hashedPassword,
+                    aceptaTerminos: true,
+                    terminosAceptadosAt: new Date(),
+                    aceptaNotificacionesEmpleo: Boolean(datos.aceptaNotificacionesEmpleo),
                     empresa: {
                         update: {
                             nombre_comercial: datos.nombre_comercial,
@@ -131,6 +144,9 @@ export async function registrarEmpresa(datos: {
                 correo: datos.correo,
                 password_hash: hashedPassword,
                 rol: "EMPRESA",
+                aceptaTerminos: true,
+                terminosAceptadosAt: new Date(),
+                aceptaNotificacionesEmpleo: Boolean(datos.aceptaNotificacionesEmpleo),
                 otpCode: initialOtp,
                 otpExpiresAt: otpExpiration,
                 ultimo_reenvio_at: new Date(),

@@ -1,6 +1,8 @@
 import { prisma } from "@/lib/prisma";
 import Link from "next/link";
 import TableRowAcciones from "./TableRowAcciones";
+import SaludBadge from "@/components/SaludBadge";
+import { calcularSaludEmpresa } from "@/lib/saludEmpresa";
 import { Search } from "lucide-react";
 
 export default async function GestionEmpresasPage({
@@ -95,6 +97,7 @@ export default async function GestionEmpresasPage({
                                 <th className="px-6 py-4">Contacto</th>
                                 <th className="px-6 py-4">RFC</th>
                                 <th className="px-6 py-4">Estado</th>
+                                <th className="px-6 py-4">Salud</th>
                                 <th className="px-6 py-4">Fecha Act.</th>
                                 <th className="px-6 py-4 text-right rounded-tr-3xl">Acciones</th>
                             </tr>
@@ -102,57 +105,67 @@ export default async function GestionEmpresasPage({
                         <tbody className="divide-y divide-gray-100">
                             {empresas.length === 0 ? (
                                 <tr>
-                                    <td colSpan={6} className="px-6 py-12 text-center text-gray-400">
+                                    <td colSpan={7} className="px-6 py-12 text-center text-gray-400">
                                         No se encontraron empresas con este filtro.
                                     </td>
                                 </tr>
                             ) : (
-                                empresas.map((empresa) => (
-                                    <tr key={empresa.id} className="hover:bg-gray-50/50 transition-colors">
-                                        <td className="px-6 py-4">
-                                            <div className="flex items-center gap-3">
-                                                <div className="w-10 h-10 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold relative overflow-hidden border border-primary/20">
-                                                    {empresa.logo_url ? (
-                                                        <img src={empresa.logo_url} alt="Logo" className="w-full h-full object-cover"/>
-                                                    ) : (
-                                                        empresa.nombre_comercial.charAt(0).toUpperCase()
-                                                    )}
+                                empresas.map((empresa) => {
+                                    const salud = calcularSaludEmpresa(empresa);
+                                    return (
+                                        <tr key={empresa.id} className="hover:bg-gray-50/50 transition-colors">
+                                            <td className="px-6 py-4">
+                                                <div className="flex items-center gap-3">
+                                                    <div className="w-10 h-10 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold relative overflow-hidden border border-primary/20">
+                                                        {empresa.logo_url ? (
+                                                            <img src={empresa.logo_url} alt="Logo" className="w-full h-full object-cover"/>
+                                                        ) : (
+                                                            empresa.nombre_comercial.charAt(0).toUpperCase()
+                                                        )}
+                                                    </div>
+                                                    <div>
+                                                        <p className="font-bold text-gray-900">{empresa.nombre_comercial}</p>
+                                                        <p className="text-xs text-gray-500 truncate w-40">{empresa.razon_social || "Sin Razón Social"}</p>
+                                                    </div>
                                                 </div>
-                                                <div>
-                                                    <p className="font-bold text-gray-900">{empresa.nombre_comercial}</p>
-                                                    <p className="text-xs text-gray-500 truncate w-40">{empresa.razon_social || "Sin Razón Social"}</p>
-                                                </div>
-                                            </div>
-                                        </td>
-                                        <td className="px-6 py-4">
-                                            <p className="font-medium text-gray-700">{empresa.nombre} {empresa.apellidoPaterno}</p>
-                                            <p className="text-xs text-gray-500">{empresa.telefono_contacto || "Sin Teléfono"}</p>
-                                        </td>
-                                        <td className="px-6 py-4">
-                                            <p className="font-medium text-gray-600 font-mono text-xs bg-gray-100 px-2 py-1 rounded w-fit">
-                                                {empresa.rfc || "NO_REGISTRADO"}
-                                            </p>
-                                        </td>
-                                        <td className="px-6 py-4">
-                                            <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
-                                                empresa.estatus_verificacion === "APROBADA" ? "bg-emerald-100 text-emerald-700" :
-                                                empresa.estatus_verificacion === "PENDIENTE" ? "bg-amber-100 text-amber-700" :
-                                                empresa.estatus_verificacion === "REQUIERE_CAMBIOS" ? "bg-orange-100 text-orange-700" :
-                                                empresa.estatus_verificacion === "RECHAZADA" ? "bg-red-100 text-red-700" :
-                                                empresa.estatus_verificacion === "SUSPENDIDA" ? "bg-gray-200 text-gray-700" :
-                                                "bg-gray-100 text-gray-500"
-                                            }`}>
-                                                {empresa.estatus_verificacion.replace("_", " ")}
-                                            </span>
-                                        </td>
-                                        <td className="px-6 py-4 text-gray-500 text-xs">
-                                            {empresa.updatedAt.toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' })}
-                                        </td>
-                                        <td className="px-6 py-4 text-right">
-                                            <TableRowAcciones empresaId={empresa.id} estatus={empresa.estatus_verificacion} />
-                                        </td>
-                                    </tr>
-                                ))
+                                            </td>
+                                            <td className="px-6 py-4">
+                                                <p className="font-medium text-gray-700">{empresa.nombre} {empresa.apellidoPaterno}</p>
+                                                <p className="text-xs text-gray-500">{empresa.telefono_contacto || "Sin Teléfono"}</p>
+                                            </td>
+                                            <td className="px-6 py-4">
+                                                <p className="font-medium text-gray-600 font-mono text-xs bg-gray-100 px-2 py-1 rounded w-fit">
+                                                    {empresa.rfc || "NO_REGISTRADO"}
+                                                </p>
+                                            </td>
+                                            <td className="px-6 py-4">
+                                                <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                                                    empresa.estatus_verificacion === "APROBADA" ? "bg-emerald-100 text-emerald-700" :
+                                                    empresa.estatus_verificacion === "PENDIENTE" ? "bg-amber-100 text-amber-700" :
+                                                    empresa.estatus_verificacion === "REQUIERE_CAMBIOS" ? "bg-orange-100 text-orange-700" :
+                                                    empresa.estatus_verificacion === "RECHAZADA" ? "bg-red-100 text-red-700" :
+                                                    empresa.estatus_verificacion === "SUSPENDIDA" ? "bg-gray-200 text-gray-700" :
+                                                    "bg-gray-100 text-gray-500"
+                                                }`}>
+                                                    {empresa.estatus_verificacion.replace("_", " ")}
+                                                </span>
+                                            </td>
+                                            <td className="px-6 py-4">
+                                                {salud.aplica && salud.nivel ? (
+                                                    <SaludBadge nivel={salud.nivel} faltantes={salud.faltantes} />
+                                                ) : (
+                                                    <span className="text-xs text-gray-400">—</span>
+                                                )}
+                                            </td>
+                                            <td className="px-6 py-4 text-gray-500 text-xs">
+                                                {empresa.updatedAt.toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' })}
+                                            </td>
+                                            <td className="px-6 py-4 text-right">
+                                                <TableRowAcciones empresaId={empresa.id} estatus={empresa.estatus_verificacion} />
+                                            </td>
+                                        </tr>
+                                    );
+                                })
                             )}
                         </tbody>
                     </table>

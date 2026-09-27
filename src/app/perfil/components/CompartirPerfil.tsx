@@ -1,9 +1,32 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { QrCode, Copy, Check, Download, ToggleLeft, ToggleRight, Loader2 } from "lucide-react";
+import { useEffect, useRef, useState, useTransition } from "react";
+import {
+    QrCode,
+    Copy,
+    Check,
+    Download,
+    ToggleLeft,
+    ToggleRight,
+    Loader2,
+    Eye,
+    EyeOff,
+    Sparkles,
+    Lock,
+    Unlock,
+    Briefcase,
+    FolderGit2,
+    Wrench,
+    Languages,
+    GraduationCap,
+} from "lucide-react";
 import { updateOpcionesCompartir } from "@/actions/perfil";
 import { toast } from "sonner";
+import {
+    JobyButton,
+    JobyBadge,
+    JobySection,
+} from "@/components/joby";
 
 interface CompartirPerfilProps {
     idEncriptado: string;
@@ -15,73 +38,152 @@ interface CompartirPerfilProps {
     compartirEducacionInicial: boolean;
 }
 
-export default function CompartirPerfil({ 
-    idEncriptado, 
+type Campo =
+    | "compartir_experiencia"
+    | "compartir_proyectos"
+    | "compartir_habilidades"
+    | "compartir_idiomas"
+    | "compartir_educacion";
+
+const SECCIONES: Array<{
+    campo: Campo;
+    label: string;
+    helper: string;
+    icon: React.ReactNode;
+}> = [
+    {
+        campo: "compartir_experiencia",
+        label: "Trayectoria Laboral",
+        helper: "Empleos, prácticas y voluntariado",
+        icon: <Briefcase className="size-3.5" />,
+    },
+    {
+        campo: "compartir_proyectos",
+        label: "Proyectos Destacados",
+        helper: "Portafolio y trabajo académico",
+        icon: <FolderGit2 className="size-3.5" />,
+    },
+    {
+        campo: "compartir_habilidades",
+        label: "Habilidades Técnicas",
+        helper: "Tecnologías y herramientas",
+        icon: <Wrench className="size-3.5" />,
+    },
+    {
+        campo: "compartir_idiomas",
+        label: "Idiomas Registrados",
+        helper: "Niveles y certificaciones",
+        icon: <Languages className="size-3.5" />,
+    },
+    {
+        campo: "compartir_educacion",
+        label: "Educación Complementaria",
+        helper: "Cursos, diplomados y constancias",
+        icon: <GraduationCap className="size-3.5" />,
+    },
+];
+
+export default function CompartirPerfil({
+    idEncriptado,
     publicoInicial,
     compartirExperienciaInicial,
     compartirProyectosInicial,
     compartirHabilidadesInicial,
     compartirIdiomasInicial,
-    compartirEducacionInicial
+    compartirEducacionInicial,
 }: CompartirPerfilProps) {
     const [perfilPublico, setPerfilPublico] = useState(publicoInicial);
-    const [compartirExperiencia, setCompartirExperiencia] = useState(compartirExperienciaInicial);
-    const [compartirProyectos, setCompartirProyectos] = useState(compartirProyectosInicial);
-    const [compartirHabilidades, setCompartirHabilidades] = useState(compartirHabilidadesInicial);
-    const [compartirIdiomas, setCompartirIdiomas] = useState(compartirIdiomasInicial);
-    const [compartirEducacion, setCompartirEducacion] = useState(compartirEducacionInicial);
-    
-    const [loading, setLoading] = useState(false);
+    const [experiencia, setExperiencia] = useState(compartirExperienciaInicial);
+    const [proyectos, setProyectos] = useState(compartirProyectosInicial);
+    const [habilidades, setHabilidades] = useState(compartirHabilidadesInicial);
+    const [idiomas, setIdiomas] = useState(compartirIdiomasInicial);
+    const [educacion, setEducacion] = useState(compartirEducacionInicial);
+
     const [copiado, setCopiado] = useState(false);
     const [origin, setOrigin] = useState("");
+    const [pendingToggles, setPendingToggles] = useState<Set<string>>(
+        new Set()
+    );
+    const [isPendingPublico, startTransitionPublico] = useTransition();
+    const [, startTransitionGeneral] = useTransition();
+    const cancelledRef = useRef(false);
 
     useEffect(() => {
-        if (typeof window !== "undefined") {
-            setOrigin(window.location.origin);
-        }
+        if (typeof window !== "undefined") setOrigin(window.location.origin);
     }, []);
+
+    useEffect(() => {
+        setPerfilPublico(publicoInicial);
+    }, [publicoInicial]);
+    useEffect(() => {
+        setExperiencia(compartirExperienciaInicial);
+    }, [compartirExperienciaInicial]);
+    useEffect(() => {
+        setProyectos(compartirProyectosInicial);
+    }, [compartirProyectosInicial]);
+    useEffect(() => {
+        setHabilidades(compartirHabilidadesInicial);
+    }, [compartirHabilidadesInicial]);
+    useEffect(() => {
+        setIdiomas(compartirIdiomasInicial);
+    }, [compartirIdiomasInicial]);
+    useEffect(() => {
+        setEducacion(compartirEducacionInicial);
+    }, [compartirEducacionInicial]);
 
     const urlPublica = `${origin}/p/${encodeURIComponent(idEncriptado)}`;
     const urlApiQr = `/api/qr?data=${encodeURIComponent(urlPublica)}`;
 
-    // Maneja el toggle principal del Perfil Público
-    const handleTogglePublico = async () => {
-        setLoading(true);
-        const nuevoEstado = !perfilPublico;
-        try {
-            await updateOpcionesCompartir({ perfil_publico: nuevoEstado });
-            setPerfilPublico(nuevoEstado);
-            toast.success(
-                nuevoEstado 
-                    ? "Tu perfil ahora es público. Puedes compartirlo con empresas." 
-                    : "Tu perfil ahora es privado."
-            );
-        } catch (error) {
-            console.error(error);
-            toast.error("Error al actualizar la privacidad de tu perfil.");
-        } finally {
-            setLoading(false);
-        }
+    const valueMap: Record<Campo, [boolean, (v: boolean) => void]> = {
+        compartir_experiencia: [experiencia, setExperiencia],
+        compartir_proyectos: [proyectos, setProyectos],
+        compartir_habilidades: [habilidades, setHabilidades],
+        compartir_idiomas: [idiomas, setIdiomas],
+        compartir_educacion: [educacion, setEducacion],
     };
 
-    // Maneja los toggles granulares individuales
-    const handleToggleOption = async (
-        campo: "compartir_experiencia" | "compartir_proyectos" | "compartir_habilidades" | "compartir_idiomas" | "compartir_educacion",
-        valorActual: boolean,
-        setter: (val: boolean) => void
-    ) => {
-        setLoading(true);
+    const handleTogglePublico = () => {
+        const nuevoEstado = !perfilPublico;
+        setPerfilPublico(nuevoEstado);
+        startTransitionPublico(async () => {
+            try {
+                await updateOpcionesCompartir({ perfil_publico: nuevoEstado });
+                if (cancelledRef.current) return;
+                toast.success(
+                    nuevoEstado
+                        ? "Tu perfil ahora es público. Las empresas ya pueden verlo."
+                        : "Tu perfil ahora es privado."
+                );
+            } catch (error) {
+                console.error(error);
+                setPerfilPublico(!nuevoEstado);
+                toast.error("No se pudo actualizar la privacidad.");
+            }
+        });
+    };
+
+    const handleToggleOption = (campo: Campo) => {
+        const [valorActual, setter] = valueMap[campo];
         const nuevoValor = !valorActual;
-        try {
-            await updateOpcionesCompartir({ [campo]: nuevoValor });
-            setter(nuevoValor);
-            toast.success("Preferencia de visibilidad actualizada.");
-        } catch (error) {
-            console.error(error);
-            toast.error("No se pudo actualizar la preferencia.");
-        } finally {
-            setLoading(false);
-        }
+        setter(nuevoValor);
+        setPendingToggles((prev) => new Set(prev).add(campo));
+        startTransitionGeneral(async () => {
+            try {
+                await updateOpcionesCompartir({ [campo]: nuevoValor });
+                if (cancelledRef.current) return;
+                toast.success("Preferencia de visibilidad actualizada.");
+            } catch (error) {
+                console.error(error);
+                setter(!nuevoValor);
+                toast.error("No se pudo actualizar la preferencia.");
+            } finally {
+                setPendingToggles((prev) => {
+                    const next = new Set(prev);
+                    next.delete(campo);
+                    return next;
+                });
+            }
+        });
     };
 
     const fallbackCopiar = (text: string) => {
@@ -95,10 +197,10 @@ export default function CompartirPerfil({
             document.body.appendChild(textarea);
             textarea.focus();
             textarea.select();
-            
+
             const exitoso = document.execCommand("copy");
             document.body.removeChild(textarea);
-            
+
             if (exitoso) {
                 setCopiado(true);
                 toast.success("Enlace copiado al portapapeles");
@@ -114,14 +216,15 @@ export default function CompartirPerfil({
 
     const handleCopiarEnlace = () => {
         if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(urlPublica)
+            navigator.clipboard
+                .writeText(urlPublica)
                 .then(() => {
                     setCopiado(true);
                     toast.success("Enlace copiado al portapapeles");
                     setTimeout(() => setCopiado(false), 2000);
                 })
                 .catch((err) => {
-                    console.error("Error al usar clipboard API, intentando fallback:", err);
+                    console.error("Error al usar clipboard API:", err);
                     fallbackCopiar(urlPublica);
                 });
         } else {
@@ -149,151 +252,153 @@ export default function CompartirPerfil({
     };
 
     return (
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 space-y-6">
-            <div className="flex items-center gap-3">
-                <div className="p-2.5 bg-teal-50 rounded-xl">
-                    <QrCode className="w-5 h-5 text-teal-600" />
-                </div>
-                <div>
-                    <h3 className="font-bold text-gray-800 text-sm">Compartir Currículum</h3>
-                    <p className="text-gray-400 text-xs">Comparte tu perfil verificado por código QR o enlace.</p>
-                </div>
-            </div>
-
-            {/* Switch de Privacidad Principal */}
-            <div className="flex items-center justify-between p-4 bg-gray-50 rounded-xl border border-gray-150">
-                <div className="space-y-0.5">
-                    <span className="text-xs font-bold text-gray-700 block">Perfil Público</span>
-                    <span className="text-[10px] text-gray-400 block max-w-[200px]">
-                        Permite que reclutadores vean tu CV sin iniciar sesión.
-                    </span>
-                </div>
-                
-                <button 
+        <JobySection
+            icon={<QrCode className="size-5" />}
+            title="Compartir mi Perfil"
+            description="Genera un enlace o código QR para que reclutadores vean tu CV verificado sin necesidad de iniciar sesión."
+            badge={
+                perfilPublico ? (
+                    <JobyBadge tone="emerald" pulse>
+                        <Unlock className="size-3" /> Público
+                    </JobyBadge>
+                ) : (
+                    <JobyBadge tone="stone">
+                        <Lock className="size-3" /> Privado
+                    </JobyBadge>
+                )
+            }
+            action={
+                <button
                     onClick={handleTogglePublico}
-                    disabled={loading}
-                    className="focus:outline-none transition-all duration-250 cursor-pointer disabled:opacity-50"
+                    disabled={isPendingPublico}
+                    aria-label={
+                        perfilPublico
+                            ? "Hacer perfil privado"
+                            : "Hacer perfil público"
+                    }
+                    className="group flex items-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 rounded-full transition-all disabled:opacity-50"
                 >
-                    {loading ? (
-                        <Loader2 className="w-9 h-9 text-teal-600 animate-spin" />
+                    {isPendingPublico ? (
+                        <Loader2 className="size-9 text-primary animate-spin" />
                     ) : perfilPublico ? (
-                        <ToggleRight className="w-10 h-10 text-teal-600" />
+                        <ToggleRight className="size-10 text-primary group-hover:scale-105 transition-transform" />
                     ) : (
-                        <ToggleLeft className="w-10 h-10 text-gray-300" />
+                        <ToggleLeft className="size-10 text-muted-foreground group-hover:text-primary group-hover:scale-105 transition-all" />
                     )}
                 </button>
-            </div>
-
-            {/* Opciones de Privacidad Granulares */}
+            }
+        >
+            {/* Opciones granulares */}
             {perfilPublico && (
-                <div className="space-y-3.5 pl-4 border-l-2 border-teal-500/20 py-1 animate-in fade-in slide-in-from-top-1 duration-200">
-                    <span className="text-[9px] font-black text-gray-400 uppercase tracking-widest block mb-2.5">
-                        Secciones a compartir en tu CV
-                    </span>
-                    
-                    <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-gray-600">Trayectoria Laboral</span>
-                        <button 
-                            onClick={() => handleToggleOption("compartir_experiencia", compartirExperiencia, setCompartirExperiencia)} 
-                            disabled={loading}
-                            className="focus:outline-none transition-all cursor-pointer disabled:opacity-50"
-                        >
-                            {compartirExperiencia ? <ToggleRight className="w-8 h-8 text-teal-600" /> : <ToggleLeft className="w-8 h-8 text-gray-300" />}
-                        </button>
+                <div className="space-y-2.5 mb-5 animate-in fade-in slide-in-from-top-1 duration-200">
+                    <div className="flex items-center justify-between mb-1.5">
+                        <span className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">
+                            Secciones a compartir
+                        </span>
+                        <JobyBadge tone="violet" size="xs">
+                            <Sparkles className="size-2.5" /> {SECCIONES.length} configurables
+                        </JobyBadge>
                     </div>
 
-                    <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-gray-600">Proyectos Destacados</span>
-                        <button 
-                            onClick={() => handleToggleOption("compartir_proyectos", compartirProyectos, setCompartirProyectos)} 
-                            disabled={loading}
-                            className="focus:outline-none transition-all cursor-pointer disabled:opacity-50"
-                        >
-                            {compartirProyectos ? <ToggleRight className="w-8 h-8 text-teal-600" /> : <ToggleLeft className="w-8 h-8 text-gray-300" />}
-                        </button>
-                    </div>
-
-                    <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-gray-600">Habilidades Técnicas</span>
-                        <button 
-                            onClick={() => handleToggleOption("compartir_habilidades", compartirHabilidades, setCompartirHabilidades)} 
-                            disabled={loading}
-                            className="focus:outline-none transition-all cursor-pointer disabled:opacity-50"
-                        >
-                            {compartirHabilidades ? <ToggleRight className="w-8 h-8 text-teal-600" /> : <ToggleLeft className="w-8 h-8 text-gray-300" />}
-                        </button>
-                    </div>
-
-                    <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-gray-600">Idiomas Registrados</span>
-                        <button 
-                            onClick={() => handleToggleOption("compartir_idiomas", compartirIdiomas, setCompartirIdiomas)} 
-                            disabled={loading}
-                            className="focus:outline-none transition-all cursor-pointer disabled:opacity-50"
-                        >
-                            {compartirIdiomas ? <ToggleRight className="w-8 h-8 text-teal-600" /> : <ToggleLeft className="w-8 h-8 text-gray-300" />}
-                        </button>
-                    </div>
-
-                    <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-gray-600">Educación Complementaria</span>
-                        <button 
-                            onClick={() => handleToggleOption("compartir_educacion", compartirEducacion, setCompartirEducacion)} 
-                            disabled={loading}
-                            className="focus:outline-none transition-all cursor-pointer disabled:opacity-50"
-                        >
-                            {compartirEducacion ? <ToggleRight className="w-8 h-8 text-teal-600" /> : <ToggleLeft className="w-8 h-8 text-gray-300" />}
-                        </button>
-                    </div>
+                    {SECCIONES.map((seccion) => {
+                        const [valor] = valueMap[seccion.campo];
+                        const cargando = pendingToggles.has(seccion.campo);
+                        return (
+                            <div
+                                key={seccion.campo}
+                                className="group flex items-center justify-between gap-3 p-3 rounded-2xl bg-muted/30 hover:bg-muted/60 border border-transparent hover:border-border transition-colors"
+                            >
+                                <div className="flex items-center gap-2.5 min-w-0">
+                                    <div className="w-7 h-7 rounded-lg bg-background border border-border flex items-center justify-center text-muted-foreground group-hover:text-primary group-hover:border-primary/30 transition-colors shrink-0">
+                                        {seccion.icon}
+                                    </div>
+                                    <div className="min-w-0">
+                                        <p className="text-xs font-bold text-foreground leading-tight">
+                                            {seccion.label}
+                                        </p>
+                                        <p className="text-[10px] text-muted-foreground leading-tight truncate">
+                                            {seccion.helper}
+                                        </p>
+                                    </div>
+                                </div>
+                                <button
+                                    onClick={() => handleToggleOption(seccion.campo)}
+                                    disabled={cargando}
+                                    aria-label={`Alternar ${seccion.label}`}
+                                    className="focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 rounded-full transition-all disabled:opacity-50 shrink-0"
+                                >
+                                    {cargando ? (
+                                        <Loader2 className="size-8 text-primary animate-spin" />
+                                    ) : valor ? (
+                                        <ToggleRight className="size-8 text-primary hover:scale-105 transition-transform" />
+                                    ) : (
+                                        <ToggleLeft className="size-8 text-muted-foreground hover:text-primary hover:scale-105 transition-all" />
+                                    )}
+                                </button>
+                            </div>
+                        );
+                    })}
                 </div>
             )}
 
-            {/* Sección del QR y Copiar Enlace si está activo */}
+            {/* QR + Copy */}
             {perfilPublico ? (
-                <div className="space-y-4 pt-2 animate-in fade-in slide-in-from-top-2 duration-300">
-                    <div className="flex flex-col items-center justify-center p-4 border border-dashed border-gray-200 rounded-xl bg-white shadow-inner">
-                        <img 
-                            src={urlApiQr} 
-                            alt="Código QR de Acceso al Perfil"
-                            className="w-44 h-44 object-contain rounded-lg border border-gray-100 shadow-sm"
-                        />
-                        <span className="text-[9px] text-gray-400 font-bold uppercase tracking-widest mt-2">
-                            Escanear para ver CV
+                <div className="space-y-3 pt-4 border-t border-border/60 animate-in fade-in slide-in-from-top-2 duration-300">
+                    <div className="flex flex-col items-center justify-center p-5 border border-dashed border-primary/20 rounded-2xl bg-gradient-to-br from-primary/[0.03] to-emerald-50/30 dark:from-primary/[0.06] dark:to-emerald-950/20">
+                        <div className="relative">
+                            <img
+                                src={urlApiQr}
+                                alt="Código QR de Acceso al Perfil"
+                                className="w-44 h-44 object-contain rounded-2xl border border-border bg-card shadow-soft"
+                            />
+                            <div className="absolute inset-0 rounded-2xl ring-1 ring-inset ring-primary/10 pointer-events-none" />
+                        </div>
+                        <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mt-3">
+                            Escanea para ver tu CV
                         </span>
+                        <p className="text-[10px] text-muted-foreground/70 truncate max-w-full mt-1 font-mono">
+                            {urlPublica || "—"}
+                        </p>
                     </div>
 
-                    <div className="flex flex-col gap-2.5">
-                        <button
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <JobyButton
+                            variant="outline"
                             onClick={handleCopiarEnlace}
-                            className="w-full py-3 px-4 bg-teal-50 hover:bg-teal-100 text-teal-700 font-bold text-xs uppercase tracking-wider rounded-xl transition-all flex items-center justify-center gap-2 border border-teal-100 shadow-sm cursor-pointer"
+                            leftIcon={
+                                copiado ? <Check className="size-4" /> : <Copy className="size-4" />
+                            }
                         >
-                            {copiado ? (
-                                <>
-                                    <Check className="w-4 h-4" />
-                                    Copiado
-                                </>
-                            ) : (
-                                <>
-                                    <Copy className="w-4 h-4" />
-                                    Copiar Enlace
-                                </>
-                            )}
-                        </button>
-
-                        <button
+                            {copiado ? "¡Copiado!" : "Copiar enlace"}
+                        </JobyButton>
+                        <JobyButton
+                            variant="primary"
                             onClick={handleDownloadQR}
-                            className="w-full py-3 px-4 bg-gray-900 hover:bg-black text-white font-bold text-xs uppercase tracking-wider rounded-xl transition-all flex items-center justify-center gap-2 shadow-md cursor-pointer"
+                            leftIcon={<Download className="size-4" />}
                         >
-                            <Download className="w-4 h-4" />
-                            Descargar QR PNG
-                        </button>
+                            Descargar QR
+                        </JobyButton>
                     </div>
                 </div>
             ) : (
-                <div className="py-4 text-center border border-dashed border-gray-200 rounded-xl bg-gray-50/50">
-                    <p className="text-xs text-gray-400">Activa la visibilidad pública para habilitar el código QR de tu perfil.</p>
+                <div className="py-8 px-5 text-center border border-dashed border-border rounded-2xl bg-muted/20">
+                    <EyeOff className="size-8 mx-auto text-muted-foreground/50 mb-2" />
+                    <p className="text-xs font-bold text-foreground">
+                        Tu perfil está en modo privado
+                    </p>
+                    <p className="text-[11px] text-muted-foreground mt-1 max-w-xs mx-auto leading-relaxed">
+                        Activa el interruptor de arriba para generar tu código QR
+                        y enlace compartible con empresas.
+                    </p>
                 </div>
             )}
-        </div>
+
+            {!perfilPublico && (
+                <div className="mt-4 flex items-center gap-2 text-[10px] text-muted-foreground">
+                    <Eye className="size-3" />
+                    <span>Solo tú puedes ver tu perfil mientras esté privado.</span>
+                </div>
+            )}
+        </JobySection>
     );
 }

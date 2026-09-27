@@ -9,6 +9,8 @@ import { construirSnapshotPerfil, construirSnapshotVacante } from "@/lib/postula
 import { EstatusPostulacion, RolUsuario } from "@prisma/client";
 import { encodeId } from "@/lib/utils/hash";
 import { seleccionarCandidatoService } from "@/lib/postulaciones/seleccionarCandidato";
+import { limpiarIntencionPostular } from "@/lib/intentPostulacion";
+import { validarMensajePostulacion } from "@/lib/reglasPostulacion";
 
 const CINCO_MINUTOS_MS = 5 * 60 * 1000;
 
@@ -204,11 +206,13 @@ export async function postularVacanteAction(formData: FormData) {
         revalidatePath("/mis-postulaciones");
         revalidatePath(`/empresa/candidatos/${encodeId(vacanteId)}`);
 
+        await limpiarIntencionPostular();
+
         return {
             success: true,
             message: postulacionExistente
                 ? "¡Postulación actualizada correctamente! Puedes seguir modificándola dentro del plazo de gracia."
-                : "¡Postulación enviada con éxito! Tienes 5 minutos de gracia para hacer ajustes o cancelarla."
+                : "¡Postulación enviada con éxito! Tienes 5 minutos de gracia para hacer ajustes o cancelarla.",
         };
 
     } catch (error: any) {
@@ -216,6 +220,7 @@ export async function postularVacanteAction(formData: FormData) {
         return { error: "Error al procesar la postulación: " + (error?.message || "Error interno.") };
     }
 }
+
 
 /**
  * 2. Cancelar postulación de forma lógica (Regla H01 y D04).
@@ -469,6 +474,15 @@ export async function cambiarEstatusPostulacionAction({
 
         if (!usuario?.empresa) return { error: "Acceso denegado: Solo empresas aprobadas pueden calificar candidatos." };
 
+        const validacionMensaje = validarMensajePostulacion(mensajePublico ?? "");
+        if (!validacionMensaje.ok) {
+            return { error: validacionMensaje.mensaje };
+        }
+        const notaInternaVal = notaInterna?.trim();
+        if (notaInternaVal && notaInternaVal.length > 1000) {
+            return { error: "La nota interna supera el límite de 1000 caracteres." };
+        }
+
         const postulacion = await prisma.postulacion.findUnique({
             where: { id: postulacionId },
             include: {
@@ -559,8 +573,8 @@ export async function cambiarEstatusPostulacionAction({
                     actorId: usuario.id,
                     estatusAnterior: postulacion.estatus,
                     estatusNuevo: nuevoEstatus,
-                    mensajePublico: mensajePublico || null,
-                    notaInterna: notaInterna || null,
+                    mensajePublico: validacionMensaje.ok ? validacionMensaje.limpio : null,
+                    notaInterna: notaInternaVal ?? null,
                 }
             });
 
@@ -571,17 +585,19 @@ export async function cambiarEstatusPostulacionAction({
                 RECHAZADA: `Actualización de tu postulación`,
             };
 
-            const tipoColor: Record<string, "INFO" | "SUCCESS" | "WARNING" | "DANGER"> = {
-                EN_REVISION: "INFO",
-                ACEPTADA: "SUCCESS",
-                RECHAZADA: "WARNING",
+            const tipoColor: Record<string, "GENERAL"> = {
+                EN_REVISION: "GENERAL",
+                ACEPTADA: "GENERAL",
+                RECHAZADA: "GENERAL",
             };
 
             await tx.notificacion.create({
                 data: {
                     usuarioId: postulacion.estudiante.usuario.id,
                     titulo: titulosNotif[nuevoEstatus] || `Postulación: ${nuevoEstatus}`,
-                    mensaje: mensajePublico || `La empresa ${usuario.empresa.nombre_comercial} ha cambiado el estado de tu postulación para "${postulacion.vacante.titulo}".`,
+                    mensaje: validacionMensaje.ok && validacionMensaje.limpio
+                        ? validacionMensaje.limpio
+                        : `La empresa ${usuario.empresa.nombre_comercial} ha cambiado el estado de tu postulación para "${postulacion.vacante.titulo}".`,
                     enlace: "/mis-postulaciones",
                     tipo: tipoColor[nuevoEstatus] || "INFO",
                 }

@@ -20,7 +20,7 @@ export default async function EditarPerfilEmpresaLayout({ children }: { children
     const estatus = usuarioInfo.empresa.estatus_verificacion;
 
     // Protección principal de rutas de guardado/edición
-    if (estatus === "PENDIENTE" || estatus === "RECHAZADA" || estatus === "SUSPENDIDA") {
+    if (estatus === "APROBADA" || estatus === "RECHAZADA" || estatus === "SUSPENDIDA") {
         redirect("/empresa/inicio?error=locked");
     }
 

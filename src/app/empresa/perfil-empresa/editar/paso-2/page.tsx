@@ -20,6 +20,7 @@ export default async function Paso2EmpresaPage() {
         apellidoMaterno: usuario.empresa.apellidoMaterno || "",
         cargo_contacto: usuario.empresa.cargo_contacto || "",
         telefono_contacto: usuario.empresa.telefono_contacto || "",
+        contactoAutorizado: usuario.empresa.contactoAutorizado,
     };
 
     return (

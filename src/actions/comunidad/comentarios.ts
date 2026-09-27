@@ -4,14 +4,27 @@ import { prisma } from "@/lib/prisma";
 import { getUsuarioAutenticado } from "@/lib/auth/requireUser";
 import { obtenerOCrearPerfilComunidad, existeBloqueoBilateral } from "@/actions/comunidad/helpers";
 import { revalidatePath } from "next/cache";
+import { checkRateLimit } from "@/lib/rateLimit";
+import { crearNotificacion } from "@/lib/notificaciones/crearNotificacion";
 
 /**
  * Publica un nuevo comentario en una publicación de la comunidad.
+ * Si parentId es provisto, crea una respuesta (1 nivel de threading).
+ * Mantiene el contador materializado Publicacion.conteoComentarios.
  */
-export async function crearComentarioAction(input: { publicacionId: number; contenido: string }) {
+export async function crearComentarioAction(input: {
+    publicacionId: number;
+    contenido: string;
+    parentId?: number | null;
+}) {
     const usuario = await getUsuarioAutenticado();
     if (!usuario) {
         return { success: false, error: "Inicia sesión para comentar en la comunidad." };
+    }
+
+    const rate = checkRateLimit(usuario.id, "comentario");
+    if (!rate.permitido) {
+        return { success: false, error: `Demasiados comentarios. Intenta en ${rate.reintentarEnSegundos}s.` };
     }
 
     const perfilInfo = await obtenerOCrearPerfilComunidad(usuario);
@@ -28,12 +41,12 @@ export async function crearComentarioAction(input: { publicacionId: number; cont
         return { success: false, error: "El comentario no puede superar los 500 caracteres." };
     }
 
-    // Verificar publicación
     const pub = await prisma.publicacion.findUnique({
         where: { id: input.publicacionId },
         select: {
             id: true,
             autorPerfilId: true,
+            creadoPorUsuarioId: true,
             activa: true,
             ocultaPorModeracion: true
         }
@@ -43,42 +56,88 @@ export async function crearComentarioAction(input: { publicacionId: number; cont
         return { success: false, error: "La publicación no está disponible para interactuar." };
     }
 
-    // Verificar que no haya bloqueo bilateral con el autor de la publicación
     const bloqueado = await existeBloqueoBilateral(perfilInfo.perfil.id, pub.autorPerfilId);
     if (bloqueado) {
         return { success: false, error: "No es posible comentar debido a restricciones de privacidad." };
     }
 
-    const comentario = await prisma.comentarioPublicacion.create({
-        data: {
-            publicacionId: pub.id,
-            autorPerfilId: perfilInfo.perfil.id,
-            autorUsuarioId: usuario.id,
-            contenido: limpio,
-            activo: true
-        },
-        include: {
-            autorPerfil: {
-                include: {
-                    estudiante: {
-                        select: {
-                            id: true,
-                            nombre: true,
-                            apellidoPaterno: true,
-                            foto_perfil_url: true,
-                            carrera: { select: { nombre: true } }
-                        }
-                    },
-                    empresa: {
-                        select: {
-                            id: true,
-                            nombre_comercial: true,
-                            logo_url: true
+    let parentData: { id: number; raizId: number | null; parentId: number | null; publicacionId: number; autorUsuarioId: number } | null = null;
+    if (input.parentId) {
+        parentData = await prisma.comentarioPublicacion.findUnique({
+            where: { id: input.parentId },
+            select: { id: true, raizId: true, parentId: true, publicacionId: true, autorUsuarioId: true },
+        });
+        if (!parentData || parentData.publicacionId !== pub.id) {
+            return { success: false, error: "El comentario padre no pertenece a esta publicación." };
+        }
+        if (parentData.parentId !== null) {
+            return { success: false, error: "Solo se permite responder a comentarios raíz." };
+        }
+    }
+
+    const raizIdFinal = parentData ? (parentData.raizId ?? parentData.id) : null;
+
+    const comentario = await prisma.$transaction(async (tx) => {
+        const nuevo = await tx.comentarioPublicacion.create({
+            data: {
+                publicacionId: pub.id,
+                parentId: input.parentId ?? null,
+                raizId: raizIdFinal,
+                autorPerfilId: perfilInfo.perfil.id,
+                autorUsuarioId: usuario.id,
+                contenido: limpio,
+                activo: true
+            },
+            include: {
+                autorPerfil: {
+                    include: {
+                        estudiante: {
+                            select: {
+                                id: true,
+                                nombre: true,
+                                apellidoPaterno: true,
+                                foto_perfil_url: true,
+                                carrera: { select: { nombre: true } }
+                            }
+                        },
+                        empresa: {
+                            select: {
+                                id: true,
+                                nombre_comercial: true,
+                                logo_url: true
+                            }
                         }
                     }
                 }
             }
+        });
+        await tx.publicacion.update({
+            where: { id: pub.id },
+            data: { conteoComentarios: { increment: 1 } },
+        });
+
+        if (input.parentId && parentData && parentData.autorUsuarioId !== usuario.id) {
+            await crearNotificacion(tx, {
+                usuarioId: parentData.autorUsuarioId,
+                tipo: "RESPUESTA_COMENTARIO",
+                titulo: "Nueva respuesta a tu comentario",
+                mensaje: "Alguien respondió a tu comentario.",
+                enlace: "/comunidad",
+                datos: { publicacionId: pub.id, comentarioId: nuevo.id },
+                actorPerfilId: perfilInfo.perfil.id,
+            });
+        } else if (!input.parentId && pub.creadoPorUsuarioId !== usuario.id) {
+            await crearNotificacion(tx, {
+                usuarioId: pub.creadoPorUsuarioId,
+                tipo: "COMENTARIO_PUBLICACION",
+                titulo: "Nuevo comentario en tu publicación",
+                mensaje: "Alguien comentó tu publicación.",
+                enlace: "/comunidad",
+                datos: { publicacionId: pub.id, comentarioId: nuevo.id },
+                actorPerfilId: perfilInfo.perfil.id,
+            });
         }
+        return nuevo;
     });
 
     revalidatePath("/comunidad");
@@ -92,6 +151,8 @@ export async function crearComentarioAction(input: { publicacionId: number; cont
 
 /**
  * Elimina un comentario (el autor del comentario o el autor de la publicación pueden hacerlo).
+ * Si es raíz, desactiva también todas sus respuestas en cascada lógica.
+ * Mantiene el contador materializado Publicacion.conteoComentarios.
  */
 export async function eliminarComentarioAction(input: { comentarioId: number }) {
     const usuario = await getUsuarioAutenticado();
@@ -106,7 +167,14 @@ export async function eliminarComentarioAction(input: { comentarioId: number }) 
 
     const comentario = await prisma.comentarioPublicacion.findUnique({
         where: { id: input.comentarioId },
-        include: { publicacion: true }
+        select: {
+            id: true,
+            autorPerfilId: true,
+            activo: true,
+            parentId: true,
+            publicacionId: true,
+            publicacion: { select: { autorPerfilId: true } }
+        }
     });
 
     if (!comentario) {
@@ -120,9 +188,38 @@ export async function eliminarComentarioAction(input: { comentarioId: number }) 
         return { success: false, error: "No tienes permiso para eliminar este comentario." };
     }
 
-    await prisma.comentarioPublicacion.update({
-        where: { id: comentario.id },
-        data: { activo: false }
+    await prisma.$transaction(async (tx) => {
+        const raices = comentario.parentId === null ? [comentario.id] : (comentario.parentId ? [comentario.parentId] : []);
+        if (raices.length > 0) {
+            const desactivados = await tx.comentarioPublicacion.updateMany({
+                where: {
+                    publicacionId: comentario.publicacionId,
+                    activo: true,
+                    OR: [
+                        { id: { in: raices } },
+                        { parentId: { in: raices } },
+                    ],
+                },
+                data: { activo: false },
+            });
+            if (desactivados.count > 0) {
+                await tx.publicacion.update({
+                    where: { id: comentario.publicacionId },
+                    data: { conteoComentarios: { decrement: desactivados.count } },
+                });
+            }
+        } else {
+            const result = await tx.comentarioPublicacion.updateMany({
+                where: { id: comentario.id, activo: true },
+                data: { activo: false },
+            });
+            if (result.count > 0) {
+                await tx.publicacion.update({
+                    where: { id: comentario.publicacionId },
+                    data: { conteoComentarios: { decrement: 1 } },
+                });
+            }
+        }
     });
 
     revalidatePath("/comunidad");
@@ -132,15 +229,32 @@ export async function eliminarComentarioAction(input: { comentarioId: number }) 
 }
 
 /**
- * Consulta los comentarios activos de una publicación ordenados cronológicamente.
+ * Consulta los comentarios activos de una publicación con paginación cursor-based.
+ * Devuelve comentarios raíz con sus respuestas (lazy: solo las primeras 2 por hilo).
+ * Si el total de respuestas en una publicación excede el cap, se hace un groupBy
+ * para conocer el conteo real por hilo y la UI puede cargar más bajo demanda.
  */
-export async function obtenerComentariosPublicacionAction(input: { publicacionId: number }) {
-    const comentarios = await prisma.comentarioPublicacion.findMany({
+const MAX_RESPUESTAS_INICIALES = 50;
+const RESPUESTAS_VISIBLES_POR_RAIZ = 2;
+
+export async function obtenerComentariosPublicacionAction(input: {
+    publicacionId: number;
+    cursor?: number;
+    limite?: number;
+}) {
+    const limite = input.limite ?? 10;
+
+    const raices = await prisma.comentarioPublicacion.findMany({
         where: {
             publicacionId: input.publicacionId,
             activo: true,
-            ocultoPorModeracion: false
+            ocultoPorModeracion: false,
+            parentId: null,
         },
+        take: limite + 1,
+        cursor: input.cursor ? { id: input.cursor } : undefined,
+        skip: input.cursor ? 1 : 0,
+        orderBy: { createdAt: "asc" },
         include: {
             autorPerfil: {
                 include: {
@@ -163,8 +277,190 @@ export async function obtenerComentariosPublicacionAction(input: { publicacionId
                 }
             }
         },
-        orderBy: { createdAt: "asc" }
     });
 
-    return comentarios;
+    let siguienteCursor: number | null = null;
+    if (raices.length > limite) {
+        const next = raices.pop();
+        siguienteCursor = next ? next.id : null;
+    }
+
+    const raicesIds = raices.map(r => r.id);
+
+    if (raicesIds.length === 0) {
+        return { comentarios: [], siguienteCursor };
+    }
+
+    const respuestasRaw = await prisma.comentarioPublicacion.findMany({
+        where: {
+            publicacionId: input.publicacionId,
+            activo: true,
+            ocultoPorModeracion: false,
+            parentId: { in: raicesIds },
+        },
+        orderBy: { createdAt: "asc" },
+        take: MAX_RESPUESTAS_INICIALES + 1,
+        include: {
+            autorPerfil: {
+                include: {
+                    estudiante: {
+                        select: {
+                            id: true,
+                            nombre: true,
+                            apellidoPaterno: true,
+                            foto_perfil_url: true,
+                            carrera: { select: { nombre: true } }
+                        }
+                    },
+                    empresa: {
+                        select: {
+                            id: true,
+                            nombre_comercial: true,
+                            logo_url: true
+                        }
+                    }
+                }
+            }
+        },
+    });
+
+    const hayOverflow = respuestasRaw.length > MAX_RESPUESTAS_INICIALES;
+    const respuestasLimitadas = hayOverflow
+        ? respuestasRaw.slice(0, MAX_RESPUESTAS_INICIALES)
+        : respuestasRaw;
+
+    const conteosPorRaiz: Record<number, number> = {};
+    if (hayOverflow) {
+        const grupos = await prisma.comentarioPublicacion.groupBy({
+            by: ["parentId"],
+            where: {
+                publicacionId: input.publicacionId,
+                activo: true,
+                ocultoPorModeracion: false,
+                parentId: { in: raicesIds },
+            },
+            _count: { _all: true },
+        });
+        for (const g of grupos) {
+            if (g.parentId !== null) conteosPorRaiz[g.parentId] = g._count._all;
+        }
+    }
+
+    const respuestasPorRaiz = new Map<number, typeof respuestasLimitadas>();
+    for (const r of respuestasLimitadas) {
+        if (r.parentId === null) continue;
+        const lista = respuestasPorRaiz.get(r.parentId) ?? [];
+        lista.push(r);
+        respuestasPorRaiz.set(r.parentId, lista);
+    }
+
+    const comentarios = raices.map(r => {
+        const todasDelRaiz = respuestasPorRaiz.get(r.id) ?? [];
+        const totalReal = hayOverflow
+            ? (conteosPorRaiz[r.id] ?? todasDelRaiz.length)
+            : todasDelRaiz.length;
+        return {
+            ...r,
+            respuestas: todasDelRaiz.slice(0, RESPUESTAS_VISIBLES_POR_RAIZ),
+            totalRespuestas: totalReal,
+            respuestasRestantes: Math.max(0, totalReal - RESPUESTAS_VISIBLES_POR_RAIZ),
+        };
+    });
+
+    return { comentarios, siguienteCursor };
+}
+
+/**
+ * Carga más respuestas de un hilo específico (paginación cursor-based).
+ * Usado por la UI cuando el usuario hace click en "Ver N respuestas más".
+ */
+export async function obtenerMasRespuestasHiloAction(input: {
+    parentId: number;
+    publicacionId: number;
+    cursor?: number;
+    limite?: number;
+}) {
+    const usuario = await getUsuarioAutenticado();
+    if (!usuario) {
+        return { success: false, error: "No autorizado.", respuestas: [], siguienteCursor: null };
+    }
+
+    const limite = input.limite ?? 10;
+
+    const parent = await prisma.comentarioPublicacion.findUnique({
+        where: { id: input.parentId },
+        select: {
+            id: true,
+            parentId: true,
+            publicacionId: true,
+            publicacion: { select: { autorPerfilId: true, activa: true, ocultaPorModeracion: true, audiencia: true } },
+        },
+    });
+
+    if (!parent || parent.publicacionId !== input.publicacionId) {
+        return { success: false, error: "Comentario no encontrado.", respuestas: [], siguienteCursor: null };
+    }
+
+    if (parent.parentId !== null) {
+        return { success: false, error: "Solo se pueden cargar respuestas de comentarios raíz.", respuestas: [], siguienteCursor: null };
+    }
+
+    if (!parent.publicacion.activa || parent.publicacion.ocultaPorModeracion) {
+        return { success: false, error: "La publicación no está disponible.", respuestas: [], siguienteCursor: null };
+    }
+
+    if (parent.publicacion.audiencia === "PUBLICA") {
+    } else {
+        const resolved = await obtenerOCrearPerfilComunidad(usuario);
+        if (!resolved) {
+            return { success: false, error: "Perfil no disponible.", respuestas: [], siguienteCursor: null };
+        }
+        const bloqueado = await existeBloqueoBilateral(resolved.perfil.id, parent.publicacion.autorPerfilId);
+        if (bloqueado) {
+            return { success: false, error: "No autorizado.", respuestas: [], siguienteCursor: null };
+        }
+    }
+
+    const respuestas = await prisma.comentarioPublicacion.findMany({
+        where: {
+            parentId: input.parentId,
+            publicacionId: input.publicacionId,
+            activo: true,
+            ocultoPorModeracion: false,
+        },
+        take: limite + 1,
+        cursor: input.cursor ? { id: input.cursor } : undefined,
+        skip: input.cursor ? 1 : 0,
+        orderBy: { createdAt: "asc" },
+        include: {
+            autorPerfil: {
+                include: {
+                    estudiante: {
+                        select: {
+                            id: true,
+                            nombre: true,
+                            apellidoPaterno: true,
+                            foto_perfil_url: true,
+                            carrera: { select: { nombre: true } }
+                        }
+                    },
+                    empresa: {
+                        select: {
+                            id: true,
+                            nombre_comercial: true,
+                            logo_url: true
+                        }
+                    }
+                }
+            }
+        },
+    });
+
+    let siguienteCursor: number | null = null;
+    if (respuestas.length > limite) {
+        const next = respuestas.pop();
+        siguienteCursor = next ? next.id : null;
+    }
+
+    return { success: true, respuestas, siguienteCursor };
 }

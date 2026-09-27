@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
+import { useChatSSE } from "@/hooks/useChatSSE";
 import {
     enviarMensajeAction,
     consultarMensajesDeltaAction,
@@ -107,9 +108,19 @@ export function BandejaMensajesClient({
     const [modalCompartirOpen, setModalCompartirOpen] = useState(false);
     const [revocandoPermisoId, setRevocandoPermisoId] = useState<number | null>(null);
 
+    // Tick periódico para reevaluar el indicador "En línea" sin depender de tráfico
+    // SSE o de cambios de estado. Sin esto, el componente solo se re-renderiza cuando
+    // llega un mensaje nuevo o el usuario escribe, y el dot verde queda congelado.
+    const [nowTick, setNowTick] = useState(0);
+    useEffect(() => {
+        const interval = setInterval(() => setNowTick(t => t + 1), 10_000);
+        return () => clearInterval(interval);
+    }, []);
+
     const messagesEndRef = useRef<HTMLDivElement>(null);
-    const pollingRef = useRef<NodeJS.Timeout | null>(null);
+    const fetchTimerRef = useRef<NodeJS.Timeout | null>(null); // Solo para catch-up puntual, no polling
     const mensajesRef = useRef<any[]>(mensajes);
+    const conversacionActivaIdRef = useRef<number | null>(null);
 
     // Titulo dinamico del documento con mensajes sin leer
     const totalSinLeerGlobal = conversaciones.reduce((acc, c) => (c.id !== conversacionActivaId ? acc + (c.sinLeerCount || 0) : acc), 0);
@@ -134,15 +145,117 @@ export function BandejaMensajesClient({
         (p: any) => p.perfilId !== perfilComunidad?.id
     );
     const contraparteLecturaSecuencia = contraparteParticipante?.ultimaLecturaSecuencia || 0;
-    const contraparteUltimaLecturaAt = contraparteParticipante?.ultimaLecturaAt;
+    const contraparteUltimaLecturaAt = contraparteParticipante?.ultimaLecturaAt || conversacionActiva?.contraparte?.ultimaLecturaAt;
 
-    // Estado en línea: si la contraparte tuvo actividad en los últimos 15 segundos (15,000 ms)
+    // Estado en línea: si la contraparte tuvo actividad en los últimos 60 segundos (60,000 ms)
+    // nowTick fuerza la re-evaluación periódica para que el dot verde no quede
+    // congelado cuando no hay tráfico (sin mensajes ni escritura).
     const estaEnLinea = Boolean(
         contraparteUltimaLecturaAt &&
-        (Date.now() - new Date(contraparteUltimaLecturaAt).getTime() < 15000)
+        (Date.now() - new Date(contraparteUltimaLecturaAt).getTime() < 60000)
     );
+    void nowTick;
 
-    // Cargar mensajes al cambiar de conversación activa
+    /**
+     * Fetch delta: obtiene mensajes nuevos desde la última secuencia conocida.
+     * Se llama SOLO cuando el servidor notifica (SSE push) o al reconectar.
+     * No hay polling — cero peticiones vacías.
+     */
+    const fetchDelta = useCallback(async (convId: number) => {
+        const ultSec = mensajesRef.current.length > 0
+            ? Math.max(...mensajesRef.current.map((m: any) => m.secuencia))
+            : 0;
+
+        try {
+            const deltaRes = await consultarMensajesDeltaAction({
+                conversacionId: convId,
+                desdeSecuencia: ultSec
+            });
+
+            if (!deltaRes.success) return;
+
+            // Actualizar resumen de la bandeja lateral
+            if (deltaRes.resumenBandeja) {
+                let hayMensajeNuevoEnOtroChat = false;
+                setConversaciones(prev => {
+                    const actualizadas = prev.map(c => {
+                        const resu = deltaRes.resumenBandeja.find((r: any) => r.conversacionId === c.id);
+                        if (resu) {
+                            if (c.id !== convId && (resu.sinLeerCount || 0) > (c.sinLeerCount || 0)) {
+                                hayMensajeNuevoEnOtroChat = true;
+                            }
+                            return {
+                                ...c,
+                                ultimaSecuencia: resu.ultimaSecuencia,
+                                ultimoMensajeAt: resu.ultimoMensajeAt,
+                                sinLeerCount: c.id === convId ? 0 : (resu.sinLeerCount || 0),
+                                ultimoMensaje: resu.ultimoMensaje || c.ultimoMensaje
+                            };
+                        }
+                        return c;
+                    });
+                    if (hayMensajeNuevoEnOtroChat) {
+                        reproducirSonidoNotificacion();
+                        mostrarNotificacionNavegador();
+                    }
+                    return actualizadas;
+                });
+            }
+
+            // Actualizar estado en línea de participantes
+            if (deltaRes.participantes) {
+                setConversaciones(prev => prev.map(c => {
+                    if (c.id !== convId) return c;
+                    return {
+                        ...c,
+                        participantes: deltaRes.participantes.map((part: any) => {
+                            const pExist = c.participantes?.find((p: any) => p.perfilId === part.perfilId);
+                            return { ...pExist, ...part };
+                        })
+                    };
+                }));
+            }
+
+            // Agregar mensajes nuevos sin duplicar
+            if (deltaRes.mensajes && deltaRes.mensajes.length > 0) {
+                const actual = mensajesRef.current;
+                const ids = new Set(actual.map((m: any) => m.id));
+                const nuevos = deltaRes.mensajes.filter((m: any) => !ids.has(m.id));
+                if (nuevos.length > 0) {
+                    const combinado = [...actual, ...nuevos].sort((a: any, b: any) => a.secuencia - b.secuencia);
+                    setMensajes(combinado);
+                    const maxSec = Math.max(...combinado.map((m: any) => m.secuencia));
+                    marcarLecturaConversacionAction({ conversacionId: convId, secuenciaLeida: maxSec }).catch(() => {});
+                }
+            }
+        } catch {
+            // Ignorar errores de red — el SSE intentará reconectar y hará catch-up
+        }
+    }, []);
+
+    // === SSE: el único mecanismo de actualización en tiempo real ===
+    // onNuevoMensaje: el servidor hizo push → fetch delta inmediato
+    const handleSSEMensaje = useCallback((_secuencia: number) => {
+        const convId = conversacionActivaIdRef.current;
+        if (convId) fetchDelta(convId);
+    }, [fetchDelta]);
+
+    // onReconectado: el SSE se reconectó tras una caída → fetch catch-up para mensajes perdidos
+    const handleSSEReconectado = useCallback(() => {
+        const convId = conversacionActivaIdRef.current;
+        if (!convId) return;
+        // Pequeño delay para que el servidor esté listo
+        if (fetchTimerRef.current) clearTimeout(fetchTimerRef.current);
+        fetchTimerRef.current = setTimeout(() => fetchDelta(convId), 400);
+    }, [fetchDelta]);
+
+    useChatSSE({
+        conversacionId: conversacionActivaId,
+        onNuevoMensaje: handleSSEMensaje,
+        onReconectado: handleSSEReconectado,
+    });
+
+    // Cargar mensajes al abrir/cambiar conversación (fetch único, CERO polling)
     useEffect(() => {
         if (!conversacionActivaId) {
             setMensajes([]);
@@ -150,142 +263,55 @@ export function BandejaMensajesClient({
         }
 
         let isSubscribed = true;
+        conversacionActivaIdRef.current = conversacionActivaId;
         setCargandoMensajes(true);
         setErrorChat(null);
 
-        async function cargar() {
+        async function cargarInicial() {
             try {
                 const res = await consultarMensajesDeltaAction({
                     conversacionId: conversacionActivaId!,
-                    desdeSecuencia: 0
+                    desdeSecuencia: 0 // Carga completa al abrir la conversación
                 });
 
-                if (isSubscribed && res.success) {
+                if (!isSubscribed) return;
+
+                if (res.success) {
                     if (res.mensajes) setMensajes(res.mensajes);
 
                     if (res.participantes) {
                         setConversaciones(prev => prev.map(c => {
-                            if (c.id === conversacionActivaId) {
-                                return {
-                                    ...c,
-                                    participantes: res.participantes.map((part: any) => {
-                                        const pExist = c.participantes?.find((p: any) => p.perfilId === part.perfilId);
-                                        return { ...pExist, ...part };
-                                    })
-                                };
-                            }
-                            return c;
+                            if (c.id !== conversacionActivaId) return c;
+                            return {
+                                ...c,
+                                participantes: res.participantes.map((part: any) => {
+                                    const pExist = c.participantes?.find((p: any) => p.perfilId === part.perfilId);
+                                    return { ...pExist, ...part };
+                                })
+                            };
                         }));
                     }
 
-                    // Marcar lectura
                     if (res.mensajes && res.mensajes.length > 0) {
                         const maxSec = Math.max(...res.mensajes.map((m: any) => m.secuencia));
                         marcarLecturaConversacionAction({
                             conversacionId: conversacionActivaId!,
                             secuenciaLeida: maxSec
-                        });
+                        }).catch(() => {});
                     }
                 }
-            } catch (err) {
-                if (isSubscribed) setErrorChat("Error al sincronizar mensajes.");
+            } catch {
+                if (isSubscribed) setErrorChat("Error al cargar mensajes.");
             } finally {
                 if (isSubscribed) setCargandoMensajes(false);
             }
         }
 
-        cargar();
-
-        // Polling delta cada 3 segundos
-        if (pollingRef.current) clearInterval(pollingRef.current);
-        pollingRef.current = setInterval(async () => {
-            if (!conversacionActivaId) return;
-
-            const ultSec = mensajesRef.current.length > 0
-                ? Math.max(...mensajesRef.current.map((m: any) => m.secuencia))
-                : 0;
-
-            try {
-                const deltaRes = await consultarMensajesDeltaAction({
-                    conversacionId: conversacionActivaId,
-                    desdeSecuencia: ultSec
-                });
-
-                if (isSubscribed && deltaRes.success) {
-                    if (deltaRes.resumenBandeja) {
-                        let hayMensajeNuevoEnOtroChat = false;
-
-                        setConversaciones(prev => {
-                            const actualizadas = prev.map(c => {
-                                const resu = deltaRes.resumenBandeja.find((r: any) => r.conversacionId === c.id);
-                                if (resu) {
-                                    const anteriorSinLeer = c.sinLeerCount || c.noLeidos || 0;
-                                    const nuevoSinLeer = resu.sinLeerCount || 0;
-                                    
-                                    if (c.id !== conversacionActivaId && nuevoSinLeer > anteriorSinLeer) {
-                                        hayMensajeNuevoEnOtroChat = true;
-                                    }
-
-                                    return {
-                                        ...c,
-                                        ultimaSecuencia: resu.ultimaSecuencia,
-                                        ultimoMensajeAt: resu.ultimoMensajeAt,
-                                        sinLeerCount: c.id === conversacionActivaId ? 0 : nuevoSinLeer,
-                                        ultimoMensaje: resu.ultimoMensaje || c.ultimoMensaje
-                                    };
-                                }
-                                return c;
-                            });
-
-                            if (hayMensajeNuevoEnOtroChat) {
-                                reproducirSonidoNotificacion();
-                                mostrarNotificacionNavegador();
-                            }
-
-                            return actualizadas;
-                        });
-                    }
-
-                    if (deltaRes.participantes) {
-                        setConversaciones(prev => prev.map(c => {
-                            if (c.id === conversacionActivaId) {
-                                return {
-                                    ...c,
-                                    participantes: deltaRes.participantes.map((part: any) => {
-                                        const pExist = c.participantes?.find((p: any) => p.perfilId === part.perfilId);
-                                        return { ...pExist, ...part };
-                                    })
-                                };
-                            }
-                            return c;
-                        }));
-                    }
-
-                    if (deltaRes.mensajes && deltaRes.mensajes.length > 0) {
-                        const actual = mensajesRef.current;
-                        const ids = new Set(actual.map(m => m.id));
-                        const nuevos = deltaRes.mensajes.filter((m: any) => !ids.has(m.id));
-                        
-                        if (nuevos.length > 0) {
-                            const combinado = [...actual, ...nuevos].sort((a, b) => a.secuencia - b.secuencia);
-                            setMensajes(combinado);
-                            
-                            const maxSec = Math.max(...combinado.map((m: any) => m.secuencia));
-                            marcarLecturaConversacionAction({
-                                conversacionId: conversacionActivaId,
-                                secuenciaLeida: maxSec
-                            }).catch(() => {});
-                        }
-                    }
-                }
-            } catch {
-                // Silently ignore polling errors
-            }
-        }, 3000);
+        cargarInicial();
 
         return () => {
             isSubscribed = false;
-            if (pollingRef.current) clearInterval(pollingRef.current);
+            if (fetchTimerRef.current) clearTimeout(fetchTimerRef.current);
         };
     }, [conversacionActivaId]);
 
@@ -551,12 +577,23 @@ export function BandejaMensajesClient({
                                         {solicitudesRecibidas.map(sol => (
                                             <div key={sol.id} className="p-4 bg-white rounded-2xl border border-gray-200/80 shadow-sm space-y-3">
                                                 <div className="flex items-center gap-2.5">
-                                                    <div className="w-8 h-8 rounded-xl bg-violet-100 text-violet-700 flex items-center justify-center font-bold text-xs shrink-0">
-                                                        <Building2 className="w-4 h-4" />
+                                                    <div className="w-9 h-9 rounded-xl bg-violet-100 text-violet-700 flex items-center justify-center font-bold text-xs shrink-0 overflow-hidden border border-violet-200/60 shadow-2xs">
+                                                        {sol.emisorPerfil?.empresa?.logo_url ? (
+                                                            <img
+                                                                src={sol.emisorPerfil.empresa.logo_url}
+                                                                alt={sol.emisorPerfil.empresa.nombre_comercial || "Empresa"}
+                                                                className="w-full h-full object-cover"
+                                                                onError={(e) => {
+                                                                    e.currentTarget.style.display = 'none';
+                                                                }}
+                                                            />
+                                                        ) : (
+                                                            <Building2 className="w-4 h-4" />
+                                                        )}
                                                     </div>
                                                     <div className="min-w-0">
                                                         <h4 className="text-xs font-bold text-gray-900 truncate">
-                                                            {sol.emisorPerfil.empresa?.nombre_comercial || "Empresa"}
+                                                            {sol.emisorPerfil?.empresa?.nombre_comercial || "Empresa"}
                                                         </h4>
                                                         {sol.vacante && (
                                                             <p className="text-[10px] text-violet-600 truncate font-semibold">

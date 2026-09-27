@@ -13,13 +13,21 @@ export default async function RevisionEmpresaPage(props: { params: Promise<{ id:
     const empresa = await prisma.empresa.findUnique({
         where: { id: empresaId },
         include: {
-            usuario: true,
+            usuario: { select: { correo: true } },
             comunicaciones: {
                 orderBy: { createdAt: "desc" },
                 include: {
                     admin: true
                 }
-            }
+            },
+            constanciaFiscal: {
+                select: {
+                    archivoSubidoAt: true,
+                    resultado: true,
+                    revisadaAt: true,
+                    revisadaPorId: true,
+                },
+            },
         }
     });
 
@@ -30,8 +38,10 @@ export default async function RevisionEmpresaPage(props: { params: Promise<{ id:
     if (empresa.enlaces) {
         try {
            enlacesParsed = typeof empresa.enlaces === "string" ? JSON.parse(empresa.enlaces) : empresa.enlaces;
-        } catch(e) {}
+        } catch {}
     }
+
+    const { constanciaFiscal: documentoFiscal, ...empresaSinDocumento } = empresa;
 
     return (
         <div className="p-6 lg:p-10 max-w-7xl mx-auto font-sans">
@@ -75,8 +85,14 @@ export default async function RevisionEmpresaPage(props: { params: Promise<{ id:
 
             {/* Inyectamos el componente de Cliente que dominará la UI de Vista */}
             <RevisionWizardClient 
-                empresa={empresa} 
+                empresa={empresaSinDocumento}
                 enlaces={enlacesParsed as Record<string, string>}
+                constanciaFiscal={{
+                    disponible: documentoFiscal?.resultado === "PENDIENTE" && Boolean(documentoFiscal.archivoSubidoAt),
+                    resultado: documentoFiscal?.resultado || null,
+                    subidaAt: documentoFiscal?.archivoSubidoAt?.toISOString() || null,
+                    revisadaAt: documentoFiscal?.revisadaAt?.toISOString() || null,
+                }}
             />
         </div>
     )

@@ -62,11 +62,17 @@ export default function SidebarEmpresa({ perfil, onClose }: SidebarEmpresaProps)
     return (
         <>
             <aside className="flex flex-col w-80 bg-white border-r border-gray-200 h-screen sticky top-0 rounded-r-[20px] drop-shadow-sm z-40 overflow-y-auto no-scrollbar">
-            <div className="p-6">
-                <span className="font-bold text-violet-700 text-xl tracking-tight">Joby</span>
-                <span className="ml-2 text-[10px] font-bold text-violet-400 uppercase tracking-wider bg-violet-50 px-2 py-0.5 rounded-full">Empresa</span>
+            <div className="p-6 flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                    <div className="w-7 h-7 bg-indigo-600 rounded-lg flex items-center justify-center text-white font-bold italic text-xs shadow-xs">UT</div>
+                    <div className="flex items-center gap-1.5">
+                        <span className="font-extrabold text-indigo-700 text-xl tracking-tight">Joby</span>
+                        <span className="text-xs text-slate-500 font-medium">· UT Chetumal</span>
+                    </div>
+                    <span className="text-[10px] font-bold text-indigo-500 uppercase tracking-wider bg-indigo-50 px-2 py-0.5 rounded-full ml-1">Empresa</span>
+                </div>
                 {onClose && (
-                    <button onClick={onClose} className="md:hidden float-right text-gray-400 hover:text-gray-600">
+                    <button onClick={onClose} className="md:hidden text-gray-400 hover:text-gray-600">
                         <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
                     </button>
                 )}
@@ -242,10 +248,6 @@ export default function SidebarEmpresa({ perfil, onClose }: SidebarEmpresaProps)
                     Acreditaciones
                 </Link>
 
-                <Link href="/ferias" className={`flex items-center gap-3 p-3.5 rounded-xl font-medium transition-all ${pathname?.startsWith('/ferias') ? 'text-violet-800 bg-violet-50 font-semibold shadow-sm' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50 group'}`}>
-                    <svg className={`w-5 h-5 ${pathname?.startsWith('/ferias') ? 'text-violet-600' : 'text-gray-400 group-hover:text-gray-600 transition-colors'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
-                    Ferias Virtuales
-                </Link>
 
                 <Link href="/empresa/mensajes" className={`flex items-center gap-3 p-3.5 rounded-xl font-medium transition-all ${pathname?.startsWith('/empresa/mensajes') ? 'text-violet-800 bg-violet-50 font-semibold shadow-sm' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50 group'}`}>
                     <svg className={`w-5 h-5 ${pathname?.startsWith('/empresa/mensajes') ? 'text-violet-600' : 'text-gray-400 group-hover:text-gray-600 transition-colors'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 10h.01M12 10h.01M16 10h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" /></svg>

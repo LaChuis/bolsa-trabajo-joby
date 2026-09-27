@@ -47,6 +47,10 @@ export default async function PerfilSnapshotPage({ params }: { params: Promise<{
                     experiencias: {
                         orderBy: { fechaInicio: 'desc' }
                     },
+                    experienciasAcreditadas: {
+                        where: { postulacionId: null },
+                        orderBy: { fechaInicio: 'desc' }
+                    },
                     proyectos: {
                         orderBy: { fechaInicio: 'desc' }
                     },
@@ -164,6 +168,31 @@ export default async function PerfilSnapshotPage({ params }: { params: Promise<{
     const showHabilidades = habilidadesAMostrar && habilidadesAMostrar.length > 0;
     const showIdiomas = idiomasAMostrar && idiomasAMostrar.length > 0;
     const showEducacion = educacionAMostrar && educacionAMostrar.length > 0;
+
+    // Normaliza experiencias de cualquier fuente (legacy Experiencia, V2 snapshot
+    // o nuevo modelo ExperienciaEstudiante) a un mismo shape para el render:
+    // { id, puesto, empresa, logros[], fechaInicio, fechaFin }
+    const experienciasNormalizadas = (experienciasAMostrar || []).map((exp: any) => {
+        const logrosLegacy = Array.isArray(exp.logros) ? exp.logros : [];
+        const logrosDesdeNuevo: string[] = [];
+        if (exp.aportacionLogro) logrosDesdeNuevo.push(exp.aportacionLogro);
+        if (exp.actividades && typeof exp.actividades === "string") {
+            exp.actividades
+                .split("\n")
+                .map((l: string) => l.replace(/^•\s*/, "").trim())
+                .filter((l: string) => l.length > 0)
+                .forEach((l: string) => logrosDesdeNuevo.push(l));
+        }
+        const logros = logrosLegacy.length > 0 ? logrosLegacy : logrosDesdeNuevo;
+        return {
+            id: exp.id,
+            puesto: exp.puesto ?? exp.puestoFuncion ?? "",
+            empresa: exp.empresa ?? exp.empresaNombreExterno ?? "",
+            logros,
+            fechaInicio: exp.fechaInicio,
+            fechaFin: exp.fechaFin ?? null,
+        };
+    });
 
     return (
         <div className="min-h-screen bg-slate-50/50 flex flex-col font-sans text-slate-900 pb-20">
@@ -360,7 +389,7 @@ export default async function PerfilSnapshotPage({ params }: { params: Promise<{
                             Trayectoria Laboral
                         </h3>
                         <div className="space-y-6 relative before:absolute before:left-3 before:top-2 before:bottom-2 before:w-0.5 before:bg-slate-100">
-                            {experienciasAMostrar.map((exp: any) => (
+                            {experienciasNormalizadas.map((exp: any) => (
                                 <div key={exp.id} className="relative pl-8 space-y-1.5">
                                     <div className="absolute left-[7px] top-1.5 w-3 h-3 rounded-full bg-teal-600 border-4 border-white shadow-sm ring-1 ring-teal-600/20"></div>
                                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">

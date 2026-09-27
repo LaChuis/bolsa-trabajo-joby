@@ -14,7 +14,8 @@ import {
     Github,
     ExternalLink,
     CheckCircle2,
-    Award
+    Award,
+    BellRing
 } from "lucide-react";
 import Link from "next/link";
 import ShareButton from "@/components/ShareButton";
@@ -31,6 +32,7 @@ import ModalReportar from "@/components/comunidad/ModalReportar";
 import PublicacionCard from "@/components/comunidad/PublicacionCard";
 import { obtenerTestimoniosEmpresaAction } from "@/actions/empresas/testimonios";
 import SeccionTestimoniosEmpresa from "@/components/empresa/SeccionTestimoniosEmpresa";
+import { leerIntencionPostular } from "@/lib/intentPostulacion";
 
 interface Params {
     params: Promise<{ id: string }>;
@@ -176,6 +178,10 @@ export default async function EmpresaPublicPage({ params, searchParams }: Params
         : empresa.vacantes;
 
     const session = await getSession();
+    const intentActivo = await leerIntencionPostular();
+    const intentParaEstaVacante = intentActivo && highlightedVacante
+        ? intentActivo.vacanteId === highlightedVacante.id
+        : false;
     let yaPostulado = false;
     let tieneCVPerfil = false;
     let esPerfilCompleto = false;
@@ -356,7 +362,7 @@ export default async function EmpresaPublicPage({ params, searchParams }: Params
                 where: {
                     estudianteId: usuarioActual.estudiante.id,
                     empresaId: empresa.id,
-                    estatusConfirmacion: { in: ["CONFIRMADA_EMPRESA", "CONFIRMADA_INSTITUCION"] }
+                    estatusConfirmacion: { in: ["CONFIRMADA_EMPRESA", "CONFIRMADA_INSTITUCION", "ACREDITACION_AUTOMATICA"] as any }
                 }
             });
         }
@@ -387,12 +393,12 @@ export default async function EmpresaPublicPage({ params, searchParams }: Params
     const shortUrl = `${protocol}://${host}/e/${hashId}${vacanteHash ? `?vacante=${vacanteHash}` : ""}`;
 
     return (
-        <div className="min-h-screen bg-gray-50/50">
+        <div className="min-h-screen bg-gray-50/50" suppressHydrationWarning>
             {/* HERO SECTION DE IMPACTO */}
-            <div className="relative h-[480px] w-full overflow-hidden bg-gray-900">
+            <div className="relative h-[480px] w-full overflow-hidden bg-gray-900" suppressHydrationWarning>
                 {/* Banner de Fondo Opcional */}
                 {empresa.banner_url ? (
-                    <div className="absolute inset-0">
+                    <div className="absolute inset-0" suppressHydrationWarning>
                         <img src={empresa.banner_url} alt="Portada" className="w-full h-full object-cover opacity-70 scale-105" />
                         {/* Mejora de Contraste con Gradientes Multi-Capa */}
                         <div className="absolute inset-0 bg-gradient-to-t from-gray-900 via-gray-900/60 to-transparent"></div>
@@ -471,6 +477,17 @@ export default async function EmpresaPublicPage({ params, searchParams }: Params
 
             {/* CONTENIDO PRINCIPAL */}
             <main className="max-w-6xl mx-auto px-6 pt-10 pb-24">
+                {intentParaEstaVacante && !yaPostulado && (
+                    <div className="mb-6 flex items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-4 text-sm text-emerald-900">
+                        <BellRing className="w-5 h-5 mt-0.5 shrink-0" />
+                        <div className="flex-1">
+                            <p className="font-bold">Continúa tu postulación cuando estés listo.</p>
+                            <p className="mt-1 text-xs leading-relaxed">
+                                Guarda la vacante seleccionada. Cuando confirmes, tu postulación se enviará con tu perfil verificado.
+                            </p>
+                        </div>
+                    </div>
+                )}
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
                     {/* COLUMNA IZQUIERDA (Principal) */}
                     <div className="lg:col-span-8 space-y-8">
@@ -494,7 +511,7 @@ export default async function EmpresaPublicPage({ params, searchParams }: Params
                                             {highlightedVacante.titulo}
                                         </h2>
                                         {highlightedVacante.sueldo_min || highlightedVacante.sueldo_max ? (
-                                            <span className="text-3xl font-black text-teal-600">
+                                            <span className="text-3xl font-black text-teal-600" suppressHydrationWarning>
                                                 ${highlightedVacante.sueldo_min?.toLocaleString()}
                                                 {highlightedVacante.sueldo_max && ` - $${highlightedVacante.sueldo_max.toLocaleString()}`}
                                             </span>
@@ -537,9 +554,12 @@ export default async function EmpresaPublicPage({ params, searchParams }: Params
                                             vacanteTitulo={highlightedVacante.titulo}
                                             empresaNombre={empresa.nombre_comercial}
                                             tieneCVPerfil={tieneCVPerfil}
+                                            tipoContrato={highlightedVacante.tipo_contrato}
                                             yaPostulado={yaPostulado}
                                             isLoggedIn={!!session}
                                             esPerfilCompleto={esPerfilCompleto}
+                                            autoAbrirModal={intentParaEstaVacante && esPerfilCompleto && !!session}
+                                            redirectAlLogin={`/perfil-publico-empresa/${encodeId(empresa.id)}?vacante=${encodeId(highlightedVacante.id)}`}
                                         />
                                     )}
                                 </div>

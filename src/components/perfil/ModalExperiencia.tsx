@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { createPortal } from "react-dom";
+import { useScrollLock } from "@/hooks/useScrollLock";
 import {
     X,
     Briefcase,
@@ -27,21 +29,18 @@ interface ModalExperienciaProps {
     onClose: () => void;
     onGuardadoExitoso: () => void;
     experienciaAEditar?: any | null;
-    empresasDisponibles: EmpresaMin[];
+    empresasDisponibles?: EmpresaMin[];
 }
 
 export function ModalExperiencia({
     isOpen,
     onClose,
     onGuardadoExitoso,
-    experienciaAEditar,
-    empresasDisponibles
+    experienciaAEditar
 }: ModalExperienciaProps) {
     const esEdicion = !!experienciaAEditar;
 
-    const [tipo, setTipo] = useState<TipoExperiencia>("ESTADIA_PRACTICAS");
-    const [esEmpresaJoby, setEsEmpresaJoby] = useState(true);
-    const [empresaId, setEmpresaId] = useState<number | null>(null);
+    const [tipo, setTipo] = useState<TipoExperiencia>("EMPLEO_FORMAL");
     const [empresaNombreExterno, setEmpresaNombreExterno] = useState("");
     const [puestoFuncion, setPuestoFuncion] = useState("");
     const [fechaInicio, setFechaInicio] = useState("");
@@ -57,16 +56,12 @@ export function ModalExperiencia({
 
     useEffect(() => {
         if (experienciaAEditar) {
-            setTipo(experienciaAEditar.tipo || "ESTADIA_PRACTICAS");
-            if (experienciaAEditar.empresaId) {
-                setEsEmpresaJoby(true);
-                setEmpresaId(experienciaAEditar.empresaId);
-                setEmpresaNombreExterno("");
-            } else {
-                setEsEmpresaJoby(false);
-                setEmpresaId(null);
-                setEmpresaNombreExterno(experienciaAEditar.empresaNombreExterno || "");
-            }
+            setTipo(experienciaAEditar.tipo || "EMPLEO_FORMAL");
+            setEmpresaNombreExterno(
+                experienciaAEditar.empresaNombreExterno ||
+                experienciaAEditar.empresa?.nombre_comercial ||
+                ""
+            );
             setPuestoFuncion(experienciaAEditar.puestoFuncion || "");
             setFechaInicio(experienciaAEditar.fechaInicio ? new Date(experienciaAEditar.fechaInicio).toISOString().split("T")[0] : "");
             setFechaFin(experienciaAEditar.fechaFin ? new Date(experienciaAEditar.fechaFin).toISOString().split("T")[0] : "");
@@ -77,9 +72,7 @@ export function ModalExperiencia({
             setArchivoEvidenciaUrl(experienciaAEditar.archivoEvidenciaUrl || "");
         } else {
             // Reset
-            setTipo("ESTADIA_PRACTICAS");
-            setEsEmpresaJoby(true);
-            setEmpresaId(empresasDisponibles[0]?.id || null);
+            setTipo("EMPLEO_FORMAL");
             setEmpresaNombreExterno("");
             setPuestoFuncion("");
             setFechaInicio("");
@@ -91,25 +84,29 @@ export function ModalExperiencia({
             setArchivoEvidenciaUrl("");
         }
         setError(null);
-    }, [experienciaAEditar, isOpen, empresasDisponibles]);
+    }, [experienciaAEditar, isOpen]);
 
-    if (!isOpen) return null;
+    const [mounted, setMounted] = useState(false);
+    useEffect(() => {
+        setMounted(true);
+    }, []);
+
+    useScrollLock(isOpen);
+
+    if (!isOpen || !mounted) return null;
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setError(null);
 
-        if (!puestoFuncion.trim()) {
-            setError("Ingresa el puesto, rol o función desempeñada.");
+        const puestoLimpio = puestoFuncion.trim();
+        if (!puestoLimpio || puestoLimpio.length < 3) {
+            setError("Ingresa el puesto, rol o función desempeñada (mínimo 3 caracteres).");
             return;
         }
 
-        if (esEmpresaJoby && !empresaId) {
-            setError("Selecciona una empresa registrada en Joby o cambia a empresa externa.");
-            return;
-        }
-
-        if (!esEmpresaJoby && !empresaNombreExterno.trim()) {
+        const empresaLimpia = empresaNombreExterno.trim();
+        if (!empresaLimpia || empresaLimpia.length < 2) {
             setError("Escribe el nombre de la empresa u organización externa.");
             return;
         }
@@ -136,16 +133,16 @@ export function ModalExperiencia({
                 const res = await editarExperienciaAction({
                     experienciaId: experienciaAEditar.id,
                     tipo,
-                    puestoFuncion,
-                    empresaId: esEmpresaJoby ? empresaId : null,
-                    empresaNombreExterno: esEmpresaJoby ? null : empresaNombreExterno,
+                    puestoFuncion: puestoLimpio,
+                    empresaId: null, // Siempre externo para esta captura
+                    empresaNombreExterno: empresaLimpia,
                     fechaInicio,
                     fechaFin: esActual ? null : fechaFin,
                     esActual,
-                    actividades,
+                    actividades: actividades.trim() || null,
                     habilidades: habilidadesArray,
-                    aportacionLogro,
-                    archivoEvidenciaUrl
+                    aportacionLogro: aportacionLogro.trim() || null,
+                    archivoEvidenciaUrl: archivoEvidenciaUrl.trim() || null
                 });
 
                 if (res.success) {
@@ -157,16 +154,16 @@ export function ModalExperiencia({
             } else {
                 const res = await crearExperienciaAction({
                     tipo,
-                    puestoFuncion,
-                    empresaId: esEmpresaJoby ? empresaId : null,
-                    empresaNombreExterno: esEmpresaJoby ? null : empresaNombreExterno,
+                    puestoFuncion: puestoLimpio,
+                    empresaId: null, // Siempre externo para esta captura
+                    empresaNombreExterno: empresaLimpia,
                     fechaInicio,
                     fechaFin: esActual ? null : fechaFin,
                     esActual,
-                    actividades,
+                    actividades: actividades.trim() || null,
                     habilidades: habilidadesArray,
-                    aportacionLogro,
-                    archivoEvidenciaUrl
+                    aportacionLogro: aportacionLogro.trim() || null,
+                    archivoEvidenciaUrl: archivoEvidenciaUrl.trim() || null
                 });
 
                 if (res.success) {
@@ -177,14 +174,14 @@ export function ModalExperiencia({
                 }
             }
         } catch (err) {
-            setError("Error inesperado al procesar la experiencia.");
+            setError("Error inesperado al procesar la experiencia laboral.");
         } finally {
             setGuardando(false);
         }
     };
 
-    return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 overflow-y-auto animate-fadeIn">
+    return createPortal(
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto animate-in fade-in duration-200">
             <div className="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl border border-gray-100 my-8">
                 {/* Cabecera */}
                 <div className="flex items-center justify-between border-b border-gray-100 pb-4 mb-5">
@@ -194,16 +191,24 @@ export function ModalExperiencia({
                         </div>
                         <div>
                             <h3 className="text-lg font-bold text-gray-900">
-                                {esEdicion ? "Editar Experiencia o Práctica" : "Registrar Nueva Experiencia"}
+                                {esEdicion ? "Editar Experiencia" : "Registrar Experiencia"}
                             </h3>
                             <p className="text-xs text-gray-500">
-                                Incorpora tus prácticas, servicio social o proyectos profesionales a tu expediente Joby.
+                                Agrega cualquier empleo, práctica, voluntariado o proyecto a tu trayectoria profesional.
                             </p>
                         </div>
                     </div>
                     <button onClick={onClose} className="text-gray-400 hover:text-gray-600 p-1 rounded-lg">
                         <X className="w-5 h-5" />
                     </button>
+                </div>
+
+                {/* Info contextual sobre insignias Joby */}
+                <div className="mb-4 p-3.5 bg-teal-50/70 border border-teal-200 rounded-2xl text-xs text-teal-900 flex items-start gap-2.5">
+                    <Info className="w-4 h-4 text-teal-700 shrink-0 mt-0.5" />
+                    <div>
+                        <strong>¿Tuviste una estadía en Joby?</strong> Si te postularas y fuiste aceptado en una vacante de Joby, tu experiencia aparecerá automáticamente en la sección de <strong>Insignias Verificadas</strong> con el respaldo de la empresa contratante.
+                    </div>
                 </div>
 
                 {/* Error feedback */}
@@ -215,6 +220,34 @@ export function ModalExperiencia({
                 )}
 
                 <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+                    {/* Empresa Externa */}
+                    <div>
+                        <label className="font-bold text-gray-700 block mb-1">Empresa u Organización *</label>
+                        <div className="relative">
+                            <Building2 className="w-4 h-4 text-gray-400 absolute left-3 top-3" />
+                            <input
+                                type="text"
+                                placeholder="Ej: Grupo Walmart, Despacho Rodríguez & Asoc., Freelance, etc."
+                                value={empresaNombreExterno}
+                                onChange={e => setEmpresaNombreExterno(e.target.value)}
+                                className="w-full pl-9 pr-3 py-2.5 bg-gray-50 border border-gray-200 rounded-xl outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-200"
+                            />
+                        </div>
+                    </div>
+
+                    {/* Puesto o Función */}
+                    <div>
+                        <label className="font-bold text-gray-700 block mb-1">Puesto o Función Desempeñada *</label>
+                        <input
+                            type="text"
+                            placeholder="Ej: Desarrollador Frontend Trainee, Asistente de Operaciones, etc."
+                            value={puestoFuncion}
+                            onChange={e => setPuestoFuncion(e.target.value)}
+                            maxLength={140}
+                            className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-xl outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-200"
+                        />
+                    </div>
+
                     {/* Tipo de Experiencia */}
                     <div>
                         <label className="font-bold text-gray-700 block mb-1">Tipo de Experiencia</label>
@@ -223,77 +256,12 @@ export function ModalExperiencia({
                             onChange={e => setTipo(e.target.value as TipoExperiencia)}
                             className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-xl outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-200"
                         >
-                            <option value="ESTADIA_PRACTICAS">Estadía Profesional / Prácticas</option>
-                            <option value="SERVICIO_SOCIAL">Servicio Social</option>
                             <option value="EMPLEO_FORMAL">Empleo Formal / Contratación</option>
-                            <option value="PROYECTO_INTEGRADOR">Proyecto Integrador / Académico</option>
+                            <option value="ESTADIA_PRACTICAS">Estadía / Prácticas Externas</option>
+                            <option value="SERVICIO_SOCIAL">Servicio Social</option>
+                            <option value="PROYECTO_INTEGRADOR">Proyecto Independiente / Académico</option>
                             <option value="OTRO">Otro tipo de experiencia</option>
                         </select>
-                    </div>
-
-                    {/* Selector de Empresa: Joby vs Externa */}
-                    <div>
-                        <label className="font-bold text-gray-700 block mb-1">Empresa u Organización</label>
-                        <div className="flex gap-2 mb-2">
-                            <button
-                                type="button"
-                                onClick={() => setEsEmpresaJoby(true)}
-                                className={`flex-1 py-1.5 px-3 rounded-lg font-bold transition-all ${
-                                    esEmpresaJoby
-                                        ? "bg-teal-700 text-white shadow-xs"
-                                        : "bg-gray-100 text-gray-600 hover:bg-gray-200"
-                                }`}
-                            >
-                                Empresa en Joby (Permite validación)
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => setEsEmpresaJoby(false)}
-                                className={`flex-1 py-1.5 px-3 rounded-lg font-bold transition-all ${
-                                    !esEmpresaJoby
-                                        ? "bg-teal-700 text-white shadow-xs"
-                                        : "bg-gray-100 text-gray-600 hover:bg-gray-200"
-                                }`}
-                            >
-                                Empresa Externa
-                            </button>
-                        </div>
-
-                        {esEmpresaJoby ? (
-                            <select
-                                value={empresaId || ""}
-                                onChange={e => setEmpresaId(e.target.value ? parseInt(e.target.value, 10) : null)}
-                                className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-xl outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-200"
-                            >
-                                <option value="">-- Seleccionar empresa registrada --</option>
-                                {empresasDisponibles.map(emp => (
-                                    <option key={emp.id} value={emp.id}>
-                                        {emp.nombre_comercial}
-                                    </option>
-                                ))}
-                            </select>
-                        ) : (
-                            <input
-                                type="text"
-                                placeholder="Nombre de la empresa u organismo externo"
-                                value={empresaNombreExterno}
-                                onChange={e => setEmpresaNombreExterno(e.target.value)}
-                                className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-xl outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-200"
-                            />
-                        )}
-                    </div>
-
-                    {/* Puesto o Función */}
-                    <div>
-                        <label className="font-bold text-gray-700 block mb-1">Puesto o Función Desempeñada *</label>
-                        <input
-                            type="text"
-                            placeholder="Ej: Desarrollador Frontend Trainee, Asistente de Logística, etc."
-                            value={puestoFuncion}
-                            onChange={e => setPuestoFuncion(e.target.value)}
-                            maxLength={140}
-                            className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-xl outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-200"
-                        />
                     </div>
 
                     {/* Fechas */}
@@ -329,21 +297,18 @@ export function ModalExperiencia({
                             className="rounded border-gray-300 text-teal-600 focus:ring-teal-500"
                         />
                         <label htmlFor="esActualCheck" className="text-gray-700 font-medium cursor-pointer">
-                            Actualmente me encuentro desempeñando esta práctica o puesto
+                            Actualmente me encuentro desempeñando esta posición
                         </label>
                     </div>
 
                     {/* Aportación Concreta o Logro */}
                     <div>
-                        <label className="font-bold text-gray-700 block mb-1 flex items-center justify-between">
-                            <span>Aportación Concreta o Logro Principal</span>
-                            <span className="text-[10px] text-teal-700 font-semibold flex items-center gap-1">
-                                <Sparkles className="w-3 h-3" /> Recomendado para validar
-                            </span>
+                        <label className="font-bold text-gray-700 block mb-1">
+                            Aportación Concreta o Logro Principal (Opcional)
                         </label>
                         <textarea
                             rows={3}
-                            placeholder="Ej: Concluí la migración del catálogo de inventario y optimicé las consultas de la base de datos..."
+                            placeholder="Ej: Apoyé en la implementación del nuevo sistema de inventario y optimicé el tiempo de registro en un 20%..."
                             value={aportacionLogro}
                             onChange={e => setAportacionLogro(e.target.value)}
                             className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-xl outline-none focus:border-teal-500 resize-none"
@@ -355,19 +320,11 @@ export function ModalExperiencia({
                         <label className="font-bold text-gray-700 block mb-1">Habilidades Aplicadas (separadas por coma)</label>
                         <input
                             type="text"
-                            placeholder="Ej: React, Trabajo en equipo, SQL, Scrum"
+                            placeholder="Ej: Excel Avanzado, Atención al cliente, JavaScript, Organización"
                             value={habilidadesTexto}
                             onChange={e => setHabilidadesTexto(e.target.value)}
                             className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-xl outline-none focus:border-teal-500"
                         />
-                    </div>
-
-                    {/* Nota de Acreditación */}
-                    <div className="p-3 bg-teal-50/60 rounded-xl border border-teal-100 text-[11px] text-teal-900 leading-relaxed flex items-start gap-2">
-                        <Info className="w-4 h-4 text-teal-600 shrink-0 mt-0.5" />
-                        <div>
-                            <strong>Trazabilidad y Respaldo:</strong> Se guardará la versión exacta registrada. Si posteriormente editas hechos confirmados (fechas o funciones), la experiencia requerirá una nueva revisión para reactivar la insignia.
-                        </div>
                     </div>
 
                     {/* Acciones */}
@@ -391,6 +348,7 @@ export function ModalExperiencia({
                     </div>
                 </form>
             </div>
-        </div>
+        </div>,
+        document.body
     );
 }

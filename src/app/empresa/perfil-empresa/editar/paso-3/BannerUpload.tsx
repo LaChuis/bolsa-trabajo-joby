@@ -51,7 +51,7 @@ export default function BannerUpload({ bannerActualUrl }: BannerUploadProps) {
         const idCarga = toast.loading("Procesando y guardando banner...");
 
         try {
-            const croppedFile = await getCroppedImg(imageSrc, croppedAreaPixels);
+            const croppedFile = await getCroppedImg(imageSrc, croppedAreaPixels, 1200, 400);
 
             const formData = new FormData();
             formData.append("banner", croppedFile);

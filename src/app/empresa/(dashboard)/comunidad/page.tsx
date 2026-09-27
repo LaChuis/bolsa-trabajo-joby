@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function EmpresaComunidadPage() {
-    const usuario = await getUsuarioAutenticado();
+    const usuario = await getUsuarioAutenticado({ incluirDetalles: false });
     const muroRes = await obtenerMuroComunidadAction({ limite: 10 });
     const publicacionesIniciales = muroRes.publicaciones || [];
     const siguienteCursorInicial = muroRes.siguienteCursor ?? null;

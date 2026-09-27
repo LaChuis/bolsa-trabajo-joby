@@ -82,7 +82,7 @@ export async function procesarOutboxEventos(limite = 20) {
                             titulo: "¡Nueva postulación recibida!",
                             mensaje: `Un alumno se ha postulado para la vacante '${post.vacante.titulo}'. Ya puedes revisar su expediente completo.`,
                             enlace: ev.enlace || "/empresa/vacantes",
-                            tipo: "SUCCESS",
+                            tipo: "GENERAL",
                         }
                     });
                 }
@@ -141,3 +141,4 @@ export async function procesarOutboxEventos(limite = 20) {
 
     return { procesados, omitidos, errores };
 }
+

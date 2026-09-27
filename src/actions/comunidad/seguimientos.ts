@@ -1,9 +1,11 @@
 "use server";
 
+import { logger } from "@/lib/logger";
 import { getUsuarioAutenticado } from "@/lib/auth/requireUser";
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { existeBloqueoBilateral, obtenerOCrearPerfilComunidad } from "./helpers";
+import { checkRateLimit } from "@/lib/rateLimit";
 
 /**
  * Establece el estado de seguimiento deseado hacia un perfil objetivo (idempotente).
@@ -17,6 +19,11 @@ export async function establecerSeguimientoAction(input: {
         const usuario = await getUsuarioAutenticado();
         if (!usuario) {
             return { error: "No autorizado. Sesión inválida." };
+        }
+
+        const rate = checkRateLimit(usuario.id, "seguimiento");
+        if (!rate.permitido) {
+            return { error: `Demasiadas acciones de seguimiento. Intenta en ${rate.reintentarEnSegundos}s.` };
         }
 
         const resolved = await obtenerOCrearPerfilComunidad(usuario);
@@ -90,7 +97,7 @@ export async function establecerSeguimientoAction(input: {
             conteoSeguidores,
         };
     } catch (error: any) {
-        console.error("Error al establecer seguimiento:", error);
+        logger.error("Error al establecer seguimiento:", error);
         return { error: "Ocurrió un error al procesar el seguimiento." };
     }
 }
@@ -165,7 +172,7 @@ export async function establecerBloqueoAction(input: {
             mensaje: bloquear ? "Perfil bloqueado correctamente." : "Perfil desbloqueado."
         };
     } catch (error: any) {
-        console.error("Error al establecer bloqueo:", error);
+        logger.error("Error al establecer bloqueo:", error);
         return { error: "Ocurrió un error al procesar el bloqueo." };
     }
 }
@@ -224,7 +231,10 @@ export async function obtenerEstadoRelacionAction(destinoPerfilId: number) {
             esMismoPerfil: false,
         };
     } catch (error: any) {
-        console.error("Error al obtener estado de relación:", error);
+        logger.error("Error al obtener estado de relación:", error);
         return { siguiendo: false, bloqueadoPorMi: false, meTieneBloqueado: false, esMismoPerfil: false };
     }
 }
+
+
+

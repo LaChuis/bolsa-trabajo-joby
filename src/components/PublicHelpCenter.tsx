@@ -7,7 +7,6 @@ import {
   ChevronDown, 
   ArrowRight, 
   BookOpen, 
-  FileCheck, 
   Sparkles,
   ClipboardList
 } from "lucide-react";
@@ -22,7 +21,7 @@ interface FAQItem {
 const alumnoFAQs: FAQItem[] = [
   {
     question: "¿Qué necesito para registrar mi matrícula en Joby?",
-    answer: "Debes estar inscrito oficialmente en la UT Chetumal, cursando el último cuatrimestre de tu programa educativo (TSU, Licenciatura o Ingeniería) y tener activo tu Seguro Social Facultativo (IMSS). Si cumples con esto, podrás completar tu perfil e iniciar tu búsqueda."
+    answer: "Necesitas una cuenta activa con tu correo institucional @utchetumal.edu.mx verificada y completar tu perfil (datos académicos, habilidades, idiomas, CV y experiencia). Para vacantes de estadía, además de postularte, debes completar los trámites institucionales antes de formalizar con la empresa; esa parte la gestionas con Vinculación Académica, en el edificio de biblioteca."
   },
   {
     question: "¿Qué es la Carta de Aceptación y cómo la obtengo?",
@@ -30,18 +29,18 @@ const alumnoFAQs: FAQItem[] = [
   },
   {
     question: "¿Puedo postularme a más de una vacante a la vez?",
-    answer: "Sí, puedes enviar tu postulación a diferentes vacantes afines a tu área de estudio. Sin embargo, en cuanto una empresa acepte formalmente tu postulación para iniciar estadía, el sistema pausará de forma automática tus otras solicitudes activas para asegurar la exclusividad del acuerdo."
+    answer: "Sí, puedes postularte a varias vacantes afines a tu área. Si una empresa acepta formalmente tu postulación, las demás pasarán a estado terminal de tu expediente."
   },
   {
     question: "¿Las estadías profesionales son remuneradas?",
-    answer: "El esquema de apoyo económico depende enteramente de la empresa aliada. Muchas organizaciones ofrecen becas de transporte, ayuda de alimentación o apoyo económico mensual, detalles que podrás visualizar de forma transparente en la ficha de cada oferta publicada."
+    answer: "El esquema de apoyo económico depende enteramente de la empresa aliada. Los detalles se muestran en la ficha de cada oferta publicada."
   }
 ];
 
 const empresaFAQs: FAQItem[] = [
   {
-    question: "¿Cómo valido el perfil fiscal de mi empresa en el portal?",
-    answer: "Durante el registro inicial, deberás proporcionar la razón social, RFC y adjuntar tu Constancia de Situación Fiscal actualizada (no mayor a 3 meses). El departamento de Vinculación de la UT validará tu información en un lapso de 24 a 48 horas hábiles para habilitar tu cuenta."
+    question: "¿Qué necesito para validar mi empresa en Joby?",
+    answer: "En tu perfil empresarial completa la razón social, el RFC y la ubicación, y adjunta una Constancia de Situación Fiscal emitida durante los últimos 3 meses. El equipo autorizado de Vinculación cotejará el RFC y la razón social; el archivo se elimina al registrar el resultado de la revisión. Podrás consultar el estado y cualquier solicitud de corrección desde tu panel."
   },
   {
     question: "¿Tiene algún costo publicar ofertas de prácticas en Joby?",

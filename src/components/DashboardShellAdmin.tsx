@@ -41,8 +41,12 @@ export default function DashboardShellAdmin({ children, admin }: DashboardShellA
                 {/* Header Móvil */}
                 <header className="lg:hidden bg-white border-b border-gray-200 p-4 flex items-center justify-between sticky top-0 z-20">
                     <div className="flex items-center gap-2">
-                        <span className="font-bold text-primary text-xl">Joby</span>
-                        <span className="text-[10px] font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-full">Admin</span>
+                        <div className="w-7 h-7 bg-emerald-600 rounded-lg flex items-center justify-center text-white font-bold italic text-xs shadow-xs">UT</div>
+                        <div className="flex items-center gap-1.5">
+                            <span className="font-extrabold text-primary text-xl tracking-tight">Joby</span>
+                            <span className="text-xs text-slate-500 font-medium">· UT Chetumal</span>
+                        </div>
+                        <span className="text-[10px] font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-full ml-1">Admin</span>
                     </div>
                     <button 
                         onClick={() => setSidebarOpen(true)}

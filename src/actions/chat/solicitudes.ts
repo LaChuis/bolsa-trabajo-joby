@@ -3,7 +3,9 @@
 import { prisma } from "@/lib/prisma";
 import { getUsuarioAutenticado } from "@/lib/auth/requireUser";
 import { obtenerOCrearPerfilComunidad, existeBloqueoBilateral } from "@/actions/comunidad/helpers";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag, unstable_cache } from "next/cache";
+import { emitirEventoPerfil } from "@/lib/chatPubSub";
+import { invalidarCacheBandeja } from "@/actions/chat/mensajes";
 
 export interface EnviarInvitacionInput {
     contexto: "POSTULACION" | "PROPUESTA_DIRECTA";
@@ -197,6 +199,14 @@ export async function enviarInvitacionConversarAction(input: EnviarInvitacionInp
 
     revalidatePath("/mensajes");
     revalidatePath("/solicitudes");
+    invalidarCacheSolicitudes();
+
+    // Emitir evento en tiempo real al estudiante receptor
+    emitirEventoPerfil(receptorPerfilId, {
+        tipo: "SOLICITUD",
+        solicitudId: solicitud.id,
+        timestamp: Date.now()
+    });
 
     return {
         success: true,
@@ -257,6 +267,15 @@ export async function responderInvitacionAction(input: { solicitudId: number; re
         });
 
         revalidatePath("/mensajes");
+        invalidarCacheSolicitudes();
+
+        emitirEventoPerfil(solicitud.emisorPerfilId, {
+            tipo: "SOLICITUD_RESPONDIDA",
+            solicitudId: solicitud.id,
+            estatus: "RECHAZADA",
+            timestamp: Date.now()
+        });
+
         return { success: true, mensaje: "Invitación rechazada amablemente." };
     }
 
@@ -292,6 +311,23 @@ export async function responderInvitacionAction(input: { solicitudId: number; re
     });
 
     revalidatePath("/mensajes");
+    invalidarCacheSolicitudes();
+    invalidarCacheBandeja();
+
+    // Notificar en tiempo real a ambos perfiles
+    emitirEventoPerfil(solicitud.emisorPerfilId, {
+        tipo: "SOLICITUD_RESPONDIDA",
+        solicitudId: solicitud.id,
+        estatus: "ACEPTADA",
+        conversacionId: resultado.id,
+        timestamp: Date.now()
+    });
+    emitirEventoPerfil(solicitud.receptorPerfilId, {
+        tipo: "CONVERSACION",
+        conversacionId: resultado.id,
+        timestamp: Date.now()
+    });
+
     return {
         success: true,
         conversacionId: resultado.id,
@@ -334,11 +370,85 @@ export async function cancelarInvitacionAction(input: { solicitudId: number }) {
     });
 
     revalidatePath("/mensajes");
+    invalidarCacheSolicitudes();
     return { success: true, mensaje: "Invitación cancelada correctamente." };
 }
 
 /**
+ * Implementación cacheable de la consulta de solicitudes de contacto para un perfil.
+ * Se cachea por 10s (más permisivo que la bandeja porque las invitaciones son menos frecuentes).
+ */
+const _obtenerSolicitudesPorPerfilCache = unstable_cache(
+    async (perfilId: number) => {
+        const [recibidas, enviadas] = await Promise.all([
+            prisma.solicitudContacto.findMany({
+                where: {
+                    receptorPerfilId: perfilId,
+                    estatus: "PENDIENTE",
+                    expiraAt: { gt: new Date() }
+                },
+                include: {
+                    emisorPerfil: {
+                        include: {
+                            empresa: {
+                                select: {
+                                    id: true,
+                                    nombre_comercial: true,
+                                    logo_url: true,
+                                    municipio: true
+                                }
+                            }
+                        }
+                    },
+                    vacante: {
+                        select: {
+                            id: true,
+                            titulo: true,
+                            tipo_contrato: true
+                        }
+                    }
+                },
+                orderBy: { createdAt: "desc" }
+            }),
+            prisma.solicitudContacto.findMany({
+                where: {
+                    emisorPerfilId: perfilId
+                },
+                include: {
+                    receptorPerfil: {
+                        include: {
+                            estudiante: {
+                                select: {
+                                    id: true,
+                                    nombre: true,
+                                    apellidoPaterno: true,
+                                    foto_perfil_url: true,
+                                    carrera: { select: { nombre: true } }
+                                }
+                            }
+                        }
+                    },
+                    vacante: {
+                        select: {
+                            id: true,
+                            titulo: true
+                        }
+                    }
+                },
+                orderBy: { createdAt: "desc" },
+                take: 20
+            })
+        ]);
+
+        return { recibidas, enviadas };
+    },
+    ['chat-solicitudes-por-perfil'],
+    { revalidate: 10, tags: ['chat-solicitudes'] }
+);
+
+/**
  * Consulta las solicitudes recibidas y enviadas para la bandeja de mensajes.
+ * Cacheada por 10s con tag global para optimizar polling del dock flotante.
  */
 export async function obtenerSolicitudesContactoAction() {
     const usuario = await getUsuarioAutenticado();
@@ -351,65 +461,12 @@ export async function obtenerSolicitudesContactoAction() {
         return { recibidas: [], enviadas: [] };
     }
 
-    const [recibidas, enviadas] = await Promise.all([
-        prisma.solicitudContacto.findMany({
-            where: {
-                receptorPerfilId: perfilInfo.perfil.id,
-                estatus: "PENDIENTE",
-                expiraAt: { gt: new Date() }
-            },
-            include: {
-                emisorPerfil: {
-                    include: {
-                        empresa: {
-                            select: {
-                                id: true,
-                                nombre_comercial: true,
-                                logo_url: true,
-                                municipio: true
-                            }
-                        }
-                    }
-                },
-                vacante: {
-                    select: {
-                        id: true,
-                        titulo: true,
-                        tipo_contrato: true
-                    }
-                }
-            },
-            orderBy: { createdAt: "desc" }
-        }),
-        prisma.solicitudContacto.findMany({
-            where: {
-                emisorPerfilId: perfilInfo.perfil.id
-            },
-            include: {
-                receptorPerfil: {
-                    include: {
-                        estudiante: {
-                            select: {
-                                id: true,
-                                nombre: true,
-                                apellidoPaterno: true,
-                                foto_perfil_url: true,
-                                carrera: { select: { nombre: true } }
-                            }
-                        }
-                    }
-                },
-                vacante: {
-                    select: {
-                        id: true,
-                        titulo: true
-                    }
-                }
-            },
-            orderBy: { createdAt: "desc" },
-            take: 20
-        })
-    ]);
+    return _obtenerSolicitudesPorPerfilCache(perfilInfo.perfil.id);
+}
 
-    return { recibidas, enviadas };
+/**
+ * Invalida la caché de solicitudes de contacto. Llamar al crear/responder/cancelar invitaciones.
+ */
+export async function invalidarCacheSolicitudes() {
+    revalidateTag("chat-solicitudes", "max");
 }

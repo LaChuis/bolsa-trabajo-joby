@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { useState, useRef } from "react";
 import AvatarEmpresa from "./AvatarEmpresa";
 import BannerUpload from "./BannerUpload";
+import { comprimirImagenArchivo } from "@/lib/cropImage";
 
 const paso3EmpresaSchema = z.object({
     descripcion: z.string()
@@ -90,12 +91,8 @@ export default function FormPaso3Empresa({ valoresIniciales, empresa, fotosActua
 
         const file = e.target.files[0];
 
-        if (!file.type.includes("image/")) {
-            toast.error("Solo se permiten imágenes (PNG, JPG, WebP)");
-            return;
-        }
-        if (file.size > 2 * 1024 * 1024) {
-            toast.error("La imagen no debe pesar más de 2MB");
+        if (!file.type.startsWith("image/") || file.type === "image/svg+xml") {
+            toast.error("Solo se permiten imágenes (PNG, JPG o WebP)");
             return;
         }
         if (fotos.length >= 5) {
@@ -104,25 +101,31 @@ export default function FormPaso3Empresa({ valoresIniciales, empresa, fotosActua
         }
 
         setSubiendoFoto(true);
-        const idCarga = toast.loading("Subiendo foto...");
+        const idCarga = toast.loading("Optimizando y subiendo foto...");
 
-        const formData = new FormData();
-        formData.append("foto", file);
+        try {
+            // Comprimir la imagen antes de subir para evitar saturación de BD y memoria
+            const archivoListo = await comprimirImagenArchivo(file, 1600, 1200, 0.82);
 
-        const result = await agregarFotoEmpresa(formData);
+            const formData = new FormData();
+            formData.append("foto", archivoListo);
 
-        if (result?.error) {
-            toast.error(result.error, { id: idCarga });
-        } else {
-            toast.success("Foto subida correctamente", { id: idCarga });
-            if (result.url) {
-                setFotos(prev => [...prev, result.url!]);
+            const result = await agregarFotoEmpresa(formData);
+
+            if (result?.error) {
+                toast.error(result.error, { id: idCarga });
+            } else {
+                toast.success("Foto subida correctamente", { id: idCarga });
+                if (result.url) {
+                    setFotos(prev => [...prev, result.url!]);
+                }
             }
+        } catch {
+            toast.error("Ocurrió un error al procesar la imagen", { id: idCarga });
+        } finally {
+            setSubiendoFoto(false);
+            if (fileInputRef.current) fileInputRef.current.value = "";
         }
-
-        setSubiendoFoto(false);
-        // Reset input
-        if (fileInputRef.current) fileInputRef.current.value = "";
     };
 
     // Eliminar foto

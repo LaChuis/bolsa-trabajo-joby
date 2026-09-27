@@ -9,8 +9,8 @@ import { useRouter } from "next/navigation";
 import { guardarPaso1 } from "@/actions/perfil"; 
 import { cn } from "@/lib/utils";
 
-import { Button } from "@/components/ui/button";
 import SelectorEstadoMunicipio from "@/components/SelectorEstadoMunicipio";
+import { JobyButton } from "@/components/joby";
 
 // 👇 Añadimos tipos_contrato al esquema
 const paso1Schema = z.object({
@@ -56,9 +56,9 @@ export default function FormPaso1({ valoresIniciales }: { valoresIniciales: Form
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
             
             {/* SECCIÓN 1: UBICACIÓN */}
-            <div className="bg-gray-50 p-5 rounded-2xl border border-gray-100 space-y-5">
-                <h3 className="text-sm font-bold text-gray-800 flex items-center gap-2">
-                    <MapPin className="w-4 h-4 text-teal-600" /> Ubicación actual
+            <div className="bg-muted/30 p-5 rounded-2xl border border-border space-y-5">
+                <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
+                    <MapPin className="w-4 h-4 text-primary" /> Ubicación actual
                 </h3>
                 
                 <SelectorEstadoMunicipio
@@ -82,13 +82,13 @@ export default function FormPaso1({ valoresIniciales }: { valoresIniciales: Form
             </div>
 
             {/* SECCIÓN 2: QUÉ BUSCAS */}
-            <div className="bg-teal-50/40 p-5 rounded-2xl border border-teal-100 space-y-4">
-                <h3 className="text-sm font-bold text-teal-900 flex items-center gap-2">
-                    <Briefcase className="w-4 h-4 text-teal-600" /> ¿Qué estás buscando?
+            <div className="bg-primary/[0.04] p-5 rounded-2xl border border-primary/15 space-y-4">
+                <h3 className="text-sm font-bold text-primary flex items-center gap-2">
+                    <Briefcase className="w-4 h-4 text-primary" /> ¿Qué estás buscando?
                 </h3>
-                
+
                 <div className="space-y-2">
-                    <label className="text-sm font-medium text-gray-700">Tipos de oportunidad que te interesan *</label>
+                    <label className="text-sm font-medium text-foreground">Tipos de oportunidad que te interesan *</label>
                     <div className="flex flex-wrap gap-2">
                         {[
                             { id: "ESTADIA", label: "Estadía Profesional" },
@@ -98,45 +98,52 @@ export default function FormPaso1({ valoresIniciales }: { valoresIniciales: Form
                             <button
                                 key={tipo.id} type="button"
                                 onClick={() => {
-                                    const nuevos = contratosActuales.includes(tipo.id as any) 
-                                        ? contratosActuales.filter(c => c !== tipo.id) 
+                                    const nuevos = contratosActuales.includes(tipo.id as any)
+                                        ? contratosActuales.filter(c => c !== tipo.id)
                                         : [...contratosActuales, tipo.id as any];
                                     setValue("tipos_contrato", nuevos as any, { shouldValidate: true });
                                 }}
-                                className={cn("px-4 py-2 rounded-xl text-xs font-bold border transition-all", 
-                                    contratosActuales.includes(tipo.id as any) 
-                                    ? "bg-teal-600 border-teal-600 text-white shadow-sm" 
-                                    : "bg-white border-gray-200 text-gray-500 hover:border-teal-300")}
+                                className={cn("px-4 py-2 rounded-xl text-xs font-bold border transition-all",
+                                    contratosActuales.includes(tipo.id as any)
+                                    ? "bg-primary border-primary text-primary-foreground shadow-sm"
+                                    : "bg-card border-border text-muted-foreground hover:border-primary/40 hover:text-foreground")}
                             >
                                 {tipo.label}
                             </button>
                         ))}
                     </div>
-                    {errors.tipos_contrato && <p className="text-xs text-red-500 mt-1">{errors.tipos_contrato.message}</p>}
+                    {errors.tipos_contrato && <p className="text-xs text-destructive mt-1">{errors.tipos_contrato.message}</p>}
                 </div>
             </div>
 
             {/* SECCIÓN 3: BIOGRAFÍA */}
             <div className="space-y-3">
-                <h3 className="text-sm font-bold text-gray-800 flex items-center gap-2 border-b border-gray-100 pb-2">
-                    <UserCircle className="w-4 h-4 text-teal-600" /> Sobre ti
+                <h3 className="text-sm font-bold text-foreground flex items-center gap-2 border-b border-border pb-2">
+                    <UserCircle className="w-4 h-4 text-primary" /> Sobre ti
                 </h3>
-                
+
                 <div className="space-y-1.5">
-                    <label className="text-sm font-medium text-gray-700">Tu Elevator Pitch (Biografía)</label>
-                    <textarea 
-                        {...register("bio")} 
-                        className={cn("w-full rounded-lg border border-gray-300 p-3 text-sm focus:ring-2 focus:ring-teal-500 outline-none h-32 resize-none", errors.bio && "border-red-500")}
-                        placeholder="Cuéntale a las empresas qué estudias, qué te apasiona y qué estás buscando..." 
+                    <label className="text-sm font-medium text-foreground">Tu Elevator Pitch (Biografía)</label>
+                    <textarea
+                        {...register("bio")}
+                        className={cn("w-full rounded-xl border border-border bg-background p-3 text-sm focus:ring-2 focus:ring-ring focus:border-ring outline-none h-32 resize-none", errors.bio && "border-destructive")}
+                        placeholder="Cuéntale a las empresas qué estudias, qué te apasiona y qué estás buscando..."
                     />
                 </div>
             </div>
 
             {/* BOTÓN DE ENVÍO */}
-            <div className="flex justify-end pt-4 border-t border-gray-100">
-                <Button type="submit" disabled={isSubmitting} className="bg-teal-600 hover:bg-teal-700 px-8 rounded-xl shadow-sm">
-                    Guardar y Continuar <ChevronRight className="w-4 h-4 ml-1" />
-                </Button>
+            <div className="flex justify-end pt-4 border-t border-border">
+                <JobyButton
+                    type="submit"
+                    variant="primary"
+                    size="lg"
+                    loading={isSubmitting}
+                    loadingText="Guardando..."
+                    rightIcon={<ChevronRight className="size-4" />}
+                >
+                    Guardar y Continuar
+                </JobyButton>
             </div>
         </form>
     );

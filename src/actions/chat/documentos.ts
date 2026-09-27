@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { getUsuarioAutenticado } from "@/lib/auth/requireUser";
 import { obtenerOCrearPerfilComunidad, existeBloqueoBilateral } from "@/actions/comunidad/helpers";
 import { revalidatePath } from "next/cache";
+import { detectarEsPdfPorBytes, detectarTipoImagenPorBytes } from "@/lib/fileSecurity";
 
 export interface SubirDocumentoInput {
     titulo: string;
@@ -88,6 +89,19 @@ export async function subirDocumentoEstudianteAction(formData: FormData) {
 
     try {
         const buffer = Buffer.from(await file.arrayBuffer());
+
+        // Verificación de firmas binarias (Magic Bytes)
+        if (file.type === "application/pdf") {
+            if (!detectarEsPdfPorBytes(buffer)) {
+                return { success: false, error: "El archivo no es un documento PDF válido." };
+            }
+        } else if (file.type.startsWith("image/")) {
+            const tipoImagen = detectarTipoImagenPorBytes(buffer);
+            if (!tipoImagen) {
+                return { success: false, error: "El archivo no es una imagen válida (JPG o PNG)." };
+            }
+        }
+
         const base64String = buffer.toString("base64");
         const archivoUrl = `data:${file.type};base64,${base64String}`;
 

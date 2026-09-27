@@ -1,5 +1,6 @@
 "use server";
 
+import { logger } from "@/lib/logger";
 import { getUsuarioAutenticado } from "@/lib/auth/requireUser";
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
@@ -49,7 +50,7 @@ export async function obtenerMiPerfilComunidadAction() {
             }
         };
     } catch (error: any) {
-        console.error("Error al obtener perfil de comunidad:", error);
+        logger.error("Error al obtener perfil de comunidad:", error);
         return { error: "Error al cargar la información de comunidad." };
     }
 }
@@ -102,7 +103,10 @@ export async function actualizarConfiguracionComunidadAction(formData: FormData 
             perfil: perfilActualizado
         };
     } catch (error: any) {
-        console.error("Error al actualizar perfil de comunidad:", error);
+        logger.error("Error al actualizar perfil de comunidad:", error);
         return { error: "Ocurrió un error al guardar las preferencias." };
     }
 }
+
+
+

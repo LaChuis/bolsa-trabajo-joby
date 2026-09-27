@@ -2,6 +2,7 @@
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/session";
 import { guardarArchivo, eliminarArchivo } from "@/lib/uploadService";
+import { validarImagenSegura } from "@/lib/fileSecurity";
 import { sincronizarHitoPerfilEstudiante } from "./_shared";
 
 // Nota: no usan resolverEstudianteSesion porque actualizarFotoPerfil valida el
@@ -12,10 +13,8 @@ export async function actualizarFotoPerfil(formData: FormData) {
     if (!session) return { error: "No autorizado" };
 
     const archivo = formData.get("foto") as File;
-    if (!archivo || archivo.size === 0) return { error: "No se recibió ninguna imagen" };
-
-    // Validar peso (máximo 2MB)
-    if (archivo.size > 2 * 1024 * 1024) return { error: "La imagen no debe pesar más de 2MB" };
+    const validacion = await validarImagenSegura(archivo, 2 * 1024 * 1024);
+    if (!validacion.valido) return { error: validacion.error };
 
     try {
         const usuario = await prisma.user.findUnique({ where: { id: session.userId }, include: { estudiante: true } });
@@ -26,8 +25,14 @@ export async function actualizarFotoPerfil(formData: FormData) {
             await eliminarArchivo(usuario.estudiante.foto_perfil_url);
         }
 
-        // 2. Guardamos la imagen con el servicio de uploads
-        const urlFoto = await guardarArchivo(archivo, "avatars", `avatar-${usuario.estudiante.id}`);
+        // 2. Guardamos la imagen con el servicio de uploads verificado
+        const urlFoto = await guardarArchivo(
+            archivo,
+            "avatars",
+            `avatar-${usuario.estudiante.id}`,
+            validacion.mimeType,
+            validacion.buffer
+        );
 
         // 3. Actualizamos la base de datos
         await prisma.estudiante.update({

@@ -1,10 +1,16 @@
 "use client";
 
-import { useState } from "react";
-import { Plus, Edit2, Trash2, Calendar, GraduationCap, AlertTriangle } from "lucide-react";
+import { useState, useTransition } from "react";
+import { Plus, Edit2, Trash2, Calendar, GraduationCap } from "lucide-react";
 import { toast } from "sonner";
 import { eliminarEducacion } from "@/actions/perfil";
 import ModalEducacion from "./ModalEducacion";
+import {
+    JobyButton,
+    JobyBadge,
+    JobyEmptyState,
+    JobyConfirmDialog,
+} from "@/components/joby";
 
 type EducacionExtra = {
     id: number;
@@ -13,22 +19,23 @@ type EducacionExtra = {
     año: number | null;
 };
 
-export default function ListaEducacion({ educacion }: { educacion: EducacionExtra[] }) {
+const LIMITE_INICIAL = 2;
+
+export default function ListaEducacion({
+    educacion,
+}: {
+    educacion: EducacionExtra[];
+}) {
     const [mostrarTodos, setMostrarTodos] = useState(false);
     const [modalAbierto, setModalAbierto] = useState(false);
     const [educacionEditando, setEducacionEditando] = useState<EducacionExtra | null>(null);
-    const [educacionAEliminar, setEducacionAEliminar] = useState<number | null>(null);
+    const [educacionAEliminar, setEducacionAEliminar] = useState<EducacionExtra | null>(null);
 
-    const educacionVisibles = mostrarTodos ? educacion : educacion.slice(0, 2);
+    const [, startTransition] = useTransition();
 
-    const confirmarEliminacion = async () => {
-        if (!educacionAEliminar) return;
-        const idCarga = toast.loading("Eliminando educación...");
-        const res = await eliminarEducacion(educacionAEliminar);
-        if (res.error) toast.error(res.error, { id: idCarga });
-        else toast.success("Educación eliminada", { id: idCarga });
-        setEducacionAEliminar(null);
-    };
+    const educacionVisibles = mostrarTodos
+        ? educacion
+        : educacion.slice(0, LIMITE_INICIAL);
 
     const abrirParaCrear = () => {
         setEducacionEditando(null);
@@ -40,111 +47,138 @@ export default function ListaEducacion({ educacion }: { educacion: EducacionExtr
         setModalAbierto(true);
     };
 
+    const handleEliminar = () => {
+        if (!educacionAEliminar) return;
+        const id = educacionAEliminar.id;
+        startTransition(async () => {
+            const idCarga = toast.loading("Eliminando educación...");
+            const res = await eliminarEducacion(id);
+            if (res.error) {
+                toast.error(res.error, { id: idCarga });
+            } else {
+                toast.success("Educación eliminada", { id: idCarga });
+            }
+            setEducacionAEliminar(null);
+        });
+    };
+
     return (
-        <div className="space-y-6">
-            <h3 className="font-bold text-gray-800 text-lg flex items-center justify-between">
-                Educación y Certificaciones
-                {educacion.length > 0 && (
-                    <button
-                        onClick={abrirParaCrear}
-                        className="text-sm font-medium text-teal-600 hover:text-teal-700 flex items-center gap-1 bg-teal-50 px-3 py-1.5 rounded-lg transition-colors"
-                    >
-                        <Plus className="w-4 h-4" /> Añadir
-                    </button>
-                )}
-            </h3>
+        <div className="space-y-5">
+            <div className="flex items-center justify-between gap-3">
+                <div>
+                    <h3 className="text-base font-extrabold text-foreground">
+                        Educación y Certificaciones
+                    </h3>
+                    <p className="text-xs text-muted-foreground">
+                        TSU, cursos, diplomados y certificaciones
+                    </p>
+                </div>
+                <JobyButton
+                    variant="soft"
+                    size="sm"
+                    onClick={abrirParaCrear}
+                    leftIcon={<Plus className="size-4" />}
+                >
+                    Añadir
+                </JobyButton>
+            </div>
 
             {educacion.length === 0 ? (
-                <div
-                    onClick={abrirParaCrear}
-                    className="cursor-pointer text-center p-8 border-2 border-dashed border-gray-200 rounded-xl hover:border-teal-300 hover:bg-teal-50 transition-colors group"
-                >
-                    <span className="text-gray-500 text-sm group-hover:text-teal-700 font-medium">
-                        + Añadir tu formación (TSU, cursos, certificados, etc.)
-                    </span>
-                </div>
+                <JobyEmptyState
+                    tone="primary"
+                    icon={<GraduationCap className="size-7" />}
+                    title="Sin formación registrada"
+                    description="Añade tu TSU, cursos, diplomados o certificaciones para enriquecer tu CV."
+                    action={
+                        <JobyButton
+                            variant="primary"
+                            size="default"
+                            onClick={abrirParaCrear}
+                            leftIcon={<Plus className="size-4" />}
+                        >
+                            Añadir mi formación
+                        </JobyButton>
+                    }
+                />
             ) : (
-                <div className="space-y-4">
+                <div className="space-y-3">
                     {educacionVisibles.map((edu) => (
                         <div
                             key={edu.id}
-                            className="relative group p-5 border border-gray-100 bg-white rounded-xl shadow-sm hover:border-teal-200 transition-all"
+                            className="group relative p-4 sm:p-5 border border-border bg-card rounded-2xl shadow-soft hover:border-primary/30 hover:shadow-elev transition-all"
                         >
-                            <div className="absolute top-4 right-4 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <div className="absolute top-3 right-3 flex gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
                                 <button
                                     onClick={() => abrirParaEditar(edu)}
-                                    className="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-md transition-colors"
-                                    title="Editar"
+                                    aria-label="Editar educación"
+                                    className="size-8 rounded-lg text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors flex items-center justify-center"
                                 >
-                                    <Edit2 className="w-4 h-4" />
+                                    <Edit2 className="size-4" />
                                 </button>
                                 <button
-                                    onClick={() => setEducacionAEliminar(edu.id)}
-                                    className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-md transition-colors"
-                                    title="Eliminar"
+                                    onClick={() =>
+                                        setEducacionAEliminar(edu)
+                                    }
+                                    aria-label="Eliminar educación"
+                                    className="size-8 rounded-lg text-muted-foreground hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors flex items-center justify-center"
                                 >
-                                    <Trash2 className="w-4 h-4" />
+                                    <Trash2 className="size-4" />
                                 </button>
                             </div>
 
-                            <h4 className="font-bold text-gray-800 pr-16 text-base">{edu.titulo}</h4>
+                            <h4 className="font-bold text-foreground pr-16 text-base leading-tight">
+                                {edu.titulo}
+                            </h4>
 
-                            <div className="flex flex-wrap items-center gap-4 mt-2 text-xs font-medium text-gray-500">
-                                <span className="flex items-center gap-1 text-teal-700 font-semibold bg-teal-50 px-2 py-0.5 rounded-md">
-                                    <GraduationCap className="w-3.5 h-3.5" /> {edu.institucion}
-                                </span>
+                            <div className="flex flex-wrap items-center gap-2 mt-2 text-xs">
+                                <JobyBadge tone="blue" size="default">
+                                    <GraduationCap className="size-3" /> {edu.institucion}
+                                </JobyBadge>
                                 {edu.año && (
-                                    <span className="flex items-center gap-1">
-                                        <Calendar className="w-3.5 h-3.5" />
+                                    <span className="flex items-center gap-1 text-muted-foreground">
+                                        <Calendar className="size-3" />
                                         {edu.año}
                                     </span>
                                 )}
                             </div>
                         </div>
                     ))}
-                </div>
-            )}
 
-            {educacion.length > 2 && (
-                <button
-                    onClick={() => setMostrarTodos(!mostrarTodos)}
-                    className="w-full py-2 text-sm font-medium text-gray-500 hover:text-gray-800 hover:bg-gray-50 rounded-lg transition-colors"
-                >
-                    {mostrarTodos ? "Mostrar menos" : `Ver toda la educación (${educacion.length})`}
-                </button>
+                    {educacion.length > LIMITE_INICIAL && (
+                        <JobyButton
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setMostrarTodos(!mostrarTodos)}
+                            className="w-full"
+                        >
+                            {mostrarTodos
+                                ? "Mostrar menos"
+                                : `Ver toda la educación (${educacion.length})`}
+                        </JobyButton>
+                    )}
+                </div>
             )}
 
             {modalAbierto && (
-                <ModalEducacion educacionInicial={educacionEditando} onClose={() => setModalAbierto(false)} />
+                <ModalEducacion
+                    educacionInicial={educacionEditando}
+                    onClose={() => setModalAbierto(false)}
+                />
             )}
 
-            {/* MODAL DE CONFIRMACIÓN */}
-            {educacionAEliminar && (
-                <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-4 animate-in fade-in duration-200">
-                    <div className="bg-white rounded-2xl w-full max-w-sm shadow-2xl p-6 animate-in zoom-in-95 duration-200 text-center">
-                        <div className="w-12 h-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center mx-auto mb-4">
-                            <AlertTriangle className="w-6 h-6" />
-                        </div>
-                        <h3 className="text-lg font-bold text-gray-900 mb-2">¿Eliminar educación?</h3>
-                        <p className="text-sm text-gray-500 mb-6">Se borrará permanentemente este registro académico.</p>
-
-                        <div className="flex gap-3">
-                            <button
-                                onClick={() => setEducacionAEliminar(null)}
-                                className="flex-1 px-4 py-2.5 text-sm font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-xl transition-colors"
-                            >
-                                Cancelar
-                            </button>
-                            <button
-                                onClick={confirmarEliminacion}
-                                className="flex-1 px-4 py-2.5 text-sm font-bold text-white bg-red-600 hover:bg-red-700 rounded-xl transition-colors shadow-sm"
-                            >
-                                Sí, eliminar
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            )}
+            <JobyConfirmDialog
+                open={!!educacionAEliminar}
+                onOpenChange={(o) => !o && setEducacionAEliminar(null)}
+                title="¿Eliminar educación?"
+                description={
+                    educacionAEliminar
+                        ? `Se eliminará "${educacionAEliminar.titulo}" de tu perfil.`
+                        : undefined
+                }
+                confirmLabel="Sí, eliminar"
+                tone="danger"
+                onConfirm={handleEliminar}
+            />
         </div>
     );
 }

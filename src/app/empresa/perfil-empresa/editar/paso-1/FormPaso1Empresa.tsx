@@ -1,12 +1,13 @@
 "use client";
 
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { toast } from "sonner";
-import { ChevronRight, MapPin, Building2 } from "lucide-react";
+import { ChevronRight, MapPin, Building2, FileText, Upload } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { guardarPaso1Empresa } from "@/actions/perfilEmpresa";
+import { guardarConstanciaFiscal, guardarPaso1Empresa } from "@/actions/perfilEmpresa";
 import { cn } from "@/lib/utils";
 
 import { Button } from "@/components/ui/button";
@@ -28,8 +29,19 @@ const paso1EmpresaSchema = z.object({
 
 type FormValues = z.infer<typeof paso1EmpresaSchema>;
 
-export default function FormPaso1Empresa({ valoresIniciales }: { valoresIniciales: FormValues }) {
+interface FormPaso1EmpresaProps {
+    valoresIniciales: FormValues;
+    constanciaFiscal: {
+        disponible: boolean;
+        validada: boolean;
+        subidaAt: string | null;
+    };
+}
+
+export default function FormPaso1Empresa({ valoresIniciales, constanciaFiscal }: FormPaso1EmpresaProps) {
     const router = useRouter();
+    const [archivoFiscal, setArchivoFiscal] = useState<File | null>(null);
+    const [errorArchivo, setErrorArchivo] = useState<string | null>(null);
 
     const { register, handleSubmit, setValue, watch, formState: { errors, isSubmitting } } = useForm<FormValues>({
         resolver: zodResolver(paso1EmpresaSchema),
@@ -40,17 +52,41 @@ export default function FormPaso1Empresa({ valoresIniciales }: { valoresIniciale
     const municipioActual = watch("municipio");
 
     const onSubmit = async (data: FormValues) => {
+        const cambioIdentidadFiscal =
+            data.rfc.trim().toUpperCase() !== valoresIniciales.rfc.trim().toUpperCase() ||
+            data.razon_social.trim() !== valoresIniciales.razon_social.trim();
+        const yaTieneConstancia = constanciaFiscal.disponible || constanciaFiscal.validada;
+
+        if (!archivoFiscal && (!yaTieneConstancia || cambioIdentidadFiscal)) {
+            setErrorArchivo("Adjunta una Constancia de Situación Fiscal para validar el RFC y la razón social.");
+            return;
+        }
+
+        setErrorArchivo(null);
         const idCarga = toast.loading("Guardando datos legales...");
         const result = await guardarPaso1Empresa(data);
 
         if (result?.error) {
             toast.dismiss(idCarga);
             toast.error(result.error);
-        } else {
-            toast.dismiss(idCarga);
-            toast.success("¡Datos legales guardados!");
-            router.push("/empresa/perfil-empresa/editar/paso-2");
+            return;
         }
+
+        if (archivoFiscal) {
+            const formData = new FormData();
+            formData.set("constanciaFiscal", archivoFiscal);
+            const resultadoArchivo = await guardarConstanciaFiscal(formData);
+
+            if (resultadoArchivo?.error) {
+                toast.dismiss(idCarga);
+                toast.error(resultadoArchivo.error);
+                return;
+            }
+        }
+
+        toast.dismiss(idCarga);
+        toast.success("Datos legales y constancia guardados.");
+        router.push("/empresa/perfil-empresa/editar/paso-2");
     };
 
     return (
@@ -110,6 +146,61 @@ export default function FormPaso1Empresa({ valoresIniciales }: { valoresIniciale
                     errorEstado={errors.estado?.message}
                     errorMunicipio={errors.municipio?.message}
                 />
+            </div>
+
+            <div className="bg-amber-50/70 p-5 rounded-2xl border border-amber-200 space-y-4">
+                <div className="flex items-start gap-3">
+                    <FileText className="w-5 h-5 text-amber-700 mt-0.5 shrink-0" />
+                    <div>
+                        <h3 className="text-sm font-bold text-amber-950">Constancia de Situación Fiscal</h3>
+                        <p className="text-sm text-amber-900/80 mt-1">
+                            Adjunta un PDF emitido durante los últimos 3 meses. Vinculación cotejará el RFC y la razón social antes de verificar tu empresa.
+                        </p>
+                        <p className="text-xs text-amber-900/70 mt-2">
+                            El documento solo estará disponible para el equipo que revisa empresas. Se elimina después de la revisión y no aparece en tu perfil público.
+                        </p>
+                        <p className="text-xs text-amber-900/70 mt-1">
+                            No adjuntes identificaciones personales, datos bancarios ni otros documentos que no se solicitan aquí.
+                        </p>
+                    </div>
+                </div>
+
+                {constanciaFiscal.validada ? (
+                    <div className="rounded-xl bg-white border border-emerald-200 p-3 text-sm text-emerald-800">
+                        Constancia revisada. Si cambias el RFC o la razón social, tendrás que adjuntar una nueva.
+                    </div>
+                ) : constanciaFiscal.disponible ? (
+                    <div className="rounded-xl bg-white border border-amber-200 p-3 text-sm text-amber-900">
+                        Constancia cargada{constanciaFiscal.subidaAt ? ` el ${new Date(constanciaFiscal.subidaAt).toLocaleDateString("es-MX")}` : ""}; pendiente de revisión.
+                    </div>
+                ) : null}
+
+                <div className="space-y-1.5">
+                    <label htmlFor="constanciaFiscal" className="text-sm font-medium text-gray-800">
+                        {constanciaFiscal.validada ? "Reemplazar constancia (opcional)" : "Archivo PDF *"}
+                    </label>
+                    <input
+                        id="constanciaFiscal"
+                        type="file"
+                        accept="application/pdf,.pdf"
+                        onChange={(event) => {
+                            const file = event.target.files?.[0] || null;
+                            setArchivoFiscal(file);
+                            setErrorArchivo(null);
+                            if (file && file.size > 4 * 1024 * 1024) {
+                                event.target.value = "";
+                                setArchivoFiscal(null);
+                                setErrorArchivo("El PDF no debe exceder 4 MB.");
+                            }
+                        }}
+                        className="block w-full text-sm text-gray-700 file:mr-4 file:rounded-lg file:border-0 file:bg-white file:px-4 file:py-2 file:text-sm file:font-semibold file:text-violet-700 hover:file:bg-violet-50"
+                    />
+                    <p className="text-xs text-muted-foreground flex items-center gap-1">
+                        <Upload className="w-3.5 h-3.5" /> Solo PDF, máximo 4 MB.
+                    </p>
+                    {archivoFiscal && <p className="text-xs text-emerald-700">Seleccionado: {archivoFiscal.name}</p>}
+                    {errorArchivo && <p role="alert" className="text-xs text-red-600">{errorArchivo}</p>}
+                </div>
             </div>
 
             {/* BOTÓN DE ENVÍO */}

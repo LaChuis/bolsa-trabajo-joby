@@ -49,9 +49,11 @@ export async function publicarTarjetaLogroAction(input: {
     // Mensaje descriptivo del logro profesional
     let textoCuerpo = (input.mensajePersonal || "").trim();
     if (!textoCuerpo) {
-        textoCuerpo = `Comparto mi experiencia como ${exp.puestoFuncion} en ${nombreEmpresa} (${fechaInicioStr} - ${fechaFinStr}).`;
-        if (exp.aportacionLogro) {
-            textoCuerpo += ` Aportación clave: ${exp.aportacionLogro}`;
+        textoCuerpo = `¡Muy orgulloso de compartir que concluí mi estadía como ${exp.puestoFuncion} en ${nombreEmpresa} y obtuve mi Insignia Oficial Verificada! 🎓✨`;
+        if (exp.comentarioEmpresa) {
+            textoCuerpo += `\n\n"${exp.comentarioEmpresa}"`;
+        } else if (exp.aportacionLogro) {
+            textoCuerpo += `\n\n"${exp.aportacionLogro}"`;
         }
     }
 

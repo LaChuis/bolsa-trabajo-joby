@@ -2,6 +2,10 @@ import { Metadata } from "next";
 import { obtenerReportesAdminAction } from "@/actions/comunidad/moderacion";
 import ModeracionCasosClient from "@/components/admin/ModeracionCasosClient";
 import { ShieldAlert } from "lucide-react";
+import { redirect } from "next/navigation";
+import { getSession } from "@/lib/session";
+import { prisma } from "@/lib/prisma";
+import { puedeAcceder } from "@/lib/permisosAdmin";
 
 export const metadata: Metadata = {
     title: "Panel de Moderación | Joby UTCH",
@@ -11,6 +15,20 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function ModeracionAdminPage() {
+    const session = await getSession();
+    const usuario = session?.userId
+        ? await prisma.user.findUnique({
+              where: { id: session.userId },
+              select: { rol: true, admin: { select: { esSuperAdmin: true } } },
+          })
+        : null;
+    if (!usuario || usuario.rol !== "ADMIN" || !usuario.admin) {
+        redirect("/admin");
+    }
+    if (!puedeAcceder({ rol: usuario.rol, esSuperAdmin: usuario.admin.esSuperAdmin }, "admin.moderacion.ver")) {
+        redirect("/admin");
+    }
+
     const res = await obtenerReportesAdminAction();
     const reportes = res.reportes || [];
 
@@ -31,7 +49,7 @@ export default async function ModeracionAdminPage() {
                 </div>
             </div>
 
-            <ModeracionCasosClient reportesIniciales={reportes as any} />
+            <ModeracionCasosClient reportesIniciales={reportes} />
         </div>
     );
 }

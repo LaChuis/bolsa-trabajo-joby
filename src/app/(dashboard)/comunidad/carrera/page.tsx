@@ -16,7 +16,7 @@ interface Props {
 }
 
 export default async function CarreraComunidadPage({ searchParams }: Props) {
-    const usuario = await getUsuarioAutenticado();
+    const usuario = await getUsuarioAutenticado({ incluirDetalles: false });
     if (!usuario) {
         redirect("/login");
     }

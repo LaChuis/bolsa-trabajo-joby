@@ -6,9 +6,10 @@ interface AnimatedCounterProps {
   target: number;
   duration?: number; // duration in ms
   prefix?: string;
+  suffix?: string;
 }
 
-export function AnimatedCounter({ target, duration = 1500, prefix = "" }: AnimatedCounterProps) {
+export function AnimatedCounter({ target, duration = 1500, prefix = "", suffix = "" }: AnimatedCounterProps) {
   const [count, setCount] = useState(0);
   const elementRef = useRef<HTMLSpanElement>(null);
   const hasAnimated = useRef(false);
@@ -24,10 +25,10 @@ export function AnimatedCounter({ target, duration = 1500, prefix = "" }: Animat
           const step = (timestamp: number) => {
             if (!startTimestamp) startTimestamp = timestamp;
             const progress = Math.min((timestamp - startTimestamp) / duration, 1);
-            
+
             // Easing function (easeOutQuad) for smooth deceleration
             const easeProgress = progress * (2 - progress);
-            
+
             setCount(Math.floor(easeProgress * target));
 
             if (progress < 1) {
@@ -59,6 +60,7 @@ export function AnimatedCounter({ target, duration = 1500, prefix = "" }: Animat
     <span ref={elementRef} className="tabular-nums">
       {prefix}
       {count}
+      {suffix}
     </span>
   );
 }

@@ -1,11 +1,13 @@
 "use server";
 
+import { logger } from "@/lib/logger";
 import { getUsuarioAutenticado } from "@/lib/auth/requireUser";
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { obtenerOCrearPerfilComunidad } from "./helpers";
 import { TipoReporte, TipoDestinoReporte, AccionModeracion, EstatusReporte } from "@prisma/client";
+import { puedeAcceder } from "@/lib/permisosAdmin";
 
 const crearReporteSchema = z.object({
     tipoDestino: z.nativeEnum(TipoDestinoReporte),
@@ -69,7 +71,7 @@ export async function crearReporteAction(input: {
         }
 
         let contenidoTexto = "";
-        let metadatosSnapshot: any = {};
+        let metadatosSnapshot: import("@prisma/client").Prisma.InputJsonValue = {};
         let publicacionId: number | null = null;
         let perfilReportadoId: number | null = null;
         let comentarioId: number | null = null;
@@ -177,7 +179,7 @@ export async function crearReporteAction(input: {
             }
 
             testimonioId = test.id;
-            contenidoTexto = test.comentario;
+            contenidoTexto = test.comentario || (test.tagsSeleccionados?.length ? `Tags: ${test.tagsSeleccionados.join(", ")}` : "Evaluación de estadía");
             metadatosSnapshot = {
                 testimonioId: test.id,
                 empresaId: test.empresaId,
@@ -233,8 +235,8 @@ export async function crearReporteAction(input: {
             success: true,
             mensaje: "Reporte recibido correctamente. Nuestro equipo lo revisará a la brevedad."
         };
-    } catch (error: any) {
-        console.error("Error al crear reporte:", error);
+    } catch (error: unknown) {
+        logger.error("Error al crear reporte:", error);
         return { error: "Ocurrió un error al procesar el reporte." };
     }
 }
@@ -250,6 +252,9 @@ export async function obtenerReportesAdminAction(filtro?: {
         const usuario = await getUsuarioAutenticado({ rolesPermitidos: ["ADMIN"] });
         if (!usuario || !usuario.admin) {
             return { error: "Acceso denegado. Se requieren permisos de administrador." };
+        }
+        if (!puedeAcceder({ rol: usuario.rol, esSuperAdmin: usuario.admin.esSuperAdmin }, "admin.moderacion.ver")) {
+            return { error: "No tienes permisos para revisar moderación." };
         }
 
         const reportes = await prisma.reporte.findMany({
@@ -274,8 +279,8 @@ export async function obtenerReportesAdminAction(filtro?: {
             success: true,
             reportes
         };
-    } catch (error: any) {
-        console.error("Error al obtener reportes para admin:", error);
+    } catch (error: unknown) {
+        logger.error("Error al obtener reportes para admin:", error);
         return { error: "Error al cargar la bandeja de moderación." };
     }
 }
@@ -292,6 +297,9 @@ export async function resolverReporteAction(input: {
         const usuario = await getUsuarioAutenticado({ rolesPermitidos: ["ADMIN"] });
         if (!usuario || !usuario.admin) {
             return { error: "Acceso denegado. Se requieren permisos de administrador." };
+        }
+        if (!puedeAcceder({ rol: usuario.rol, esSuperAdmin: usuario.admin.esSuperAdmin }, "admin.moderacion.resolver")) {
+            return { error: "No tienes permisos para resolver reportes." };
         }
 
         const { reporteId, accion, motivo } = input;
@@ -354,8 +362,11 @@ export async function resolverReporteAction(input: {
             success: true,
             mensaje: `Reporte resuelto con acción: ${accion}.`
         };
-    } catch (error: any) {
-        console.error("Error al resolver reporte:", error);
+    } catch (error: unknown) {
+        logger.error("Error al resolver reporte:", error);
         return { error: "Ocurrió un error al guardar la resolución del reporte." };
     }
 }
+
+
+

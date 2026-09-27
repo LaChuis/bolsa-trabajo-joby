@@ -3,8 +3,11 @@
 import { prisma } from "@/lib/prisma";
 import { getUsuarioAutenticado } from "@/lib/auth/requireUser";
 import { obtenerOCrearPerfilComunidad, existeBloqueoBilateral } from "@/actions/comunidad/helpers";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag, unstable_cache } from "next/cache";
 import { sendEmail } from "@/lib/mail";
+import { emitirNuevoMensaje, emitirEventoPerfil } from "@/lib/chatPubSub";
+import { obtenerSolicitudesContactoAction } from "@/actions/chat/solicitudes";
+
 
 export interface EnviarMensajeInput {
     conversacionId: number;
@@ -171,6 +174,30 @@ export async function enviarMensajeAction(input: EnviarMensajeInput) {
 
         revalidatePath(`/mensajes/${input.conversacionId}`);
         revalidatePath("/mensajes");
+        invalidarCacheBandeja();
+
+        // Emitir evento SSE a los clientes suscritos a esta conversación
+        emitirNuevoMensaje(input.conversacionId, nuevoMensaje.secuencia);
+
+        // Notificar en tiempo real al canal personal de los participantes
+        (async () => {
+            try {
+                const participantes = await prisma.participanteConversacion.findMany({
+                    where: { conversacionId: input.conversacionId },
+                    select: { perfilId: true }
+                });
+                participantes.forEach(p => {
+                    emitirEventoPerfil(p.perfilId, {
+                        tipo: "MENSAJE",
+                        conversacionId: input.conversacionId,
+                        secuencia: nuevoMensaje.secuencia,
+                        timestamp: Date.now()
+                    });
+                });
+            } catch (errPub) {
+                console.error("Error al emitir evento de perfil:", errPub);
+            }
+        })();
 
         // Despachar notificación por correo si el destinatario no está activo
         (async () => {
@@ -406,7 +433,116 @@ export async function marcarLecturaConversacionAction(input: { conversacionId: n
 }
 
 /**
+ * Implementación cacheable de la bandeja de entrada para un perfil dado.
+ * Se cachea por 5s con tag por perfil para evitar golpear Prisma en cada polling del dock.
+ * La invalidación se hace con `revalidateTag('chat:bandeja:' + perfilId)` al recibir/enviar mensaje.
+ */
+const _obtenerBandejaPorPerfilCache = unstable_cache(
+    async (perfilId: number) => {
+        const participaciones = await prisma.participanteConversacion.findMany({
+            where: {
+                perfilId
+            },
+            take: 50,
+            include: {
+                conversacion: {
+                    include: {
+                        participantes: {
+                            include: {
+                                perfil: {
+                                    include: {
+                                        estudiante: {
+                                            select: {
+                                                id: true,
+                                                nombre: true,
+                                                apellidoPaterno: true,
+                                                foto_perfil_url: true,
+                                                carrera: { select: { nombre: true } }
+                                            }
+                                        },
+                                        empresa: {
+                                            select: {
+                                                id: true,
+                                                nombre_comercial: true,
+                                                logo_url: true,
+                                                municipio: true
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        vacante: {
+                            select: {
+                                id: true,
+                                titulo: true,
+                                tipo_contrato: true
+                            }
+                        },
+                        postulacion: {
+                            select: {
+                                id: true,
+                                estatus: true
+                            }
+                        },
+                        mensajes: {
+                            orderBy: { secuencia: "desc" },
+                            take: 1
+                        }
+                    }
+                }
+            },
+            orderBy: {
+                conversacion: {
+                    ultimoMensajeAt: "desc"
+                }
+            }
+        });
+
+        return participaciones.map(part => {
+            const conv = part.conversacion;
+            const contraparte = conv.participantes.find(p => p.perfilId !== perfilId);
+            const ultimoMensaje = conv.mensajes[0] || null;
+            const noLeidos = Math.max(0, conv.ultimaSecuencia - part.ultimaLecturaSecuencia);
+
+            return {
+                id: conv.id,
+                contexto: conv.contexto,
+                estatus: conv.estatus,
+                ultimaSecuencia: conv.ultimaSecuencia,
+                ultimoMensajeAt: conv.ultimoMensajeAt,
+                noLeidos,
+                silenciado: part.silenciado,
+                vacante: conv.vacante,
+                postulacion: conv.postulacion,
+                participantes: conv.participantes.map(p => ({
+                    perfilId: p.perfilId,
+                    ultimaLecturaSecuencia: p.ultimaLecturaSecuencia,
+                    ultimaLecturaAt: p.ultimaLecturaAt ? (p.ultimaLecturaAt instanceof Date ? p.ultimaLecturaAt.toISOString() : p.ultimaLecturaAt) : null
+                })),
+                ultimoMensaje: ultimoMensaje ? {
+                    cuerpo: ultimoMensaje.cuerpo,
+                    secuencia: ultimoMensaje.secuencia,
+                    createdAt: ultimoMensaje.createdAt,
+                    esMio: ultimoMensaje.emisorPerfilId === perfilId
+                } : null,
+                contraparte: contraparte ? {
+                    perfilId: contraparte.perfil.id,
+                    estudiante: contraparte.perfil.estudiante,
+                    empresa: contraparte.perfil.empresa,
+                    ultimaLecturaAt: contraparte.ultimaLecturaAt ? (contraparte.ultimaLecturaAt instanceof Date ? contraparte.ultimaLecturaAt.toISOString() : contraparte.ultimaLecturaAt) : null
+                } : null
+            };
+        });
+    },
+    ['chat-bandeja-por-perfil'],
+    { revalidate: 5, tags: ['chat-bandeja'] }
+);
+
+/**
  * Obtiene la lista completa de conversaciones en la bandeja de entrada del usuario.
+ * Cacheada por 5s con tag por perfil para optimizar polling del dock sin perder real-time
+ * (se invalida explícitamente al enviar/recibir mensajes).
  */
 export async function obtenerConversacionesBandejaAction() {
     const usuario = await getUsuarioAutenticado();
@@ -419,92 +555,56 @@ export async function obtenerConversacionesBandejaAction() {
         return [];
     }
 
-    const participaciones = await prisma.participanteConversacion.findMany({
-        where: {
-            perfilId: perfilInfo.perfil.id
-        },
-        include: {
-            conversacion: {
-                include: {
-                    participantes: {
-                        include: {
-                            perfil: {
-                                include: {
-                                    estudiante: {
-                                        select: {
-                                            id: true,
-                                            nombre: true,
-                                            apellidoPaterno: true,
-                                            foto_perfil_url: true,
-                                            carrera: { select: { nombre: true } }
-                                        }
-                                    },
-                                    empresa: {
-                                        select: {
-                                            id: true,
-                                            nombre_comercial: true,
-                                            logo_url: true,
-                                            municipio: true
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    },
-                    vacante: {
-                        select: {
-                            id: true,
-                            titulo: true,
-                            tipo_contrato: true
-                        }
-                    },
-                    postulacion: {
-                        select: {
-                            id: true,
-                            estatus: true
-                        }
-                    },
-                    mensajes: {
-                        orderBy: { secuencia: "desc" },
-                        take: 1
-                    }
-                }
-            }
-        },
-        orderBy: {
-            conversacion: {
-                ultimoMensajeAt: "desc"
-            }
-        }
-    });
+    return _obtenerBandejaPorPerfilCache(perfilInfo.perfil.id);
+}
 
-    return participaciones.map(part => {
-        const conv = part.conversacion;
-        const contraparte = conv.participantes.find(p => p.perfilId !== perfilInfo.perfil.id);
-        const ultimoMensaje = conv.mensajes[0] || null;
-        const noLeidos = Math.max(0, conv.ultimaSecuencia - part.ultimaLecturaSecuencia);
+/**
+ * Invalida la caché de bandeja de mensajería para todos los perfiles.
+ * Estrategia: el caché tiene TTL de 5s, así que la invalidación explícita es opcional.
+ * Se usa cuando queremos que el siguiente poll/server-action vea el cambio inmediatamente.
+ */
+export async function invalidarCacheBandeja() {
+    revalidateTag("chat-bandeja", "max");
+}
 
-        return {
-            id: conv.id,
-            contexto: conv.contexto,
-            estatus: conv.estatus,
-            ultimaSecuencia: conv.ultimaSecuencia,
-            ultimoMensajeAt: conv.ultimoMensajeAt,
-            noLeidos,
-            silenciado: part.silenciado,
-            vacante: conv.vacante,
-            postulacion: conv.postulacion,
-            ultimoMensaje: ultimoMensaje ? {
-                cuerpo: ultimoMensaje.cuerpo,
-                secuencia: ultimoMensaje.secuencia,
-                createdAt: ultimoMensaje.createdAt,
-                esMio: ultimoMensaje.emisorPerfilId === perfilInfo.perfil.id
+/**
+ * Consulta unificada para inicializar y sincronizar el dock flotante de mensajería (estilo LinkedIn).
+ */
+export async function obtenerEstadoMensajeriaFlotanteAction() {
+    const usuario = await getUsuarioAutenticado();
+    if (!usuario) return null;
+
+    const perfilInfo = await obtenerOCrearPerfilComunidad(usuario);
+    if (!perfilInfo) return null;
+
+    const [conversaciones, solicitudes] = await Promise.all([
+        obtenerConversacionesBandejaAction(),
+        obtenerSolicitudesContactoAction()
+    ]);
+
+    const totalSinLeer = conversaciones.reduce((acc, c) => acc + (c.noLeidos || 0), 0);
+
+    return {
+        usuario: {
+            id: usuario.id,
+            correo: usuario.correo,
+            rol: usuario.rol,
+            estudiante: usuario.estudiante ? {
+                id: usuario.estudiante.id,
+                nombre: usuario.estudiante.nombre,
+                apellidoPaterno: usuario.estudiante.apellidoPaterno,
+                foto_perfil_url: usuario.estudiante.foto_perfil_url
             } : null,
-            contraparte: contraparte ? {
-                perfilId: contraparte.perfil.id,
-                estudiante: contraparte.perfil.estudiante,
-                empresa: contraparte.perfil.empresa
+            empresa: usuario.empresa ? {
+                id: usuario.empresa.id,
+                nombre_comercial: usuario.empresa.nombre_comercial,
+                logo_url: usuario.empresa.logo_url
             } : null
-        };
-    });
+        },
+        perfilComunidad: perfilInfo.perfil,
+        conversaciones,
+        solicitudesRecibidas: solicitudes.recibidas,
+        solicitudesEnviadas: solicitudes.enviadas,
+        totalSinLeer
+    };
 }

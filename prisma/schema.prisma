@@ -14,12 +14,12 @@ datasource db {
 // ENUMS (Catálogos fijos a nivel de base de datos)
 // -----------------------------------------------------------------------------
 enum EstatusEmpresa {
-  SIN_ENVIAR       // Recién registrada, perfil incompleto
-  PENDIENTE        // Lista para que el Admin la revise
+  SIN_ENVIAR // Recién registrada, perfil incompleto
+  PENDIENTE // Lista para que el Admin la revise
   REQUIERE_CAMBIOS // Admin encontró errores, la empresa debe corregir
-  APROBADA         // Empresa validada, puede publicar vacantes
-  RECHAZADA        // Bateada en el proceso de revisión
-  SUSPENDIDA       // Estaba aprobada, pero violó normas de la UTCH
+  APROBADA // Empresa validada, puede publicar vacantes
+  RECHAZADA // Bateada en el proceso de revisión
+  SUSPENDIDA // Estaba aprobada, pero violó normas de la UTCH
 }
 
 enum TipoComunicacion {
@@ -28,6 +28,13 @@ enum TipoComunicacion {
   AVISO_GENERAL
   SUSPENSION
 }
+
+enum ResultadoRevisionConstanciaEmpresa {
+  PENDIENTE
+  VALIDADA
+  CORRECCION_REQUERIDA
+}
+
 enum EstatusAcademico {
   ACTIVO
   EGRESADO
@@ -80,62 +87,67 @@ enum RolUsuario {
 // TABLAS CATÁLOGO (Opciones dinámicas para la UI)
 // -----------------------------------------------------------------------------
 model Universidad {
-  id           Int          @id @default(autoincrement())
-  nombre       String       // Ej. "Universidad Tecnológica de Chetumal"
-  siglas       String       // Ej. "UTCH"
-  tipo_periodo String       // Ej. "CUATRIMESTRE" o "SEMESTRE"
-  
-  estudiantes  Estudiante[] 
+  id           Int    @id @default(autoincrement())
+  nombre       String // Ej. "Universidad Tecnológica de Chetumal"
+  siglas       String // Ej. "UTCH"
+  tipo_periodo String // Ej. "CUATRIMESTRE" o "SEMESTRE"
+
+  estudiantes Estudiante[]
 }
 
 model Carrera {
-  id           Int          @id @default(autoincrement())
-  nombre       String       // Ej. "Ingeniería de Software", "Gastronomía"
-  
-  estudiantes  Estudiante[]
-  grupo        GrupoCarrera?
+  id     Int    @id @default(autoincrement())
+  nombre String // Ej. "Ingeniería de Software", "Gastronomía"
+
+  estudiantes Estudiante[]
+  grupo       GrupoCarrera?
 }
 
 // -----------------------------------------------------------------------------
 // ENTIDADES PRINCIPALES
 // -----------------------------------------------------------------------------
 model User {
-  id            Int         @id @default(autoincrement())
-  correo        String      @unique
+  id            Int        @id @default(autoincrement())
+  correo        String     @unique
   password_hash String
-  rol           RolUsuario  @default(ESTUDIANTE) 
-  activo        Boolean     @default(true) // Soft delete (No borramos, desactivamos)
-  
+  rol           RolUsuario @default(ESTUDIANTE)
+  activo        Boolean    @default(true) // Soft delete (No borramos, desactivamos)
+
   // --- CAMPOS NUEVOS PARA VERIFICACIÓN OTP ---
-  verifiedAt    DateTime?   
-  otpCode       String?     
-  otpExpiresAt  DateTime?
+  verifiedAt        DateTime?
+  otpCode           String?
+  otpExpiresAt      DateTime?
   ultimo_reenvio_at DateTime?
   intentos_reenvio  Int       @default(0)
-  
+
   // --- CAMPOS PARA SUSPENSIÓN Y ELIMINACIÓN ---
   deletedAt           DateTime?
   scheduledDeletionAt DateTime?
-  
-  createdAt     DateTime    @default(now())
-  updatedAt     DateTime    @updatedAt
 
-  estudiante    Estudiante? 
-  empresa       Empresa?    
-  admin         Admin?
+  // --- CUMPLIMIENTO LEGAL (LFPDPPP) Y PREFERENCIAS ---
+  aceptaTerminos             Boolean   @default(false)
+  terminosAceptadosAt        DateTime?
+  aceptaNotificacionesEmpleo Boolean   @default(false)
 
-  subscription  Subscription?
-  aiUsageLogs   AIUsageLog[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  estudiante Estudiante?
+  empresa    Empresa?
+  admin      Admin?
+
+  subscription    Subscription?
+  aiUsageLogs     AIUsageLog[]
   deviceLinkCodes DeviceLinkCode[]
-  notificaciones Notificacion[]
-  bandejaEstado BandejaEstado?
+  notificaciones  Notificacion[]
+  bandejaEstado   BandejaEstado?
 
   // Comunidad y Moderación (Fase 1)
-  publicacionesCreadas Publicacion[]  @relation("UsuarioActorPublicacion")
-  reportesRealizados   Reporte[]      @relation("DenuncianteUsuario")
+  publicacionesCreadas Publicacion[] @relation("UsuarioActorPublicacion")
+  reportesRealizados   Reporte[]     @relation("DenuncianteUsuario")
 
   // Chat y Mensajería (Fase 2)
-  mensajesEnviados     Mensaje[]      @relation("MensajesEnviadosUsuario")
+  mensajesEnviados Mensaje[] @relation("MensajesEnviadosUsuario")
 
   // Red Estudiantil y Comentarios (Fase 3)
   comentariosRealizados ComentarioPublicacion[] @relation("UsuarioComentarios")
@@ -145,190 +157,205 @@ model User {
 
   // Evolución (Fase 5)
   publicacionesGrupoCarrera PublicacionGrupoCarrera[] @relation("UsuarioPublicacionesGrupo")
-  solicitudesMentoriaRecibidas SolicitudMentoria[] @relation("UsuarioMentorSolicitudes")
-  solicitudesMentoriaEnviadas  SolicitudMentoria[] @relation("UsuarioSolicitanteMentoria")
 }
 
 model Estudiante {
-  id                Int      @id @default(autoincrement())
-  
+  id Int @id @default(autoincrement())
+
   // Claves Foráneas
-  usuarioId         Int      @unique
-  universidadId     Int      
-  carreraId         Int      
-  
+  usuarioId     Int @unique
+  universidadId Int
+  carreraId     Int
+
   // Datos Personales
-  nombre            String
-  apellidoPaterno   String
-  apellidoMaterno   String?  
-  matricula         String   @unique
-  foto_perfil_url   String?
-  estado            String?  @default("Quintana Roo")
-  municipio         String?  @default("Othón P. Blanco")
-  tipos_contrato TipoContrato[]
+  nombre          String
+  apellidoPaterno String
+  apellidoMaterno String?
+  matricula       String                    @unique
+  foto_perfil_url String?
+  estado          String?                   @default("Quintana Roo")
+  municipio       String?                   @default("Othón P. Blanco")
+  tipos_contrato  TipoContrato[]
   // Logística
-  reubicacion       DisponibilidadReubicacion @default(NO_DISPONIBLE)
-  bio               String?  @db.Text // Su "Elevator Pitch" rápido
-  
+  reubicacion     DisponibilidadReubicacion @default(NO_DISPONIBLE)
+  bio             String?                   @db.Text // Su "Elevator Pitch" rápido
+
   // Estatus Académico
-  estatus_academico EstatusAcademico      @default(ACTIVO)
-  periodo_academico Int?                  
-  
+  estatus_academico EstatusAcademico @default(ACTIVO)
+  periodo_academico Int?
+
   // Perfil Profesional (El motor de búsqueda de los reclutadores)
-  habilidades       String[] // ["React", "Excel", "Distintivo H"]
-  idiomas           String[] // ["Inglés - B2", "Francés - A1"]
-  enlaces           Json?    // { "linkedin": "...", "github": "..." }
-  cv_url            String?
-  perfil_completado_at DateTime? // Hito: llegó al 100% al menos una vez (no se revierte)
+  habilidades           String[] // ["React", "Excel", "Distintivo H"]
+  idiomas               String[] // ["Inglés - B2", "Francés - A1"]
+  enlaces               Json? // { "linkedin": "...", "github": "..." }
+  cv_url                String?
+  perfil_completado_at  DateTime? // Hito: llegó al 100% al menos una vez (no se revierte)
   perfil_publico        Boolean   @default(false)
   compartir_experiencia Boolean   @default(true)
   compartir_proyectos   Boolean   @default(true)
   compartir_habilidades Boolean   @default(true)
   compartir_idiomas     Boolean   @default(true)
   compartir_educacion   Boolean   @default(true)
-  
+
   // Reglas de negocio de configuración
   cambio_carrera_usado Boolean   @default(false)
   nombre_modificado_at DateTime?
-  
+
   // Relaciones
-  usuario           User           @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
-  universidad       Universidad    @relation(fields: [universidadId], references: [id])
-  carrera           Carrera        @relation(fields: [carreraId], references: [id])
-  experiencias      Experiencia[]  
-  proyectos         Proyecto[]     
-  educacion_extra   EducacionExtra[] // Para TSU, Cursos y Certificados
-  
-  magicCVDraft      MagicCVDraft?
-  postulaciones     Postulacion[]
-  perfilComunidad   PerfilComunidad?
-  documentos        DocumentoEstudiante[] @relation("EstudianteDocumentos")
+  usuario         User             @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  universidad     Universidad      @relation(fields: [universidadId], references: [id])
+  carrera         Carrera          @relation(fields: [carreraId], references: [id])
+  experiencias    Experiencia[]
+  proyectos       Proyecto[]
+  educacion_extra EducacionExtra[] // Para TSU, Cursos y Certificados
+
+  magicCVDraft            MagicCVDraft?
+  postulaciones           Postulacion[]
+  perfilComunidad         PerfilComunidad?
+  documentos              DocumentoEstudiante[]   @relation("EstudianteDocumentos")
   experienciasAcreditadas ExperienciaEstudiante[] @relation("EstudianteExperienciasAcreditadas")
 
   // Evolución (Fase 5)
-  perfilMentor            PerfilMentor?
-  inscripcionesFerias     InscripcionFeriaEstudiante[]
-  testimoniosEmpresas     TestimonioEmpresa[]
+  testimoniosEmpresas TestimonioEmpresa[]
 
-  createdAt         DateTime @default(now())
-  updatedAt         DateTime @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 model Empresa {
-  id                  Int      @id @default(autoincrement())
-  
+  id Int @id @default(autoincrement())
+
   // Clave Foránea (Al igual que el estudiante, la empresa ES un usuario)
-  usuarioId           Int      @unique
-  
+  usuarioId Int @unique
+
   // Datos Públicos de la Empresa (Lo que ve el alumno)
-  nombre_comercial    String   // Ej: "Hotel Xcaret"
-  descripcion         String?  @db.Text // A qué se dedican
-  logo_url            String?
-  banner_url          String?
-  sitio_web           String?
-  enlaces             Json?    // { "linkedin": "...", "facebook": "..." }
-  
+  nombre_comercial String // Ej: "Hotel Xcaret"
+  descripcion      String? @db.Text // A qué se dedican
+  logo_url         String?
+  banner_url       String?
+  sitio_web        String?
+  enlaces          Json? // { "linkedin": "...", "facebook": "..." }
+
   // Datos de Facturación / Verificación Legal (Lo que ve el Admin)
-  razon_social        String?  // Ej: "Grupo Experiencias Xcaret S.A.P.I. de C.V."
-  rfc                 String?  @unique
-  estado              String?  @default("Quintana Roo")
-  municipio           String?  @default("Othón P. Blanco")
-  
+  razon_social String? // Ej: "Grupo Experiencias Xcaret S.A.P.I. de C.V."
+  rfc          String? @unique
+  estado       String? @default("Quintana Roo")
+  municipio    String? @default("Othón P. Blanco")
+
   // Datos del Reclutador (Quién maneja la cuenta)
-  nombre            String
-  apellidoPaterno   String
-  apellidoMaterno   String?  
-  cargo_contacto      String   // Ej: "Gerente de Recursos Humanos"
-  telefono_contacto   String?
+  nombre               String
+  apellidoPaterno      String
+  apellidoMaterno      String?
+  cargo_contacto       String // Ej: "Gerente de Recursos Humanos"
+  telefono_contacto    String?
+  contactoAutorizado   Boolean   @default(false)
+  contactoAutorizadoAt DateTime?
 
   // Galería de fotos (Instalaciones de la empresa)
-  fotos_empresa       String[] // URLs de fotos del local/oficinas
+  fotos_empresa String[] // URLs de fotos del local/oficinas
 
   // Lógica de Negocio (Verificación)
   estatus_verificacion EstatusEmpresa @default(SIN_ENVIAR)
-  motivo_rechazo       String?  @db.Text // Razón de rechazo por parte del Admin
-  
+  motivo_rechazo       String?        @db.Text // Razón de rechazo por parte del Admin
+
   // Relaciones
-  usuario              User                    @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
-  vacantes             Vacante[] 
-  comunicaciones       HistorialComunicacion[] // Bandeja de entrada histórica de la empresa
-  perfilComunidad      PerfilComunidad?
-  publicacionesEmpresa Publicacion[]           @relation("EmpresaPublicaciones")
-  experienciasEstudiantiles ExperienciaEstudiante[] @relation("EmpresaExperiencias")
+  usuario                   User                          @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  vacantes                  Vacante[]
+  comunicaciones            HistorialComunicacion[] // Bandeja de entrada histórica de la empresa
+  perfilComunidad           PerfilComunidad?
+  publicacionesEmpresa      Publicacion[]                 @relation("EmpresaPublicaciones")
+  experienciasEstudiantiles ExperienciaEstudiante[]       @relation("EmpresaExperiencias")
+  constanciaFiscal          DocumentoVerificacionEmpresa?
 
   // Evolución (Fase 5)
-  feriasParticipadas      ParticipacionFeriaEmpresa[]
-  testimoniosEstadias     TestimonioEmpresa[]
-  
-  createdAt            DateTime @default(now())
-  updatedAt            DateTime @updatedAt
+  testimoniosEstadias TestimonioEmpresa[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+/// Constancia fiscal privada: solo administración puede descargarla.
+/// El archivo se elimina al revisarlo; se conserva únicamente el resultado auditable.
+model DocumentoVerificacionEmpresa {
+  id              Int                                @id @default(autoincrement())
+  empresaId       Int                                @unique
+  archivoBase64   String?                            @db.Text
+  archivoSubidoAt DateTime?
+  resultado       ResultadoRevisionConstanciaEmpresa @default(PENDIENTE)
+  revisadaAt      DateTime?
+  revisadaPorId   Int?
+
+  empresa     Empresa @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  revisadaPor Admin?  @relation(fields: [revisadaPorId], references: [id], onDelete: SetNull)
 }
 
 model Admin {
-  id              Int      @id @default(autoincrement())
-  usuarioId       Int      @unique
-  
+  id        Int @id @default(autoincrement())
+  usuarioId Int @unique
+
   // Datos Personales (Obligatorios tras el primer login)
   nombre          String
   apellidoPaterno String
   apellidoMaterno String?
   telefono        String?
-  
+
   // Jerarquía
-  esSuperAdmin    Boolean  @default(false) 
+  esSuperAdmin Boolean @default(false)
 
   // Relaciones
-  usuario         User                    @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
-  comunicaciones  HistorialComunicacion[] // Correos que este admin ha enviado
-  eventosModeracion ReporteEvento[]        @relation("AdminEventosModeracion")
-  
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  usuario                      User                           @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  comunicaciones               HistorialComunicacion[] // Correos que este admin ha enviado
+  eventosModeracion            ReporteEvento[]                @relation("AdminEventosModeracion")
+  constanciasFiscalesRevisadas DocumentoVerificacionEmpresa[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
+
 model Vacante {
-  id                  Int      @id @default(autoincrement())
-  empresaId           Int
-  
+  id        Int @id @default(autoincrement())
+  empresaId Int
+
   // Información de la Oferta
-  titulo              String   // Ej: "Desarrollador Junior Next.js"
-  descripcion         String   @db.Text
-  
+  titulo      String // Ej: "Desarrollador Junior Next.js"
+  descripcion String @db.Text
+
   // Clasificación (Usamos los Enums que ya tenías)
-  tipo_contrato       TipoContrato      // ESTADIA, MEDIO_TIEMPO, etc.
-  modalidad           ModalidadTrabajo  // PRESENCIAL, HIBRIDO, REMOTO
-  
+  tipo_contrato TipoContrato // ESTADIA, MEDIO_TIEMPO, etc.
+  modalidad     ModalidadTrabajo // PRESENCIAL, HIBRIDO, REMOTO
+
   // Ubicación del puesto (Puede ser distinto a la ubicación de la empresa)
-  estado              String?
-  municipio           String?
-  horario             String? // Ej: "09:00 AM - 05:00 PM (L-V)" o "Turno matutino"
-  
+  estado    String?
+  municipio String?
+  horario   String? // Ej: "09:00 AM - 05:00 PM (L-V)" o "Turno matutino"
+
   // El "Match" con los alumnos
-  habilidades_req     String[] // ["React", "TypeScript"] <- Esto cruzará con las habilidades del estudiante
-  idiomas_req         String[] // ["Inglés - B2", "Francés - A1"] <- Esto cruzará con los idiomas del estudiante
+  habilidades_req String[] // ["React", "TypeScript"] <- Esto cruzará con las habilidades del estudiante
+  idiomas_req     String[] // ["Inglés - B2", "Francés - A1"] <- Esto cruzará con los idiomas del estudiante
 
   // Datos opcionales y control
-  sueldo_min          Int?     // Para filtros de búsqueda (opcional)
-  sueldo_max          Int?
-  estatus             EstatusVacante @default(ABIERTA)
-  fecha_limite        DateTime? // Cuándo caduca la oferta
-  cerrada_en          DateTime? // Cuándo la empresa cerró la convocatoria
+  sueldo_min   Int? // Para filtros de búsqueda (opcional)
+  sueldo_max   Int?
+  estatus      EstatusVacante @default(ABIERTA)
+  fecha_limite DateTime? // Cuándo caduca la oferta
+  cerrada_en   DateTime? // Cuándo la empresa cerró la convocatoria
 
   // Control de Capacidad y Proceso de Selección
-  numPosiciones       Int            @default(1)
-  procesoConcluidoAt  DateTime?
-  causaConclusion     String?        // CUPO_CUBIERTO, CANCELADA_EMPRESA, VENCIDA
-  
+  numPosiciones      Int       @default(1)
+  procesoConcluidoAt DateTime?
+  causaConclusion    String? // CUPO_CUBIERTO, CANCELADA_EMPRESA, VENCIDA
+
   // Relaciones
-  empresa             Empresa        @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  empresa             Empresa             @relation(fields: [empresaId], references: [id], onDelete: Cascade)
   postulaciones       Postulacion[]
   asignacionesPlaza   AsignacionPlaza[]
   trabajosCierre      TrabajoCierre[]
-  publicaciones       Publicacion[]  @relation("VacantePublicacion")
+  publicaciones       Publicacion[]       @relation("VacantePublicacion")
   solicitudesContacto SolicitudContacto[]
   conversaciones      Conversacion[]
-  
-  createdAt           DateTime @default(now())
-  updatedAt           DateTime @updatedAt
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 enum EstatusPostulacion {
@@ -341,35 +368,36 @@ enum EstatusPostulacion {
 }
 
 model Postulacion {
-  id              Int      @id @default(autoincrement())
-  estudianteId    Int
-  vacanteId       Int
-  estatus         EstatusPostulacion @default(ENVIADA)
-  
+  id           Int                @id @default(autoincrement())
+  estudianteId Int
+  vacanteId    Int
+  estatus      EstatusPostulacion @default(ENVIADA)
+
   // Regla D01 / D05: Ventana de gracia de 5 minutos y control de versión
-  editableHasta   DateTime @default(now())
-  version         Int      @default(1)
-  primeraVistaAt  DateTime?
-  resueltaAt      DateTime?
-  canceladaAt     DateTime?
+  editableHasta  DateTime  @default(now())
+  version        Int       @default(1)
+  primeraVistaAt DateTime?
+  resueltaAt     DateTime?
+  canceladaAt    DateTime?
 
   // SNAPSHOTS (Inmutables)
-  cv_url_snapshot String?
-  perfil_snapshot Json?    // { version: 2, identidad: {...}, bio: string, habilidades: string[], ... }
-  vacante_snapshot Json?   // Condiciones históricas de la vacante al postularse
+  cv_url_snapshot  String?
+  perfil_snapshot  Json? // { version: 2, identidad: {...}, bio: string, habilidades: string[], ... }
+  vacante_snapshot Json? // Condiciones históricas de la vacante al postularse
 
   // Resolución y Asignación de Plaza
   motivoResolucion String? // CUPO_CUBIERTO, DECISION_EMPRESA, RENUNCIA_ASPIRANTE
-  
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @default(now()) @updatedAt
 
-  estudiante      Estudiante @relation(fields: [estudianteId], references: [id], onDelete: Cascade)
-  vacante         Vacante    @relation(fields: [vacanteId], references: [id], onDelete: Cascade)
-  eventos         PostulacionEvento[]
-  asignacionPlaza AsignacionPlaza?
-  solicitudesContacto SolicitudContacto[]
-  conversaciones      Conversacion[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
+
+  estudiante              Estudiante              @relation(fields: [estudianteId], references: [id], onDelete: Cascade)
+  vacante                 Vacante                 @relation(fields: [vacanteId], references: [id], onDelete: Cascade)
+  eventos                 PostulacionEvento[]
+  asignacionPlaza         AsignacionPlaza?
+  solicitudesContacto     SolicitudContacto[]
+  conversaciones          Conversacion[]
+  experienciasAcreditadas ExperienciaEstudiante[]
 
   @@unique([estudianteId, vacanteId])
   @@index([vacanteId, estatus, createdAt])
@@ -377,41 +405,55 @@ model Postulacion {
 }
 
 model PostulacionEvento {
-  id              Int                @id @default(autoincrement())
+  id              Int                 @id @default(autoincrement())
   postulacionId   Int
-  secuencia       Int                @default(1)
-  tipo            String             // CREADA, EDITADA, CANCELADA, REACTIVADA, VISTA, EN_REVISION, ACEPTADA, RECHAZADA
+  secuencia       Int                 @default(1)
+  tipo            String // CREADA, EDITADA, CANCELADA, REACTIVADA, VISTA, EN_REVISION, ACEPTADA, RECHAZADA
   actorRol        RolUsuario
   actorId         Int?
   estatusAnterior EstatusPostulacion?
   estatusNuevo    EstatusPostulacion
-  mensajePublico  String?            @db.Text
-  notaInterna     String?            @db.Text
-  createdAt       DateTime           @default(now())
+  mensajePublico  String?             @db.Text
+  notaInterna     String?             @db.Text
+  createdAt       DateTime            @default(now())
 
-  postulacion     Postulacion        @relation(fields: [postulacionId], references: [id], onDelete: Cascade)
+  postulacion Postulacion @relation(fields: [postulacionId], references: [id], onDelete: Cascade)
 
   @@index([postulacionId, secuencia])
 }
 
+enum TipoNotificacion {
+  REACCION_PUBLICACION
+  COMENTARIO_PUBLICACION
+  RESPUESTA_COMENTARIO
+  SOLICITUD_SEGUIMIENTO
+  SOLICITUD_SEGUIMIENTO_ACEPTADA
+  COMPARTO_PUBLICACION
+  GENERAL
+}
+
 model Notificacion {
-  id          Int       @id @default(autoincrement())
-  usuarioId   Int
-  titulo      String
-  mensaje     String    @db.Text
-  enlace      String?
-  tipo        String    @default("INFO") // INFO, SUCCESS, WARNING, DANGER
-  leidaAt     DateTime?
-  createdAt   DateTime  @default(now())
+  id            Int              @id @default(autoincrement())
+  usuarioId     Int
+  tipo          TipoNotificacion @default(GENERAL)
+  titulo        String
+  mensaje       String           @db.Text
+  enlace        String?
+  datos         Json?
+  actorPerfilId Int?
+  leidaAt       DateTime?
+  createdAt     DateTime         @default(now())
 
-  usuario     User      @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  usuario     User             @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  actorPerfil PerfilComunidad? @relation("ActorNotificacion", fields: [actorPerfilId], references: [id], onDelete: SetNull)
 
-  @@index([usuarioId, leidaAt])
+  @@index([usuarioId, leidaAt, createdAt(sort: Desc)])
+  @@index([usuarioId, tipo, createdAt(sort: Desc)])
 }
 
 model OutboxEvento {
   id                 Int       @id @default(autoincrement())
-  tipo               String    // POSTULACION_DISPONIBLE, CAMBIO_ESTATUS
+  tipo               String // POSTULACION_DISPONIBLE, CAMBIO_ESTATUS
   postulacionId      Int?
   destinatarioEmail  String
   destinatarioNombre String?
@@ -435,43 +477,43 @@ model OutboxEvento {
 }
 
 model AsignacionPlaza {
-  id              Int                    @id @default(autoincrement())
-  vacanteId       Int
-  postulacionId   Int                    @unique
-  estatus         EstatusAsignacionPlaza @default(RESERVADA)
-  expiraAt        DateTime
-  respondidaAt    DateTime?
-  version         Int                    @default(1)
-  createdAt       DateTime               @default(now())
-  updatedAt       DateTime               @updatedAt
+  id            Int                    @id @default(autoincrement())
+  vacanteId     Int
+  postulacionId Int                    @unique
+  estatus       EstatusAsignacionPlaza @default(RESERVADA)
+  expiraAt      DateTime
+  respondidaAt  DateTime?
+  version       Int                    @default(1)
+  createdAt     DateTime               @default(now())
+  updatedAt     DateTime               @updatedAt
 
-  vacante         Vacante                @relation(fields: [vacanteId], references: [id], onDelete: Cascade)
-  postulacion     Postulacion            @relation(fields: [postulacionId], references: [id], onDelete: Cascade)
+  vacante     Vacante     @relation(fields: [vacanteId], references: [id], onDelete: Cascade)
+  postulacion Postulacion @relation(fields: [postulacionId], references: [id], onDelete: Cascade)
 
   @@index([vacanteId, estatus, expiraAt])
 }
 
 model BandejaEstado {
-  usuarioId       Int                    @id
-  revision        BigInt                 @default(1)
-  updatedAt       DateTime               @updatedAt
+  usuarioId Int      @id
+  revision  BigInt   @default(1)
+  updatedAt DateTime @updatedAt
 
-  usuario         User                   @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  usuario User @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
 }
 
 model TrabajoCierre {
-  id                  Int                @id @default(autoincrement())
+  id                  Int      @id @default(autoincrement())
   vacanteId           Int
-  version             Int                @default(1)
-  estado              String             @default("PENDIENTE") // PENDIENTE, EN_PROCESO, COMPLETADO, ERROR
-  cursorPostulacionId Int                @default(0)
-  procesadas          Int                @default(0)
-  totalAfectadas      Int                @default(0)
-  ultimoError         String?            @db.Text
-  createdAt           DateTime           @default(now())
-  updatedAt           DateTime           @updatedAt
+  version             Int      @default(1)
+  estado              String   @default("PENDIENTE") // PENDIENTE, EN_PROCESO, COMPLETADO, ERROR
+  cursorPostulacionId Int      @default(0)
+  procesadas          Int      @default(0)
+  totalAfectadas      Int      @default(0)
+  ultimoError         String?  @db.Text
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
 
-  vacante             Vacante            @relation(fields: [vacanteId], references: [id], onDelete: Cascade)
+  vacante Vacante @relation(fields: [vacanteId], references: [id], onDelete: Cascade)
 
   @@index([vacanteId, estado])
 }
@@ -480,74 +522,74 @@ model TrabajoCierre {
 // TABLAS DE DETALLE (Historial del Estudiante - 1 a Muchos)
 // -----------------------------------------------------------------------------
 model Experiencia {
-  id           Int        @id @default(autoincrement())
+  id           Int    @id @default(autoincrement())
   estudianteId Int
-  puesto       String     
+  puesto       String
   empresa      String
-  
+
   // Arreglo de viñetas (bullets) para mejor lectura de los reclutadores
-  logros       String[]   // Ej: ["Mejoré el rendimiento 20%", "Lideré equipo de 3"]
-  
-  fechaInicio  DateTime
-  fechaFin     DateTime?  // Null significa "Trabajo actual"
-  
-  estudiante   Estudiante @relation(fields: [estudianteId], references: [id], onDelete: Cascade)
+  logros String[] // Ej: ["Mejoré el rendimiento 20%", "Lideré equipo de 3"]
+
+  fechaInicio DateTime
+  fechaFin    DateTime? // Null significa "Trabajo actual"
+
+  estudiante Estudiante @relation(fields: [estudianteId], references: [id], onDelete: Cascade)
 }
 
 model Proyecto {
-  id           Int        @id @default(autoincrement())
+  id           Int    @id @default(autoincrement())
   estudianteId Int
-  nombre       String     
-  
+  nombre       String
+
   // Arreglo de viñetas para destacar lo importante del proyecto
-  puntos_clave String[]   // Ej: ["Desarrollé app con Next.js", "Diseñé base de datos"]
-  
-  url_enlace   String?    // Link al repositorio o sitio en vivo
-  fechaInicio  DateTime
-  fechaFin     DateTime?  // Null significa "En desarrollo" o "Actual"
-  
-  estudiante   Estudiante @relation(fields: [estudianteId], references: [id], onDelete: Cascade)
+  puntos_clave String[] // Ej: ["Desarrollé app con Next.js", "Diseñé base de datos"]
+
+  url_enlace  String? // Link al repositorio o sitio en vivo
+  fechaInicio DateTime
+  fechaFin    DateTime? // Null significa "En desarrollo" o "Actual"
+
+  estudiante Estudiante @relation(fields: [estudianteId], references: [id], onDelete: Cascade)
 }
 
 model EducacionExtra {
-  id           Int        @id @default(autoincrement())
+  id           Int    @id @default(autoincrement())
   estudianteId Int
-  titulo       String     // Ej: "TSU en Desarrollo de Software" o "Curso de Liderazgo"
-  institucion  String     // Ej: "UT Chetumal" o "Platzi"
-  año          Int?       // Ej: 2025
-  
-  estudiante   Estudiante @relation(fields: [estudianteId], references: [id], onDelete: Cascade)
+  titulo       String // Ej: "TSU en Desarrollo de Software" o "Curso de Liderazgo"
+  institucion  String // Ej: "UT Chetumal" o "Platzi"
+  año         Int? // Ej: 2025
+
+  estudiante Estudiante @relation(fields: [estudianteId], references: [id], onDelete: Cascade)
 }
 
 model HistorialComunicacion {
-  id          Int              @id @default(autoincrement())
-  empresaId   Int
-  adminId     Int              // Quién apretó el botón de enviar
-  
-  asunto      String
-  mensaje     String           @db.Text
-  tipo        TipoComunicacion // Categoría del mensaje
-  
-  // Relaciones
-  empresa     Empresa          @relation(fields: [empresaId], references: [id], onDelete: Cascade)
-  admin       Admin            @relation(fields: [adminId], references: [id])
+  id        Int @id @default(autoincrement())
+  empresaId Int
+  adminId   Int // Quién apretó el botón de enviar
 
-  createdAt   DateTime         @default(now())
+  asunto  String
+  mensaje String           @db.Text
+  tipo    TipoComunicacion // Categoría del mensaje
+
+  // Relaciones
+  empresa Empresa @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  admin   Admin   @relation(fields: [adminId], references: [id])
+
+  createdAt DateTime @default(now())
 }
 
 // -----------------------------------------------------------------------------
 // BORRADOR MÁGICO DE CV (CAPA DE PRESENTACIÓN NO DESTRUCTIVA)
 // -----------------------------------------------------------------------------
 model MagicCVDraft {
-  id           Int        @id @default(autoincrement())
-  estudianteId Int        @unique
-  templateId   String     @default("1")
-  colorAcento  String     @default("#0F766E")
-  draftState   Json       // Guarda visibilidades, texto editado y ordenamiento interactivo
-  
-  updatedAt    DateTime   @updatedAt
-  
-  estudiante   Estudiante @relation(fields: [estudianteId], references: [id], onDelete: Cascade)
+  id           Int    @id @default(autoincrement())
+  estudianteId Int    @unique
+  templateId   String @default("1")
+  colorAcento  String @default("#0F766E")
+  draftState   Json // Guarda visibilidades, texto editado y ordenamiento interactivo
+
+  updatedAt DateTime @updatedAt
+
+  estudiante Estudiante @relation(fields: [estudianteId], references: [id], onDelete: Cascade)
 }
 
 // -----------------------------------------------------------------------------
@@ -579,32 +621,32 @@ enum SubscriptionStatus {
 }
 
 model Subscription {
-  id                     Int                @id @default(autoincrement())
-  usuarioId              Int                @unique
-  stripeCustomerId       String?            @unique
-  stripeSubscriptionId   String?            @unique
-  plan                   SubscriptionPlan   @default(FREE)
-  status                 SubscriptionStatus @default(INACTIVE)
-  
-  currentPeriodStart     DateTime           @default(now())
-  currentPeriodEnd       DateTime           @default(now())
-  
-  createdAt              DateTime           @default(now())
-  updatedAt              DateTime           @updatedAt
+  id                   Int                @id @default(autoincrement())
+  usuarioId            Int                @unique
+  stripeCustomerId     String?            @unique
+  stripeSubscriptionId String?            @unique
+  plan                 SubscriptionPlan   @default(FREE)
+  status               SubscriptionStatus @default(INACTIVE)
 
-  usuario                User               @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  currentPeriodStart DateTime @default(now())
+  currentPeriodEnd   DateTime @default(now())
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  usuario User @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
 }
 
 model AIUsageLog {
-  id            Int      @id @default(autoincrement())
-  usuarioId     Int
-  action        String   // Ej. "CV_PDF_PARSE", "CV_REWRITE"
-  modelUsed     String   // Ej. "gemini-2.5-flash"
-  tokensInput   Int      @default(0)
-  tokensOutput  Int      @default(0)
-  createdAt     DateTime @default(now())
+  id           Int      @id @default(autoincrement())
+  usuarioId    Int
+  action       String // Ej. "CV_PDF_PARSE", "CV_REWRITE"
+  modelUsed    String // Ej. "gemini-2.5-flash"
+  tokensInput  Int      @default(0)
+  tokensOutput Int      @default(0)
+  createdAt    DateTime @default(now())
 
-  usuario       User     @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  usuario User @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
 
   @@index([usuarioId, createdAt])
 }
@@ -616,10 +658,10 @@ model DeviceLinkCode {
   id        Int      @id @default(autoincrement())
   codigo    String   @unique
   expiresAt DateTime
-  
+
   usuarioId Int?
-  usuario   User?    @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
-  
+  usuario   User? @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
   status    String   @default("PENDIENTE") // PENDIENTE o VINCULADO
   createdAt DateTime @default(now())
 }
@@ -669,82 +711,109 @@ enum AccionModeracion {
 
 /// Identidad social estable vinculada a un Estudiante o a una Empresa
 model PerfilComunidad {
-  id                    Int                 @id @default(autoincrement())
-  
+  id Int @id @default(autoincrement())
+
   // Exclusividad de dueño (exactamente uno debe estar presente, reforzado con CHECK SQL)
-  estudianteId          Int?                @unique
-  empresaId             Int?                @unique
-  
+  estudianteId Int? @unique
+  empresaId    Int? @unique
+
   // Preferencias de visibilidad y privacidad
-  presenciaSocialActiva Boolean             @default(false)
-  permitirPropuestas    Boolean             @default(false)
-  mostrarEnInternet     Boolean             @default(false)
-  biografiaCorta        String?             @db.VarChar(280)
-  
-  createdAt             DateTime            @default(now())
-  updatedAt             DateTime            @updatedAt
+  presenciaSocialActiva Boolean @default(false)
+  permitirPropuestas    Boolean @default(false)
+  mostrarEnInternet     Boolean @default(false)
+  biografiaCorta        String? @db.VarChar(280)
 
-  estudiante            Estudiante?         @relation(fields: [estudianteId], references: [id], onDelete: Cascade)
-  empresa               Empresa?            @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  seguimientosEnviados        Seguimiento[]               @relation("SeguidorPerfil")
-  seguimientosRecibidos       Seguimiento[]               @relation("SeguidoPerfil")
-  bloqueosRealizados          Bloqueo[]                   @relation("BloqueadorPerfil")
-  bloqueosRecibidos           Bloqueo[]                   @relation("BloqueadoPerfil")
-  publicaciones               Publicacion[]               @relation("AutorPerfilPublicacion")
-  reacciones                  ReaccionPublicacion[]       @relation("PerfilReacciones")
-  reportesEnviados            Reporte[]                   @relation("DenunciantePerfil")
-  reportesRecibidos           Reporte[]                   @relation("PerfilReportado")
+  estudiante Estudiante? @relation(fields: [estudianteId], references: [id], onDelete: Cascade)
+  empresa    Empresa?    @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+
+  seguimientosEnviados            Seguimiento[]           @relation("SeguidorPerfil")
+  seguimientosRecibidos           Seguimiento[]           @relation("SeguidoPerfil")
+  solicitudesSeguimientoEnviadas  SolicitudSeguimiento[]  @relation("SolicitudesSeguimientoEnviadas")
+  solicitudesSeguimientoRecibidas SolicitudSeguimiento[]  @relation("SolicitudesSeguimientoRecibidas")
+  bloqueosRealizados              Bloqueo[]               @relation("BloqueadorPerfil")
+  bloqueosRecibidos               Bloqueo[]               @relation("BloqueadoPerfil")
+  publicaciones                   Publicacion[]           @relation("AutorPerfilPublicacion")
+  reacciones                      ReaccionPublicacion[]   @relation("PerfilReacciones")
+  compartidos                     CompartidoPublicacion[] @relation("PerfilCompartidos")
+  reportesEnviados                Reporte[]               @relation("DenunciantePerfil")
+  reportesRecibidos               Reporte[]               @relation("PerfilReportado")
+  notificacionesGeneradas         Notificacion[]          @relation("ActorNotificacion")
 
   // Chat y Documentos (Fase 2)
-  solicitudesContactoEnviadas SolicitudContacto[]         @relation("SolicitudesContactoEnviadas")
+  solicitudesContactoEnviadas  SolicitudContacto[]        @relation("SolicitudesContactoEnviadas")
   solicitudesContactoRecibidas SolicitudContacto[]        @relation("SolicitudesContactoRecibidas")
-  participacionesConversacion ParticipanteConversacion[]  @relation("ParticipacionesConversacion")
-  mensajesEnviados            Mensaje[]                   @relation("MensajesEnviadosPerfil")
-  permisosDocumentosOtorgados PermisoDocumento[]          @relation("PermisosDocumentoOtorgados")
-  permisosDocumentosRecibidos PermisoDocumento[]          @relation("PermisosDocumentoRecibidos")
+  participacionesConversacion  ParticipanteConversacion[] @relation("ParticipacionesConversacion")
+  mensajesEnviados             Mensaje[]                  @relation("MensajesEnviadosPerfil")
+  permisosDocumentosOtorgados  PermisoDocumento[]         @relation("PermisosDocumentoOtorgados")
+  permisosDocumentosRecibidos  PermisoDocumento[]         @relation("PermisosDocumentoRecibidos")
 
   // Red Estudiantil y Comentarios (Fase 3)
-  conexionesSolicitadas       ConexionEstudiante[]        @relation("ConexionesSolicitadas")
-  conexionesRecibidas         ConexionEstudiante[]        @relation("ConexionesRecibidas")
-  comentariosPublicaciones    ComentarioPublicacion[]     @relation("PerfilComentarios")
+  conexionesSolicitadas    ConexionEstudiante[]    @relation("ConexionesSolicitadas")
+  conexionesRecibidas      ConexionEstudiante[]    @relation("ConexionesRecibidas")
+  comentariosPublicaciones ComentarioPublicacion[] @relation("PerfilComentarios")
 
   // Experiencias y Acreditaciones (Fase 4)
-  experienciasAcreditadas     ExperienciaEstudiante[]     @relation("PerfilExperiencias")
-  confirmacionesExperiencias  ConfirmacionExperiencia[]   @relation("ConfirmadorPerfil")
+  experienciasAcreditadas    ExperienciaEstudiante[]   @relation("PerfilExperiencias")
+  confirmacionesExperiencias ConfirmacionExperiencia[] @relation("ConfirmadorPerfil")
 
   // Evolución (Fase 5)
-  publicacionesGrupoCarrera   PublicacionGrupoCarrera[]   @relation("PerfilPublicacionesGrupo")
-  perfilMentor                PerfilMentor?               @relation("PerfilMentorComunidad")
-  solicitudesMentoriaEnviadas SolicitudMentoria[]         @relation("PerfilSolicitanteMentoria")
+  publicacionesGrupoCarrera PublicacionGrupoCarrera[] @relation("PerfilPublicacionesGrupo")
 
   @@index([presenciaSocialActiva, mostrarEnInternet])
 }
 
 /// Relación unidireccional de seguimiento entre perfiles comunitarios
 model Seguimiento {
-  id                    Int                 @id @default(autoincrement())
-  seguidorPerfilId      Int
-  seguidoPerfilId       Int
-  createdAt             DateTime            @default(now())
+  id               Int      @id @default(autoincrement())
+  seguidorPerfilId Int
+  seguidoPerfilId  Int
+  createdAt        DateTime @default(now())
 
-  seguidor              PerfilComunidad     @relation("SeguidorPerfil", fields: [seguidorPerfilId], references: [id], onDelete: Cascade)
-  seguido               PerfilComunidad     @relation("SeguidoPerfil", fields: [seguidoPerfilId], references: [id], onDelete: Cascade)
+  seguidor PerfilComunidad @relation("SeguidorPerfil", fields: [seguidorPerfilId], references: [id], onDelete: Cascade)
+  seguido  PerfilComunidad @relation("SeguidoPerfil", fields: [seguidoPerfilId], references: [id], onDelete: Cascade)
 
   @@unique([seguidorPerfilId, seguidoPerfilId])
   @@index([seguidoPerfilId, createdAt])
   @@index([seguidorPerfilId, createdAt])
 }
 
+enum EstatusSolicitudSeguimiento {
+  PENDIENTE
+  ACEPTADA
+  RECHAZADA
+  CANCELADA
+}
+
+/// Solicitud de seguimiento entre estudiantes con consentimiento explícito del receptor.
+model SolicitudSeguimiento {
+  id                  Int                         @id @default(autoincrement())
+  solicitantePerfilId Int
+  receptorPerfilId    Int
+  estatus             EstatusSolicitudSeguimiento @default(PENDIENTE)
+  mensaje             String?                     @db.VarChar(200)
+  createdAt           DateTime                    @default(now())
+  respondidaAt        DateTime?
+
+  solicitante PerfilComunidad @relation("SolicitudesSeguimientoEnviadas", fields: [solicitantePerfilId], references: [id], onDelete: Cascade)
+  receptor    PerfilComunidad @relation("SolicitudesSeguimientoRecibidas", fields: [receptorPerfilId], references: [id], onDelete: Cascade)
+
+  @@unique([solicitantePerfilId, receptorPerfilId])
+  @@index([receptorPerfilId, estatus])
+  @@index([solicitantePerfilId, estatus])
+}
+
 /// Bloqueo bilateral de interacción entre perfiles comunitarios
 model Bloqueo {
-  id                    Int                 @id @default(autoincrement())
-  bloqueadorPerfilId    Int
-  bloqueadoPerfilId     Int
-  createdAt             DateTime            @default(now())
+  id                 Int      @id @default(autoincrement())
+  bloqueadorPerfilId Int
+  bloqueadoPerfilId  Int
+  createdAt          DateTime @default(now())
 
-  bloqueador            PerfilComunidad     @relation("BloqueadorPerfil", fields: [bloqueadorPerfilId], references: [id], onDelete: Cascade)
-  bloqueado             PerfilComunidad     @relation("BloqueadoPerfil", fields: [bloqueadoPerfilId], references: [id], onDelete: Cascade)
+  bloqueador PerfilComunidad @relation("BloqueadorPerfil", fields: [bloqueadorPerfilId], references: [id], onDelete: Cascade)
+  bloqueado  PerfilComunidad @relation("BloqueadoPerfil", fields: [bloqueadoPerfilId], references: [id], onDelete: Cascade)
 
   @@unique([bloqueadorPerfilId, bloqueadoPerfilId])
   @@index([bloqueadorPerfilId])
@@ -753,88 +822,118 @@ model Bloqueo {
 
 /// Publicaciones de texto corporativo y vacantes de empresas
 model Publicacion {
-  id                    Int                 @id @default(autoincrement())
-  autorPerfilId         Int                 // PerfilComunidad (Empresa o Estudiante)
-  creadoPorUsuarioId    Int                 // Usuario actor
-  empresaId             Int?                // Opcional: Empresa propietaria si es publicación corporativa
-  
-  contenido             String              @db.Text
-  audiencia             AudienciaPublicacion @default(COMUNIDAD_JOBY)
-  vacanteId             Int?
-  
+  id                 Int  @id @default(autoincrement())
+  autorPerfilId      Int // PerfilComunidad (Empresa o Estudiante)
+  creadoPorUsuarioId Int // Usuario actor
+  empresaId          Int? // Opcional: Empresa propietaria si es publicación corporativa
+
+  contenido String               @db.Text
+  audiencia AudienciaPublicacion @default(COMUNIDAD_JOBY)
+  vacanteId Int?
+
   // Control de estado y concurrencia
-  activa                Boolean             @default(true) // Retirada lógica
-  ocultaPorModeracion   Boolean             @default(false)
-  version               Int                 @default(1)
-  retiradaAt            DateTime?
-  motivoRetirada        String?
-  
-  createdAt             DateTime            @default(now())
-  updatedAt             DateTime            @updatedAt
+  activa              Boolean   @default(true) // Retirada lógica
+  ocultaPorModeracion Boolean   @default(false)
+  version             Int       @default(1)
+  retiradaAt          DateTime?
+  motivoRetirada      String?
 
-  autorPerfil           PerfilComunidad     @relation("AutorPerfilPublicacion", fields: [autorPerfilId], references: [id], onDelete: Cascade)
-  creadoPorUsuario      User                @relation("UsuarioActorPublicacion", fields: [creadoPorUsuarioId], references: [id], onDelete: Restrict)
-  empresa               Empresa?            @relation("EmpresaPublicaciones", fields: [empresaId], references: [id], onDelete: Cascade)
-  vacante               Vacante?            @relation("VacantePublicacion", fields: [vacanteId], references: [id], onDelete: SetNull)
-  experienciaId         Int?
-  experiencia           ExperienciaEstudiante? @relation("ExperienciaPublicacion", fields: [experienciaId], references: [id], onDelete: SetNull)
-  
-  reacciones            ReaccionPublicacion[]
-  reportes              Reporte[]           @relation("ReportesPublicacion")
-  comentarios           ComentarioPublicacion[]
+  conteoReacciones  Int @default(0)
+  conteoComentarios Int @default(0)
+  conteoCompartidos Int @default(0)
 
-  @@index([activa, ocultaPorModeracion, createdAt])
-  @@index([autorPerfilId, createdAt])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  autorPerfil      PerfilComunidad        @relation("AutorPerfilPublicacion", fields: [autorPerfilId], references: [id], onDelete: Cascade)
+  creadoPorUsuario User                   @relation("UsuarioActorPublicacion", fields: [creadoPorUsuarioId], references: [id], onDelete: Restrict)
+  empresa          Empresa?               @relation("EmpresaPublicaciones", fields: [empresaId], references: [id], onDelete: Cascade)
+  vacante          Vacante?               @relation("VacantePublicacion", fields: [vacanteId], references: [id], onDelete: SetNull)
+  experienciaId    Int?
+  experiencia      ExperienciaEstudiante? @relation("ExperienciaPublicacion", fields: [experienciaId], references: [id], onDelete: SetNull)
+
+  reacciones  ReaccionPublicacion[]
+  reportes    Reporte[]               @relation("ReportesPublicacion")
+  comentarios ComentarioPublicacion[]
+  compartidos CompartidoPublicacion[]
+
+  @@index([activa, ocultaPorModeracion, audiencia, createdAt(sort: Desc)])
+  @@index([autorPerfilId, audiencia, createdAt(sort: Desc)])
   @@index([empresaId, createdAt])
 }
 
 /// Reacción a publicación expresada como estado deseado
 model ReaccionPublicacion {
-  id                    Int                 @id @default(autoincrement())
-  publicacionId         Int
-  perfilId              Int
-  createdAt             DateTime            @default(now())
+  id            Int      @id @default(autoincrement())
+  publicacionId Int
+  perfilId      Int
+  createdAt     DateTime @default(now())
 
-  publicacion           Publicacion         @relation(fields: [publicacionId], references: [id], onDelete: Cascade)
-  perfil                PerfilComunidad     @relation("PerfilReacciones", fields: [perfilId], references: [id], onDelete: Cascade)
+  publicacion Publicacion     @relation(fields: [publicacionId], references: [id], onDelete: Cascade)
+  perfil      PerfilComunidad @relation("PerfilReacciones", fields: [perfilId], references: [id], onDelete: Cascade)
 
   @@unique([publicacionId, perfilId])
 }
 
+enum PlataformaCompartido {
+  LINK_COPIADO
+  WHATSAPP
+  FACEBOOK
+  X
+  EMAIL
+  NATIVE_SHARE
+  OTRO
+}
+
+/// Registro de compartidos de una publicación para tracking y notificación al autor.
+model CompartidoPublicacion {
+  id            Int                  @id @default(autoincrement())
+  publicacionId Int
+  actorPerfilId Int
+  plataforma    PlataformaCompartido
+  createdAt     DateTime             @default(now())
+
+  publicacion Publicacion     @relation(fields: [publicacionId], references: [id], onDelete: Cascade)
+  actorPerfil PerfilComunidad @relation("PerfilCompartidos", fields: [actorPerfilId], references: [id], onDelete: Cascade)
+
+  @@index([publicacionId, createdAt])
+  @@index([actorPerfilId, createdAt])
+}
+
 /// Denuncia con destino discriminado y evidencia congelada
 model Reporte {
-  id                    Int                 @id @default(autoincrement())
-  tipoDestino           TipoDestinoReporte
-  
+  id          Int                @id @default(autoincrement())
+  tipoDestino TipoDestinoReporte
+
   // Destinos mutuamente excluyentes (reforzados por CHECK SQL)
-  publicacionId         Int?
-  perfilReportadoId     Int?
-  comentarioId          Int?
-  testimonioId          Int?
-  publicacionGrupoId    Int?
-  
+  publicacionId      Int?
+  perfilReportadoId  Int?
+  comentarioId       Int?
+  testimonioId       Int?
+  publicacionGrupoId Int?
+
   // Origen de la denuncia
-  denunciantePerfilId   Int
-  denuncianteUsuarioId  Int
-  
-  tipo                  TipoReporte
-  motivoExplicacion     String?             @db.Text
-  claveDeduplicacion    String              @unique
-  
-  estatus               EstatusReporte      @default(PENDIENTE)
-  createdAt             DateTime            @default(now())
-  updatedAt             DateTime            @updatedAt
+  denunciantePerfilId  Int
+  denuncianteUsuarioId Int
 
-  publicacion           Publicacion?        @relation("ReportesPublicacion", fields: [publicacionId], references: [id], onDelete: Restrict)
-  perfilReportado       PerfilComunidad?    @relation("PerfilReportado", fields: [perfilReportadoId], references: [id], onDelete: Restrict)
-  comentario            ComentarioPublicacion? @relation("ReportesComentario", fields: [comentarioId], references: [id], onDelete: Restrict)
-  testimonio            TestimonioEmpresa?  @relation("ReportesTestimonio", fields: [testimonioId], references: [id], onDelete: Restrict)
-  publicacionGrupo      PublicacionGrupoCarrera? @relation("ReportesPublicacionGrupo", fields: [publicacionGrupoId], references: [id], onDelete: Restrict)
-  denunciantePerfil     PerfilComunidad     @relation("DenunciantePerfil", fields: [denunciantePerfilId], references: [id], onDelete: Restrict)
-  denuncianteUsuario    User                @relation("DenuncianteUsuario", fields: [denuncianteUsuarioId], references: [id], onDelete: Restrict)
+  tipo               TipoReporte
+  motivoExplicacion  String?     @db.Text
+  claveDeduplicacion String      @unique
 
-  evidencia             ReporteEvidencia?
-  eventos               ReporteEvento[]
+  estatus   EstatusReporte @default(PENDIENTE)
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+
+  publicacion        Publicacion?             @relation("ReportesPublicacion", fields: [publicacionId], references: [id], onDelete: Restrict)
+  perfilReportado    PerfilComunidad?         @relation("PerfilReportado", fields: [perfilReportadoId], references: [id], onDelete: Restrict)
+  comentario         ComentarioPublicacion?   @relation("ReportesComentario", fields: [comentarioId], references: [id], onDelete: Restrict)
+  testimonio         TestimonioEmpresa?       @relation("ReportesTestimonio", fields: [testimonioId], references: [id], onDelete: Restrict)
+  publicacionGrupo   PublicacionGrupoCarrera? @relation("ReportesPublicacionGrupo", fields: [publicacionGrupoId], references: [id], onDelete: Restrict)
+  denunciantePerfil  PerfilComunidad          @relation("DenunciantePerfil", fields: [denunciantePerfilId], references: [id], onDelete: Restrict)
+  denuncianteUsuario User                     @relation("DenuncianteUsuario", fields: [denuncianteUsuarioId], references: [id], onDelete: Restrict)
+
+  evidencia ReporteEvidencia?
+  eventos   ReporteEvento[]
 
   @@index([estatus, createdAt])
   @@index([tipoDestino, estatus])
@@ -842,28 +941,28 @@ model Reporte {
 
 /// Evidencia inmutable capturada en el servidor al momento del reporte
 model ReporteEvidencia {
-  id                    Int                 @id @default(autoincrement())
-  reporteId             Int                 @unique
-  contenidoTexto        String              @db.Text
+  id                    Int      @id @default(autoincrement())
+  reporteId             Int      @unique
+  contenidoTexto        String   @db.Text
   metadatosSnapshot     Json
-  capturadoEnServidorAt DateTime            @default(now())
+  capturadoEnServidorAt DateTime @default(now())
 
-  reporte               Reporte             @relation(fields: [reporteId], references: [id], onDelete: Cascade)
+  reporte Reporte @relation(fields: [reporteId], references: [id], onDelete: Cascade)
 }
 
 /// Bitácora aditiva de resolución y moderación administrativa
 model ReporteEvento {
-  id                    Int                 @id @default(autoincrement())
-  reporteId             Int
-  adminId               Int
-  accion                AccionModeracion
-  estadoAnterior        EstatusReporte
-  estadoNuevo           EstatusReporte
-  motivoResolucion      String              @db.Text
-  createdAt             DateTime            @default(now())
+  id               Int              @id @default(autoincrement())
+  reporteId        Int
+  adminId          Int
+  accion           AccionModeracion
+  estadoAnterior   EstatusReporte
+  estadoNuevo      EstatusReporte
+  motivoResolucion String           @db.Text
+  createdAt        DateTime         @default(now())
 
-  reporte               Reporte             @relation(fields: [reporteId], references: [id], onDelete: Cascade)
-  admin                 Admin               @relation("AdminEventosModeracion", fields: [adminId], references: [id], onDelete: Restrict)
+  reporte Reporte @relation(fields: [reporteId], references: [id], onDelete: Cascade)
+  admin   Admin   @relation("AdminEventosModeracion", fields: [adminId], references: [id], onDelete: Restrict)
 
   @@index([reporteId, createdAt])
 }
@@ -876,7 +975,6 @@ enum TipoContextoConversacion {
   POSTULACION
   PROPUESTA_DIRECTA
   CONEXION_ESTUDIANTIL
-  MENTORIA
 }
 
 enum EstatusSolicitudContacto {
@@ -910,24 +1008,24 @@ enum EstatusPermisoDocumento {
 
 /// Invitación explícita para iniciar una conversación con consentimiento previo
 model SolicitudContacto {
-  id                  Int                      @id @default(autoincrement())
-  emisorPerfilId      Int                      // Perfil de la Empresa
-  receptorPerfilId    Int                      // Perfil del Estudiante
-  contexto            TipoContextoConversacion
-  postulacionId       Int?
-  vacanteId           Int?
-  mensaje             String                   @db.VarChar(300)
-  estatus             EstatusSolicitudContacto @default(PENDIENTE)
-  expiraAt            DateTime
-  respondidaAt        DateTime?
-  createdAt           DateTime                 @default(now())
-  updatedAt           DateTime                 @updatedAt
+  id               Int                      @id @default(autoincrement())
+  emisorPerfilId   Int // Perfil de la Empresa
+  receptorPerfilId Int // Perfil del Estudiante
+  contexto         TipoContextoConversacion
+  postulacionId    Int?
+  vacanteId        Int?
+  mensaje          String                   @db.VarChar(300)
+  estatus          EstatusSolicitudContacto @default(PENDIENTE)
+  expiraAt         DateTime
+  respondidaAt     DateTime?
+  createdAt        DateTime                 @default(now())
+  updatedAt        DateTime                 @updatedAt
 
-  emisorPerfil        PerfilComunidad          @relation("SolicitudesContactoEnviadas", fields: [emisorPerfilId], references: [id], onDelete: Restrict)
-  receptorPerfil      PerfilComunidad          @relation("SolicitudesContactoRecibidas", fields: [receptorPerfilId], references: [id], onDelete: Restrict)
-  postulacion         Postulacion?             @relation(fields: [postulacionId], references: [id], onDelete: SetNull)
-  vacante             Vacante?                 @relation(fields: [vacanteId], references: [id], onDelete: SetNull)
-  conversacion        Conversacion?
+  emisorPerfil   PerfilComunidad @relation("SolicitudesContactoEnviadas", fields: [emisorPerfilId], references: [id], onDelete: Restrict)
+  receptorPerfil PerfilComunidad @relation("SolicitudesContactoRecibidas", fields: [receptorPerfilId], references: [id], onDelete: Restrict)
+  postulacion    Postulacion?    @relation(fields: [postulacionId], references: [id], onDelete: SetNull)
+  vacante        Vacante?        @relation(fields: [vacanteId], references: [id], onDelete: SetNull)
+  conversacion   Conversacion?
 
   @@index([receptorPerfilId, estatus, expiraAt])
   @@index([emisorPerfilId, estatus])
@@ -936,26 +1034,24 @@ model SolicitudContacto {
 
 /// Canal bilateral y privado establecido entre dos perfiles
 model Conversacion {
-  id                  Int                      @id @default(autoincrement())
-  solicitudId         Int?                     @unique
-  solicitudMentoriaId Int?                     @unique
-  contexto            TipoContextoConversacion
-  postulacionId       Int?
-  vacanteId           Int?
-  estatus             EstatusConversacion      @default(ACTIVA)
-  ultimaSecuencia     Int                      @default(0)
-  ultimoMensajeAt     DateTime                 @default(now())
-  createdAt           DateTime                 @default(now())
-  updatedAt           DateTime                 @updatedAt
+  id              Int                      @id @default(autoincrement())
+  solicitudId     Int?                     @unique
+  contexto        TipoContextoConversacion
+  postulacionId   Int?
+  vacanteId       Int?
+  estatus         EstatusConversacion      @default(ACTIVA)
+  ultimaSecuencia Int                      @default(0)
+  ultimoMensajeAt DateTime                 @default(now())
+  createdAt       DateTime                 @default(now())
+  updatedAt       DateTime                 @updatedAt
 
-  solicitud           SolicitudContacto?       @relation(fields: [solicitudId], references: [id], onDelete: SetNull)
-  solicitudMentoria   SolicitudMentoria?       @relation("ConversacionSolicitudMentoria", fields: [solicitudMentoriaId], references: [id], onDelete: SetNull)
-  postulacion         Postulacion?             @relation(fields: [postulacionId], references: [id], onDelete: SetNull)
-  vacante             Vacante?                 @relation(fields: [vacanteId], references: [id], onDelete: SetNull)
+  solicitud   SolicitudContacto? @relation(fields: [solicitudId], references: [id], onDelete: SetNull)
+  postulacion Postulacion?       @relation(fields: [postulacionId], references: [id], onDelete: SetNull)
+  vacante     Vacante?           @relation(fields: [vacanteId], references: [id], onDelete: SetNull)
 
-  participantes       ParticipanteConversacion[]
-  mensajes            Mensaje[]
-  permisosDocumentos  PermisoDocumento[]
+  participantes      ParticipanteConversacion[]
+  mensajes           Mensaje[]
+  permisosDocumentos PermisoDocumento[]
 
   @@index([estatus, ultimoMensajeAt])
   @@index([postulacionId])
@@ -963,16 +1059,16 @@ model Conversacion {
 
 /// Registro de miembro en una conversación para control de lectura y silenciado
 model ParticipanteConversacion {
-  id                     Int             @id @default(autoincrement())
+  id                     Int       @id @default(autoincrement())
   conversacionId         Int
   perfilId               Int
-  ultimaLecturaSecuencia Int             @default(0)
+  ultimaLecturaSecuencia Int       @default(0)
   ultimaLecturaAt        DateTime?
-  silenciado             Boolean         @default(false)
-  createdAt              DateTime        @default(now())
+  silenciado             Boolean   @default(false)
+  createdAt              DateTime  @default(now())
 
-  conversacion           Conversacion    @relation(fields: [conversacionId], references: [id], onDelete: Cascade)
-  perfil                 PerfilComunidad @relation("ParticipacionesConversacion", fields: [perfilId], references: [id], onDelete: Cascade)
+  conversacion Conversacion    @relation(fields: [conversacionId], references: [id], onDelete: Cascade)
+  perfil       PerfilComunidad @relation("ParticipacionesConversacion", fields: [perfilId], references: [id], onDelete: Cascade)
 
   @@unique([conversacionId, perfilId])
   @@index([perfilId])
@@ -980,20 +1076,20 @@ model ParticipanteConversacion {
 
 /// Mensaje con orden monotónico por conversación y clave de idempotencia
 model Mensaje {
-  id                  Int               @id @default(autoincrement())
-  conversacionId      Int
-  emisorPerfilId      Int
-  emisorUsuarioId     Int
-  secuencia           Int
-  claveIdempotencia   String
-  cuerpo              String            @db.Text
-  documentoPermisoId  Int?
-  createdAt           DateTime          @default(now())
+  id                 Int      @id @default(autoincrement())
+  conversacionId     Int
+  emisorPerfilId     Int
+  emisorUsuarioId    Int
+  secuencia          Int
+  claveIdempotencia  String
+  cuerpo             String   @db.Text
+  documentoPermisoId Int?
+  createdAt          DateTime @default(now())
 
-  conversacion        Conversacion      @relation(fields: [conversacionId], references: [id], onDelete: Cascade)
-  emisorPerfil        PerfilComunidad   @relation("MensajesEnviadosPerfil", fields: [emisorPerfilId], references: [id], onDelete: Restrict)
-  emisorUsuario       User              @relation("MensajesEnviadosUsuario", fields: [emisorUsuarioId], references: [id], onDelete: Restrict)
-  documentoPermiso    PermisoDocumento? @relation(fields: [documentoPermisoId], references: [id], onDelete: SetNull)
+  conversacion     Conversacion      @relation(fields: [conversacionId], references: [id], onDelete: Cascade)
+  emisorPerfil     PerfilComunidad   @relation("MensajesEnviadosPerfil", fields: [emisorPerfilId], references: [id], onDelete: Restrict)
+  emisorUsuario    User              @relation("MensajesEnviadosUsuario", fields: [emisorUsuarioId], references: [id], onDelete: Restrict)
+  documentoPermiso PermisoDocumento? @relation(fields: [documentoPermisoId], references: [id], onDelete: SetNull)
 
   @@unique([conversacionId, secuencia])
   @@unique([conversacionId, claveIdempotencia])
@@ -1002,7 +1098,7 @@ model Mensaje {
 
 /// Repositorio personal de documentos de un estudiante ("Mis Documentos")
 model DocumentoEstudiante {
-  id               Int                @id @default(autoincrement())
+  id               Int           @id @default(autoincrement())
   estudianteId     Int
   tipo             TipoDocumento
   titulo           String
@@ -1010,12 +1106,12 @@ model DocumentoEstudiante {
   archivoNombre    String
   archivoMime      String
   archivoPesoBytes Int
-  activo           Boolean            @default(true)
-  createdAt        DateTime           @default(now())
-  updatedAt        DateTime           @updatedAt
+  activo           Boolean       @default(true)
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
 
-  estudiante       Estudiante         @relation("EstudianteDocumentos", fields: [estudianteId], references: [id], onDelete: Cascade)
-  permisos         PermisoDocumento[]
+  estudiante Estudiante         @relation("EstudianteDocumentos", fields: [estudianteId], references: [id], onDelete: Cascade)
+  permisos   PermisoDocumento[]
 
   @@index([estudianteId, activo])
 }
@@ -1033,12 +1129,12 @@ model PermisoDocumento {
   createdAt            DateTime                @default(now())
   updatedAt            DateTime                @updatedAt
 
-  documento            DocumentoEstudiante     @relation(fields: [documentoId], references: [id], onDelete: Cascade)
-  conversacion         Conversacion            @relation(fields: [conversacionId], references: [id], onDelete: Cascade)
-  otorgadoPor          PerfilComunidad         @relation("PermisosDocumentoOtorgados", fields: [otorgadoPorPerfilId], references: [id], onDelete: Restrict)
-  beneficiario         PerfilComunidad         @relation("PermisosDocumentoRecibidos", fields: [beneficiarioPerfilId], references: [id], onDelete: Restrict)
+  documento    DocumentoEstudiante @relation(fields: [documentoId], references: [id], onDelete: Cascade)
+  conversacion Conversacion        @relation(fields: [conversacionId], references: [id], onDelete: Cascade)
+  otorgadoPor  PerfilComunidad     @relation("PermisosDocumentoOtorgados", fields: [otorgadoPorPerfilId], references: [id], onDelete: Restrict)
+  beneficiario PerfilComunidad     @relation("PermisosDocumentoRecibidos", fields: [beneficiarioPerfilId], references: [id], onDelete: Restrict)
 
-  mensajes             Mensaje[]
+  mensajes Mensaje[]
 
   @@index([conversacionId, documentoId])
   @@index([beneficiarioPerfilId, estatus])
@@ -1057,40 +1153,46 @@ enum EstatusConexion {
 
 /// Conexión bilateral académica entre dos estudiantes con consentimiento mutuo
 model ConexionEstudiante {
-  id                    Int              @id @default(autoincrement())
-  solicitantePerfilId   Int
-  receptorPerfilId      Int
-  estatus               EstatusConexion  @default(PENDIENTE)
-  mensaje               String?          @db.VarChar(200)
-  createdAt             DateTime         @default(now())
-  respondidaAt          DateTime?
+  id                  Int             @id @default(autoincrement())
+  solicitantePerfilId Int
+  receptorPerfilId    Int
+  estatus             EstatusConexion @default(PENDIENTE)
+  mensaje             String?         @db.VarChar(200)
+  createdAt           DateTime        @default(now())
+  respondidaAt        DateTime?
 
-  solicitante           PerfilComunidad  @relation("ConexionesSolicitadas", fields: [solicitantePerfilId], references: [id], onDelete: Cascade)
-  receptor              PerfilComunidad  @relation("ConexionesRecibidas", fields: [receptorPerfilId], references: [id], onDelete: Cascade)
+  solicitante PerfilComunidad @relation("ConexionesSolicitadas", fields: [solicitantePerfilId], references: [id], onDelete: Cascade)
+  receptor    PerfilComunidad @relation("ConexionesRecibidas", fields: [receptorPerfilId], references: [id], onDelete: Cascade)
 
   @@unique([solicitantePerfilId, receptorPerfilId])
   @@index([receptorPerfilId, estatus])
   @@index([solicitantePerfilId, estatus])
 }
 
-/// Comentario en publicación comunitaria con soporte de moderación
+/// Comentario en publicación comunitaria con soporte de moderación y respuestas a 1 nivel
 model ComentarioPublicacion {
-  id                    Int              @id @default(autoincrement())
-  publicacionId         Int
-  autorPerfilId         Int
-  autorUsuarioId        Int
-  contenido             String           @db.Text
-  activo                Boolean          @default(true)
-  ocultoPorModeracion   Boolean          @default(false)
-  createdAt             DateTime         @default(now())
-  updatedAt             DateTime         @updatedAt
+  id                  Int      @id @default(autoincrement())
+  publicacionId       Int
+  parentId            Int?
+  raizId              Int?
+  autorPerfilId       Int
+  autorUsuarioId      Int
+  contenido           String   @db.Text
+  activo              Boolean  @default(true)
+  ocultoPorModeracion Boolean  @default(false)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
 
-  publicacion           Publicacion      @relation(fields: [publicacionId], references: [id], onDelete: Cascade)
-  autorPerfil           PerfilComunidad  @relation("PerfilComentarios", fields: [autorPerfilId], references: [id], onDelete: Cascade)
-  autorUsuario          User             @relation("UsuarioComentarios", fields: [autorUsuarioId], references: [id], onDelete: Restrict)
-  reportes              Reporte[]        @relation("ReportesComentario")
+  publicacion  Publicacion             @relation(fields: [publicacionId], references: [id], onDelete: Cascade)
+  parent       ComentarioPublicacion?  @relation("RespuestasComentario", fields: [parentId], references: [id], onDelete: Cascade)
+  respuestas   ComentarioPublicacion[] @relation("RespuestasComentario")
+  autorPerfil  PerfilComunidad         @relation("PerfilComentarios", fields: [autorPerfilId], references: [id], onDelete: Cascade)
+  autorUsuario User                    @relation("UsuarioComentarios", fields: [autorUsuarioId], references: [id], onDelete: Restrict)
+  reportes     Reporte[]               @relation("ReportesComentario")
 
   @@index([publicacionId, activo, createdAt])
+  @@index([publicacionId, parentId, createdAt])
+  @@index([raizId, createdAt])
   @@index([autorPerfilId, createdAt])
 }
 
@@ -1113,6 +1215,7 @@ enum EstatusConfirmacionExperiencia {
   RECHAZADA_EMPRESA
   CORRECCION_SOLICITADA
   CONFIRMADA_INSTITUCION
+  ACREDITACION_AUTOMATICA
 }
 
 enum TipoConfirmadorExperiencia {
@@ -1122,44 +1225,56 @@ enum TipoConfirmadorExperiencia {
 
 /// Registro curricular y de prácticas con trazabilidad de confirmación e inmutabilidad
 model ExperienciaEstudiante {
-  id                      Int                             @id @default(autoincrement())
-  estudianteId            Int
-  perfilId                Int
-  
-  // Empresa vinculada registrada en Joby o texto de empresa externa
-  empresaId               Int?
-  empresaNombreExterno    String?
-  
-  tipo                    TipoExperiencia                 @default(ESTADIA_PRACTICAS)
-  puestoFuncion           String                          @db.VarChar(140)
-  fechaInicio             DateTime
-  fechaFin                DateTime?
-  esActual                Boolean                         @default(false)
-  
-  actividades             String?                         @db.Text
-  habilidades             String[]
-  aportacionLogro         String?                         @db.Text
-  
-  // Control de versión e inmutabilidad
-  version                 Int                             @default(1)
-  estatusConfirmacion     EstatusConfirmacionExperiencia  @default(DECLARADA)
-  
-  // Publicación voluntaria en el muro de comunidad
-  compartidaEnMuro        Boolean                         @default(false)
-  
-  // Evidencia documental privada para validación
-  archivoEvidenciaUrl     String?
-  evidenciaPrivada        Boolean                         @default(true)
-  
-  createdAt               DateTime                        @default(now())
-  updatedAt               DateTime                        @updatedAt
+  id           Int @id @default(autoincrement())
+  estudianteId Int
+  perfilId     Int
 
-  estudiante              Estudiante                      @relation("EstudianteExperienciasAcreditadas", fields: [estudianteId], references: [id], onDelete: Cascade)
-  perfil                  PerfilComunidad                 @relation("PerfilExperiencias", fields: [perfilId], references: [id], onDelete: Cascade)
-  empresa                 Empresa?                        @relation("EmpresaExperiencias", fields: [empresaId], references: [id], onDelete: SetNull)
-  confirmaciones          ConfirmacionExperiencia[]       @relation("ExperienciaConfirmaciones")
-  publicaciones           Publicacion[]                   @relation("ExperienciaPublicacion")
-  testimonio              TestimonioEmpresa?              @relation("ExperienciaTestimonio")
+  // Empresa vinculada registrada en Joby o texto de empresa externa
+  empresaId            Int?
+  empresaNombreExterno String?
+
+  tipo          TipoExperiencia @default(ESTADIA_PRACTICAS)
+  puestoFuncion String          @db.VarChar(140)
+  fechaInicio   DateTime
+  fechaFin      DateTime?
+  esActual      Boolean         @default(false)
+
+  actividades     String?  @db.Text
+  habilidades     String[]
+  aportacionLogro String?  @db.Text
+
+  // Control de versión e inmutabilidad
+  version             Int                            @default(1)
+  estatusConfirmacion EstatusConfirmacionExperiencia @default(DECLARADA)
+
+  // Publicación voluntaria en el muro de comunidad
+  compartidaEnMuro Boolean @default(false)
+
+  // Evidencia documental privada para validación
+  archivoEvidenciaUrl String?
+  evidenciaPrivada    Boolean @default(true)
+
+  // Vinculación opcional con la postulación aceptada en Joby
+  postulacionId Int?
+
+  // Acreditación ágil por competencias (evaluada por la empresa)
+  competenciasAcreditadas String[]  @default([])
+  ratingEmpresa           Int?
+  comentarioEmpresa       String?   @db.Text
+  recordatorioEnviadoAt   DateTime?
+  contadorRecordatorios   Int       @default(0)
+  acreditadaAt            DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  estudiante     Estudiante                @relation("EstudianteExperienciasAcreditadas", fields: [estudianteId], references: [id], onDelete: Cascade)
+  perfil         PerfilComunidad           @relation("PerfilExperiencias", fields: [perfilId], references: [id], onDelete: Cascade)
+  empresa        Empresa?                  @relation("EmpresaExperiencias", fields: [empresaId], references: [id], onDelete: SetNull)
+  postulacion    Postulacion?              @relation(fields: [postulacionId], references: [id], onDelete: SetNull)
+  confirmaciones ConfirmacionExperiencia[] @relation("ExperienciaConfirmaciones")
+  publicaciones  Publicacion[]             @relation("ExperienciaPublicacion")
+  testimonio     TestimonioEmpresa?        @relation("ExperienciaTestimonio")
 
   @@index([estudianteId, createdAt])
   @@index([empresaId, estatusConfirmacion])
@@ -1168,50 +1283,28 @@ model ExperienciaEstudiante {
 
 /// Bitácora inmutable de resolución o auditoría de una solicitud de confirmación
 model ConfirmacionExperiencia {
-  id                      Int                             @id @default(autoincrement())
-  experienciaId           Int
-  tipoConfirmador         TipoConfirmadorExperiencia
-  confirmadorPerfilId     Int?
-  confirmadorUsuarioId    Int
-  
-  resultado               EstatusConfirmacionExperiencia
-  motivo                  String?                         @db.Text
-  versionConfirmada       Int
-  createdAt               DateTime                        @default(now())
+  id                   Int                        @id @default(autoincrement())
+  experienciaId        Int
+  tipoConfirmador      TipoConfirmadorExperiencia
+  confirmadorPerfilId  Int?
+  confirmadorUsuarioId Int
 
-  experiencia             ExperienciaEstudiante           @relation("ExperienciaConfirmaciones", fields: [experienciaId], references: [id], onDelete: Cascade)
-  confirmadorPerfil       PerfilComunidad?                @relation("ConfirmadorPerfil", fields: [confirmadorPerfilId], references: [id], onDelete: SetNull)
-  confirmadorUsuario      User                            @relation("UsuarioConfirmadorExperiencia", fields: [confirmadorUsuarioId], references: [id], onDelete: Restrict)
+  resultado         EstatusConfirmacionExperiencia
+  motivo            String?                        @db.Text
+  versionConfirmada Int
+  createdAt         DateTime                       @default(now())
+
+  experiencia        ExperienciaEstudiante @relation("ExperienciaConfirmaciones", fields: [experienciaId], references: [id], onDelete: Cascade)
+  confirmadorPerfil  PerfilComunidad?      @relation("ConfirmadorPerfil", fields: [confirmadorPerfilId], references: [id], onDelete: SetNull)
+  confirmadorUsuario User                  @relation("UsuarioConfirmadorExperiencia", fields: [confirmadorUsuarioId], references: [id], onDelete: Restrict)
 
   @@index([experienciaId, createdAt])
   @@index([confirmadorPerfilId, createdAt])
 }
 
 // -----------------------------------------------------------------------------
-// EVOLUCIÓN: GRUPOS, MENTORÍAS, FERIAS Y TESTIMONIOS (FASE 5)
+// EVOLUCIÓN: GRUPOS Y TESTIMONIOS (FASE 5)
 // -----------------------------------------------------------------------------
-
-enum EstatusMentoria {
-  DISPONIBLE
-  PAUSADA
-  INACTIVA
-}
-
-enum EstatusSolicitudMentoria {
-  PENDIENTE
-  ACEPTADA
-  RECHAZADA
-  COMPLETADA
-  CANCELADA
-}
-
-enum EstatusFeria {
-  BORRADOR
-  PROXIMA
-  EN_CURSO
-  FINALIZADA
-  CANCELADA
-}
 
 enum CategoriaPublicacionGrupo {
   GENERAL
@@ -1223,161 +1316,79 @@ enum CategoriaPublicacionGrupo {
 
 /// Espacio temático vinculado a cada Carrera de la UT Chetumal
 model GrupoCarrera {
-  id                    Int                         @id @default(autoincrement())
-  carreraId             Int                         @unique
-  descripcion           String?                     @db.Text
-  reglas                String?                     @db.Text
-  activo                Boolean                     @default(true)
-  createdAt             DateTime                    @default(now())
-  updatedAt             DateTime                    @updatedAt
+  id          Int      @id @default(autoincrement())
+  carreraId   Int      @unique
+  descripcion String?  @db.Text
+  reglas      String?  @db.Text
+  activo      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 
-  carrera               Carrera                     @relation(fields: [carreraId], references: [id], onDelete: Cascade)
-  publicaciones         PublicacionGrupoCarrera[]   @relation("GrupoPublicaciones")
+  carrera       Carrera                   @relation(fields: [carreraId], references: [id], onDelete: Cascade)
+  publicaciones PublicacionGrupoCarrera[] @relation("GrupoPublicaciones")
 }
 
 /// Publicación o consulta categorizada exclusiva para la comunidad de la carrera
 model PublicacionGrupoCarrera {
-  id                    Int                         @id @default(autoincrement())
-  grupoId               Int
-  autorPerfilId         Int
-  autorUsuarioId        Int
-  categoria             CategoriaPublicacionGrupo   @default(GENERAL)
-  contenido             String                      @db.Text
-  activo                Boolean                     @default(true)
-  ocultoPorModeracion   Boolean                     @default(false)
-  createdAt             DateTime                    @default(now())
-  updatedAt             DateTime                    @updatedAt
+  id                  Int                       @id @default(autoincrement())
+  grupoId             Int
+  autorPerfilId       Int
+  autorUsuarioId      Int
+  categoria           CategoriaPublicacionGrupo @default(GENERAL)
+  contenido           String                    @db.Text
+  activo              Boolean                   @default(true)
+  ocultoPorModeracion Boolean                   @default(false)
+  createdAt           DateTime                  @default(now())
+  updatedAt           DateTime                  @updatedAt
 
-  grupo                 GrupoCarrera                @relation("GrupoPublicaciones", fields: [grupoId], references: [id], onDelete: Cascade)
-  autorPerfil           PerfilComunidad             @relation("PerfilPublicacionesGrupo", fields: [autorPerfilId], references: [id], onDelete: Restrict)
-  autorUsuario          User                        @relation("UsuarioPublicacionesGrupo", fields: [autorUsuarioId], references: [id], onDelete: Restrict)
-  reportes              Reporte[]                   @relation("ReportesPublicacionGrupo")
+  grupo        GrupoCarrera    @relation("GrupoPublicaciones", fields: [grupoId], references: [id], onDelete: Cascade)
+  autorPerfil  PerfilComunidad @relation("PerfilPublicacionesGrupo", fields: [autorPerfilId], references: [id], onDelete: Restrict)
+  autorUsuario User            @relation("UsuarioPublicacionesGrupo", fields: [autorUsuarioId], references: [id], onDelete: Restrict)
+  reportes     Reporte[]       @relation("ReportesPublicacionGrupo")
 
   @@index([grupoId, createdAt])
   @@index([autorPerfilId, createdAt])
 }
 
-/// Perfil de orientador académico o profesional entre pares
-model PerfilMentor {
-  id                    Int                         @id @default(autoincrement())
-  estudianteId          Int                         @unique
-  perfilId              Int                         @unique
-  areasExpertise        String[]
-  bioMentoria           String                      @db.Text
-  estatus               EstatusMentoria             @default(DISPONIBLE)
-  maxSesionesSemana     Int                         @default(3)
-  createdAt             DateTime                    @default(now())
-  updatedAt             DateTime                    @updatedAt
-
-  estudiante            Estudiante                  @relation(fields: [estudianteId], references: [id], onDelete: Cascade)
-  perfil                PerfilComunidad             @relation("PerfilMentorComunidad", fields: [perfilId], references: [id], onDelete: Cascade)
-  solicitudesRecibidas  SolicitudMentoria[]         @relation("MentorSolicitudes")
-
-  @@index([estatus])
+enum Polaridad {
+  POSITIVA
+  NEUTRAL
+  NEGATIVA
 }
 
-/// Solicitud de sesión de mentoría o asesoría entre alumnos/egresados
-model SolicitudMentoria {
-  id                    Int                         @id @default(autoincrement())
-  mentorId              Int
-  mentorUsuarioId       Int
-  solicitantePerfilId   Int
-  solicitanteUsuarioId  Int
-  tema                  String                      @db.VarChar(150)
-  mensaje               String                      @db.VarChar(400)
-  estatus               EstatusSolicitudMentoria    @default(PENDIENTE)
-  conversacion          Conversacion?               @relation("ConversacionSolicitudMentoria")
-  feedbackMentor        String?                     @db.Text
-  fechaPropuesta        DateTime?
-  createdAt             DateTime                    @default(now())
-  respondidaAt          DateTime?
-
-  mentor                PerfilMentor                @relation("MentorSolicitudes", fields: [mentorId], references: [id], onDelete: Cascade)
-  mentorUsuario         User                        @relation("UsuarioMentorSolicitudes", fields: [mentorUsuarioId], references: [id], onDelete: Restrict)
-  solicitantePerfil     PerfilComunidad             @relation("PerfilSolicitanteMentoria", fields: [solicitantePerfilId], references: [id], onDelete: Restrict)
-  solicitanteUsuario    User                        @relation("UsuarioSolicitanteMentoria", fields: [solicitanteUsuarioId], references: [id], onDelete: Restrict)
-
-  @@index([mentorId, estatus])
-  @@index([solicitantePerfilId, estatus])
-}
-
-/// Evento institucional de reclutamiento y estadías de la UT Chetumal
-model FeriaEmpleo {
-  id                    Int                         @id @default(autoincrement())
-  titulo                String                      @db.VarChar(150)
-  descripcion           String                      @db.Text
-  fechaInicio           DateTime
-  fechaFin              DateTime
-  estatus               EstatusFeria                @default(PROXIMA)
-  bannerUrl             String?
-  ubicacionVirtual      String?
-  createdAt             DateTime                    @default(now())
-  updatedAt             DateTime                    @updatedAt
-
-  empresas              ParticipacionFeriaEmpresa[] @relation("FeriaEmpresas")
-  asistentes            InscripcionFeriaEstudiante[]@relation("FeriaAsistentes")
-
-  @@index([estatus, fechaInicio])
-}
-
-/// Stand virtual de una empresa aprobada en una feria institucional
-model ParticipacionFeriaEmpresa {
-  id                    Int                         @id @default(autoincrement())
-  feriaId               Int
-  empresaId             Int
-  standMensaje          String?                     @db.Text
-  vacantesDestacadasIds Int[]
-  createdAt             DateTime                    @default(now())
-
-  feria                 FeriaEmpleo                 @relation("FeriaEmpresas", fields: [feriaId], references: [id], onDelete: Cascade)
-  empresa               Empresa                     @relation(fields: [empresaId], references: [id], onDelete: Cascade)
-
-  @@unique([feriaId, empresaId])
-  @@index([empresaId])
-}
-
-/// Registro voluntario de asistencia de un estudiante a una feria
-model InscripcionFeriaEstudiante {
-  id                    Int                         @id @default(autoincrement())
-  feriaId               Int
-  estudianteId          Int
-  asistio               Boolean                     @default(false)
-  createdAt             DateTime                    @default(now())
-
-  feria                 FeriaEmpleo                 @relation("FeriaAsistentes", fields: [feriaId], references: [id], onDelete: Cascade)
-  estudiante            Estudiante                  @relation(fields: [estudianteId], references: [id], onDelete: Cascade)
-
-  @@unique([feriaId, estudianteId])
-  @@index([estudianteId])
+model CatalogoFrasesTestimonio {
+  id        String    @id @default(cuid())
+  texto     String
+  polaridad Polaridad // POSITIVA | NEUTRAL | NEGATIVA
+  activo    Boolean   @default(true)
+  creadoEn  DateTime  @default(now())
 }
 
 /// Reseña estructurada y objetiva de estadía emitida solo por estudiantes con experiencia confirmada
 model TestimonioEmpresa {
-  id                    Int                         @id @default(autoincrement())
+  id                    Int       @id @default(autoincrement())
   empresaId             Int
   estudianteId          Int
-  experienciaId         Int                         @unique
-  calidadAprendizaje    Int                         // Escala 1 a 5
-  apoyoTutorEmpresarial  Int                         // Escala 1 a 5
-  ambienteLaboral       Int                         // Escala 1 a 5
-  cumplimientoApoyos    Int                         // Escala 1 a 5
-  recomiendaEstadia     Boolean                     @default(true)
-  comentario            String                      @db.Text
-  publicado             Boolean                     @default(true)
-  ocultoPorModeracion   Boolean                     @default(false)
-  createdAt             DateTime                    @default(now())
-  updatedAt             DateTime                    @updatedAt
+  experienciaId         Int       @unique
+  calidadAprendizaje    Int // Escala 1 a 5
+  apoyoTutorEmpresarial Int // Escala 1 a 5
+  ambienteLaboral       Int // Escala 1 a 5
+  cumplimientoApoyos    Int // Escala 1 a 5
+  recomiendaEstadia     Boolean   @default(true)
+  comentario            String?   @db.Text
+  tagsSeleccionados     String[]  @default([])
+  esAnonimo             Boolean   @default(false)
+  archivadoEn           DateTime?
+  publicado             Boolean   @default(true)
+  ocultoPorModeracion   Boolean   @default(false)
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
 
-  empresa               Empresa                     @relation(fields: [empresaId], references: [id], onDelete: Cascade)
-  estudiante            Estudiante                  @relation(fields: [estudianteId], references: [id], onDelete: Cascade)
-  experiencia           ExperienciaEstudiante       @relation("ExperienciaTestimonio", fields: [experienciaId], references: [id], onDelete: Cascade)
-  reportes              Reporte[]                   @relation("ReportesTestimonio")
+  empresa     Empresa               @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  estudiante  Estudiante            @relation(fields: [estudianteId], references: [id], onDelete: Cascade)
+  experiencia ExperienciaEstudiante @relation("ExperienciaTestimonio", fields: [experienciaId], references: [id], onDelete: Cascade)
+  reportes    Reporte[]             @relation("ReportesTestimonio")
 
   @@index([empresaId, publicado])
   @@index([estudianteId])
 }
-
-
-
-
-

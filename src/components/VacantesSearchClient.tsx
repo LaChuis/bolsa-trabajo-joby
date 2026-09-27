@@ -10,7 +10,8 @@ import {
     X,
     ExternalLink,
     CheckCircle2,
-    AlertCircle
+    AlertCircle,
+    Users
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { createPortal } from "react-dom";
@@ -121,6 +122,12 @@ export default function VacantesSearchClient({ vacantes }: VacantesSearchClientP
                                         <span className="px-3 py-1 bg-violet-50 text-violet-600 border border-violet-100 rounded-lg text-[10px] font-bold uppercase tracking-wider flex items-center gap-1">
                                             <Clock className="w-2.5 h-2.5" />
                                             {v.horario}
+                                        </span>
+                                    )}
+                                    {v.numPosiciones && v.numPosiciones > 1 && (
+                                        <span className="px-3 py-1 bg-amber-50 text-amber-800 border border-amber-200/70 rounded-lg text-[10px] font-bold uppercase tracking-wider flex items-center gap-1">
+                                            <Users className="w-2.5 h-2.5" />
+                                            {v.numPosiciones} plazas
                                         </span>
                                     )}
                                 </div>

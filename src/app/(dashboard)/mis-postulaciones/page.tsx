@@ -1,47 +1,75 @@
 import { getSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { redirect } from "next/navigation";
-import { 
+import {
     Search
 } from "lucide-react";
 import Link from "next/link";
 import PostulacionCard from "./PostulacionCard";
 import { prioridadOrdenEstatus } from "@/lib/vacanteEstatus";
 import { EstatusVacante } from "@prisma/client";
+import { postulacionesVisibles } from "@/lib/reglasPostulacion";
 
-export default async function MisPostulacionesPage() {
+const POSTULACIONES_POR_PAGINA = 20;
+
+export default async function MisPostulacionesPage(props: {
+    searchParams?: Promise<{ cursor?: string }> | { cursor?: string };
+}) {
     const session = await getSession();
     if (!session) redirect("/login");
 
+    const resolvedSearchParams = await props.searchParams;
+    const cursorRaw = typeof resolvedSearchParams?.cursor === "string" ? resolvedSearchParams.cursor : "";
+    const cursorNum = cursorRaw ? Number(cursorRaw) : null;
+
     const usuario = await prisma.user.findUnique({
         where: { id: session.userId },
-        include: {
-            estudiante: {
-                include: {
-                    postulaciones: {
-                        include: {
-                            vacante: {
-                                include: { empresa: true }
-                            },
-                            asignacionPlaza: true,
-                            solicitudesContacto: {
-                                where: { estatus: "PENDIENTE" }
-                            },
-                            eventos: {
-                                orderBy: { createdAt: "desc" },
-                                take: 3
-                            }
-                        },
-                        orderBy: { createdAt: "desc" }
-                    }
-                }
-            }
-        }
+        select: { estudiante: { select: { id: true } } }
     });
 
     if (!usuario?.estudiante) redirect("/");
 
-    const postulaciones = [...usuario.estudiante.postulaciones].sort((a, b) => {
+    const estudianteId = usuario.estudiante.id;
+
+    // Paginación cursor: traer POSTULACIONES_POR_PAGINA + 1 para detectar "hay más".
+    const postulacionesCrudas = await prisma.postulacion.findMany({
+        where: { estudianteId },
+        take: POSTULACIONES_POR_PAGINA + 1,
+        ...(cursorNum ? { cursor: { id: cursorNum }, skip: 1 } : {}),
+        orderBy: { createdAt: "desc" },
+        include: {
+            vacante: {
+                include: { empresa: true }
+            },
+            asignacionPlaza: true,
+            solicitudesContacto: {
+                where: { estatus: "PENDIENTE" }
+            },
+            eventos: {
+                orderBy: { createdAt: "desc" },
+                take: 3
+            }
+        }
+    });
+
+    const ahora = new Date();
+    const postulacionesFiltradas = postulacionesCrudas.filter((p) =>
+        postulacionesVisibles(
+            {
+                estatus: p.estatus as typeof p.estatus,
+                canceladaAt: p.canceladaAt,
+                resueltaAt: p.resueltaAt,
+                createdAt: p.createdAt,
+            },
+            ahora,
+        ),
+    );
+
+    const hayMas = postulacionesFiltradas.length > POSTULACIONES_POR_PAGINA;
+    const visibles = hayMas ? postulacionesFiltradas.slice(0, POSTULACIONES_POR_PAGINA) : postulacionesFiltradas;
+    const siguienteCursor = hayMas ? visibles[visibles.length - 1].id : null;
+
+    const postulaciones = [...visibles].sort((a, b) => {
         const pa = prioridadOrdenEstatus(a.vacante.estatus as EstatusVacante)
         const pb = prioridadOrdenEstatus(b.vacante.estatus as EstatusVacante)
         if (pa !== pb) return pa - pb
@@ -73,19 +101,31 @@ export default async function MisPostulacionesPage() {
                     </div>
                     <h3 className="text-2xl font-black text-gray-800 mb-2">Aún no hay movimientos</h3>
                     <p className="text-gray-500 font-bold mb-10 max-w-sm">Explora las vacantes disponibles y postúlate para comenzar tu historial profesional.</p>
-                    <Link 
-                        href="/inicio" 
+                    <Link
+                        href="/inicio"
                         className="px-10 py-5 bg-gray-900 hover:bg-teal-600 text-white font-black rounded-3xl transition-all shadow-2xl shadow-gray-200 hover:shadow-teal-200 active:scale-95"
                     >
                         Buscar Vacantes
                     </Link>
                 </div>
             ) : (
-                <div className="grid grid-cols-1 gap-6">
-                    {postulaciones.map((p) => (
-                        <PostulacionCard key={p.id} postulacion={p} />
-                    ))}
-                </div>
+                <>
+                    <div className="grid grid-cols-1 gap-6">
+                        {postulaciones.map((p) => (
+                            <PostulacionCard key={p.id} postulacion={p} />
+                        ))}
+                    </div>
+                    {hayMas && siguienteCursor !== null && (
+                        <div className="flex justify-center pt-8">
+                            <Link
+                                href={`/mis-postulaciones?cursor=${siguienteCursor}`}
+                                className="px-8 py-3 bg-white border border-gray-200 hover:border-teal-400 hover:bg-teal-50 text-gray-700 hover:text-teal-700 font-bold rounded-2xl transition-all shadow-sm"
+                            >
+                                Cargar más postulaciones
+                            </Link>
+                        </div>
+                    )}
+                </>
             )}
         </div>
     );

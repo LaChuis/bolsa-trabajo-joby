@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import { prisma } from '@/lib/prisma';
 import { getSession } from '@/lib/session';
 import { z } from 'zod';
@@ -110,22 +111,56 @@ export async function POST(request: Request) {
         }
       });
 
-      // B. Eliminar experiencias previas del estudiante
-      await tx.experiencia.deleteMany({
-        where: { estudianteId: estudiante.id }
+      // B. Asegurar PerfilComunidad (requerido por el FK perfilId de ExperienciaEstudiante)
+      const perfilComunidad = await tx.perfilComunidad.upsert({
+        where: { estudianteId: estudiante.id },
+        create: {
+          estudianteId: estudiante.id,
+          presenciaSocialActiva: false,
+          permitirPropuestas: false,
+          mostrarEnInternet: false,
+        },
+        update: {},
       });
 
-      // C. Crear las nuevas experiencias
+      // C. Eliminar SOLO experiencias externas declaradas (sin postulacionId)
+      // Nunca borramos insignias confirmadas ni estadías vinculadas a vacantes.
+      await tx.experienciaEstudiante.deleteMany({
+        where: {
+          estudianteId: estudiante.id,
+          postulacionId: null,
+          estatusConfirmacion: "DECLARADA",
+        }
+      });
+
+      // D. Crear las nuevas experiencias en el modelo ExperienciaEstudiante
       if (experiencias.length > 0) {
-        await tx.experiencia.createMany({
-          data: experiencias.map((exp) => ({
-            estudianteId: estudiante.id,
-            puesto: exp.puesto,
-            empresa: exp.empresa,
-            logros: exp.logros,
-            fechaInicio: parseFechaSegura(exp.fechaInicio, true) as Date,
-            fechaFin: exp.fechaFin ? parseFechaSegura(exp.fechaFin, false) : null
-          }))
+        await tx.experienciaEstudiante.createMany({
+          data: experiencias.map((exp) => {
+            const logrosLimpios = (exp.logros || []).filter(l => l && l.trim().length > 0);
+            const aportacionLogro = logrosLimpios[0] ?? null;
+            const actividadesRestantes = logrosLimpios.slice(1)
+              .map(l => `• ${l.trim()}`)
+              .join("\n");
+            const fechaFinParsed = exp.fechaFin ? parseFechaSegura(exp.fechaFin, false) : null;
+            return {
+              estudianteId: estudiante.id,
+              perfilId: perfilComunidad.id,
+              empresaId: null,
+              empresaNombreExterno: exp.empresa?.trim() || null,
+              tipo: "EMPLEO_FORMAL",
+              puestoFuncion: exp.puesto,
+              fechaInicio: parseFechaSegura(exp.fechaInicio, true) as Date,
+              fechaFin: fechaFinParsed,
+              esActual: !fechaFinParsed,
+              aportacionLogro,
+              actividades: actividadesRestantes.length > 0 ? actividadesRestantes : null,
+              habilidades: [],
+              version: 1,
+              estatusConfirmacion: "DECLARADA",
+              compartidaEnMuro: false,
+            };
+          })
         });
       }
 
@@ -156,6 +191,8 @@ export async function POST(request: Request) {
       });
     });
 
+    revalidatePath('/perfil');
+    revalidatePath('/p/[id]', 'page');
     return NextResponse.json({ success: true, message: 'Perfil actualizado con éxito con los datos del CV.' });
 
   } catch (error: any) {

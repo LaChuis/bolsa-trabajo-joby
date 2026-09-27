@@ -6,6 +6,7 @@ import { Flag, X, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
 import { crearReporteAction, verificarSesionModeracionAction } from "@/actions/comunidad/moderacion";
 import { TipoReporte, TipoDestinoReporte } from "@prisma/client";
+import { useScrollLock } from "@/hooks/useScrollLock";
 
 interface ModalReportarProps {
     tipoDestino: TipoDestinoReporte;
@@ -29,6 +30,8 @@ export default function ModalReportar({
     const [motivo, setMotivo] = useState("");
     const [enviando, setEnviando] = useState(false);
     const [mounted, setMounted] = useState(false);
+
+    useScrollLock(isOpen);
 
     useEffect(() => {
         setMounted(true);

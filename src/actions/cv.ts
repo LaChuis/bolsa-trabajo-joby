@@ -4,6 +4,7 @@ import { getSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { marcarPerfilCompletoSiAplica, revalidateDashboardEstudiante } from "@/lib/syncPerfilEstudiante";
+import { validarPdfSeguro } from "@/lib/fileSecurity";
 import fs from "fs";
 import path from "path";
 
@@ -21,14 +22,9 @@ export async function uploadCVAction(formData: FormData) {
         if (!estudiante) return { error: "Estudiante no encontrado" };
 
         const file = formData.get("cv") as File | null;
-        if (!file) return { error: "No se proporcionó ningún archivo" };
-
-        if (file.type !== "application/pdf") {
-            return { error: "Solo se permiten archivos PDF" };
-        }
-
-        if (file.size > 5 * 1024 * 1024) {
-            return { error: "El archivo no debe superar los 5MB" };
+        const validacion = await validarPdfSeguro(file, 5 * 1024 * 1024);
+        if (!validacion.valido || !validacion.buffer) {
+            return { error: validacion.error || "Archivo PDF inválido" };
         }
 
         if (!fs.existsSync(UPLOAD_DIR)) {
@@ -37,8 +33,7 @@ export async function uploadCVAction(formData: FormData) {
 
         // Si ya hay un cv viejo, borrarlo (fs omitido en vercel)
 
-        const buffer = Buffer.from(await file.arrayBuffer());
-        const base64String = buffer.toString('base64');
+        const base64String = validacion.buffer.toString('base64');
         const fileUrl = `data:application/pdf;base64,${base64String}`;
 
         await prisma.estudiante.update({

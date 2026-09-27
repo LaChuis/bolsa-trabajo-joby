@@ -1,17 +1,27 @@
 import fs from "fs/promises";
 import path from "path";
 
-export async function guardarArchivo(file: File, subcarpeta: string, prefijo: string): Promise<string> {
-    // 1. Convertimos el archivo a un Buffer de Node.js
-    const bytes = await file.arrayBuffer();
-    const buffer = Buffer.from(bytes);
+export async function guardarArchivo(
+    file: File,
+    subcarpeta: string,
+    prefijo: string,
+    mimeTypeVerificado?: string,
+    bufferVerificado?: Buffer
+): Promise<string> {
+    // 1. Usamos el buffer ya verificado si está disponible, o lo convertimos
+    const buffer = bufferVerificado || Buffer.from(await file.arrayBuffer());
 
-    // 2. Convertimos el Buffer a un string Base64 (Data URL)
-    // Esto es ideal para Vercel porque no escribe en el disco duro (que es Read-Only)
-    const mimeType = file.type || 'image/jpeg';
-    const base64Data = buffer.toString('base64');
+    // 2. Usamos el MIME verificado por Magic Bytes o sanitizamos
+    const mimePermitidos = ["image/jpeg", "image/png", "image/webp", "application/pdf"];
+    let mimeType = mimeTypeVerificado || file.type || "image/jpeg";
+    if (!mimePermitidos.includes(mimeType)) {
+        mimeType = "image/jpeg";
+    }
 
-    // 3. Retornamos la URL en formato base64 que se guardará en Prisma
+    // 3. Convertimos el Buffer a un string Base64 (Data URL)
+    const base64Data = buffer.toString("base64");
+
+    // 4. Retornamos la URL en formato Data URL sanitizado
     return `data:${mimeType};base64,${base64Data}`;
 }
 

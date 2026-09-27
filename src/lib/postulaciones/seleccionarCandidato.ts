@@ -230,7 +230,7 @@ export async function seleccionarCandidatoService(
                     titulo: "🎉 ¡Oferta de plaza recibida!",
                     mensaje: `La empresa ${postulacion.vacante.empresa.nombre_comercial} te ha seleccionado para "${postulacion.vacante.titulo}". Tu plaza está reservada hasta el ${fechaLimiteStr}. Revisa tu bandeja para responder.`,
                     enlace: "/mis-postulaciones",
-                    tipo: "SUCCESS"
+                    tipo: "GENERAL"
                 }
             });
 
@@ -332,3 +332,4 @@ export async function seleccionarCandidatoService(
         };
     }
 }
+

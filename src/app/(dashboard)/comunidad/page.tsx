@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function ComunidadPage() {
-    const usuario = await getUsuarioAutenticado();
+    const usuario = await getUsuarioAutenticado({ incluirDetalles: false });
     const muroRes = await obtenerMuroComunidadAction({ limite: 10 });
     const publicacionesIniciales = muroRes.publicaciones || [];
     const siguienteCursorInicial = muroRes.siguienteCursor ?? null;
@@ -71,32 +71,12 @@ export default async function ComunidadPage() {
                                 <span>Mi Carrera</span>
                             </Link>
 
-                            <Link
-                                href="/comunidad/mentorias"
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-200 text-xs font-bold rounded-xl transition-colors border border-stone-200 dark:border-stone-700 shadow-xs"
-                            >
-                                <span>Mentorías</span>
-                            </Link>
-
-                            <Link
-                                href="/ferias"
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-200 text-xs font-bold rounded-xl transition-colors border border-stone-200 dark:border-stone-700 shadow-xs"
-                            >
-                                <span>Ferias</span>
-                            </Link>
-
                             <CrearPublicacionEstudianteModal />
                         </>
                     )}
 
                     {esEmpresaAprobada && (
                         <>
-                            <Link
-                                href="/ferias"
-                                className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-200 text-xs font-bold rounded-xl transition-colors border border-stone-200 dark:border-stone-700 shadow-xs"
-                            >
-                                <span>Ferias Virtuales</span>
-                            </Link>
                             <CrearPublicacionModal vacantesDisponibles={vacantesDisponibles} />
                         </>
                     )}

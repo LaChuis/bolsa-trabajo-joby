@@ -70,6 +70,36 @@ export interface SnapshotVacanteV2 {
 }
 
 export function construirSnapshotPerfil(estudiante: any): SnapshotPerfilV2 {
+    // Origen de experiencias: priorizar ExperienciaEstudiante (modelo activo) y
+    // caer al legacy solo si el llamador aún no incluye el campo nuevo.
+    const experienciasFuente = Array.isArray(estudiante.experienciasAcreditadas) && estudiante.experienciasAcreditadas.length > 0
+        ? estudiante.experienciasAcreditadas
+        : (Array.isArray(estudiante.experiencias) ? estudiante.experiencias : []);
+
+    const experienciasNormalizadas = experienciasFuente.map((exp: any) => {
+        // Reconstruir el array `logros` a partir del shape nuevo (actividades + aportacionLogro)
+        // para mantener compatibilidad con consumidores de snapshots en versiones previas.
+        const logrosNuevos: string[] = [];
+        if (exp.aportacionLogro) logrosNuevos.push(exp.aportacionLogro);
+        if (exp.actividades && typeof exp.actividades === "string") {
+            exp.actividades
+                .split("\n")
+                .map((l: string) => l.replace(/^•\s*/, "").trim())
+                .filter((l: string) => l.length > 0)
+                .forEach((l: string) => logrosNuevos.push(l));
+        }
+        const logrosLegacy = Array.isArray(exp.logros) ? exp.logros : [];
+        const logrosFinales = logrosNuevos.length > 0 ? logrosNuevos : logrosLegacy;
+        return {
+            id: exp.id,
+            puesto: exp.puesto ?? exp.puestoFuncion ?? "",
+            empresa: exp.empresa ?? exp.empresaNombreExterno ?? "",
+            logros: logrosFinales,
+            fechaInicio: exp.fechaInicio,
+            fechaFin: exp.fechaFin ?? null,
+        };
+    });
+
     return {
         version: 2,
         fechaCaptura: new Date().toISOString(),
@@ -90,14 +120,7 @@ export function construirSnapshotPerfil(estudiante: any): SnapshotPerfilV2 {
         bio: estudiante.bio || null,
         habilidades: Array.isArray(estudiante.habilidades) ? [...estudiante.habilidades] : [],
         idiomas: Array.isArray(estudiante.idiomas) ? [...estudiante.idiomas] : [],
-        experiencias: (estudiante.experiencias || []).map((exp: any) => ({
-            id: exp.id,
-            puesto: exp.puesto,
-            empresa: exp.empresa,
-            logros: Array.isArray(exp.logros) ? exp.logros : [],
-            fechaInicio: exp.fechaInicio,
-            fechaFin: exp.fechaFin,
-        })),
+        experiencias: experienciasNormalizadas,
         proyectos: (estudiante.proyectos || []).map((proy: any) => ({
             id: proy.id,
             nombre: proy.nombre,

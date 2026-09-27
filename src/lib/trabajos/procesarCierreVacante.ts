@@ -156,7 +156,7 @@ export async function procesarLoteCierreVacante(limiteLote = 25) {
                     titulo: "Convocatoria concluida",
                     mensaje: `La vacante "${vacante.titulo}" en ${vacante.empresa.nombre_comercial} ha cubierto el 100% de sus plazas disponibles.`,
                     enlace: "/mis-postulaciones",
-                    tipo: "WARNING"
+                    tipo: "GENERAL"
                 }
             });
 
@@ -220,3 +220,4 @@ export async function procesarLoteCierreVacante(limiteLote = 25) {
         cursor: ultimoIdProcesado
     };
 }
+

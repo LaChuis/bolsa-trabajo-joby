@@ -14,7 +14,13 @@ export default async function EmpresaLayout({ children }: { children: React.Reac
     const usuarioInfo = await prisma.user.findUnique({
         where: { id: session.userId },
         include: {
-            empresa: true
+            empresa: {
+                include: {
+                    constanciaFiscal: {
+                        select: { archivoSubidoAt: true, resultado: true },
+                    },
+                },
+            }
         }
     });
 
@@ -28,7 +34,10 @@ export default async function EmpresaLayout({ children }: { children: React.Reac
     }
 
     const empresa = usuarioInfo.empresa;
-    const { progreso, faltantes, faltantesAlerta } = calcularProgresoEmpresa(empresa);
+    const constanciaFiscalLista =
+        empresa.constanciaFiscal?.resultado === "VALIDADA" ||
+        (empresa.constanciaFiscal?.resultado === "PENDIENTE" && Boolean(empresa.constanciaFiscal.archivoSubidoAt));
+    const { progreso, faltantes, faltantesAlerta } = calcularProgresoEmpresa({ ...empresa, constanciaFiscalLista });
 
     const perfilReal = {
         nombre_comercial: empresa.nombre_comercial,

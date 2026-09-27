@@ -7,11 +7,32 @@ import { reenviarOTPAction } from "./auth"
 import { Resend } from "resend"
 import { sendEmail } from "@/lib/mail"
 import { toTitleCase } from "@/lib/toTitleCase"
+import { leerIntencionPostular, esRutaInternaPermitida } from "@/lib/intentPostulacion"
+import { validarCorreoInstitucional } from "@/lib/correoInstitucional"
 const resend = new Resend(process.env.RESEND_API_KEY)
 
 export async function registrarEstudiante(datos: any, redirectTarget?: string) {
     try {
-        const redirectSuffix = redirectTarget ? `&redirect=${encodeURIComponent(redirectTarget)}` : ""
+        // Priorizar intent de postulación sobre cualquier redirect explícito
+        const intent = await leerIntencionPostular();
+        const destinoFinal = intent && esRutaInternaPermitida(intent.redirect)
+            ? intent.redirect
+            : (esRutaInternaPermitida(redirectTarget ?? "") ? redirectTarget ?? "" : "");
+        const redirectSuffix = destinoFinal ? `&redirect=${encodeURIComponent(destinoFinal)}` : ""
+
+        // Validación obligatoria de términos y aviso de privacidad
+        if (!datos.aceptaTerminos) {
+            return {
+                success: false,
+                error: "Es obligatorio leer y aceptar el Aviso de Privacidad y los Términos del Servicio para registrarte."
+            };
+        }
+
+        const correoValido = validarCorreoInstitucional(datos.correo);
+        if (!correoValido.ok) {
+            return { success: false, error: correoValido.mensaje };
+        }
+        datos.correo = correoValido.correoNormalizado;
 
         // Si el usuario cambió su correo desde la pantalla de verificación, eliminamos el limbo anterior
         if (datos.correoAnterior && datos.correoAnterior !== datos.correo) {
@@ -44,6 +65,9 @@ export async function registrarEstudiante(datos: any, redirectTarget?: string) {
                 where: { id: usuarioExistente.id },
                 data: {
                     password_hash: hashedPassword,
+                    aceptaTerminos: true,
+                    terminosAceptadosAt: new Date(),
+                    aceptaNotificacionesEmpleo: Boolean(datos.aceptaNotificacionesEmpleo),
                     estudiante: {
                         update: {
                             nombre: toTitleCase(datos.nombre),
@@ -131,6 +155,9 @@ export async function registrarEstudiante(datos: any, redirectTarget?: string) {
                 correo: datos.correo,
                 password_hash: hashedPassword,
                 rol: "ESTUDIANTE",
+                aceptaTerminos: true,
+                terminosAceptadosAt: new Date(),
+                aceptaNotificacionesEmpleo: Boolean(datos.aceptaNotificacionesEmpleo),
                 otpCode: initialOtp,
                 otpExpiresAt: otpExpiration,
                 ultimo_reenvio_at: new Date(),
@@ -196,7 +223,11 @@ export async function registrarEstudiante(datos: any, redirectTarget?: string) {
 /** Misma lógica de correo que al registrar: bloquea duplicados verificados en paso 1 del wizard */
 export async function verificarCorreoDisponibleRegistro(correo: string) {
     try {
-        const correoNormalizado = correo.trim().toLowerCase()
+        const validacion = validarCorreoInstitucional(correo);
+        if (!validacion.ok) {
+            return { disponible: false as const, error: validacion.mensaje };
+        }
+        const correoNormalizado = validacion.correoNormalizado;
 
         const usuarioExistente = await prisma.user.findUnique({
             where: { correo: correoNormalizado },

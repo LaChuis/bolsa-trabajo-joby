@@ -1,11 +1,13 @@
+import { cache } from "react";
 import { prisma } from "@/lib/prisma";
-import { getUsuarioAutenticado, UsuarioAutenticado } from "@/lib/auth/requireUser";
+import { UsuarioAutenticado } from "@/lib/auth/requireUser";
 
 /**
  * Obtiene o crea de forma perezosa el PerfilComunidad de la identidad activa (Estudiante o Empresa).
  * Respeta los valores por defecto seguros (presenciaSocialActiva: false).
+ * Envuelta en React.cache para deduplicar llamadas dentro del mismo request.
  */
-export async function obtenerOCrearPerfilComunidad(usuario: UsuarioAutenticado) {
+export const obtenerOCrearPerfilComunidad = cache(async (usuario: UsuarioAutenticado) => {
     if (usuario.estudiante) {
         let perfil = await prisma.perfilComunidad.findUnique({
             where: { estudianteId: usuario.estudiante.id }
@@ -42,7 +44,7 @@ export async function obtenerOCrearPerfilComunidad(usuario: UsuarioAutenticado) 
     }
 
     return null;
-}
+});
 
 /**
  * Verifica si existe un bloqueo bilateral activo entre dos perfiles.

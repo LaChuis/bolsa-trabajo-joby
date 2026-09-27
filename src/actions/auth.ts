@@ -5,13 +5,15 @@ import bcrypt from "bcryptjs"
 import { createSession } from "@/lib/session"
 import { redirect } from "next/navigation"
 import { sendEmail } from "@/lib/mail"
+import { leerIntencionPostular } from "@/lib/intentPostulacion"
+import { esRutaInternaPermitida } from "@/lib/intentPostulacion"
 
 
 export async function loginAction(formData: FormData) {
   const email = formData.get("email") as string
   const password = formData.get("password") as string
   const tipo = (formData.get("tipo") as string) || "estudiante"
-  const redirectUrl = formData.get("redirect") as string
+  const redirectUrl = (formData.get("redirect") as string) || ""
 
   if (!email || !password) return { error: "Por favor, llena todos los campos." }
 
@@ -46,10 +48,10 @@ export async function loginAction(formData: FormData) {
         year: "numeric"
       });
 
-      return { 
-        suspended: true, 
-        email: user.correo, 
-        scheduledDeletionAt: fechaLimite 
+      return {
+        suspended: true,
+        email: user.correo,
+        scheduledDeletionAt: fechaLimite
       }
     }
 
@@ -78,13 +80,26 @@ export async function loginAction(formData: FormData) {
         sameSite: "lax",
         path: "/",
       })
-      // Devolver al frontend la instruccion de redireccion para evitar atrapar NEXT_REDIRECT
-      const redirectSuffix = redirectUrl ? `&redirect=${encodeURIComponent(redirectUrl)}` : ""
+
+      // Priorizar intent de postulación sobre el redirect explícito
+      const intent = await leerIntencionPostular();
+      const destino = intent?.redirect && esRutaInternaPermitida(intent.redirect)
+        ? intent.redirect
+        : (esRutaInternaPermitida(redirectUrl) ? redirectUrl : "");
+
+      const redirectSuffix = destino ? `&redirect=${encodeURIComponent(destino)}` : ""
       return { redirect: `/verificar-correo?email=${encodeURIComponent(user.correo)}${redirectSuffix}` }
     }
 
     // Creamos la cookie de sesión
     await createSession(user.id)
+
+    // Si el usuario tenía un intent de postulación, redirigir a la vacante
+    const intent = await leerIntencionPostular();
+    if (intent && esRutaInternaPermitida(intent.redirect) && user.rol === "ESTUDIANTE") {
+      return { success: true, rol: user.rol, redirect: intent.redirect };
+    }
+
     return { success: true, rol: user.rol }
 
   } catch (error) {
@@ -150,7 +165,13 @@ export async function verificarOTPAction(email: string, otpOriginal: string) {
     // Iniciar Sesión automáticamente
     await createSession(user.id)
 
-    return { success: true, rol: user.rol }
+    // Si el usuario tenía un intent de postulación, redirigir a la vacante
+    const intent = await leerIntencionPostular();
+    const redirect = intent && esRutaInternaPermitida(intent.redirect) && user.rol === "ESTUDIANTE"
+      ? intent.redirect
+      : null;
+
+    return { success: true, rol: user.rol, redirect }
   } catch (error) {
     console.error("Error al verificar OTP:", error)
     return { error: "Error interno verificando código." }

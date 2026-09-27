@@ -26,6 +26,9 @@ const paso2EmpresaSchema = z.object({
         .regex(telefonoRegex, "Ingresa un teléfono válido de 10 dígitos")
         .optional()
         .or(z.literal("")),
+    contactoAutorizado: z.boolean().refine((value) => value, {
+        message: "Confirma que estás autorizado para gestionar vacantes de la empresa.",
+    }),
 });
 
 type FormValues = z.infer<typeof paso2EmpresaSchema>;
@@ -140,6 +143,22 @@ export default function FormPaso2Empresa({ valoresIniciales }: { valoresIniciale
                     {errors.telefono_contacto && <p className="text-xs text-red-500">{errors.telefono_contacto.message}</p>}
                     <p className="text-[11px] text-gray-400">Solo dígitos, sin espacios ni guiones.</p>
                 </div>
+            </div>
+
+            <div className="rounded-2xl border border-violet-100 bg-violet-50/50 p-5">
+                <label className="flex items-start gap-3 cursor-pointer">
+                    <input
+                        type="checkbox"
+                        {...register("contactoAutorizado")}
+                        className="mt-1 h-4 w-4 rounded border-gray-300 text-violet-600 focus:ring-violet-500"
+                    />
+                    <span className="text-sm text-gray-700">
+                        Confirmo que estoy autorizado por la empresa para administrar este perfil y gestionar sus vacantes en Joby.
+                    </span>
+                </label>
+                {errors.contactoAutorizado && (
+                    <p role="alert" className="mt-2 text-xs text-red-600">{errors.contactoAutorizado.message}</p>
+                )}
             </div>
 
             {/* NAVEGACIÓN */}

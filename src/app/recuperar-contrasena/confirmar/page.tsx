@@ -89,9 +89,12 @@ function ConfirmarRecuperarForm() {
     return (
       <div className="min-h-screen flex flex-col font-sans text-foreground bg-background">
         <header className="px-6 py-4 border-b border-border flex items-center justify-between sticky top-0 bg-background/90 backdrop-blur-sm z-50">
-          <Link href="/" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
-            <div className="w-8 h-8 rounded flex items-center justify-center text-white font-bold italic bg-primary">UT</div>
-            <span className="font-bold text-xl tracking-tight text-foreground">Joby</span>
+          <Link href="/" className="flex items-center gap-2.5 hover:opacity-80 transition-opacity">
+            <div className="w-8 h-8 rounded-lg flex items-center justify-center text-white font-bold italic bg-emerald-600 shadow-xs">UT</div>
+            <div className="flex items-center gap-1.5">
+              <span className="font-extrabold text-xl tracking-tight text-foreground">Joby</span>
+              <span className="text-xs text-muted-foreground font-medium hidden sm:inline">· UT Chetumal</span>
+            </div>
           </Link>
         </header>
 
@@ -122,9 +125,12 @@ function ConfirmarRecuperarForm() {
     <div className="min-h-screen flex flex-col font-sans text-foreground bg-background">
       {/* HEADER */}
       <header className="px-6 py-4 border-b border-border flex items-center justify-between sticky top-0 bg-background/90 backdrop-blur-sm z-50">
-        <Link href="/" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
-          <div className="w-8 h-8 rounded flex items-center justify-center text-white font-bold italic bg-primary">UT</div>
-          <span className="font-bold text-xl tracking-tight text-foreground">Joby</span>
+        <Link href="/" className="flex items-center gap-2.5 hover:opacity-80 transition-opacity">
+          <div className="w-8 h-8 rounded-lg flex items-center justify-center text-white font-bold italic bg-emerald-600 shadow-xs">UT</div>
+          <div className="flex items-center gap-1.5">
+            <span className="font-extrabold text-xl tracking-tight text-foreground">Joby</span>
+            <span className="text-xs text-muted-foreground font-medium hidden sm:inline">· UT Chetumal</span>
+          </div>
         </Link>
       </header>
 

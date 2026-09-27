@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { Sparkles, Building2, Users, RefreshCw, Loader2, MessageSquareOff } from "lucide-react";
 import PublicacionCard from "./PublicacionCard";
 import { obtenerMuroComunidadAction } from "@/actions/comunidad/publicaciones";
@@ -32,16 +33,39 @@ interface PublicacionItem {
         estatus: string;
         disponible: boolean;
     } | null;
+    experiencia?: any;
     conteoLikes: number;
     conteoComentarios?: number;
     dioLike: boolean;
     esMio: boolean;
 }
 
+type Filtro = "TODO" | "SIGUIENDO" | "EMPRESAS";
+
 interface MuroClientProps {
     publicacionesIniciales: PublicacionItem[];
     siguienteCursorInicial: number | null;
-    filtroInicial?: "TODO" | "SIGUIENDO" | "EMPRESAS";
+    filtroInicial?: Filtro;
+}
+
+const PAGE_SIZE = 10;
+
+async function fetchMuroPage(args: { filtro: Filtro; cursor?: number | null }): Promise<{
+    publicaciones: PublicacionItem[];
+    siguienteCursor: number | null;
+}> {
+    const res = await obtenerMuroComunidadAction({
+        filtro: args.filtro,
+        cursor: args.cursor ?? undefined,
+        limite: PAGE_SIZE,
+    });
+    if (res.error || !res.publicaciones) {
+        throw new Error(res.error || "Error al cargar muro");
+    }
+    return {
+        publicaciones: res.publicaciones,
+        siguienteCursor: res.siguienteCursor ?? null,
+    };
 }
 
 export default function MuroClient({
@@ -49,55 +73,48 @@ export default function MuroClient({
     siguienteCursorInicial,
     filtroInicial = "TODO",
 }: MuroClientProps) {
-    const [filtro, setFiltro] = useState<"TODO" | "SIGUIENDO" | "EMPRESAS">(filtroInicial);
-    const [publicaciones, setPublicaciones] = useState<PublicacionItem[]>(publicacionesIniciales);
-    const [siguienteCursor, setSiguienteCursor] = useState<number | null>(siguienteCursorInicial);
-    const [cargandoFiltro, setCargandoFiltro] = useState(false);
-    const [cargandoMas, setCargandoMas] = useState(false);
+    const [filtro, setFiltro] = useState<Filtro>(filtroInicial);
+    const queryClient = useQueryClient();
+    const QUERY_KEY = ["muro", filtro] as const;
 
-    const cambiarFiltro = async (nuevoFiltro: "TODO" | "SIGUIENDO" | "EMPRESAS") => {
+    const query = useInfiniteQuery({
+        queryKey: QUERY_KEY,
+        queryFn: ({ pageParam }) => fetchMuroPage({ filtro, cursor: pageParam }),
+        initialPageParam: null as number | null,
+        getNextPageParam: (lastPage) => lastPage.siguienteCursor,
+        staleTime: 15_000,
+    });
+
+    const cambiarFiltro = (nuevoFiltro: Filtro) => {
         if (nuevoFiltro === filtro) return;
         setFiltro(nuevoFiltro);
-        setCargandoFiltro(true);
-
-        const res = await obtenerMuroComunidadAction({
-            filtro: nuevoFiltro,
-        });
-
-        setCargandoFiltro(false);
-        if (res.error) {
-            toast.error(res.error);
-        } else if (res.publicaciones) {
-            setPublicaciones(res.publicaciones);
-            setSiguienteCursor(res.siguienteCursor ?? null);
-        }
-    };
-
-    const cargarMas = async () => {
-        if (!siguienteCursor || cargandoMas) return;
-        setCargandoMas(true);
-
-        const res = await obtenerMuroComunidadAction({
-            filtro,
-            cursor: siguienteCursor,
-        });
-
-        setCargandoMas(false);
-        if (res.error) {
-            toast.error(res.error);
-        } else if (res.publicaciones) {
-            setPublicaciones(prev => [...prev, ...res.publicaciones]);
-            setSiguienteCursor(res.siguienteCursor ?? null);
-        }
     };
 
     const handlePublicacionRetirada = (id: number) => {
-        setPublicaciones(prev => prev.filter(p => p.id !== id));
+        queryClient.setQueryData(QUERY_KEY, (oldData: typeof query.data | undefined) => {
+            if (!oldData) return oldData;
+            return {
+                ...oldData,
+                pages: oldData.pages.map(page => ({
+                    ...page,
+                    publicaciones: page.publicaciones.filter(p => p.id !== id),
+                })),
+            };
+        });
     };
+
+    const isInitialLoad = filtro === filtroInicial && query.data?.pages[0]?.publicaciones.length === publicacionesIniciales.length;
+    const publicaciones = query.data?.pages.flatMap(p => p.publicaciones) ?? (isInitialLoad ? publicacionesIniciales : []);
+    const isLoading = query.isLoading || query.isFetching;
+    const isLoadingMore = query.isFetchingNextPage;
+    const hasNextPage = query.hasNextPage;
+
+    if (query.error && !query.data) {
+        toast.error((query.error as Error).message || "Error al cargar muro");
+    }
 
     return (
         <div className="space-y-6">
-            {/* Filtros de Pestaña */}
             <div className="flex items-center gap-1.5 p-1 bg-stone-100 dark:bg-stone-800/80 rounded-2xl max-w-fit">
                 <button
                     type="button"
@@ -139,8 +156,7 @@ export default function MuroClient({
                 </button>
             </div>
 
-            {/* Lista de Publicaciones */}
-            {cargandoFiltro ? (
+            {isLoading && publicaciones.length === 0 ? (
                 <div className="py-16 text-center text-stone-400 flex flex-col items-center justify-center gap-3">
                     <Loader2 className="w-7 h-7 animate-spin text-teal-600" />
                     <p className="text-sm font-medium">Actualizando muro...</p>
@@ -171,16 +187,15 @@ export default function MuroClient({
                         />
                     ))}
 
-                    {/* Botón Cargar Más */}
-                    {siguienteCursor && (
+                    {hasNextPage && (
                         <div className="text-center pt-4">
                             <button
                                 type="button"
-                                onClick={cargarMas}
-                                disabled={cargandoMas}
+                                onClick={() => query.fetchNextPage()}
+                                disabled={isLoadingMore}
                                 className="inline-flex items-center gap-2 px-5 py-2.5 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-xl text-xs sm:text-sm font-semibold text-stone-700 dark:text-stone-300 hover:bg-stone-50 dark:hover:bg-stone-800 transition-all shadow-sm"
                             >
-                                {cargandoMas ? (
+                                {isLoadingMore ? (
                                     <>
                                         <Loader2 className="w-4 h-4 animate-spin text-teal-600" />
                                         <span>Cargando más novedades...</span>

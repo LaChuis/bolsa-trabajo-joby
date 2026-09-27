@@ -5,6 +5,9 @@ import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { obtenerOCrearPerfilComunidad } from "./helpers";
+import { checkRateLimit } from "@/lib/rateLimit";
+import { crearNotificacion } from "@/lib/notificaciones/crearNotificacion";
+import { logger } from "@/lib/logger";
 
 const crearPublicacionSchema = z.object({
     contenido: z.string().min(5, "El contenido debe tener al menos 5 caracteres").max(2000, "Máximo 2,000 caracteres"),
@@ -75,7 +78,7 @@ export async function crearPublicacionEmpresaAction(input: {
             publicacion
         };
     } catch (error: any) {
-        console.error("Error al crear publicación:", error);
+        logger.error("Error al crear publicación:", error);
         return { error: "Ocurrió un error al procesar la publicación." };
     }
 }
@@ -127,13 +130,14 @@ export async function retirarPublicacionAction(input: {
             mensaje: "Publicación retirada correctamente."
         };
     } catch (error: any) {
-        console.error("Error al retirar publicación:", error);
+        logger.error("Error al retirar publicación:", error);
         return { error: "Ocurrió un error al retirar la publicación." };
     }
 }
 
 /**
- * Establece el estado de reacción (like) deseado (idempotente).
+ * Establece el estado de reacción (like) deseado (idempotente y atómico).
+ * Mantiene el contador materializado Publicacion.conteoReacciones.
  */
 export async function establecerReaccionAction(input: {
     publicacionId: number;
@@ -145,6 +149,11 @@ export async function establecerReaccionAction(input: {
             return { error: "Debes iniciar sesión para reaccionar a publicaciones." };
         }
 
+        const rate = checkRateLimit(usuario.id, "reaccion");
+        if (!rate.permitido) {
+            return { error: `Demasiadas reacciones. Intenta en ${rate.reintentarEnSegundos}s.` };
+        }
+
         const resolved = await obtenerOCrearPerfilComunidad(usuario);
         if (!resolved) {
             return { error: "Perfil social no disponible." };
@@ -154,47 +163,78 @@ export async function establecerReaccionAction(input: {
         const { publicacionId, meGusta } = input;
 
         const publicacion = await prisma.publicacion.findUnique({
-            where: { id: publicacionId }
+            where: { id: publicacionId },
+            select: { id: true, activa: true, ocultaPorModeracion: true, autorPerfilId: true, creadoPorUsuarioId: true },
         });
 
         if (!publicacion || !publicacion.activa || publicacion.ocultaPorModeracion) {
             return { error: "La publicación ya no está disponible." };
         }
 
-        if (meGusta) {
-            await prisma.reaccionPublicacion.upsert({
-                where: {
-                    publicacionId_perfilId: {
-                        publicacionId,
-                        perfilId: miPerfilId,
-                    }
-                },
-                create: {
-                    publicacionId,
-                    perfilId: miPerfilId,
-                },
-                update: {}
-            });
-        } else {
-            await prisma.reaccionPublicacion.deleteMany({
-                where: {
-                    publicacionId,
-                    perfilId: miPerfilId,
-                }
-            });
-        }
+        const esPropiaReaccion = publicacion.creadoPorUsuarioId === usuario.id;
 
-        const conteoLikes = await prisma.reaccionPublicacion.count({
-            where: { publicacionId }
+        const resultado = await prisma.$transaction(async (tx) => {
+            if (meGusta) {
+                const existente = await tx.reaccionPublicacion.findUnique({
+                    where: {
+                        publicacionId_perfilId: { publicacionId, perfilId: miPerfilId },
+                    },
+                    select: { id: true },
+                });
+                if (existente) {
+                    const current = await tx.publicacion.findUnique({
+                        where: { id: publicacionId },
+                        select: { conteoReacciones: true },
+                    });
+                    return current?.conteoReacciones ?? 0;
+                }
+                await tx.reaccionPublicacion.create({
+                    data: { publicacionId, perfilId: miPerfilId },
+                });
+                const updated = await tx.publicacion.update({
+                    where: { id: publicacionId },
+                    data: { conteoReacciones: { increment: 1 } },
+                    select: { conteoReacciones: true },
+                });
+                if (!esPropiaReaccion) {
+                    await crearNotificacion(tx, {
+                        usuarioId: publicacion.creadoPorUsuarioId,
+                        tipo: "REACCION_PUBLICACION",
+                        titulo: "Nueva reacción en tu publicación",
+                        mensaje: "Alguien reaccionó a tu publicación.",
+                        enlace: "/comunidad",
+                        datos: { publicacionId },
+                        actorPerfilId: miPerfilId,
+                    });
+                }
+                return updated.conteoReacciones;
+            } else {
+                const { count } = await tx.reaccionPublicacion.deleteMany({
+                    where: { publicacionId, perfilId: miPerfilId },
+                });
+                if (count > 0) {
+                    const updated = await tx.publicacion.update({
+                        where: { id: publicacionId },
+                        data: { conteoReacciones: { decrement: 1 } },
+                        select: { conteoReacciones: true },
+                    });
+                    return updated.conteoReacciones;
+                }
+                const current = await tx.publicacion.findUnique({
+                    where: { id: publicacionId },
+                    select: { conteoReacciones: true },
+                });
+                return current?.conteoReacciones ?? 0;
+            }
         });
 
         return {
             success: true,
             meGusta,
-            conteoLikes,
+            conteoLikes: resultado,
         };
     } catch (error: any) {
-        console.error("Error al reaccionar a publicación:", error);
+        logger.error("Error al reaccionar a publicación:", error);
         return { error: "Ocurrió un error al procesar tu reacción." };
     }
 }
@@ -315,13 +355,17 @@ export async function obtenerMuroComunidadAction(input?: {
                                 logo_url: true,
                                 estatus_verificacion: true,
                             }
+                        },
+                        estudiante: {
+                            select: {
+                                id: true,
+                                nombre: true,
+                                apellidoPaterno: true,
+                                apellidoMaterno: true,
+                                foto_perfil_url: true,
+                                carrera: { select: { nombre: true } }
+                            }
                         }
-                    }
-                },
-                _count: {
-                    select: {
-                        reacciones: true,
-                        comentarios: { where: { activo: true, ocultoPorModeracion: false } }
                     }
                 },
                 reacciones: miPerfilId ? {
@@ -352,8 +396,27 @@ export async function obtenerMuroComunidadAction(input?: {
                 estatus: p.vacante.estatus,
                 disponible: p.vacante.estatus === "ABIERTA",
             } : null,
-            conteoLikes: p._count.reacciones,
-            conteoComentarios: p._count.comentarios || 0,
+            experiencia: p.experiencia ? {
+                id: p.experiencia.id,
+                puestoFuncion: p.experiencia.puestoFuncion,
+                tipo: p.experiencia.tipo,
+                fechaInicio: p.experiencia.fechaInicio,
+                fechaFin: p.experiencia.fechaFin,
+                esActual: p.experiencia.esActual,
+                actividades: p.experiencia.actividades,
+                aportacionLogro: p.experiencia.aportacionLogro,
+                habilidades: p.experiencia.habilidades,
+                competenciasAcreditadas: p.experiencia.competenciasAcreditadas || [],
+                ratingEmpresa: p.experiencia.ratingEmpresa,
+                comentarioEmpresa: p.experiencia.comentarioEmpresa,
+                acreditadaAt: p.experiencia.acreditadaAt,
+                estatusConfirmacion: p.experiencia.estatusConfirmacion,
+                empresaNombreExterno: p.experiencia.empresaNombreExterno,
+                empresa: p.experiencia.empresa,
+                estudiante: p.experiencia.estudiante
+            } : null,
+            conteoLikes: p.conteoReacciones,
+            conteoComentarios: p.conteoComentarios,
             dioLike: miPerfilId ? (Array.isArray(p.reacciones) && p.reacciones.length > 0) : false,
             esMio: miPerfilId ? p.autorPerfilId === miPerfilId : false,
         }));
@@ -363,7 +426,73 @@ export async function obtenerMuroComunidadAction(input?: {
             siguienteCursor
         };
     } catch (error: any) {
-        console.error("Error al obtener muro comunitario:", error);
+        logger.error("Error al obtener muro comunitario:", error);
         return { error: "Ocurrió un error al cargar las publicaciones." };
     }
 }
+
+/**
+ * Registra que un perfil compartió una publicación y notifica al autor.
+ * Mantiene el contador materializado Publicacion.conteoCompartidos.
+ */
+export async function compartirPublicacionAction(input: {
+    publicacionId: number;
+    plataforma: "LINK_COPIADO" | "WHATSAPP" | "FACEBOOK" | "X" | "EMAIL" | "NATIVE_SHARE" | "OTRO";
+}) {
+    try {
+        const usuario = await getUsuarioAutenticado();
+        if (!usuario) {
+            return { error: "Debes iniciar sesión para compartir." };
+        }
+
+        const rate = checkRateLimit(usuario.id, "seguimiento");
+        if (!rate.permitido) {
+            return { error: `Demasiados compartidos. Intenta en ${rate.reintentarEnSegundos}s.` };
+        }
+
+        const resolved = await obtenerOCrearPerfilComunidad(usuario);
+        if (!resolved) {
+            return { error: "Perfil social no disponible." };
+        }
+
+        const publicacion = await prisma.publicacion.findUnique({
+            where: { id: input.publicacionId },
+            select: { id: true, activa: true, ocultaPorModeracion: true, creadoPorUsuarioId: true },
+        });
+
+        if (!publicacion || !publicacion.activa || publicacion.ocultaPorModeracion) {
+            return { error: "La publicación ya no está disponible." };
+        }
+
+        await prisma.$transaction(async (tx) => {
+            await tx.compartidoPublicacion.create({
+                data: {
+                    publicacionId: input.publicacionId,
+                    actorPerfilId: resolved.perfil.id,
+                    plataforma: input.plataforma,
+                },
+            });
+            await tx.publicacion.update({
+                where: { id: input.publicacionId },
+                data: { conteoCompartidos: { increment: 1 } },
+            });
+            if (publicacion.creadoPorUsuarioId !== usuario.id) {
+                await crearNotificacion(tx, {
+                    usuarioId: publicacion.creadoPorUsuarioId,
+                    tipo: "COMPARTO_PUBLICACION",
+                    titulo: "Alguien compartió tu publicación",
+                    mensaje: "Tu publicación fue compartida.",
+                    enlace: "/comunidad",
+                    datos: { publicacionId: input.publicacionId },
+                    actorPerfilId: resolved.perfil.id,
+                });
+            }
+        });
+
+        return { success: true };
+    } catch (error: any) {
+        logger.error("Error al compartir publicación:", error);
+        return { error: "No se pudo registrar el compartido." };
+    }
+}
+

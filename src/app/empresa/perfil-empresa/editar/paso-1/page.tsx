@@ -10,7 +10,15 @@ export default async function Paso1EmpresaPage() {
 
     const usuario = await prisma.user.findUnique({
         where: { id: session.userId },
-        include: { empresa: true }
+        include: {
+            empresa: {
+                include: {
+                    constanciaFiscal: {
+                        select: { archivoSubidoAt: true, resultado: true },
+                    },
+                },
+            },
+        }
     });
 
     if (!usuario?.empresa) redirect("/empresa/inicio");
@@ -41,7 +49,14 @@ export default async function Paso1EmpresaPage() {
     return (
         <div className="animate-in fade-in slide-in-from-right-4 duration-300">
             <h2 className="text-xl font-bold text-gray-800 border-b border-gray-100 pb-2 mb-6">Datos Legales y Ubicación</h2>
-            <FormPaso1Empresa valoresIniciales={valoresIniciales} />
+            <FormPaso1Empresa
+                valoresIniciales={valoresIniciales}
+                constanciaFiscal={{
+                    disponible: usuario.empresa.constanciaFiscal?.resultado === "PENDIENTE" && Boolean(usuario.empresa.constanciaFiscal.archivoSubidoAt),
+                    validada: usuario.empresa.constanciaFiscal?.resultado === "VALIDADA",
+                    subidaAt: usuario.empresa.constanciaFiscal?.archivoSubidoAt?.toISOString() || null,
+                }}
+            />
         </div>
     );
 }

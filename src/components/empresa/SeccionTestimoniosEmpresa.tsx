@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Star, ShieldCheck, ThumbsUp, MessageSquare, Plus } from "lucide-react";
+import { Star, ShieldCheck, ThumbsUp, MessageSquare, Plus, Sparkles } from "lucide-react";
 import ModalCrearTestimonio from "./ModalCrearTestimonio";
 
 interface Props {
@@ -138,44 +138,78 @@ export default function SeccionTestimoniosEmpresa({
                         {testimonios.map((t) => (
                             <div
                                 key={t.id}
-                                className="p-5 rounded-2xl bg-white border border-stone-200 shadow-xs space-y-3"
+                                className="p-5 rounded-2xl bg-white border border-stone-200 shadow-xs space-y-3 flex flex-col justify-between"
                             >
-                                <div className="flex items-start justify-between gap-2">
-                                    <div>
-                                        <div className="flex items-center gap-1.5">
-                                            <span className="text-xs font-bold text-stone-900">
-                                                {t.estudiante.nombre}
-                                            </span>
-                                            <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-                                                <ShieldCheck className="w-3 h-3" />
-                                                <span>Estadía Verificada</span>
+                                <div className="space-y-2.5">
+                                    <div className="flex items-start justify-between gap-2">
+                                        <div>
+                                            <div className="flex items-center gap-1.5">
+                                                <span className="text-xs font-bold text-stone-900">
+                                                    {t.estudiante.nombre}
+                                                </span>
+                                                <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                                                    <ShieldCheck className="w-3 h-3" />
+                                                    <span>Estadía Verificada</span>
+                                                </span>
+                                            </div>
+                                            <p className="text-[11px] text-stone-500 mt-0.5">
+                                                {t.estudiante.carrera?.nombre || "UT Chetumal"} &middot; {t.experiencia?.puestoFuncion}
+                                            </p>
+                                        </div>
+
+                                        <div className="flex flex-col items-end">
+                                            {renderEstrellas((t.calidadAprendizaje + t.apoyoTutorEmpresarial + t.ambienteLaboral + t.cumplimientoApoyos) / 4)}
+                                            <span className="text-[10px] text-stone-400 mt-0.5" suppressHydrationWarning>
+                                                {new Date(t.createdAt).toLocaleDateString("es-MX", { month: "short", year: "numeric" })}
                                             </span>
                                         </div>
-                                        <p className="text-[11px] text-stone-500 mt-0.5">
-                                            {t.estudiante.carrera?.nombre || "UT Chetumal"} &middot; {t.experiencia?.puestoFuncion}
-                                        </p>
                                     </div>
 
-                                    <div className="flex flex-col items-end">
-                                        {renderEstrellas((t.calidadAprendizaje + t.apoyoTutorEmpresarial + t.ambienteLaboral + t.cumplimientoApoyos) / 4)}
-                                        <span className="text-[10px] text-stone-400 mt-0.5">
-                                            {new Date(t.createdAt).toLocaleDateString("es-MX", { month: "short", year: "numeric" })}
-                                        </span>
-                                    </div>
+                                    {/* Tags del Catálogo */}
+                                    {t.tags && t.tags.length > 0 && (
+                                        <div className="flex flex-wrap gap-1.5 pt-1">
+                                            {t.tags.map((tag: any) => (
+                                                <span
+                                                    key={tag.id}
+                                                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-medium leading-tight ${
+                                                        tag.polaridad === "POSITIVA"
+                                                            ? "bg-teal-50 text-teal-800 border border-teal-200/70"
+                                                            : tag.polaridad === "NEUTRAL"
+                                                            ? "bg-stone-100 text-stone-700 border border-stone-200"
+                                                            : "bg-rose-50 text-rose-800 border border-rose-200/70"
+                                                    }`}
+                                                >
+                                                    <Sparkles className="w-3 h-3 shrink-0 opacity-70" />
+                                                    <span>{tag.texto}</span>
+                                                </span>
+                                            ))}
+                                        </div>
+                                    )}
                                 </div>
 
-                                <p className="text-xs text-stone-700 leading-relaxed italic bg-stone-50 p-3 rounded-xl">
-                                    &ldquo;{t.comentario}&rdquo;
-                                </p>
+                                <div className="pt-2 border-t border-stone-100 flex items-center justify-between text-[11px] text-stone-500">
+                                    <span className="flex items-center gap-1">
+                                        {t.recomiendaEstadia ? (
+                                            <span className="text-teal-700 font-semibold flex items-center gap-1">
+                                                <ThumbsUp className="w-3 h-3" /> Recomienda la estadía
+                                            </span>
+                                        ) : (
+                                            <span className="text-stone-400 font-medium">
+                                                No recomienda la estadía
+                                            </span>
+                                        )}
+                                    </span>
+                                </div>
                             </div>
                         ))}
                     </div>
                 </div>
             )}
 
-            {/* Modal de Creación */}
+            {/* Modal de Creación / Edición */}
             {mostrarModal && experienciaConfirmadaParaEvaluar && (
                 <ModalCrearTestimonio
+                    empresaId={empresaId}
                     experiencia={experienciaConfirmadaParaEvaluar}
                     empresaNombre={empresaNombre}
                     onClose={() => setMostrarModal(false)}

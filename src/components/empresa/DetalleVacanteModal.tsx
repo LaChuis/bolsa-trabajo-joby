@@ -18,6 +18,7 @@ import {
     AlertTriangle,
     CalendarClock,
     QrCode,
+    Users,
 } from "lucide-react"
 import {
     cambiarEstatusVacanteAction,
@@ -195,6 +196,12 @@ export default function DetalleVacanteModal({
                             <span>
                                 {vacante.tipo_contrato} • {vacante.modalidad}
                                 {vacante.horario && ` • ${vacante.horario}`}
+                            </span>
+                        </div>
+                        <div className="flex items-center gap-1.5 font-semibold text-violet-800">
+                            <Users className="w-4 h-4 text-violet-600 shrink-0" />
+                            <span>
+                                {vacante.numPosiciones || 1} {(vacante.numPosiciones || 1) === 1 ? 'plaza disponible' : 'plazas disponibles'}
                             </span>
                         </div>
                     </div>

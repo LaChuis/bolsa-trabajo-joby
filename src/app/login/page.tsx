@@ -7,7 +7,25 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { PasswordInput } from "@/components/ui/password-input"
 import { Label } from "@/components/ui/label"
-import { ShieldCheck, Briefcase, GraduationCap, Building2, AlertTriangle, Loader2 } from "lucide-react"
+import {
+  ShieldCheck,
+  Briefcase,
+  GraduationCap,
+  Building2,
+  AlertTriangle,
+  Loader2,
+  Mail,
+  Lock,
+  ArrowRight,
+  ArrowLeft,
+  Sparkles,
+  CheckCircle2,
+  Users,
+  Code2,
+  UtensilsCrossed,
+  Cpu,
+  TrendingUp,
+} from "lucide-react"
 import { loginAction, reactivarCuentaAction } from "@/actions/auth"
 import { toast } from "sonner"
 
@@ -41,7 +59,7 @@ function LoginContent() {
     if (result?.error) {
       toast.dismiss(idCarga)
       toast.error("Error de inicio de sesión", {
-        description: result.error
+        description: result.error,
       })
       setLoading(false)
     } else if ((result as any)?.redirect) {
@@ -49,9 +67,9 @@ function LoginContent() {
       router.push((result as any).redirect)
     } else if ((result as any)?.suspended) {
       toast.dismiss(idCarga)
-      setSuspendedInfo({ 
-        email: (result as any).email || "", 
-        scheduledDeletionAt: (result as any).scheduledDeletionAt || "" 
+      setSuspendedInfo({
+        email: (result as any).email || "",
+        scheduledDeletionAt: (result as any).scheduledDeletionAt || "",
       })
       setShowReactivateModal(true)
       setLoading(false)
@@ -68,29 +86,63 @@ function LoginContent() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col font-sans text-foreground bg-background">
-      {/* HEADER */}
-      <header className="px-6 py-4 border-b border-border flex items-center justify-between sticky top-0 bg-background/90 backdrop-blur-sm z-50">
-        <Link href="/" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
-          <div className={`w-8 h-8 rounded flex items-center justify-center text-white font-bold italic ${isEmpresa ? 'bg-indigo-600' : 'bg-primary'}`}>UT</div>
-          <span className="font-bold text-xl tracking-tight text-foreground">Joby</span>
-        </Link>
+    <div className="min-h-screen lg:h-screen lg:overflow-hidden flex flex-col font-sans text-slate-900 bg-white selection:bg-emerald-100 selection:text-emerald-900">
+      {/* 1. HEADER */}
+      <header className="px-6 py-3.5 border-b border-slate-100 sticky top-0 bg-white/85 backdrop-blur-md z-50 transition-all shrink-0">
+        <div className="container mx-auto flex items-center justify-between">
+          <Link href="/" className="flex items-center gap-2.5 group">
+            <div
+              className={`w-8 h-8 rounded-lg flex items-center justify-center text-white font-bold italic shadow-xs transition-colors ${
+                isEmpresa ? "bg-indigo-600 group-hover:bg-indigo-700" : "bg-emerald-600 group-hover:bg-emerald-700"
+              }`}
+            >
+              UT
+            </div>
+            <div className="flex items-center gap-1.5">
+              <span className="font-extrabold text-xl tracking-tight text-slate-900">Joby</span>
+              <span className="text-xs text-slate-500 font-medium hidden sm:inline">
+                · UT Chetumal
+              </span>
+            </div>
+          </Link>
+
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-600 hover:text-emerald-700 transition-colors py-1.5 px-3 rounded-lg hover:bg-slate-50"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>Volver al Inicio</span>
+          </Link>
+        </div>
       </header>
 
-      <main className="flex-1 flex flex-col lg:flex-row">
-        {/* COLUMNA IZQUIERDA (Formulario) */}
-        <div className="w-full lg:w-1/2 p-8 lg:p-16 flex flex-col justify-center max-w-xl mx-auto">
+      {/* 2. MAIN SPLIT SECTION */}
+      <main className="flex-1 flex flex-col lg:flex-row relative overflow-hidden min-h-0">
+        {/* Subtle background blur spot on mobile */}
+        <div
+          className={`absolute top-0 left-1/2 -translate-x-1/2 w-80 h-80 rounded-full blur-3xl pointer-events-none -z-10 lg:hidden transition-colors duration-500 ${
+            isEmpresa ? "bg-indigo-100/40" : "bg-emerald-100/40"
+          }`}
+        />
 
+        {/* COLUMNA FORMULARIO (Se desliza suavemente hacia la derecha en modo Empresa) */}
+        <div
+          className={`w-full lg:w-1/2 p-6 sm:p-8 lg:p-10 xl:p-12 flex flex-col justify-center bg-white z-20 overflow-y-auto lg:overflow-y-visible no-scrollbar transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+            isEmpresa ? "lg:translate-x-full" : "lg:translate-x-0"
+          }`}
+        >
+          <div className="w-full max-w-md mx-auto">
           {/* TOGGLE ESTUDIANTE / EMPRESA */}
           <div className="flex items-center justify-center mb-8">
-            <div className="flex bg-gray-100 rounded-2xl p-1 w-full max-w-sm">
+            <div className="flex bg-slate-100/90 p-1.5 rounded-2xl w-full max-w-sm border border-slate-200/60 shadow-xs">
               <button
                 type="button"
                 onClick={() => setTipoLogin("estudiante")}
-                className={`flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-sm font-bold transition-all duration-300 ${!isEmpresa
-                    ? 'bg-white text-primary shadow-sm'
-                    : 'text-gray-500 hover:text-gray-700'
-                  }`}
+                className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-sm font-bold transition-all duration-300 cursor-pointer ${
+                  !isEmpresa
+                    ? "bg-white text-emerald-700 shadow-sm border border-slate-200/50 scale-[1.02]"
+                    : "text-slate-500 hover:text-slate-800"
+                }`}
               >
                 <GraduationCap className="w-4 h-4" />
                 Estudiante
@@ -98,10 +150,11 @@ function LoginContent() {
               <button
                 type="button"
                 onClick={() => setTipoLogin("empresa")}
-                className={`flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-sm font-bold transition-all duration-300 ${isEmpresa
-                    ? 'bg-white text-indigo-600 shadow-sm'
-                    : 'text-gray-500 hover:text-gray-700'
-                  }`}
+                className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-sm font-bold transition-all duration-300 cursor-pointer ${
+                  isEmpresa
+                    ? "bg-white text-indigo-700 shadow-sm border border-slate-200/50 scale-[1.02]"
+                    : "text-slate-500 hover:text-slate-800"
+                }`}
               >
                 <Building2 className="w-4 h-4" />
                 Empresa
@@ -109,97 +162,226 @@ function LoginContent() {
             </div>
           </div>
 
-          <div className="mb-10 text-center lg:text-left">
-            <h1 className={`text-4xl font-bold mb-3 ${isEmpresa ? 'text-indigo-600' : 'text-primary'}`}>Iniciar sesión</h1>
-            <p className="text-muted-foreground">
+          {/* CABECERA FORMULARIO */}
+          <div className="mb-8 text-center lg:text-left space-y-2">
+            <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
+              Iniciar sesión
+            </h1>
+            <p className="text-slate-500 text-sm sm:text-base leading-relaxed">
               {isEmpresa
-                ? 'Ingresa con tu cuenta empresarial para gestionar vacantes.'
-                : 'Ingresa con tu cuenta institucional para acceder a las vacantes.'}
+                ? "Introduce los datos de tu empresa para administrar tus ofertas laborales."
+                : "Introduce tu correo institucional para acceder a tus estadías y postulaciones."}
             </p>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-6">
-            <div className="space-y-2">
-              <Label htmlFor="email">{isEmpresa ? 'Correo Electrónico' : 'Correo Institucional'}</Label>
-              <Input
-                id="email"
-                name="email"
-                type="email"
-                placeholder={isEmpresa ? "contacto@tuempresa.com" : "usuario@utchetumal.edu.mx"}
-                className={`h-12 ${isEmpresa ? "focus-visible:ring-indigo-600" : "focus-visible:ring-primary"}`}
-                required
-              />
+          {/* FORMULARIO */}
+          <form onSubmit={handleSubmit} className="space-y-5">
+            <div className="space-y-1.5">
+              <Label htmlFor="email" className="text-xs font-semibold text-slate-700">
+                {isEmpresa ? "Correo Electrónico de la Empresa" : "Correo Institucional o Personal"}
+              </Label>
+              <div className="relative">
+                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                  <Mail className="w-4 h-4" />
+                </div>
+                <Input
+                  id="email"
+                  name="email"
+                  type="email"
+                  placeholder={isEmpresa ? "contacto@tuempresa.com" : "tu.nombre@utchetumal.edu.mx"}
+                  className={`h-12 pl-10 rounded-xl bg-slate-50/50 border-slate-200 text-slate-900 placeholder:text-slate-400 transition-all ${
+                    isEmpresa
+                      ? "focus-visible:ring-indigo-600 focus-visible:border-indigo-600 focus-visible:bg-white"
+                      : "focus-visible:ring-emerald-600 focus-visible:border-emerald-600 focus-visible:bg-white"
+                  }`}
+                  required
+                />
+              </div>
             </div>
 
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <Label htmlFor="password">Contraseña</Label>
-                <Link href="/recuperar-contrasena" className={`text-sm font-medium hover:underline ${isEmpresa ? 'text-indigo-600' : 'text-primary'}`}>
+                <Label htmlFor="password" className="text-xs font-semibold text-slate-700">
+                  Contraseña
+                </Label>
+                <Link
+                  href="/recuperar-contrasena"
+                  className={`text-xs font-semibold hover:underline transition-colors ${
+                    isEmpresa ? "text-indigo-600 hover:text-indigo-700" : "text-emerald-700 hover:text-emerald-800"
+                  }`}
+                >
                   ¿Olvidaste tu contraseña?
                 </Link>
               </div>
-              <PasswordInput
-                id="password"
-                name="password"
-                placeholder="••••••••"
-                className={isEmpresa ? "focus-visible:ring-indigo-600" : "focus-visible:ring-primary"}
-                iconClassName={isEmpresa ? "hover:text-indigo-600 focus:text-indigo-600" : "hover:text-primary focus:text-primary"}
-                required
-              />
+              <div className="relative">
+                <PasswordInput
+                  id="password"
+                  name="password"
+                  placeholder="••••••••"
+                  className={`h-12 rounded-xl bg-slate-50/50 border-slate-200 text-slate-900 transition-all ${
+                    isEmpresa
+                      ? "focus-visible:ring-indigo-600 focus-visible:border-indigo-600 focus-visible:bg-white"
+                      : "focus-visible:ring-emerald-600 focus-visible:border-emerald-600 focus-visible:bg-white"
+                  }`}
+                  iconClassName={
+                    isEmpresa
+                      ? "hover:text-indigo-600 focus:text-indigo-600"
+                      : "hover:text-emerald-700 focus:text-emerald-700"
+                  }
+                  required
+                />
+              </div>
             </div>
 
             <Button
+              type="submit"
               disabled={loading}
-              className={`w-full h-12 text-lg font-bold shadow-lg ${isEmpresa ? 'bg-indigo-600 hover:bg-indigo-700 text-white' : ''}`}
+              className={`w-full h-12 text-base font-bold rounded-xl shadow-md transition-all cursor-pointer flex items-center justify-center gap-2 ${
+                isEmpresa
+                  ? "bg-indigo-600 hover:bg-indigo-700 text-white shadow-indigo-600/20 hover:shadow-lg hover:shadow-indigo-600/30"
+                  : "bg-emerald-600 hover:bg-emerald-700 text-white shadow-emerald-600/20 hover:shadow-lg hover:shadow-emerald-600/30"
+              }`}
             >
-              {loading ? "Verificando..." : isEmpresa ? "Ingresar como Empresa" : "Ingresar a Joby"}
+              {loading ? (
+                <>
+                  <Loader2 className="w-5 h-5 animate-spin" />
+                  <span>Verificando credenciales...</span>
+                </>
+              ) : (
+                <>
+                  <span>{isEmpresa ? "Ingresar como Empresa" : "Ingresar a Joby"}</span>
+                  <ArrowRight className="w-4 h-4 ml-1" />
+                </>
+              )}
             </Button>
           </form>
 
-          <div className="mt-10 text-center text-sm text-muted-foreground border-t border-border pt-6">
+          {/* FOOTER DEL FORMULARIO */}
+          <div className="mt-8 text-center text-sm text-slate-500 border-t border-slate-100 pt-6">
             ¿Aún no tienes cuenta?{" "}
-            <Link href={isEmpresa ? "/registro?tipo=empresa" : "/registro"} className={`font-bold hover:underline ${isEmpresa ? 'text-indigo-600' : 'text-primary'}`}>
-              Regístrate aquí
+            <Link
+              href={isEmpresa ? "/registro?tipo=empresa" : "/registro"}
+              className={`font-bold hover:underline transition-colors ${
+                isEmpresa ? "text-indigo-600 hover:text-indigo-700" : "text-emerald-700 hover:text-emerald-800"
+              }`}
+            >
+              Regístrate gratis aquí
             </Link>
+          </div>
           </div>
         </div>
 
-        {/* COLUMNA DERECHA (Decorativa) */}
-        <div className={`hidden lg:flex w-1/2 items-center justify-center p-12 relative overflow-hidden ${isEmpresa ? 'bg-indigo-50' : 'bg-secondary'}`}>
-          {/* Elementos decorativos */}
-          <div className={`absolute top-0 right-0 w-64 h-64 rounded-full blur-3xl transform translate-x-1/2 -translate-y-1/2 ${isEmpresa ? 'bg-indigo-200/30' : 'bg-primary/5'}`}></div>
-          <div className={`absolute bottom-0 left-0 w-96 h-96 rounded-full blur-3xl transform -translate-x-1/2 translate-y-1/2 ${isEmpresa ? 'bg-indigo-200/30' : 'bg-primary/5'}`}></div>
+        {/* COLUMNA SHOWCASE (Se desliza suavemente hacia la izquierda en modo Empresa) */}
+        <div
+          className={`hidden lg:flex w-1/2 items-center justify-center p-8 lg:p-10 xl:p-14 relative overflow-hidden bg-slate-950 text-white select-none z-10 transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+            isEmpresa ? "lg:-translate-x-full" : "lg:translate-x-0"
+          }`}
+        >
+          {/* Ambient Glow Orbs (Suaves y elegantes) */}
+          <div
+            className={`absolute top-1/4 -right-10 w-96 h-96 rounded-full blur-[130px] opacity-20 pointer-events-none transition-all duration-700 ${
+              isEmpresa ? "bg-indigo-500" : "bg-emerald-500"
+            }`}
+          />
+          <div
+            className={`absolute -bottom-10 left-10 w-80 h-80 rounded-full blur-[120px] opacity-15 pointer-events-none transition-all duration-700 ${
+              isEmpresa ? "bg-cyan-500" : "bg-teal-500"
+            }`}
+          />
 
-          <div className="relative z-10 max-w-md text-center space-y-8 bg-white/50 backdrop-blur-sm p-10 rounded-3xl border border-white/20 shadow-xl">
-            <div className={`w-20 h-20 rounded-2xl mx-auto flex items-center justify-center shadow-inner rotate-3 ${isEmpresa ? 'bg-indigo-600' : 'bg-primary'}`}>
-              {isEmpresa
-                ? <Building2 className="w-10 h-10 text-white" />
-                : <Briefcase className="w-10 h-10 text-primary-foreground" />}
-            </div>
+          {/* Minimalist Grid Pattern Background */}
+          <div className="absolute inset-0 bg-[radial-gradient(#ffffff08_1px,transparent_1px)] [background-size:24px_24px] pointer-events-none" />
 
-            <div className="space-y-4">
-              <h2 className="text-3xl font-bold text-foreground">
+          {/* Contenido con amplio espacio negativo */}
+          <div className="relative z-10 max-w-md w-full space-y-6">
+            
+            {/* Tag superior discreto */}
+            <div className="space-y-2.5">
+              <span
+                className={`text-[11px] font-bold uppercase tracking-wider transition-colors ${
+                  isEmpresa ? "text-indigo-400" : "text-emerald-400"
+                }`}
+              >
+                {isEmpresa ? "Portal Empresarial" : "Bolsa de Trabajo Oficial"}
+              </span>
+
+              <h2 className="text-3xl xl:text-4xl font-black tracking-tight leading-[1.15]">
                 {isEmpresa ? (
-                  <>Encuentra el <span className="text-indigo-600">talento ideal</span>.</>
+                  <>
+                    El talento universitario,{" "}
+                    <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-indigo-200">
+                      para tu empresa.
+                    </span>
+                  </>
                 ) : (
-                  <>Tu futuro profesional empieza <span className="text-primary">hoy</span>.</>
+                  <>
+                    Tu futuro profesional,{" "}
+                    <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-teal-200">
+                      con respaldo de la UT.
+                    </span>
+                  </>
                 )}
               </h2>
-              <p className="text-muted-foreground leading-relaxed">
+
+              <p className="text-slate-400 text-sm leading-relaxed">
                 {isEmpresa
-                  ? 'Publica vacantes, filtra candidatos y conecta con los mejores estudiantes de la UT Chetumal.'
-                  : 'Únete a la plataforma exclusiva de vinculación donde el talento de la UT Chetumal conecta con las mejores empresas de la región.'}
+                  ? "Conecta directamente con alumnos de las 4 carreras de la UT Chetumal para estadías y contrataciones."
+                  : "Postúlate a estadías profesionales y empleo en empresas vinculadas formalmente con la UT Chetumal."}
               </p>
             </div>
 
-            <div className={`flex items-center justify-center gap-2 text-sm font-medium py-2 px-4 rounded-full w-fit mx-auto ${isEmpresa
-                ? 'text-indigo-600 bg-indigo-100'
-                : 'text-primary bg-primary/10'
-              }`}>
-              {isEmpresa
-                ? <><Building2 className="w-4 h-4" /> Portal empresarial</>
-                : <><ShieldCheck className="w-4 h-4" /> Acceso exclusivo UT</>}
+            {/* Tarjeta Minimalista de Carreras y Métricas */}
+            <div className="p-6 rounded-2xl bg-white/[0.03] backdrop-blur-xl border border-white/10 space-y-5">
+              <div className="flex items-center justify-between text-xs text-slate-400 font-medium">
+                <span>Carreras oficiales UT Chetumal</span>
+                <span className={isEmpresa ? "text-indigo-400" : "text-emerald-400"}>
+                  4 Programas
+                </span>
+              </div>
+
+              {/* 4 Carreras en pastillas limpias */}
+              <div className="grid grid-cols-2 gap-2 text-xs">
+                <div className="px-3 py-2 rounded-xl bg-white/[0.04] text-slate-300 border border-white/5 truncate">
+                  Ing. de Software
+                </div>
+                <div className="px-3 py-2 rounded-xl bg-white/[0.04] text-slate-300 border border-white/5 truncate">
+                  Lic. en Gastronomía
+                </div>
+                <div className="px-3 py-2 rounded-xl bg-white/[0.04] text-slate-300 border border-white/5 truncate">
+                  Ing. en Mecatrónica
+                </div>
+                <div className="px-3 py-2 rounded-xl bg-white/[0.04] text-slate-300 border border-white/5 truncate">
+                  Lic. en Negocios
+                </div>
+              </div>
+
+              {/* Métricas destacadas limpias */}
+              <div className="pt-3 border-t border-white/5 grid grid-cols-2 gap-4 text-center">
+                <div>
+                  <div className={`text-xl font-black ${isEmpresa ? "text-indigo-400" : "text-emerald-400"}`}>
+                    100%
+                  </div>
+                  <div className="text-[11px] text-slate-400 mt-0.5">
+                    {isEmpresa ? "Validación Universitaria" : "Convenios Acreditados"}
+                  </div>
+                </div>
+                <div>
+                  <div className={`text-xl font-black ${isEmpresa ? "text-indigo-400" : "text-emerald-400"}`}>
+                    Directo
+                  </div>
+                  <div className="text-[11px] text-slate-400 mt-0.5">
+                    {isEmpresa ? "Sin Intermediarios" : "Vinculación Inmediata"}
+                  </div>
+                </div>
+              </div>
             </div>
+
+            {/* Sello institucional simple */}
+            <div className="flex items-center gap-2 text-xs text-slate-500 font-medium">
+              <ShieldCheck className="w-4 h-4 text-slate-400 shrink-0" />
+              <span>Universidad Tecnológica de Chetumal</span>
+            </div>
+
           </div>
         </div>
       </main>
@@ -207,17 +389,18 @@ function LoginContent() {
       {/* Modal de Reactivación de Cuenta */}
       {showReactivateModal && suspendedInfo && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-200">
-          <div className="bg-white rounded-3xl w-full max-w-md overflow-hidden shadow-2xl p-8 border border-gray-100 animate-in zoom-in-95 duration-200 space-y-6">
+          <div className="bg-white rounded-3xl w-full max-w-md overflow-hidden shadow-2xl p-8 border border-slate-100 animate-in zoom-in-95 duration-200 space-y-6">
             <div className="flex items-center gap-3 text-amber-600">
-              <AlertTriangle className="w-8 h-8 animate-bounce" />
+              <AlertTriangle className="w-8 h-8" />
               <h3 className="text-xl font-black">Cuenta Suspendida</h3>
             </div>
-            
-            <p className="text-sm text-gray-600 leading-relaxed">
-              Tu cuenta se encuentra suspendida temporalmente y está programada para ser eliminada permanentemente el <span className="font-bold text-gray-900">{suspendedInfo.scheduledDeletionAt}</span>.
+
+            <p className="text-sm text-slate-600 leading-relaxed">
+              Tu cuenta se encuentra suspendida temporalmente y está programada para ser eliminada permanentemente el{" "}
+              <span className="font-bold text-slate-900">{suspendedInfo.scheduledDeletionAt}</span>.
             </p>
 
-            <p className="text-sm text-gray-600">
+            <p className="text-sm text-slate-600">
               ¿Deseas cancelar el proceso de eliminación y reactivar tu cuenta ahora? Ingresa tu contraseña para confirmar:
             </p>
 
@@ -229,7 +412,7 @@ function LoginContent() {
                   value={reactivationPassword}
                   onChange={(e) => setReactivationPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="border-gray-200 focus-visible:ring-teal-500"
+                  className="border-slate-200 focus-visible:ring-emerald-600"
                 />
               </div>
             </div>
@@ -238,11 +421,11 @@ function LoginContent() {
               <button
                 type="button"
                 onClick={() => {
-                  setShowReactivateModal(false);
-                  setSuspendedInfo(null);
-                  setReactivationPassword("");
+                  setShowReactivateModal(false)
+                  setSuspendedInfo(null)
+                  setReactivationPassword("")
                 }}
-                className="w-full sm:w-1/2 h-12 rounded-2xl bg-gray-50 hover:bg-gray-100 text-gray-605 text-xs sm:text-sm font-bold transition-all border border-gray-100 cursor-pointer"
+                className="w-full sm:w-1/2 h-12 rounded-2xl bg-slate-50 hover:bg-slate-100 text-slate-600 text-xs sm:text-sm font-bold transition-all border border-slate-200 cursor-pointer"
               >
                 No, mantener suspendida
               </button>
@@ -250,29 +433,29 @@ function LoginContent() {
                 type="button"
                 disabled={!reactivationPassword || reactivationLoading}
                 onClick={async () => {
-                  setReactivationLoading(true);
-                  const idCarga = toast.loading("Reactivando cuenta...");
-                  const formData = new FormData();
-                  formData.set("email", suspendedInfo.email);
-                  formData.set("password", reactivationPassword);
+                  setReactivationLoading(true)
+                  const idCarga = toast.loading("Reactivando cuenta...")
+                  const formData = new FormData()
+                  formData.set("email", suspendedInfo.email)
+                  formData.set("password", reactivationPassword)
                   try {
-                    const res = await reactivarCuentaAction(formData);
+                    const res = await reactivarCuentaAction(formData)
                     if (res?.error) {
-                      toast.error(res.error, { id: idCarga });
+                      toast.error(res.error, { id: idCarga })
                     } else {
-                      toast.success("¡Bienvenido de nuevo a Bolsa Educativa! Cuenta reactivada.", { id: idCarga });
-                      router.push(res.rol === "EMPRESA" ? "/empresa/inicio" : "/inicio");
+                      toast.success("¡Bienvenido de nuevo a Joby! Cuenta reactivada.", { id: idCarga })
+                      router.push(res.rol === "EMPRESA" ? "/empresa/inicio" : "/inicio")
                     }
                   } catch (err) {
-                    toast.error("Ocurrió un error inesperado al reactivar la cuenta.", { id: idCarga });
+                    toast.error("Ocurrió un error inesperado al reactivar la cuenta.", { id: idCarga })
                   } finally {
-                    setReactivationLoading(false);
-                    setShowReactivateModal(false);
-                    setSuspendedInfo(null);
-                    setReactivationPassword("");
+                    setReactivationLoading(false)
+                    setShowReactivateModal(false)
+                    setSuspendedInfo(null)
+                    setReactivationPassword("")
                   }
                 }}
-                className="w-full sm:w-1/2 h-12 rounded-2xl bg-teal-600 hover:bg-teal-700 disabled:bg-gray-100 disabled:text-gray-400 text-white text-xs sm:text-sm font-bold transition-all shadow-lg shadow-teal-100 disabled:shadow-none cursor-pointer flex items-center justify-center gap-2"
+                className="w-full sm:w-1/2 h-12 rounded-2xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-100 disabled:text-slate-400 text-white text-xs sm:text-sm font-bold transition-all shadow-lg shadow-emerald-100 disabled:shadow-none cursor-pointer flex items-center justify-center gap-2"
               >
                 {reactivationLoading && <Loader2 className="w-4 h-4 animate-spin" />}
                 Sí, reactivar
@@ -287,7 +470,13 @@ function LoginContent() {
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen flex items-center justify-center bg-background"><Loader2 className="w-10 h-10 animate-spin text-primary" /></div>}>
+    <Suspense
+      fallback={
+        <div className="min-h-screen flex items-center justify-center bg-white">
+          <Loader2 className="w-10 h-10 animate-spin text-emerald-600" />
+        </div>
+      }
+    >
       <LoginContent />
     </Suspense>
   )

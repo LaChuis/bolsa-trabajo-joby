@@ -23,7 +23,10 @@ export default async function EmpresaInicioPage() {
                     comunicaciones: {
                         orderBy: { createdAt: 'desc' },
                         take: 5
-                    }
+                    },
+                    constanciaFiscal: {
+                        select: { archivoSubidoAt: true, resultado: true },
+                    },
                 }
             }
         }
@@ -37,10 +40,12 @@ export default async function EmpresaInicioPage() {
 
     // Cálculo de métricas
     const totalVacantes = empresa.vacantes.length;
-    const vacantesActivas = empresa.vacantes.filter((v: any) => v.estado === "ACTIVA").length;
-    const vacantesBorrador = empresa.vacantes.filter((v: any) => v.estado === "BORRADOR").length;
+    const vacantesActivas = empresa.vacantes.filter((v) => v.estado === "ACTIVA").length;
 
-    const { progreso, faltantesAlerta } = calcularProgresoEmpresa(empresa);
+    const constanciaFiscalLista =
+        empresa.constanciaFiscal?.resultado === "VALIDADA" ||
+        (empresa.constanciaFiscal?.resultado === "PENDIENTE" && Boolean(empresa.constanciaFiscal.archivoSubidoAt));
+    const { progreso, faltantesAlerta } = calcularProgresoEmpresa({ ...empresa, constanciaFiscalLista });
     const estatus = empresa.estatus_verificacion;
     const mostrarBarra = debeMostrarBarraProgreso(estatus);
     const aprobada = empresaAprobada(estatus);

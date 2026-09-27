@@ -3,12 +3,14 @@
 import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { Heart, Building2, Briefcase, Trash2, ShieldCheck, Clock, MessageSquare, User } from "lucide-react";
+import { Heart, Building2, Briefcase, Trash2, ShieldCheck, Clock, MessageSquare, User, Share2, Link as LinkIcon, Check } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { toast } from "sonner";
-import { establecerReaccionAction, retirarPublicacionAction } from "@/actions/comunidad/publicaciones";
+import { establecerReaccionAction, retirarPublicacionAction, compartirPublicacionAction } from "@/actions/comunidad/publicaciones";
 import ModalReportar from "./ModalReportar";
 import SeccionComentarios from "./SeccionComentarios";
 import { TarjetaLogroPublicacion } from "./TarjetaLogroPublicacion";
+import { encodeId } from "@/lib/hash";
 
 interface PublicacionCardProps {
     publicacion: {
@@ -53,6 +55,8 @@ export default function PublicacionCard({ publicacion, onRetirada }: Publicacion
     const [mostrarComentarios, setMostrarComentarios] = useState(false);
     const [reaccionando, setReaccionando] = useState(false);
     const [retirando, setRetirando] = useState(false);
+    const [compartirAbierto, setCompartirAbierto] = useState(false);
+    const [linkCopiado, setLinkCopiado] = useState(false);
 
     const esEmpresa = !!publicacion.empresa;
     const autorNombre = esEmpresa
@@ -100,6 +104,72 @@ export default function PublicacionCard({ publicacion, onRetirada }: Publicacion
         }
     };
 
+    const urlPublica = typeof window !== "undefined"
+        ? `${window.location.origin}/comunidad?pub=${publicacion.id}`
+        : `/comunidad?pub=${publicacion.id}`;
+
+    const textoCompartir = (publicacion.contenido || "").slice(0, 140);
+
+    async function registrarCompartido(plataforma: "LINK_COPIADO" | "WHATSAPP" | "FACEBOOK" | "X" | "EMAIL" | "NATIVE_SHARE" | "OTRO") {
+        const res = await compartirPublicacionAction({ publicacionId: publicacion.id, plataforma });
+        if (res?.error) toast.error(res.error);
+    }
+
+    async function handleCopiarLink() {
+        try {
+            await navigator.clipboard.writeText(urlPublica);
+            setLinkCopiado(true);
+            setTimeout(() => setLinkCopiado(false), 2000);
+            await registrarCompartido("LINK_COPIADO");
+            toast.success("Enlace copiado al portapapeles.");
+        } catch {
+            toast.error("No se pudo copiar el enlace.");
+        }
+    }
+
+    function handleWhatsApp() {
+        const url = `https://wa.me/?text=${encodeURIComponent(textoCompartir + " — " + urlPublica)}`;
+        window.open(url, "_blank", "noopener,noreferrer");
+        registrarCompartido("WHATSAPP");
+        setCompartirAbierto(false);
+    }
+
+    function handleFacebook() {
+        const url = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(urlPublica)}`;
+        window.open(url, "_blank", "noopener,noreferrer");
+        registrarCompartido("FACEBOOK");
+        setCompartirAbierto(false);
+    }
+
+    function handleX() {
+        const url = `https://twitter.com/intent/tweet?text=${encodeURIComponent(textoCompartir)}&url=${encodeURIComponent(urlPublica)}`;
+        window.open(url, "_blank", "noopener,noreferrer");
+        registrarCompartido("X");
+        setCompartirAbierto(false);
+    }
+
+    function handleEmail() {
+        const subject = "Publicación de Joby";
+        const body = `${textoCompartir}\n\n${urlPublica}`;
+        window.location.href = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+        registrarCompartido("EMAIL");
+        setCompartirAbierto(false);
+    }
+
+    async function handleNativeShare() {
+        if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+            try {
+                await navigator.share({ title: "Publicación en Joby", text: textoCompartir, url: urlPublica });
+                await registrarCompartido("NATIVE_SHARE");
+            } catch (err: any) {
+                if (err?.name !== "AbortError") toast.error("No se pudo compartir.");
+            }
+        } else {
+            await handleCopiarLink();
+        }
+        setCompartirAbierto(false);
+    }
+
     const fechaFormateada = new Date(publicacion.createdAt).toLocaleDateString("es-MX", {
         day: "numeric",
         month: "short",
@@ -130,7 +200,14 @@ export default function PublicacionCard({ publicacion, onRetirada }: Publicacion
                         <div className="flex items-center gap-1.5 flex-wrap">
                             {esEmpresa ? (
                                 <Link
-                                    href={`/perfil-publico-empresa/${publicacion.empresa?.id}`}
+                                    href={`/perfil-publico-empresa/${encodeId(publicacion.empresa?.id)}`}
+                                    className="font-semibold text-stone-900 dark:text-stone-100 hover:text-teal-600 dark:hover:text-teal-400 transition-colors text-sm sm:text-base"
+                                >
+                                    {autorNombre}
+                                </Link>
+                            ) : publicacion.autorEstudiante?.id ? (
+                                <Link
+                                    href={`/p/${encodeId(publicacion.autorEstudiante.id)}`}
                                     className="font-semibold text-stone-900 dark:text-stone-100 hover:text-teal-600 dark:hover:text-teal-400 transition-colors text-sm sm:text-base"
                                 >
                                     {autorNombre}
@@ -212,7 +289,7 @@ export default function PublicacionCard({ publicacion, onRetirada }: Publicacion
                         <div>
                             {publicacion.vacante.disponible ? (
                                 <Link
-                                    href={`/perfil-publico-empresa/${publicacion.empresa?.id}?vacante=${publicacion.vacante.id}`}
+                                    href={`/perfil-publico-empresa/${encodeId(publicacion.empresa?.id)}?vacante=${encodeId(publicacion.vacante.id)}`}
                                     className="inline-flex items-center px-3 py-1.5 text-xs font-semibold text-white bg-teal-600 hover:bg-teal-700 rounded-lg transition-colors shrink-0"
                                 >
                                     Ver Vacante
@@ -262,6 +339,65 @@ export default function PublicacionCard({ publicacion, onRetirada }: Publicacion
                         <span>{comentariosCount}</span>
                         <span className="hidden sm:inline">comentario{comentariosCount !== 1 ? "s" : ""}</span>
                     </button>
+
+                    <Popover open={compartirAbierto} onOpenChange={setCompartirAbierto}>
+                        <PopoverTrigger asChild>
+                            <button
+                                type="button"
+                                className="inline-flex items-center gap-2 text-xs sm:text-sm font-medium px-3 py-1.5 rounded-lg text-stone-600 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-stone-800 transition-all"
+                            >
+                                <Share2 className="w-4 h-4" />
+                                <span className="hidden sm:inline">Compartir</span>
+                            </button>
+                        </PopoverTrigger>
+                        <PopoverContent align="end" sideOffset={6} className="w-56 p-2 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800">
+                            <div className="flex flex-col gap-1">
+                                <button
+                                    type="button"
+                                    onClick={handleWhatsApp}
+                                    className="w-full text-left px-3 py-2 text-xs font-semibold rounded-lg hover:bg-stone-100 dark:hover:bg-stone-800 flex items-center gap-2"
+                                >
+                                    <span className="text-base">💬</span> WhatsApp
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={handleFacebook}
+                                    className="w-full text-left px-3 py-2 text-xs font-semibold rounded-lg hover:bg-stone-100 dark:hover:bg-stone-800 flex items-center gap-2"
+                                >
+                                    <span className="text-base">📘</span> Facebook
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={handleX}
+                                    className="w-full text-left px-3 py-2 text-xs font-semibold rounded-lg hover:bg-stone-100 dark:hover:bg-stone-800 flex items-center gap-2"
+                                >
+                                    <span className="text-base">✕</span> X (Twitter)
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={handleEmail}
+                                    className="w-full text-left px-3 py-2 text-xs font-semibold rounded-lg hover:bg-stone-100 dark:hover:bg-stone-800 flex items-center gap-2"
+                                >
+                                    <span className="text-base">✉️</span> Email
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={handleNativeShare}
+                                    className="w-full text-left px-3 py-2 text-xs font-semibold rounded-lg hover:bg-stone-100 dark:hover:bg-stone-800 flex items-center gap-2"
+                                >
+                                    <Share2 className="w-3.5 h-3.5" /> Compartir nativo
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={handleCopiarLink}
+                                    className="w-full text-left px-3 py-2 text-xs font-semibold rounded-lg hover:bg-stone-100 dark:hover:bg-stone-800 flex items-center gap-2"
+                                >
+                                    {linkCopiado ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <LinkIcon className="w-3.5 h-3.5" />}
+                                    {linkCopiado ? "¡Copiado!" : "Copiar enlace"}
+                                </button>
+                            </div>
+                        </PopoverContent>
+                    </Popover>
                 </div>
 
                 <div className="text-xs text-stone-400">

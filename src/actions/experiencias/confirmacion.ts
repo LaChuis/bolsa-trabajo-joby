@@ -202,6 +202,7 @@ export async function validarExperienciaInstitucionalAction(input: {
 
 /**
  * Consulta la lista de experiencias vinculadas a la empresa para su revisión y confirmación.
+ * Sincroniza automáticamente cualquier postulación ACEPTADA que aún no tenga expediente de experiencia.
  */
 export async function obtenerSolicitudesValidacionEmpresaAction() {
     const usuario = await getUsuarioAutenticado();
@@ -209,6 +210,56 @@ export async function obtenerSolicitudesValidacionEmpresaAction() {
         return { pendientes: [], confirmadas: [], historial: [] };
     }
 
+    // 1. Auto-sincronizar postulaciones ACEPTADAS de la empresa que aún no tengan ExperienciaEstudiante
+    const todasPostAceptadas = await prisma.postulacion.findMany({
+        where: {
+            estatus: "ACEPTADA",
+            vacante: { empresaId: usuario.empresa.id }
+        },
+        include: {
+            vacante: true,
+            estudiante: {
+                include: {
+                    usuario: true
+                }
+            }
+        }
+    });
+
+    const expsExistentesIds = await prisma.experienciaEstudiante.findMany({
+        where: {
+            empresaId: usuario.empresa.id,
+            postulacionId: { in: todasPostAceptadas.map(p => p.id) }
+        },
+        select: { postulacionId: true }
+    });
+    const setIdsConExp = new Set(expsExistentesIds.map(e => e.postulacionId));
+    const postulacionesSinExp = todasPostAceptadas.filter(p => !setIdsConExp.has(p.id));
+
+    for (const post of postulacionesSinExp) {
+        const perfilEst = await obtenerOCrearPerfilComunidad(post.estudiante.usuario);
+        if (perfilEst) {
+            await prisma.experienciaEstudiante.create({
+                data: {
+                    estudianteId: post.estudianteId,
+                    perfilId: perfilEst.perfil.id,
+                    empresaId: usuario.empresa.id,
+                    tipo: post.vacante.tipo_contrato === "ESTADIA" ? "ESTADIA_PRACTICAS" : "EMPLEO_FORMAL",
+                    puestoFuncion: post.vacante.titulo,
+                    fechaInicio: post.resueltaAt || post.createdAt,
+                    fechaFin: null,
+                    esActual: true,
+                    habilidades: post.vacante.habilidades_req || [],
+                    postulacionId: post.id,
+                    estatusConfirmacion: "SOLICITADA_EMPRESA",
+                    version: 1,
+                    compartidaEnMuro: false
+                }
+            });
+        }
+    }
+
+    // 2. Traer todas las experiencias de la empresa con sus datos enriquecidos
     const todas = await prisma.experienciaEstudiante.findMany({
         where: { empresaId: usuario.empresa.id },
         include: {
@@ -223,6 +274,19 @@ export async function obtenerSolicitudesValidacionEmpresaAction() {
                     carrera: { select: { nombre: true } }
                 }
             },
+            postulacion: {
+                include: {
+                    vacante: {
+                        select: {
+                            id: true,
+                            titulo: true,
+                            tipo_contrato: true,
+                            modalidad: true,
+                            habilidades_req: true
+                        }
+                    }
+                }
+            },
             confirmaciones: {
                 orderBy: { createdAt: "desc" }
             }
@@ -230,8 +294,14 @@ export async function obtenerSolicitudesValidacionEmpresaAction() {
         orderBy: { updatedAt: "desc" }
     });
 
-    const pendientes = todas.filter(e => e.estatusConfirmacion === "SOLICITADA_EMPRESA" || e.estatusConfirmacion === "CORRECCION_SOLICITADA");
-    const confirmadas = todas.filter(e => e.estatusConfirmacion === "CONFIRMADA_EMPRESA" || e.estatusConfirmacion === "CONFIRMADA_INSTITUCION");
+    const pendientes = todas.filter(
+        e => e.estatusConfirmacion === "SOLICITADA_EMPRESA" ||
+             e.estatusConfirmacion === "CORRECCION_SOLICITADA" ||
+             (e.postulacionId !== null && e.estatusConfirmacion === "DECLARADA")
+    );
+    const confirmadas = todas.filter(
+        e => e.estatusConfirmacion === "CONFIRMADA_EMPRESA" || e.estatusConfirmacion === "CONFIRMADA_INSTITUCION"
+    );
 
     return {
         pendientes,

@@ -136,7 +136,7 @@ export async function confirmarOfertaPlazaService(
                     titulo: "🎉 ¡Plaza confirmada por el candidato!",
                     mensaje: `El candidato ${estudianteNombreCompleto} ha confirmado su plaza para la vacante "${vacanteTitulo}".`,
                     enlace: `/empresa/vacantes`,
-                    tipo: "SUCCESS"
+                    tipo: "GENERAL"
                 }
             });
 
@@ -310,7 +310,7 @@ export async function declinarOfertaPlazaService(
                     titulo: "Oferta declinada - Plaza liberada",
                     mensaje: `El candidato ${estudianteNombreCompleto} ha declinado la oferta para "${vacanteTitulo}". La plaza se encuentra disponible nuevamente en tu panel.`,
                     enlace: `/empresa/vacantes`,
-                    tipo: "INFO"
+                    tipo: "GENERAL"
                 }
             });
 
@@ -353,3 +353,4 @@ export async function declinarOfertaPlazaService(
         return { success: false, error: error?.message || "Error al declinar la oferta." };
     }
 }
+

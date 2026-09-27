@@ -54,7 +54,7 @@ export default function AvatarEmpresa({ logoActualUrl, iniciales }: AvatarEmpres
         const idCarga = toast.loading("Procesando y guardando logo...");
 
         try {
-            const croppedFile = await getCroppedImg(imageSrc, croppedAreaPixels);
+            const croppedFile = await getCroppedImg(imageSrc, croppedAreaPixels, 400, 400);
 
             const formData = new FormData();
             formData.append("logo", croppedFile);

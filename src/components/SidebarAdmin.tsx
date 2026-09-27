@@ -22,9 +22,13 @@ export default function SidebarAdmin({ admin, onClose }: SidebarAdminProps) {
     return (
         <aside className="flex flex-col w-80 bg-white border-r border-gray-200 h-screen sticky top-0 rounded-r-[20px] drop-shadow-sm z-40 overflow-y-auto no-scrollbar">
             <div className="p-6 flex items-center justify-between">
-                <div>
-                    <span className="font-bold text-primary text-xl tracking-tight">Joby</span>
-                    <span className="ml-2 text-[10px] font-bold text-primary/70 uppercase tracking-wider bg-primary/10 px-2 py-0.5 rounded-full">Admin</span>
+                <div className="flex items-center gap-2">
+                    <div className="w-7 h-7 bg-emerald-600 rounded-lg flex items-center justify-center text-white font-bold italic text-xs shadow-xs">UT</div>
+                    <div className="flex items-center gap-1.5">
+                        <span className="font-extrabold text-primary text-xl tracking-tight">Joby</span>
+                        <span className="text-xs text-slate-500 font-medium">· UT Chetumal</span>
+                    </div>
+                    <span className="text-[10px] font-bold text-primary/70 uppercase tracking-wider bg-primary/10 px-2 py-0.5 rounded-full ml-1">Admin</span>
                 </div>
                 {onClose && (
                     <button onClick={onClose} className="md:hidden text-gray-400 hover:text-gray-600">

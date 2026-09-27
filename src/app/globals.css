@@ -162,6 +162,83 @@
   to { width: 100%; }
 }
 
+/* Joby: sombras distintivas para elevaciones de tarjetas */
+:root {
+  --shadow-soft: 0 1px 2px 0 rgb(15 23 42 / 0.04), 0 1px 3px 0 rgb(15 23 42 / 0.06);
+  --shadow-elev:
+    0 4px 6px -1px rgb(15 23 42 / 0.05),
+    0 2px 4px -2px rgb(15 23 42 / 0.05);
+  --shadow-elev-lg:
+    0 10px 15px -3px rgb(15 23 42 / 0.06),
+    0 4px 6px -4px rgb(15 23 42 / 0.06);
+}
+
+.dark {
+  --shadow-soft: 0 1px 2px 0 rgb(0 0 0 / 0.4), 0 1px 3px 0 rgb(0 0 0 / 0.5);
+  --shadow-elev:
+    0 4px 6px -1px rgb(0 0 0 / 0.5),
+    0 2px 4px -2px rgb(0 0 0 / 0.5);
+  --shadow-elev-lg:
+    0 10px 15px -3px rgb(0 0 0 / 0.55),
+    0 4px 6px -4px rgb(0 0 0 / 0.5);
+}
+
+/* Joby: animación "shine" para CTAs principales */
+@keyframes joby-shine {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.joby-shine {
+  background-image: linear-gradient(
+    100deg,
+    transparent 30%,
+    rgb(255 255 255 / 0.18) 50%,
+    transparent 70%
+  );
+  background-size: 200% 100%;
+  animation: joby-shine 2.6s ease-in-out infinite;
+}
+
+/* Joby: pulso sutil para badges "live" / confirmados */
+@keyframes joby-ring {
+  0% {
+    box-shadow: 0 0 0 0 currentColor;
+    opacity: 0.6;
+  }
+  70% {
+    box-shadow: 0 0 0 6px transparent;
+    opacity: 0;
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+    opacity: 0;
+  }
+}
+
+.joby-ring {
+  animation: joby-ring 1.8s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+/* Joby: gradiente de marca para hero */
+.joby-hero-gradient {
+  background:
+    radial-gradient(at 0% 0%, rgb(0 147 116 / 0.10), transparent 50%),
+    radial-gradient(at 100% 0%, rgb(16 185 129 / 0.08), transparent 50%),
+    radial-gradient(at 50% 100%, rgb(20 184 166 / 0.06), transparent 60%);
+}
+
+.dark .joby-hero-gradient {
+  background:
+    radial-gradient(at 0% 0%, rgb(0 147 116 / 0.18), transparent 50%),
+    radial-gradient(at 100% 0%, rgb(16 185 129 / 0.12), transparent 50%),
+    radial-gradient(at 50% 100%, rgb(20 184 166 / 0.10), transparent 60%);
+}
+
 /* Bloquear scroll cuando un modal está abierto */
 body.modal-open {
   overflow: hidden !important;

@@ -47,3 +47,5 @@ next-env.d.ts
 
 # claude code (config local de máquina; el resto de .claude/ sí se versiona)
 .claude/settings.local.json
+
+.vscode/

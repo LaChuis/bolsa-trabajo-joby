@@ -9,6 +9,7 @@ import {
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { useScrollLock } from "@/hooks/useScrollLock";
+import { JobyButton } from "@/components/joby";
 
 interface Experiencia {
   empresa: string;
@@ -57,7 +58,7 @@ export default function ImportarCVModal({ onClose }: ImportarCVModalProps) {
   const [newHabilidad, setNewHabilidad] = useState("");
   const [newIdioma, setNewIdioma] = useState("");
   const [isSaving, setIsSaving] = useState(false);
-  
+
   const fileInputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
 
@@ -115,10 +116,10 @@ export default function ImportarCVModal({ onClose }: ImportarCVModalProps) {
 
       if (!response.ok) {
         if (result.error === "PAYWALL_LIMIT") {
-          toast.error("Límite de créditos alcanzado");
+          toast.error(result.message || "Límite de créditos alcanzado", {
+            duration: 6000,
+          });
           setStep("UPLOAD");
-          // Notificar paywall
-          alert(result.message);
           onClose();
           return;
         }
@@ -805,12 +806,14 @@ export default function ImportarCVModal({ onClose }: ImportarCVModalProps) {
                   Los datos de tu currículum se han guardado e integrado en tu perfil profesional de Joby. Las empresas ya pueden visualizar tu información actualizada.
                 </p>
               </div>
-              <button 
+              <JobyButton
+                variant="primary"
+                size="default"
                 onClick={handleFinalize}
-                className="bg-teal-600 hover:bg-teal-700 text-white font-semibold px-6 py-2.5 rounded-xl flex items-center gap-2 transition-colors shadow-md"
+                rightIcon={<ChevronRight className="w-4 h-4" />}
               >
-                Volver a Mi Perfil <ChevronRight className="w-4 h-4" />
-              </button>
+                Volver a Mi Perfil
+              </JobyButton>
             </div>
           )}
 

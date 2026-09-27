@@ -2,57 +2,116 @@
 
 import { usePathname } from "next/navigation";
 import Link from "next/link";
-import { CheckCircle2, X } from "lucide-react";
+import { CheckCircle2, X, Sparkles } from "lucide-react";
+import { JobyBadge } from "@/components/joby";
 
 const PASOS = [
-    { id: 1, path: "/perfil/editar/paso-1", titulo: "Sobre ti" },
-    { id: 2, path: "/perfil/editar/paso-2", titulo: "Tus Armas" },
-    { id: 3, path: "/perfil/editar/paso-3", titulo: "Escaparate" },
-];
+    {
+        id: 1,
+        path: "/perfil/editar/paso-1",
+        titulo: "Sobre ti",
+        subtitulo: "Ubicación y bio",
+    },
+    {
+        id: 2,
+        path: "/perfil/editar/paso-2",
+        titulo: "Tus Armas",
+        subtitulo: "Habilidades e idiomas",
+    },
+    {
+        id: 3,
+        path: "/perfil/editar/paso-3",
+        titulo: "Escaparate",
+        subtitulo: "CV y enlaces",
+    },
+] as const;
 
-export default function EditarPerfilLayout({ children }: { children: React.ReactNode }) {
+export default function EditarPerfilLayout({
+    children,
+}: {
+    children: React.ReactNode;
+}) {
     const pathname = usePathname();
-
-    // Averiguamos en qué paso estamos basándonos en la URL
-    const pasoActual = PASOS.find(p => pathname.includes(p.path))?.id || 1;
+    const pasoActual = PASOS.find((p) => pathname.includes(p.path))?.id || 1;
+    const progreso = ((pasoActual - 1) / (PASOS.length - 1)) * 100;
 
     return (
-        <div className="max-w-2xl mx-auto py-8 px-4">
+        <div className="max-w-2xl mx-auto py-6 sm:py-8 px-4">
             <div className="flex items-center justify-between mb-6">
-                <h1 className="text-3xl font-bold text-gray-800">Completa tu Perfil</h1>
-                <Link 
-                    href="/perfil" 
-                    className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-gray-500 bg-white border border-gray-200 hover:text-gray-800 hover:bg-gray-50 rounded-full transition-all shadow-sm"
+                <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-2xl bg-primary/10 text-primary flex items-center justify-center">
+                        <Sparkles className="size-5" />
+                    </div>
+                    <div>
+                        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
+                            Completa tu Perfil
+                        </h1>
+                        <p className="text-xs text-muted-foreground">
+                            Paso {pasoActual} de {PASOS.length}
+                        </p>
+                    </div>
+                </div>
+                <Link
+                    href="/perfil"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-bold text-muted-foreground bg-card border border-border hover:text-foreground hover:bg-muted rounded-full transition-all shadow-soft"
                     title="Cerrar y volver a mi perfil"
                 >
-                    <X className="w-4 h-4" />
-                    <span>Cerrar</span>
+                    <X className="size-4" />
+                    <span className="hidden sm:inline">Cerrar</span>
                 </Link>
             </div>
 
-            {/* Stepper Visual */}
-            <div className="flex items-center justify-between mb-8 relative">
-                <div className="absolute left-0 top-1/2 -translate-y-1/2 w-full h-1 bg-gray-200 -z-10 rounded-full"></div>
-                <div
-                    className="absolute left-0 top-1/2 -translate-y-1/2 h-1 bg-teal-500 -z-10 rounded-full transition-all duration-500 ease-in-out"
-                    style={{ width: `${((pasoActual - 1) / (PASOS.length - 1)) * 100}%` }}
-                ></div>
-
-                {PASOS.map((paso) => (
-                    <div key={paso.id} className="flex flex-col items-center gap-2 bg-gray-50 px-2">
-                        <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs transition-colors border-2 
-                            ${pasoActual >= paso.id ? "bg-teal-600 text-white border-teal-600" : "bg-white text-gray-400 border-gray-300"}`}>
-                            {pasoActual > paso.id ? <CheckCircle2 className="w-5 h-5" /> : paso.id}
-                        </div>
-                        <span className={`text-xs font-medium hidden sm:block ${pasoActual >= paso.id ? "text-teal-700" : "text-gray-500"}`}>
-                            {paso.titulo}
-                        </span>
-                    </div>
-                ))}
+            {/* Stepper */}
+            <div className="mb-8 space-y-3">
+                <div className="flex items-center justify-between relative">
+                    <div className="absolute left-0 top-1/2 -translate-y-1/2 w-full h-1 bg-muted rounded-full -z-10" />
+                    <div
+                        className="absolute left-0 top-1/2 -translate-y-1/2 h-1 bg-primary rounded-full -z-10 transition-all duration-500 ease-out"
+                        style={{ width: `${progreso}%` }}
+                    />
+                    {PASOS.map((paso) => {
+                        const completado = pasoActual > paso.id;
+                        const activo = pasoActual === paso.id;
+                        return (
+                            <div
+                                key={paso.id}
+                                className="flex flex-col items-center gap-2 bg-background px-1 sm:px-2"
+                            >
+                                <div
+                                    className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center font-bold text-xs sm:text-sm transition-all border-2 ${
+                                        completado
+                                            ? "bg-primary text-primary-foreground border-primary shadow-soft"
+                                            : activo
+                                              ? "bg-card text-primary border-primary shadow-soft scale-110"
+                                              : "bg-card text-muted-foreground border-border"
+                                    }`}
+                                >
+                                    {completado ? (
+                                        <CheckCircle2 className="size-5" />
+                                    ) : (
+                                        paso.id
+                                    )}
+                                </div>
+                                <div className="text-center">
+                                    <span
+                                        className={`text-[10px] sm:text-xs font-bold block ${activo ? "text-primary" : completado ? "text-foreground" : "text-muted-foreground"}`}
+                                    >
+                                        {paso.titulo}
+                                    </span>
+                                    <span className="text-[9px] sm:text-[10px] text-muted-foreground hidden sm:block">
+                                        {paso.subtitulo}
+                                    </span>
+                                </div>
+                            </div>
+                        );
+                    })}
+                </div>
+                <JobyBadge tone="teal" size="xs" className="mx-auto block w-fit">
+                    {progreso}% completado
+                </JobyBadge>
             </div>
 
-            {/* Aquí se inyectará el paso 1, 2 o 3 dependiendo de la URL */}
-            <div className="bg-white p-6 sm:p-8 rounded-2xl border border-gray-200 shadow-sm">
+            <div className="bg-card p-5 sm:p-8 rounded-2xl border border-border shadow-soft">
                 {children}
             </div>
         </div>

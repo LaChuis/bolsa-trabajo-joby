@@ -25,7 +25,13 @@ export default function DashboardShellEmpresa({ children, perfil }: { children: 
             <main className="flex-1 flex flex-col w-full md:w-auto">
                 {/* Header móvil */}
                 <header className="md:hidden bg-white border-b border-gray-200 p-4 flex justify-between items-center sticky top-0 z-10 shadow-sm">
-                    <span className="font-bold text-indigo-700 text-xl">Joby</span>
+                    <div className="flex items-center gap-2">
+                        <div className="w-7 h-7 bg-indigo-600 rounded-lg flex items-center justify-center text-white font-bold italic text-xs shadow-xs">UT</div>
+                        <div className="flex items-center gap-1.5">
+                            <span className="font-extrabold text-indigo-700 text-xl tracking-tight">Joby</span>
+                            <span className="text-xs text-slate-500 font-medium">· UT Chetumal</span>
+                        </div>
+                    </div>
                     <button onClick={() => setSidebarOpen(true)} className="text-gray-500 hover:bg-gray-100 p-2 rounded-md">
                         <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" /></svg>
                     </button>

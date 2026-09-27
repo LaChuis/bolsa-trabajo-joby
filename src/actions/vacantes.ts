@@ -20,6 +20,7 @@ const vacanteSchema = z.object({
     idiomas_req: z.array(z.string()),
     sueldo_min: z.number().optional().nullable(),
     sueldo_max: z.number().optional().nullable(),
+    numPosiciones: z.coerce.number().int().min(1, "Mínimo 1 plaza").max(99, "Máximo 99 plazas").default(1),
     horario: z
         .string()
         .regex(
@@ -104,6 +105,7 @@ export async function crearVacanteAction(datos: any) {
                 idiomas_req: data.idiomas_req || [],
                 sueldo_min: data.sueldo_min,
                 sueldo_max: data.sueldo_max,
+                numPosiciones: data.numPosiciones || 1,
                 horario: data.horario,
                 fecha_limite: data.fecha_limite,
                 estatus: EstatusVacante.ABIERTA,
@@ -163,6 +165,7 @@ export async function editarVacanteAction(id: number, datos: any) {
                 idiomas_req: z.array(z.string()),
                 sueldo_min: z.number().optional().nullable(),
                 sueldo_max: z.number().optional().nullable(),
+                numPosiciones: z.coerce.number().int().min(1, "Mínimo 1 plaza").max(99, "Máximo 99 plazas").default(1),
                 horario: z
                     .string()
                     .regex(
@@ -211,6 +214,7 @@ export async function editarVacanteAction(id: number, datos: any) {
                 idiomas_req: data.idiomas_req || [],
                 sueldo_min: data.sueldo_min,
                 sueldo_max: data.sueldo_max,
+                numPosiciones: data.numPosiciones || 1,
                 horario: data.horario,
                 fecha_limite: data.fecha_limite,
             },

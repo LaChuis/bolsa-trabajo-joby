@@ -1,52 +1,66 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { 
-    X, 
-    FileText, 
-    Upload, 
-    ShieldCheck, 
-    Clock, 
+import {
+    X,
+    FileText,
+    Upload,
+    ShieldCheck,
+    Clock,
     AlertTriangle,
     ChevronRight,
-    Loader2
+    Loader2,
+    Info
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { postularVacanteAction } from "@/actions/postulaciones";
 import { toast } from "sonner";
 import { useScrollLock } from "@/hooks/useScrollLock";
+import { esVacanteEstadiaProfesional, MENSAJE_AVISO_ESTADIA } from "@/lib/avisoEstadia";
+import type { TipoContrato } from "@prisma/client";
 
 interface ModalPostulacionProps {
     vacanteId: number;
     vacanteTitulo: string;
     empresaNombre: string;
     tieneCVPerfil: boolean;
+    tipoContrato?: TipoContrato;
     isEdit?: boolean;
     onClose: () => void;
     onSuccess: () => void;
 }
 
-export default function ModalPostulacion({ 
-    vacanteId, 
-    vacanteTitulo, 
-    empresaNombre, 
+export default function ModalPostulacion({
+    vacanteId,
+    vacanteTitulo,
+    empresaNombre,
     tieneCVPerfil,
+    tipoContrato,
     isEdit = false,
     onClose,
-    onSuccess 
+    onSuccess
 }: ModalPostulacionProps) {
     useScrollLock();
     const [isPending, startTransition] = useTransition();
     const [opcionCV, setOpcionCV] = useState<"perfil" | "nuevo">(tieneCVPerfil ? "perfil" : "nuevo");
     const [archivoNuevo, setArchivoNuevo] = useState<File | null>(null);
+    const [aceptaTramitesEstadia, setAceptaTramitesEstadia] = useState(false);
+
+    const requiereAvisoEstadia = tipoContrato
+        ? esVacanteEstadiaProfesional({ tipo_contrato: tipoContrato })
+        : false;
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        
+
+        if (requiereAvisoEstadia && !aceptaTramitesEstadia) {
+            return toast.error("Confirma que completarás los trámites de estadía antes de iniciar con la empresa.");
+        }
+
         const formData = new FormData();
         formData.append("vacanteId", vacanteId.toString());
         formData.append("opcionCV", opcionCV);
-        
+
         if (opcionCV === "nuevo") {
             if (!archivoNuevo) {
                 return toast.error("Por favor selecciona un archivo PDF.");
@@ -86,6 +100,33 @@ export default function ModalPostulacion({
                 </div>
 
                 <form onSubmit={handleSubmit} className="p-8">
+                    {requiereAvisoEstadia && (
+                        <div className="mb-6 rounded-2xl border border-amber-200 bg-amber-50 p-4 space-y-3">
+                            <div className="flex items-start gap-3">
+                                <Info className="w-5 h-5 text-amber-700 mt-0.5 shrink-0" />
+                                <div className="space-y-1">
+                                    <p className="text-xs font-black uppercase tracking-tighter text-amber-900">
+                                        Vacante de estadía profesional
+                                    </p>
+                                    <p className="text-xs text-amber-900/80 leading-relaxed">
+                                        {MENSAJE_AVISO_ESTADIA}
+                                    </p>
+                                </div>
+                            </div>
+                            <label className="flex items-start gap-2 text-xs text-amber-900 cursor-pointer">
+                                <input
+                                    type="checkbox"
+                                    checked={aceptaTramitesEstadia}
+                                    onChange={(event) => setAceptaTramitesEstadia(event.target.checked)}
+                                    className="mt-0.5 h-4 w-4 rounded border-amber-300 text-amber-600 focus:ring-amber-500"
+                                />
+                                <span>
+                                    Entiendo que debo completar los trámites de estadía ante Vinculación Académica antes de iniciar formalmente con la empresa.
+                                </span>
+                            </label>
+                        </div>
+                    )}
+
                     {/* Selección de CV */}
                     <div className="space-y-4 mb-8">
                         <label className="text-xs font-black text-gray-400 uppercase tracking-widest mb-2 block">
@@ -180,7 +221,7 @@ export default function ModalPostulacion({
                             <div>
                                 <p className="text-xs font-black text-gray-800 uppercase tracking-tighter">Snapshoot Inmutable</p>
                                 <p className="text-[10px] font-bold text-gray-500 leading-tight">
-                                    Tu perfil y CV se "congelarán" para esta empresa. Si editas tu perfil general después de postularte, la empresa seguirá viendo esta versión.
+                                    Tu perfil y CV se «congelarán» para esta empresa. Si editas tu perfil general después de postularte, la empresa seguirá viendo esta versión.
                                 </p>
                             </div>
                         </div>
