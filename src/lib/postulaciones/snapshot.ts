@@ -1,104 +1,126 @@
-/**
- * Generador y lector de snapshots inmutables para el proceso de postulación (V1 / V2).
- */
+import type { Prisma } from "@prisma/client";
+import { z } from "zod";
 
-export interface SnapshotPerfilV2 {
-    version: 2;
-    fechaCaptura: string;
-    identidad: {
-        nombre: string;
-        apellidoPaterno: string;
-        apellidoMaterno: string | null;
-        matricula: string;
-        foto_perfil_url: string | null;
-        estado: string | null;
-        municipio: string | null;
-        reubicacion: string;
-        tipos_contrato: string[];
-        universidad: string;
-        universidadSiglas: string;
-        carrera: string;
+export type EstudianteParaSnapshot = Prisma.EstudianteGetPayload<{
+    include: {
+        universidad: true;
+        carrera: true;
+        experiencias: true;
+        experienciasAcreditadas: true;
+        proyectos: true;
+        educacion_extra: true;
     };
-    bio: string | null;
-    habilidades: string[];
-    idiomas: string[];
-    experiencias: Array<{
-        id: number;
-        puesto: string;
-        empresa: string;
-        logros: string[];
-        fechaInicio: string | Date;
-        fechaFin: string | Date | null;
-    }>;
-    proyectos: Array<{
-        id: number;
-        nombre: string;
-        descripcion?: string;
-        url_enlace: string | null;
-        puntos_clave: string[];
-        fechaInicio: string | Date;
-        fechaFin: string | Date | null;
-    }>;
-    educacion_extra: Array<{
-        id: number;
-        titulo: string;
-        institucion: string;
-        año: number | null;
-    }>;
-    enlaces: any;
-    seccionesCompartidas: {
-        compartir_experiencia: boolean;
-        compartir_proyectos: boolean;
-        compartir_habilidades: boolean;
-        compartir_idiomas: boolean;
-        compartir_educacion: boolean;
-    };
+}>;
+
+export type VacanteParaSnapshot = Prisma.VacanteGetPayload<{ include: { empresa: true } }>;
+
+// El productor V1 solo persistia estos tres campos, sin version ni identidad.
+const snapshotPerfilV1Schema = z.strictObject({
+    bio: z.string().nullable(),
+    habilidades: z.array(z.string()),
+    idiomas: z.array(z.string()),
+});
+
+const fechaPersistidaSchema = z.iso.datetime({ offset: true });
+
+const snapshotPerfilV2Schema = z.object({
+    version: z.literal(2),
+    fechaCaptura: fechaPersistidaSchema,
+    identidad: z.object({
+        nombre: z.string(),
+        apellidoPaterno: z.string(),
+        apellidoMaterno: z.string().nullable(),
+        matricula: z.string(),
+        foto_perfil_url: z.string().nullable(),
+        estado: z.string().nullable(),
+        municipio: z.string().nullable(),
+        reubicacion: z.string(),
+        tipos_contrato: z.array(z.string()),
+        universidad: z.string(),
+        universidadSiglas: z.string(),
+        carrera: z.string(),
+    }),
+    ...snapshotPerfilV1Schema.shape,
+    experiencias: z.array(z.object({
+        id: z.number().int(),
+        puesto: z.string(),
+        empresa: z.string(),
+        logros: z.array(z.string()),
+        fechaInicio: fechaPersistidaSchema,
+        fechaFin: fechaPersistidaSchema.nullable(),
+    })),
+    proyectos: z.array(z.object({
+        id: z.number().int(),
+        nombre: z.string(),
+        url_enlace: z.string().nullable(),
+        puntos_clave: z.array(z.string()),
+        fechaInicio: fechaPersistidaSchema,
+        fechaFin: fechaPersistidaSchema.nullable(),
+    })),
+    educacion_extra: z.array(z.object({
+        id: z.number().int(),
+        titulo: z.string(),
+        institucion: z.string(),
+        año: z.number().int().nullable(),
+    })),
+    enlaces: z.json(),
+    seccionesCompartidas: z.object({
+        compartir_experiencia: z.boolean(),
+        compartir_proyectos: z.boolean(),
+        compartir_habilidades: z.boolean(),
+        compartir_idiomas: z.boolean(),
+        compartir_educacion: z.boolean(),
+    }),
+});
+
+const snapshotVacanteV2Schema = z.object({
+    titulo: z.string(),
+    descripcion: z.string(),
+    tipo_contrato: z.string(),
+    modalidad: z.string(),
+    estado: z.string().nullable(),
+    municipio: z.string().nullable(),
+    horario: z.string().nullable(),
+    sueldo_min: z.number().nullable(),
+    sueldo_max: z.number().nullable(),
+    empresaNombre: z.string(),
+    empresaLogo: z.string().nullable(),
+});
+
+export type SnapshotPerfilV1 = z.infer<typeof snapshotPerfilV1Schema>;
+export type SnapshotPerfilV2 = z.infer<typeof snapshotPerfilV2Schema>;
+export type SnapshotVacanteV2 = z.infer<typeof snapshotVacanteV2Schema>;
+
+const snapshotPerfilSchema = z.union([snapshotPerfilV2Schema, snapshotPerfilV1Schema]);
+
+export function leerSnapshotPerfil(valor: unknown): SnapshotPerfilV1 | SnapshotPerfilV2 | null {
+    const resultado = snapshotPerfilSchema.safeParse(valor);
+    return resultado.success ? resultado.data : null;
 }
 
-export interface SnapshotVacanteV2 {
-    titulo: string;
-    descripcion: string;
-    tipo_contrato: string;
-    modalidad: string;
-    estado: string | null;
-    municipio: string | null;
-    horario: string | null;
-    sueldo_min: number | null;
-    sueldo_max: number | null;
-    empresaNombre: string;
-    empresaLogo: string | null;
+export function leerSnapshotVacante(valor: unknown): SnapshotVacanteV2 | null {
+    const resultado = snapshotVacanteV2Schema.safeParse(valor);
+    return resultado.success ? resultado.data : null;
 }
 
-export function construirSnapshotPerfil(estudiante: any): SnapshotPerfilV2 {
-    // Origen de experiencias: priorizar ExperienciaEstudiante (modelo activo) y
-    // caer al legacy solo si el llamador aún no incluye el campo nuevo.
-    const experienciasFuente = Array.isArray(estudiante.experienciasAcreditadas) && estudiante.experienciasAcreditadas.length > 0
+export function construirSnapshotPerfil(estudiante: EstudianteParaSnapshot): SnapshotPerfilV2 {
+    const experienciasFuente = estudiante.experienciasAcreditadas.length > 0
         ? estudiante.experienciasAcreditadas
-        : (Array.isArray(estudiante.experiencias) ? estudiante.experiencias : []);
+        : estudiante.experiencias;
 
-    const experienciasNormalizadas = experienciasFuente.map((exp: any) => {
-        // Reconstruir el array `logros` a partir del shape nuevo (actividades + aportacionLogro)
-        // para mantener compatibilidad con consumidores de snapshots en versiones previas.
-        const logrosNuevos: string[] = [];
-        if (exp.aportacionLogro) logrosNuevos.push(exp.aportacionLogro);
-        if (exp.actividades && typeof exp.actividades === "string") {
-            exp.actividades
-                .split("\n")
-                .map((l: string) => l.replace(/^•\s*/, "").trim())
-                .filter((l: string) => l.length > 0)
-                .forEach((l: string) => logrosNuevos.push(l));
-        }
-        const logrosLegacy = Array.isArray(exp.logros) ? exp.logros : [];
-        const logrosFinales = logrosNuevos.length > 0 ? logrosNuevos : logrosLegacy;
-        return {
-            id: exp.id,
-            puesto: exp.puesto ?? exp.puestoFuncion ?? "",
-            empresa: exp.empresa ?? exp.empresaNombreExterno ?? "",
-            logros: logrosFinales,
-            fechaInicio: exp.fechaInicio,
-            fechaFin: exp.fechaFin ?? null,
-        };
-    });
+    const experienciasNormalizadas = experienciasFuente.map((exp) => ({
+        id: exp.id,
+        puesto: "puestoFuncion" in exp ? exp.puestoFuncion : exp.puesto,
+        empresa: "empresaNombreExterno" in exp ? exp.empresaNombreExterno ?? "" : exp.empresa,
+        logros: "puestoFuncion" in exp
+            ? [
+                exp.aportacionLogro ?? "",
+                ...(exp.actividades ?? "").split("\n").map((linea) => linea.replace(/^•\s*/, "").trim()),
+            ].filter((logro) => logro.length > 0)
+            : [...exp.logros],
+        fechaInicio: exp.fechaInicio.toISOString(),
+        fechaFin: exp.fechaFin?.toISOString() ?? null,
+    }));
 
     return {
         version: 2,
@@ -106,48 +128,47 @@ export function construirSnapshotPerfil(estudiante: any): SnapshotPerfilV2 {
         identidad: {
             nombre: estudiante.nombre,
             apellidoPaterno: estudiante.apellidoPaterno,
-            apellidoMaterno: estudiante.apellidoMaterno || null,
+            apellidoMaterno: estudiante.apellidoMaterno,
             matricula: estudiante.matricula,
-            foto_perfil_url: estudiante.foto_perfil_url || null,
-            estado: estudiante.estado || "Quintana Roo",
-            municipio: estudiante.municipio || "Othón P. Blanco",
+            foto_perfil_url: estudiante.foto_perfil_url,
+            estado: estudiante.estado,
+            municipio: estudiante.municipio,
             reubicacion: estudiante.reubicacion,
-            tipos_contrato: estudiante.tipos_contrato || [],
-            universidad: estudiante.universidad?.nombre || "Universidad Tecnológica de Chetumal",
-            universidadSiglas: estudiante.universidad?.siglas || "UTCH",
-            carrera: estudiante.carrera?.nombre || "Carrera no especificada",
+            tipos_contrato: [...estudiante.tipos_contrato],
+            universidad: estudiante.universidad.nombre,
+            universidadSiglas: estudiante.universidad.siglas,
+            carrera: estudiante.carrera.nombre,
         },
-        bio: estudiante.bio || null,
-        habilidades: Array.isArray(estudiante.habilidades) ? [...estudiante.habilidades] : [],
-        idiomas: Array.isArray(estudiante.idiomas) ? [...estudiante.idiomas] : [],
+        bio: estudiante.bio,
+        habilidades: [...estudiante.habilidades],
+        idiomas: [...estudiante.idiomas],
         experiencias: experienciasNormalizadas,
-        proyectos: (estudiante.proyectos || []).map((proy: any) => ({
+        proyectos: estudiante.proyectos.map((proy) => ({
             id: proy.id,
             nombre: proy.nombre,
-            descripcion: proy.descripcion,
             url_enlace: proy.url_enlace,
-            puntos_clave: Array.isArray(proy.puntos_clave) ? proy.puntos_clave : [],
-            fechaInicio: proy.fechaInicio,
-            fechaFin: proy.fechaFin,
+            puntos_clave: [...proy.puntos_clave],
+            fechaInicio: proy.fechaInicio.toISOString(),
+            fechaFin: proy.fechaFin?.toISOString() ?? null,
         })),
-        educacion_extra: (estudiante.educacion_extra || []).map((edu: any) => ({
+        educacion_extra: estudiante.educacion_extra.map((edu) => ({
             id: edu.id,
             titulo: edu.titulo,
             institucion: edu.institucion,
             año: edu.año,
         })),
-        enlaces: estudiante.enlaces || null,
+        enlaces: z.json().parse(estudiante.enlaces),
         seccionesCompartidas: {
-            compartir_experiencia: estudiante.compartir_experiencia ?? true,
-            compartir_proyectos: estudiante.compartir_proyectos ?? true,
-            compartir_habilidades: estudiante.compartir_habilidades ?? true,
-            compartir_idiomas: estudiante.compartir_idiomas ?? true,
-            compartir_educacion: estudiante.compartir_educacion ?? true,
+            compartir_experiencia: estudiante.compartir_experiencia,
+            compartir_proyectos: estudiante.compartir_proyectos,
+            compartir_habilidades: estudiante.compartir_habilidades,
+            compartir_idiomas: estudiante.compartir_idiomas,
+            compartir_educacion: estudiante.compartir_educacion,
         },
     };
 }
 
-export function construirSnapshotVacante(vacante: any): SnapshotVacanteV2 {
+export function construirSnapshotVacante(vacante: VacanteParaSnapshot): SnapshotVacanteV2 {
     return {
         titulo: vacante.titulo,
         descripcion: vacante.descripcion,
@@ -158,7 +179,7 @@ export function construirSnapshotVacante(vacante: any): SnapshotVacanteV2 {
         horario: vacante.horario,
         sueldo_min: vacante.sueldo_min,
         sueldo_max: vacante.sueldo_max,
-        empresaNombre: vacante.empresa?.nombre_comercial || "Empresa Confidencial",
-        empresaLogo: vacante.empresa?.logo_url || null,
+        empresaNombre: vacante.empresa.nombre_comercial,
+        empresaLogo: vacante.empresa.logo_url,
     };
 }

@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { ejecutarTransaccionSeleccion } from "@/lib/postulaciones/transaccion";
+import { bloquearCuentaCascada, bloquearCascadasCuenta, omitirOutboxCuenta } from "@/lib/postulaciones/cascadasCuenta";
 
 export async function GET(request: Request) {
   // Validación estricta de autorización para evitar ejecuciones no autorizadas (Regla H09)
@@ -28,22 +30,30 @@ export async function GET(request: Request) {
       });
     }
 
-    const idsParaEliminar = usuariosParaEliminar.map((u) => u.id);
-
-    // Debido al onDelete: Cascade en schema.prisma,
-    // eliminar el User eliminará automáticamente el perfil de Estudiante / Empresa,
-    // y a su vez Estudiante eliminará de forma cascada sus postulaciones, proyectos, experiencias, etc.
-    const deleteResult = await prisma.user.deleteMany({
-      where: {
-        id: {
-          in: idsParaEliminar,
-        },
-      },
-    });
+    const idsParaEliminar: number[] = [];
+    for (const candidato of usuariosParaEliminar) {
+      const eliminado = await ejecutarTransaccionSeleccion(async (tx) => {
+        const actual = await bloquearCuentaCascada(tx, candidato.id);
+        const ahoraActual = new Date();
+        if (!actual?.scheduledDeletionAt || actual.scheduledDeletionAt > ahoraActual ||
+            actual.scheduledDeletionAt.getTime() !== candidato.scheduledDeletionAt?.getTime() ||
+            actual.updatedAt.getTime() !== candidato.updatedAt.getTime()) return false;
+        const ids = await bloquearCascadasCuenta(tx, candidato.id);
+        await omitirOutboxCuenta(tx, ids);
+        const resultado = await tx.user.deleteMany({ where: {
+          id: candidato.id,
+          updatedAt: candidato.updatedAt,
+          scheduledDeletionAt: { equals: candidato.scheduledDeletionAt, lte: new Date() },
+        } });
+        if (resultado.count !== 1) throw new Error("La cuenta cambió durante la limpieza.");
+        return true;
+      });
+      if (eliminado) idsParaEliminar.push(candidato.id);
+    }
 
     return NextResponse.json({
       message: `Limpieza de cuentas completada exitosamente.`,
-      deletedCount: deleteResult.count,
+      deletedCount: idsParaEliminar.length,
       deletedUserIds: idsParaEliminar,
     });
   } catch (error) {

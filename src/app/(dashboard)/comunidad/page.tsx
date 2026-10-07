@@ -6,7 +6,7 @@ import MuroClient from "@/components/comunidad/MuroClient";
 import CrearPublicacionModal from "@/components/comunidad/CrearPublicacionModal";
 import CrearPublicacionEstudianteModal from "@/components/comunidad/CrearPublicacionEstudianteModal";
 import Link from "next/link";
-import { Sparkles, ShieldCheck, Users } from "lucide-react";
+import { Sparkles, Users } from "lucide-react";
 
 export const metadata: Metadata = {
     title: "Comunidad Profesional | Joby UTCH",
@@ -22,13 +22,14 @@ export default async function ComunidadPage() {
     const siguienteCursorInicial = muroRes.siguienteCursor ?? null;
 
     let vacantesDisponibles: { id: number; titulo: string }[] = [];
-    const esEmpresaAprobada = usuario?.empresa && usuario.empresa.estatus_verificacion === "APROBADA";
+    const empresa = usuario?.empresa;
+    const esEmpresaAprobada = empresa?.estatus_verificacion === "APROBADA";
     const esEstudiante = !!usuario?.estudiante;
 
-    if (esEmpresaAprobada) {
+    if (empresa && esEmpresaAprobada) {
         vacantesDisponibles = await prisma.vacante.findMany({
             where: {
-                empresaId: usuario.empresa.id,
+                empresaId: empresa.id,
                 estatus: "ABIERTA"
             },
             select: { id: true, titulo: true },

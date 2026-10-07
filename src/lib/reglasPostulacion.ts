@@ -18,6 +18,19 @@ export const postulacionesVisibles = (postulacion: {
     return DIAS_DESDE_CREACION(fechaCierre, ahora) <= DIAS_VISIBLES_ESTADO_TERMINAL;
 };
 
+/**
+ * Regla D01 y D04: una candidatura es visible para la empresa cuando no está
+ * cancelada y ya terminó su periodo de gracia de 5 minutos.
+ * `editableHasta` es no nulo en el esquema; no hay sustitutos por fecha de creación.
+ */
+export function esCandidaturaVisibleParaEmpresa(
+    postulacion: { estatus: EstatusPostulacion; editableHasta: Date },
+    ahora: Date = new Date(),
+): boolean {
+    if (postulacion.estatus === EstatusPostulacion.CANCELADA) return false;
+    return ahora.getTime() >= new Date(postulacion.editableHasta).getTime();
+}
+
 export const MAX_CARACTERES_MENSAJE_POSTULACION = 1000;
 
 export function validarMensajePostulacion(texto: unknown): { ok: true; limpio: string } | { ok: false; mensaje: string } {

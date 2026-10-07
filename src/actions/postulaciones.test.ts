@@ -1,0 +1,576 @@
+import { beforeEach, describe, expect, expectTypeOf, it, vi } from "vitest";
+import { Prisma, type Empresa, type Postulacion, type Vacante } from "@prisma/client";
+import type { UsuarioAutenticadoDetallado } from "@/lib/auth/requireUser";
+import type { EstudianteParaSnapshot } from "@/lib/postulaciones/snapshot";
+
+type VacanteCompleta = Vacante & { empresa: Empresa & { usuario: { id: number; correo: string } } };
+type PostCompleta = Postulacion & { vacante: VacanteCompleta; estudiante: EstudianteParaSnapshot & { usuario: { id: number; correo: string } } };
+
+const mocks = vi.hoisted(() => {
+    const tx = {
+        user: { findUnique: vi.fn<(args: Prisma.UserFindUniqueArgs) => Promise<UsuarioAutenticadoDetallado | null>>() },
+        estudiante: { findUnique: vi.fn<(args: Prisma.EstudianteFindUniqueArgs) => Promise<EstudianteParaSnapshot | null>>() },
+        vacante: { findUnique: vi.fn<(args: Prisma.VacanteFindUniqueArgs) => Promise<VacanteCompleta | null>>() },
+        postulacion: {
+            findUnique: vi.fn<(args: Prisma.PostulacionFindUniqueArgs) => Promise<PostCompleta | null>>(),
+            create: vi.fn<(args: Prisma.PostulacionCreateArgs) => Promise<Postulacion>>(),
+            updateMany: vi.fn<(args: Prisma.PostulacionUpdateManyArgs) => Promise<{ count: number }>>(),
+        },
+        postulacionEvento: {
+            create: vi.fn<(args: Prisma.PostulacionEventoCreateArgs) => Promise<void>>(),
+            count: vi.fn<(args: Prisma.PostulacionEventoCountArgs) => Promise<number>>(),
+        },
+        outboxEvento: {
+            create: vi.fn<(args: Prisma.OutboxEventoCreateArgs) => Promise<void>>(),
+            upsert: vi.fn<(args: Prisma.OutboxEventoUpsertArgs) => Promise<void>>(),
+            updateMany: vi.fn<(args: Prisma.OutboxEventoUpdateManyArgs) => Promise<{ count: number }>>(),
+        },
+        notificacion: { create: vi.fn<(args: Prisma.NotificacionCreateArgs) => Promise<void>>() },
+        $queryRaw: vi.fn<(query: TemplateStringsArray, ...values: unknown[]) => Promise<unknown[]>>(),
+        $executeRaw: vi.fn<(query: TemplateStringsArray, ...values: unknown[]) => Promise<number>>(),
+    };
+    return {
+        tx,
+        transaction: vi.fn(async <T>(callback: (cliente: typeof tx) => Promise<T>): Promise<T> => callback(tx)),
+        auth: vi.fn<() => Promise<UsuarioAutenticadoDetallado | null>>(),
+        vacante: vi.fn<(args: Prisma.VacanteFindUniqueArgs) => Promise<VacanteCompleta | null>>(),
+        post: vi.fn<(args: Prisma.PostulacionFindUniqueArgs) => Promise<PostCompleta | null>>(),
+        ruta: vi.fn<(args: Prisma.PostulacionFindFirstArgs) => Promise<{ vacanteId: number } | null>>(),
+    };
+});
+
+vi.mock("@/lib/prisma", () => ({ prisma: {
+    $transaction: mocks.transaction,
+    vacante: { findUnique: mocks.vacante },
+    postulacion: { findUnique: mocks.post, findFirst: mocks.ruta },
+} }));
+vi.mock("@/lib/auth/requireUser", () => ({ getUsuarioAutenticado: mocks.auth }));
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("@/lib/intentPostulacion", () => ({ limpiarIntencionPostular: vi.fn() }));
+vi.mock("@/lib/postulaciones/seleccionarCandidato", () => ({ seleccionarCandidatoService: vi.fn() }));
+vi.mock("@/lib/postulaciones/responderOfertaPlaza", () => ({ confirmarOfertaPlazaService: vi.fn(), declinarOfertaPlazaService: vi.fn() }));
+
+import {
+    postularVacanteAction, cancelarPostulacionAction, reactivarPostulacionAction,
+    marcarPostulacionVistaAction, cambiarEstatusPostulacionAction, verificarPostulacionExistente,
+    confirmarOfertaPlazaAction, declinarOfertaPlazaAction,
+} from "./postulaciones";
+import { revalidatePath } from "next/cache";
+import { seleccionarCandidatoService } from "@/lib/postulaciones/seleccionarCandidato";
+import { confirmarOfertaPlazaService, declinarOfertaPlazaService } from "@/lib/postulaciones/responderOfertaPlaza";
+
+const fecha = new Date("2026-09-01T12:00:00Z");
+const empresa: Empresa = {
+    id: 1, usuarioId: 7, nombre_comercial: "Empresa de prueba", descripcion: null,
+    logo_url: null, banner_url: null, sitio_web: null, enlaces: null,
+    razon_social: "Empresa de prueba", rfc: "EPT010101AAA", estado: "Quintana Roo", municipio: "Chetumal",
+    nombre: "Ana", apellidoPaterno: "Perez", apellidoMaterno: null, cargo_contacto: "Reclutadora",
+    telefono_contacto: null, contactoAutorizado: true, contactoAutorizadoAt: fecha,
+    fotos_empresa: [], estatus_verificacion: "APROBADA", motivo_rechazo: null,
+    createdAt: fecha, updatedAt: fecha,
+};
+const estudiante: EstudianteParaSnapshot = {
+    id: 42, usuarioId: 9, universidadId: 1, carreraId: 1,
+    nombre: "Diego", apellidoPaterno: "Perez", apellidoMaterno: null, matricula: "1234567890",
+    foto_perfil_url: null, estado: "Quintana Roo", municipio: "Chetumal", tipos_contrato: [],
+    reubicacion: "NO_DISPONIBLE", bio: null, estatus_academico: "ACTIVO", periodo_academico: 6,
+    habilidades: [], idiomas: [], enlaces: null, cv_url: "data:application/pdf;base64,JVBERg==", perfil_completado_at: fecha,
+    perfil_publico: false, compartir_experiencia: true, compartir_proyectos: true,
+    compartir_habilidades: true, compartir_idiomas: true, compartir_educacion: true,
+    cambio_carrera_usado: false, nombre_modificado_at: null, createdAt: fecha, updatedAt: fecha,
+    universidad: { id: 1, nombre: "UT", siglas: "UT", tipo_periodo: "CUATRIMESTRE" },
+    carrera: { id: 1, nombre: "Software" }, experiencias: [], experienciasAcreditadas: [], proyectos: [], educacion_extra: [],
+};
+const cuentaEmpresa: UsuarioAutenticadoDetallado = {
+    id: 7, correo: "empresa@example.test", rol: "EMPRESA", activo: true,
+    verifiedAt: fecha, deletedAt: null, empresa, estudiante: null, admin: null,
+};
+const cuentaEstudiante: UsuarioAutenticadoDetallado = {
+    ...cuentaEmpresa, id: 9, correo: "estudiante@example.test", rol: "ESTUDIANTE", empresa: null, estudiante,
+};
+const vacante: VacanteCompleta = {
+    id: 3, empresaId: 1, titulo: "Practicas", descripcion: "Desarrollo", tipo_contrato: "ESTADIA",
+    modalidad: "PRESENCIAL", estado: null, municipio: null, horario: null, habilidades_req: [], idiomas_req: [],
+    sueldo_min: null, sueldo_max: null, estatus: "ABIERTA", fecha_limite: null, cerrada_en: null,
+    numPosiciones: 1, procesoConcluidoAt: null, causaConclusion: null, createdAt: fecha, updatedAt: fecha,
+    empresa: { ...empresa, usuario: { id: 7, correo: cuentaEmpresa.correo } },
+};
+function post(cambios: Partial<Postulacion> = {}): PostCompleta {
+    return {
+        id: 12, estudianteId: 42, vacanteId: 3, estatus: "ENVIADA", editableHasta: fecha, version: 1,
+        primeraVistaAt: null, resueltaAt: null, canceladaAt: null, cv_url_snapshot: null,
+        perfil_snapshot: null, vacante_snapshot: null, motivoResolucion: null, createdAt: fecha, updatedAt: fecha,
+        ...cambios, vacante, estudiante: { ...estudiante, usuario: { id: 9, correo: cuentaEstudiante.correo } },
+    };
+}
+function formulario(): FormData {
+    const data = new FormData();
+    data.set("vacanteId", "3");
+    data.set("opcionCV", "perfil");
+    return data;
+}
+function usarEstudiante() {
+    mocks.auth.mockResolvedValue(cuentaEstudiante);
+    mocks.tx.user.findUnique.mockImplementation(async ({ where }) => where.id === cuentaEstudiante.id ? cuentaEstudiante : cuentaEmpresa);
+}
+
+beforeEach(() => {
+    vi.resetAllMocks();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    mocks.transaction.mockImplementation(async (callback) => callback(mocks.tx));
+    mocks.auth.mockResolvedValue(cuentaEmpresa);
+    mocks.tx.user.findUnique.mockResolvedValue(cuentaEmpresa);
+    mocks.vacante.mockResolvedValue(vacante);
+    mocks.tx.vacante.findUnique.mockResolvedValue(vacante);
+    mocks.post.mockResolvedValue(post());
+    mocks.tx.postulacion.findUnique.mockResolvedValue(post());
+    mocks.tx.estudiante.findUnique.mockResolvedValue(estudiante);
+    mocks.tx.postulacion.updateMany.mockResolvedValue({ count: 1 });
+    mocks.tx.postulacion.create.mockResolvedValue(post());
+    mocks.tx.postulacionEvento.count.mockResolvedValue(0);
+    mocks.tx.$queryRaw.mockResolvedValue([]);
+});
+
+describe("protocolo transaccional de postulaciones", () => {
+    it("bloquea cuenta, empresa, vacante y post antes de escribir la primera vista y su evento", async () => {
+        expect(await marcarPostulacionVistaAction(12, 1)).toEqual({ success: true, estatusActual: "VISTA", versionActual: 2 });
+        const consultas = mocks.tx.$queryRaw.mock.calls.map(([sql]) => sql.join("?"));
+        expect(consultas).toEqual([
+            'SELECT id FROM "User" WHERE id = ? FOR SHARE',
+            'SELECT id FROM "Empresa" WHERE id = ? FOR UPDATE',
+            'SELECT id FROM "Vacante" WHERE id = ? FOR UPDATE',
+            'SELECT id FROM "Postulacion" WHERE id = ? FOR UPDATE',
+        ]);
+        expect(mocks.transaction).toHaveBeenCalledTimes(1);
+        expect(mocks.tx.postulacionEvento.create).toHaveBeenCalledWith({ data: expect.objectContaining({ secuencia: 2, tipo: "VISTA" }) });
+        expect(mocks.tx.postulacion.updateMany).toHaveBeenCalledWith({
+            where: expect.objectContaining({ id: 12, vacanteId: 3, version: 1, estatus: "ENVIADA", editableHasta: { lte: expect.any(Date) } }),
+            data: expect.objectContaining({ estatus: "VISTA", version: { increment: 1 } }),
+        });
+    });
+
+    it("repite su propia primera vista con version anterior sin duplicar evento", async () => {
+        mocks.tx.postulacion.findUnique.mockResolvedValue(post({ estatus: "VISTA", version: 2, primeraVistaAt: fecha }));
+        expect(await marcarPostulacionVistaAction(12, 1)).toEqual({ success: true, estatusActual: "VISTA", versionActual: 2 });
+        expect(mocks.tx.postulacion.updateMany).not.toHaveBeenCalled();
+        expect(mocks.tx.postulacionEvento.create).not.toHaveBeenCalled();
+    });
+
+    it("no permite abrir una candidatura cancelada aunque ya cambiara de version", async () => {
+        mocks.tx.postulacion.findUnique.mockResolvedValue(post({ estatus: "CANCELADA", version: 2, primeraVistaAt: fecha }));
+        expect(await marcarPostulacionVistaAction(12, 1)).toMatchObject({ success: false });
+        expect(mocks.tx.postulacionEvento.create).not.toHaveBeenCalled();
+    });
+
+    it.each(["EN_REVISION", "ACEPTADA", "RECHAZADA"] as const)("una apertura ya procesada a %s devuelve estado/version vigentes sin decidir de nuevo", async (estatus) => {
+        mocks.tx.postulacion.findUnique.mockResolvedValue(post({ estatus, version: 2, primeraVistaAt: fecha }));
+        expect(await marcarPostulacionVistaAction(12, 1)).toEqual({ success: true, estatusActual: estatus, versionActual: 2 });
+        expect(mocks.tx.postulacion.updateMany).not.toHaveBeenCalled();
+        expect(mocks.tx.postulacionEvento.create).not.toHaveBeenCalled();
+    });
+
+    it("una post ya VISTA devuelve version actual aunque no coincida con la esperada", async () => {
+        mocks.tx.postulacion.findUnique.mockResolvedValue(post({ estatus: "VISTA", version: 5, primeraVistaAt: fecha }));
+        expect(await marcarPostulacionVistaAction(12, 1)).toEqual({ success: true, estatusActual: "VISTA", versionActual: 5 });
+        expect(mocks.tx.postulacion.updateMany).not.toHaveBeenCalled();
+        expect(mocks.tx.postulacionEvento.create).not.toHaveBeenCalled();
+    });
+
+    it("una post ENVIADA con version distinta devuelve conflicto", async () => {
+        mocks.tx.postulacion.findUnique.mockResolvedValue(post({ version: 2 }));
+        expect(await marcarPostulacionVistaAction(12, 1)).toMatchObject({ success: false, error: expect.stringContaining("cambió") });
+        expect(mocks.tx.postulacion.updateMany).not.toHaveBeenCalled();
+        expect(mocks.tx.postulacionEvento.create).not.toHaveBeenCalled();
+    });
+
+    it("aborta antes del evento cuando CAS de primera vista falla sin fallback", async () => {
+        mocks.tx.postulacion.updateMany.mockResolvedValue({ count: 0 });
+        expect(await marcarPostulacionVistaAction(12, 1)).toMatchObject({ success: false, error: expect.stringContaining("cambió") });
+        expect(mocks.tx.postulacionEvento.create).not.toHaveBeenCalled();
+        expect(revalidatePath).not.toHaveBeenCalled();
+        expect(mocks.transaction).toHaveBeenCalledTimes(1);
+    });
+
+    it("no declara exito si falla el evento dentro de la transaccion de vista", async () => {
+        mocks.tx.postulacionEvento.create.mockRejectedValue(new Error("SQL secreto"));
+        expect(await marcarPostulacionVistaAction(12, 1)).toEqual({ success: false, error: "Error al marcar como vista." });
+        expect(revalidatePath).not.toHaveBeenCalled();
+    });
+
+    it("reintenta solamente el aborto recuperable de base de datos", async () => {
+        mocks.transaction.mockRejectedValueOnce(new Prisma.PrismaClientKnownRequestError("aborto", { code: "P2034", clientVersion: "6.19.2" }));
+        expect(await marcarPostulacionVistaAction(12, 1)).toEqual({ success: true, estatusActual: "VISTA", versionActual: 2 });
+        expect(mocks.transaction).toHaveBeenCalledTimes(2);
+        expect(mocks.tx.postulacionEvento.create).toHaveBeenCalledTimes(1);
+    });
+
+    it("una version de revision obsoleta devuelve conflicto sin replay", async () => {
+        mocks.tx.postulacion.findUnique.mockResolvedValue(post({ version: 2, estatus: "VISTA" }));
+        expect(await cambiarEstatusPostulacionAction({ postulacionId: 12, nuevoEstatus: "EN_REVISION", versionEsperada: 1, mensajePublico: "Revisamos tu perfil." })).toMatchObject({ error: expect.stringContaining("actualizada") });
+        expect(mocks.tx.postulacion.updateMany).not.toHaveBeenCalled();
+        expect(mocks.transaction).toHaveBeenCalledTimes(1);
+    });
+
+    it("verifica gracia fresca tanto en vista como en revision", async () => {
+        mocks.tx.postulacion.findUnique.mockResolvedValue(post({ editableHasta: new Date(Date.now() + 60000) }));
+        expect(await marcarPostulacionVistaAction(12, 1)).toMatchObject({ success: false });
+        expect(await cambiarEstatusPostulacionAction({ postulacionId: 12, nuevoEstatus: "EN_REVISION", mensajePublico: "Revisamos tu perfil." })).toHaveProperty("error");
+        expect(mocks.tx.postulacion.updateMany).not.toHaveBeenCalled();
+    });
+
+    it.each(["SUSPENDIDA", "PENDIENTE"] as const)("rechaza empresa %s despues del lock aunque auth vio APROBADA", async (estatus_verificacion) => {
+        mocks.tx.vacante.findUnique.mockResolvedValue({ ...vacante, empresa: { ...vacante.empresa, estatus_verificacion } });
+        expect(await marcarPostulacionVistaAction(12, 1)).toMatchObject({ success: false });
+        expect(await cambiarEstatusPostulacionAction({ postulacionId: 12, nuevoEstatus: "RECHAZADA", mensajePublico: "Gracias por participar." })).toHaveProperty("error");
+        expect(mocks.tx.postulacion.updateMany).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        { activo: false }, { deletedAt: fecha }, { rol: "ESTUDIANTE" as const }, { verifiedAt: null },
+    ])("rechaza permisos revocados despues de auth: %j", async (cambios) => {
+        mocks.tx.user.findUnique.mockResolvedValue({ ...cuentaEmpresa, ...cambios });
+        expect(await marcarPostulacionVistaAction(12, 1)).toMatchObject({ success: false });
+        expect(mocks.tx.vacante.findUnique).not.toHaveBeenCalled();
+        expect(mocks.tx.postulacion.updateMany).not.toHaveBeenCalled();
+    });
+
+    it("usa perfil empresa fresco para ownership", async () => {
+        mocks.tx.user.findUnique.mockResolvedValue({ ...cuentaEmpresa, empresa: { ...empresa, id: 99 } });
+        expect(await marcarPostulacionVistaAction(12)).toMatchObject({ success: false });
+        expect(mocks.tx.postulacion.updateMany).not.toHaveBeenCalled();
+    });
+
+    describe.each(["PAUSADA", "VENCIDA", "CERRADA"] as const)("convocatoria %s sin conclusion", (estatus) => {
+        it.each(["EN_REVISION", "RECHAZADA", "VISTA"] as const)("permite decidir %s con CAS de propietario y proceso abierto", async (nuevoEstatus) => {
+            mocks.tx.vacante.findUnique.mockResolvedValue({ ...vacante, estatus, procesoConcluidoAt: null });
+
+            expect(await cambiarEstatusPostulacionAction({ postulacionId: 12, nuevoEstatus, versionEsperada: 1, mensajePublico: "Gracias por participar." })).toEqual({ success: true, message: `Estatus actualizado a ${nuevoEstatus} con éxito.` });
+            expect(mocks.tx.postulacion.updateMany).toHaveBeenCalledWith({
+                where: {
+                    id: 12, vacanteId: 3, version: 1, estatus: "ENVIADA",
+                    editableHasta: { lte: expect.any(Date) },
+                    vacante: { empresaId: 1, procesoConcluidoAt: null },
+                },
+                data: expect.objectContaining({ estatus: nuevoEstatus, version: { increment: 1 } }),
+            });
+            expect(mocks.tx.postulacionEvento.create).toHaveBeenCalledWith({ data: expect.objectContaining({ secuencia: 2, tipo: nuevoEstatus }) });
+            expect(mocks.tx.notificacion.create).toHaveBeenCalledTimes(1);
+            expect(mocks.tx.outboxEvento.create).toHaveBeenCalledTimes(1);
+            expect(mocks.tx.$executeRaw).toHaveBeenCalledTimes(1);
+            expect(revalidatePath).toHaveBeenCalled();
+        });
+    });
+
+    describe.each(["ABIERTA", "PAUSADA", "VENCIDA", "CERRADA"] as const)("convocatoria %s concluida bajo lock", (estatus) => {
+        it.each(["EN_REVISION", "RECHAZADA", "VISTA"] as const)("bloquea decision %s sin mutaciones ni efectos", async (nuevoEstatus) => {
+            mocks.tx.vacante.findUnique.mockResolvedValue({ ...vacante, estatus, procesoConcluidoAt: fecha });
+
+            expect(await cambiarEstatusPostulacionAction({ postulacionId: 12, nuevoEstatus, versionEsperada: 1, mensajePublico: "Gracias por participar." })).toEqual({ error: "El proceso de selección ya concluyó. Solo puedes consultar el expediente." });
+            expect(mocks.transaction).toHaveBeenCalledTimes(1);
+            expect(mocks.tx.postulacion.updateMany).not.toHaveBeenCalled();
+            expect(mocks.tx.postulacion.create).not.toHaveBeenCalled();
+            expect(mocks.tx.postulacionEvento.create).not.toHaveBeenCalled();
+            expect(mocks.tx.notificacion.create).not.toHaveBeenCalled();
+            expect(mocks.tx.outboxEvento.create).not.toHaveBeenCalled();
+            expect(mocks.tx.outboxEvento.upsert).not.toHaveBeenCalled();
+            expect(mocks.tx.outboxEvento.updateMany).not.toHaveBeenCalled();
+            expect(mocks.tx.$executeRaw).not.toHaveBeenCalled();
+            expect(seleccionarCandidatoService).not.toHaveBeenCalled();
+            expect(revalidatePath).not.toHaveBeenCalled();
+        });
+
+        it("permite registrar primera vista como metadata de lectura, no decision", async () => {
+            mocks.tx.vacante.findUnique.mockResolvedValue({ ...vacante, estatus, procesoConcluidoAt: fecha });
+
+            expect(await marcarPostulacionVistaAction(12, 1)).toEqual({ success: true, estatusActual: "VISTA", versionActual: 2 });
+            expect(mocks.tx.postulacion.updateMany).toHaveBeenCalledWith({
+                where: {
+                    id: 12, vacanteId: 3, estatus: "ENVIADA", version: 1,
+                    editableHasta: { lte: expect.any(Date) },
+                },
+                data: { estatus: "VISTA", primeraVistaAt: expect.any(Date), version: { increment: 1 } },
+            });
+            expect(mocks.tx.postulacionEvento.create).toHaveBeenCalledWith({ data: expect.objectContaining({ tipo: "VISTA", secuencia: 2 }) });
+            expect(mocks.tx.notificacion.create).not.toHaveBeenCalled();
+            expect(mocks.tx.outboxEvento.create).not.toHaveBeenCalled();
+            expect(mocks.tx.$executeRaw).not.toHaveBeenCalled();
+        });
+    });
+
+    it("no crea auditoria ni efectos dependientes si falla CAS de revision", async () => {
+        mocks.tx.postulacion.updateMany.mockResolvedValue({ count: 0 });
+        expect(await cambiarEstatusPostulacionAction({ postulacionId: 12, nuevoEstatus: "EN_REVISION", versionEsperada: 1, mensajePublico: "Estamos revisando tu perfil." })).toHaveProperty("error");
+        expect(mocks.tx.postulacion.updateMany).toHaveBeenCalledTimes(1);
+        expect(mocks.tx.postulacion.updateMany.mock.calls[0][0].where).toMatchObject({
+            vacante: { empresaId: 1, procesoConcluidoAt: null },
+        });
+        expect(mocks.tx.postulacionEvento.create).not.toHaveBeenCalled();
+        expect(mocks.tx.notificacion.create).not.toHaveBeenCalled();
+        expect(mocks.tx.outboxEvento.create).not.toHaveBeenCalled();
+        expect(mocks.tx.$executeRaw).not.toHaveBeenCalled();
+        expect(revalidatePath).not.toHaveBeenCalled();
+    });
+
+    it("usa GENERAL para la notificacion de transicion a VISTA", async () => {
+        expect(await cambiarEstatusPostulacionAction({ postulacionId: 12, nuevoEstatus: "VISTA", mensajePublico: "Hemos visto tu perfil." })).toMatchObject({ success: true });
+        expect(mocks.tx.notificacion.create).toHaveBeenCalledWith({ data: expect.objectContaining({ tipo: "GENERAL" }) });
+        expect(mocks.tx.outboxEvento.create).toHaveBeenCalledWith({ data: expect.objectContaining({ claveDeduplicacion: "postulacion-estatus:12:VISTA:2" }) });
+    });
+
+    it("delega aceptacion validada fuera de la transaccion de revision", async () => {
+        vi.mocked(seleccionarCandidatoService).mockResolvedValue({ success: true });
+        mocks.ruta.mockResolvedValue({ vacanteId: 3 });
+        expect(await cambiarEstatusPostulacionAction({ postulacionId: 12, nuevoEstatus: "ACEPTADA", versionEsperada: 1, mensajePublico: "Te ofrecemos una plaza." })).toMatchObject({ success: true });
+        expect(mocks.transaction).not.toHaveBeenCalled();
+        expect(mocks.ruta).toHaveBeenCalledWith({ where: { id: 12, vacante: { empresaId: 1 } }, select: { vacanteId: true } });
+    });
+
+    it("no delega una version invalida", async () => {
+        expect(await cambiarEstatusPostulacionAction({ postulacionId: 12, nuevoEstatus: "ACEPTADA", versionEsperada: -1 })).toHaveProperty("error");
+        expect(seleccionarCandidatoService).not.toHaveBeenCalled();
+    });
+});
+
+describe("contratos publicos de acciones", () => {
+    it("expone solo exito literal con mensaje o error", () => {
+        type ResultadoPublico =
+            | { success: true; message: string; error?: never }
+            | { error: string; success?: false; message?: never };
+        expectTypeOf<Awaited<ReturnType<typeof cancelarPostulacionAction>>>().toEqualTypeOf<ResultadoPublico>();
+        expectTypeOf<Awaited<ReturnType<typeof reactivarPostulacionAction>>>().toEqualTypeOf<ResultadoPublico>();
+        expectTypeOf<Awaited<ReturnType<typeof cambiarEstatusPostulacionAction>>>().toEqualTypeOf<ResultadoPublico>();
+    });
+
+    it("cancelar no devuelve el identificador interno de vacante", async () => {
+        usarEstudiante();
+        mocks.tx.postulacion.findUnique.mockResolvedValue(post({ editableHasta: new Date(Date.now() + 60000) }));
+        expect(await cancelarPostulacionAction(12)).toEqual({ success: true, message: "Postulación cancelada correctamente." });
+    });
+
+    it("reactivar siempre devuelve el mensaje en caso de exito", async () => {
+        usarEstudiante();
+        mocks.tx.postulacion.findUnique.mockResolvedValue(post({ estatus: "CANCELADA", editableHasta: new Date(Date.now() + 60000) }));
+        expect(await reactivarPostulacionAction(12)).toEqual({ success: true, message: "Postulación reactivada con éxito." });
+    });
+
+    it("revision no devuelve el identificador interno de vacante", async () => {
+        expect(await cambiarEstatusPostulacionAction({ postulacionId: 12, nuevoEstatus: "EN_REVISION", mensajePublico: "Revisamos tu perfil." })).toEqual({ success: true, message: "Estatus actualizado a EN_REVISION con éxito." });
+    });
+
+    it("convierte los errores internos en respuestas publicas de solo error", async () => {
+        mocks.tx.postulacion.findUnique.mockResolvedValue(null);
+        expect(await cambiarEstatusPostulacionAction({ postulacionId: 12, nuevoEstatus: "EN_REVISION", mensajePublico: "Revisamos tu perfil." })).toEqual({ error: "Candidatura no encontrada o no pertenece a tu empresa." });
+        usarEstudiante();
+        expect(await cancelarPostulacionAction(12)).toEqual({ error: "Postulación no encontrada." });
+        expect(await reactivarPostulacionAction(12)).toEqual({ error: "Postulación no encontrada." });
+    });
+});
+
+describe("mutaciones de estudiante", () => {
+    it.each(["crear", "editar"] as const)("bloquea %s en ABIERTA concluida antes de leer CV o escribir", async (operacion) => {
+        usarEstudiante();
+        mocks.vacante.mockResolvedValue({ ...vacante, estatus: "ABIERTA", procesoConcluidoAt: fecha });
+        mocks.post.mockResolvedValue(operacion === "editar" ? post({ editableHasta: new Date(Date.now() + 60000) }) : null);
+        const data = formulario();
+        data.set("opcionCV", "nuevo");
+        data.set("nuevo_cv", new File(["%PDF-test"], "cv.pdf", { type: "application/pdf" }));
+        const archivo = data.get("nuevo_cv");
+        if (!archivo || typeof archivo === "string") throw new Error("Expected uploaded CV fixture");
+        const leerBuffer = vi.spyOn(archivo, "arrayBuffer");
+
+        try {
+            expect(await postularVacanteAction(data)).toEqual({ error: "Esta convocatoria ya no acepta postulaciones (cerrada, pausada o vencida)." });
+            expect(leerBuffer).not.toHaveBeenCalled();
+            expect(mocks.post).not.toHaveBeenCalled();
+            expect(mocks.transaction).not.toHaveBeenCalled();
+            expect(mocks.tx.postulacion.create).not.toHaveBeenCalled();
+            expect(mocks.tx.postulacion.updateMany).not.toHaveBeenCalled();
+            expect(mocks.tx.postulacionEvento.create).not.toHaveBeenCalled();
+            expect(mocks.tx.outboxEvento.upsert).not.toHaveBeenCalled();
+            expect(revalidatePath).not.toHaveBeenCalled();
+        } finally {
+            leerBuffer.mockRestore();
+        }
+    });
+
+    it.each(["crear", "editar"] as const)("bloquea %s si ABIERTA concluye despues de la lectura preliminar", async (operacion) => {
+        usarEstudiante();
+        const existente = operacion === "editar" ? post({ editableHasta: new Date(Date.now() + 60000) }) : null;
+        mocks.post.mockResolvedValue(existente);
+        mocks.tx.postulacion.findUnique.mockResolvedValue(existente);
+        mocks.tx.vacante.findUnique.mockResolvedValue({ ...vacante, estatus: "ABIERTA", procesoConcluidoAt: fecha });
+
+        expect(await postularVacanteAction(formulario())).toEqual({ error: "Esta convocatoria ya no acepta postulaciones (cerrada, pausada o vencida)." });
+        expect(mocks.vacante).toHaveBeenCalledTimes(1);
+        expect(mocks.post).toHaveBeenCalledTimes(1);
+        expect(mocks.transaction).toHaveBeenCalledTimes(1);
+        expect(mocks.tx.vacante.findUnique).toHaveBeenCalled();
+        expect(mocks.tx.estudiante.findUnique).not.toHaveBeenCalled();
+        expect(mocks.tx.postulacion.create).not.toHaveBeenCalled();
+        expect(mocks.tx.postulacion.updateMany).not.toHaveBeenCalled();
+        expect(mocks.tx.postulacionEvento.create).not.toHaveBeenCalled();
+        expect(mocks.tx.outboxEvento.upsert).not.toHaveBeenCalled();
+        expect(revalidatePath).not.toHaveBeenCalled();
+    });
+
+    it("no reactiva CANCELADA en gracia cuando ABIERTA tiene conclusion fresca bajo lock", async () => {
+        usarEstudiante();
+        mocks.tx.postulacion.findUnique.mockResolvedValue(post({ estatus: "CANCELADA", editableHasta: new Date(Date.now() + 60000) }));
+        mocks.tx.vacante.findUnique.mockResolvedValue({ ...vacante, estatus: "ABIERTA", procesoConcluidoAt: fecha });
+
+        expect(await reactivarPostulacionAction(12)).toEqual({ error: "La convocatoria ya no acepta postulaciones." });
+        expect(mocks.transaction).toHaveBeenCalledTimes(1);
+        expect(mocks.tx.vacante.findUnique).toHaveBeenCalled();
+        expect(mocks.tx.postulacion.updateMany).not.toHaveBeenCalled();
+        expect(mocks.tx.postulacionEvento.create).not.toHaveBeenCalled();
+        expect(mocks.tx.outboxEvento.updateMany).not.toHaveBeenCalled();
+        expect(mocks.tx.outboxEvento.create).not.toHaveBeenCalled();
+        expect(mocks.tx.outboxEvento.upsert).not.toHaveBeenCalled();
+        expect(mocks.tx.notificacion.create).not.toHaveBeenCalled();
+        expect(revalidatePath).not.toHaveBeenCalled();
+    });
+
+    it("crea bajo lock de vacante y audita la existencia fresca", async () => {
+        usarEstudiante();
+        mocks.post.mockResolvedValue(null);
+        mocks.tx.postulacion.findUnique.mockResolvedValue(null);
+        expect(await postularVacanteAction(formulario())).toMatchObject({ success: true });
+        expect(mocks.tx.postulacion.create).toHaveBeenCalledWith({ data: expect.objectContaining({ estudianteId: 42, vacanteId: 3, version: 1 }) });
+        expect(mocks.tx.postulacionEvento.create).toHaveBeenCalledWith({ data: expect.objectContaining({ tipo: "CREADA", secuencia: 1 }) });
+        expect(mocks.tx.$queryRaw.mock.calls.map(([sql]) => sql.join("?"))).toEqual([
+            'SELECT id FROM "User" WHERE id = ? FOR SHARE',
+            'SELECT id FROM "Empresa" WHERE id = ? FOR UPDATE',
+            'SELECT id FROM "Vacante" WHERE id = ? FOR UPDATE',
+        ]);
+    });
+
+    it("editar conserva plazo original y usa snapshots frescos bajo lock", async () => {
+        usarEstudiante();
+        const editableHasta = new Date(Date.now() + 60000);
+        mocks.post.mockResolvedValue(post({ editableHasta }));
+        mocks.tx.postulacion.findUnique.mockResolvedValue(post({ editableHasta }));
+        mocks.tx.vacante.findUnique.mockResolvedValue({ ...vacante, titulo: "Titulo fresco" });
+        mocks.tx.estudiante.findUnique.mockResolvedValue({ ...estudiante, nombre: "Nombre fresco", cv_url: "cv-fresco" });
+        expect(await postularVacanteAction(formulario())).toMatchObject({ success: true });
+        const llamada = mocks.tx.postulacion.updateMany.mock.calls[0];
+        expect(llamada?.[0].data).not.toHaveProperty("editableHasta");
+        expect(llamada?.[0].data).toMatchObject({ cv_url_snapshot: "cv-fresco", vacante_snapshot: { titulo: "Titulo fresco" }, perfil_snapshot: { identidad: { nombre: "Nombre fresco" } } });
+        expect(mocks.tx.outboxEvento.upsert).toHaveBeenCalledWith(expect.objectContaining({ update: expect.objectContaining({ notBefore: editableHasta }) }));
+    });
+
+    it("una nueva post concurrente devuelve conflicto en lugar de upsert ciego", async () => {
+        usarEstudiante();
+        mocks.post.mockResolvedValue(null);
+        mocks.tx.postulacion.findUnique.mockResolvedValue(post({ editableHasta: new Date(Date.now() + 60000) }));
+        expect(await postularVacanteAction(formulario())).toHaveProperty("error");
+        expect(mocks.tx.postulacion.create).not.toHaveBeenCalled();
+        expect(mocks.tx.postulacion.updateMany).not.toHaveBeenCalled();
+    });
+
+    it.each(["ACEPTADA", "RECHAZADA", "VISTA"] as const)("no edita post resuelta concurrentemente a %s", async (estatus) => {
+        usarEstudiante();
+        const editableHasta = new Date(Date.now() + 60000);
+        mocks.post.mockResolvedValue(post({ editableHasta }));
+        mocks.tx.postulacion.findUnique.mockResolvedValue(post({ estatus, version: 2, editableHasta }));
+        expect(await postularVacanteAction(formulario())).toHaveProperty("error");
+        expect(mocks.tx.postulacion.updateMany).not.toHaveBeenCalled();
+        expect(mocks.tx.postulacion.create).not.toHaveBeenCalled();
+    });
+
+    it("un CAS fallido al editar no produce auditoria ni outbox", async () => {
+        usarEstudiante();
+        const editableHasta = new Date(Date.now() + 60000);
+        mocks.post.mockResolvedValue(post({ editableHasta }));
+        mocks.tx.postulacion.findUnique.mockResolvedValue(post({ editableHasta }));
+        mocks.tx.postulacion.updateMany.mockResolvedValue({ count: 0 });
+        expect(await postularVacanteAction(formulario())).toMatchObject({ error: expect.stringContaining("cambió") });
+        expect(mocks.tx.postulacionEvento.create).not.toHaveBeenCalled();
+        expect(mocks.tx.outboxEvento.upsert).not.toHaveBeenCalled();
+        expect(mocks.transaction).toHaveBeenCalledTimes(1);
+    });
+
+    it("rechaza vacante cerrada despues de validacion preliminar", async () => {
+        usarEstudiante();
+        mocks.post.mockResolvedValue(null);
+        mocks.tx.vacante.findUnique.mockResolvedValue({ ...vacante, estatus: "CERRADA" });
+        expect(await postularVacanteAction(formulario())).toHaveProperty("error");
+        expect(mocks.tx.postulacion.create).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        { nombre: "cancelar", accion: cancelarPostulacionAction, estatus: "ENVIADA" as const },
+        { nombre: "reactivar", accion: reactivarPostulacionAction, estatus: "CANCELADA" as const },
+    ])("verifica fin de gracia despues de lock al $nombre", async ({ accion, estatus }) => {
+        usarEstudiante();
+        mocks.tx.postulacion.findUnique.mockResolvedValue(post({ estatus }));
+        expect(await accion(12)).toHaveProperty("error");
+        expect(mocks.tx.postulacion.updateMany).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        { estatus_academico: "INACTIVO" as const },
+        { perfil_completado_at: null },
+    ])("vuelve a verificar elegibilidad despues del lock: %j", async (cambios) => {
+        usarEstudiante();
+        mocks.post.mockResolvedValue(null);
+        mocks.tx.estudiante.findUnique.mockResolvedValue({ ...estudiante, ...cambios });
+        expect(await postularVacanteAction(formulario())).toHaveProperty("error");
+        expect(mocks.tx.postulacion.create).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        { nombre: "cancelar", accion: cancelarPostulacionAction },
+        { nombre: "reactivar", accion: reactivarPostulacionAction },
+    ])("usa perfil estudiante fresco para autorizar $nombre", async ({ accion }) => {
+        usarEstudiante();
+        mocks.tx.user.findUnique.mockResolvedValue({ ...cuentaEstudiante, estudiante: { ...estudiante, id: 99 } });
+        expect(await accion(12)).toHaveProperty("error");
+        expect(mocks.tx.postulacion.updateMany).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        { accion: cancelarPostulacionAction, estatus: "ENVIADA" as const },
+        { accion: reactivarPostulacionAction, estatus: "CANCELADA" as const },
+    ])("aborta $estatus sin evento ni outbox si CAS falla", async ({ accion, estatus }) => {
+        usarEstudiante();
+        mocks.tx.postulacion.findUnique.mockResolvedValue(post({ estatus, editableHasta: new Date(Date.now() + 60000) }));
+        mocks.tx.postulacion.updateMany.mockResolvedValue({ count: 0 });
+        expect(await accion(12)).toHaveProperty("error");
+        expect(mocks.tx.postulacionEvento.create).not.toHaveBeenCalled();
+        expect(mocks.tx.outboxEvento.updateMany).not.toHaveBeenCalled();
+    });
+
+    it("reactivar no extiende gracia y no permite convocatoria suspendida", async () => {
+        usarEstudiante();
+        mocks.tx.postulacion.findUnique.mockResolvedValue(post({ estatus: "CANCELADA", editableHasta: new Date(Date.now() + 60000) }));
+        expect(await reactivarPostulacionAction(12)).toMatchObject({ success: true });
+        expect(mocks.tx.postulacion.updateMany.mock.calls[0]?.[0].data).not.toHaveProperty("editableHasta");
+        mocks.tx.postulacion.updateMany.mockClear();
+        mocks.tx.vacante.findUnique.mockResolvedValue({ ...vacante, estatus: "PAUSADA" });
+        expect(await reactivarPostulacionAction(12)).toHaveProperty("error");
+        expect(mocks.tx.postulacion.updateMany).not.toHaveBeenCalled();
+    });
+
+    it("no revela errores internos de Prisma", async () => {
+        usarEstudiante();
+        mocks.post.mockRejectedValue(new Error("Prisma SQL secreto"));
+        expect(await postularVacanteAction(formulario())).toEqual({ error: "Error al procesar la postulación." });
+    });
+
+    it("conserva optout de verificacion en el probe", async () => {
+        usarEstudiante();
+        expect(await verificarPostulacionExistente(3)).toBe(true);
+        expect(mocks.auth).toHaveBeenCalledWith({ rolesPermitidos: ["ESTUDIANTE"], exigirVerificado: false });
+        expect(mocks.transaction).not.toHaveBeenCalled();
+    });
+
+    it("conserva delegados de ofertas y revalidacion", async () => {
+        vi.mocked(confirmarOfertaPlazaService).mockResolvedValue({ success: true });
+        vi.mocked(declinarOfertaPlazaService).mockResolvedValue({ success: true });
+        expect(await confirmarOfertaPlazaAction({ asignacionId: 2 })).toEqual({ success: true });
+        expect(await declinarOfertaPlazaAction({ asignacionId: 2, motivoDeclinacion: "Otro empleo" })).toEqual({ success: true });
+        expect(mocks.transaction).not.toHaveBeenCalled();
+        expect(revalidatePath).toHaveBeenCalledWith("/mis-postulaciones");
+        expect(revalidatePath).toHaveBeenCalledWith("/inicio");
+    });
+});

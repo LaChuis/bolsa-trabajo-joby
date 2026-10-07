@@ -1,0 +1,333 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { EstatusEmpresa, EstatusPostulacion, RolUsuario } from "@prisma/client";
+import type { SnapshotPerfilV2 } from "@/lib/postulaciones/snapshot";
+
+const mocks = vi.hoisted(() => ({
+    getSession: vi.fn(),
+    findUsuario: vi.fn(),
+    findPostulacion: vi.fn(),
+    transaction: vi.fn(),
+    updatePostulacion: vi.fn(),
+    crearEvento: vi.fn(),
+    decodeId: vi.fn(),
+    bar: vi.fn(),
+}));
+
+vi.mock("@/lib/session", () => ({ getSession: mocks.getSession }));
+vi.mock("@/lib/prisma", () => ({
+    prisma: {
+        user: { findUnique: mocks.findUsuario },
+        postulacion: { findUnique: mocks.findPostulacion, update: mocks.updatePostulacion },
+        postulacionEvento: { create: mocks.crearEvento },
+        $transaction: mocks.transaction,
+    },
+}));
+vi.mock("next/navigation", () => ({
+    redirect: (ruta: string): never => { throw new Error(`REDIRECT:${ruta}`); },
+    notFound: (): never => { throw new Error("NOT_FOUND"); },
+}));
+vi.mock("@/lib/utils/hash", () => ({ decodeId: mocks.decodeId, encodeId: (id: number) => `hash-${id}` }));
+vi.mock("@/components/empresa/ExpedienteDecisionBar", () => ({ default: mocks.bar }));
+
+import PerfilSnapshotPage from "./page";
+
+const AHORA = new Date("2026-10-03T12:00:00.000Z");
+type Entidad = { id: number; usuarioId: number };
+interface CuentaFixture {
+    id: number;
+    correo: string;
+    rol: RolUsuario;
+    activo: boolean;
+    verifiedAt: Date | null;
+    deletedAt: Date | null;
+    empresa: (Entidad & { estatus_verificacion: EstatusEmpresa }) | null;
+    estudiante: Entidad | null;
+    admin: Entidad | null;
+}
+
+function cuentaFixture(rol: RolUsuario = RolUsuario.EMPRESA): CuentaFixture {
+    return {
+        id: 7, correo: "cuenta@example.test", rol, activo: true, verifiedAt: AHORA, deletedAt: null,
+        empresa: rol === RolUsuario.EMPRESA ? { id: 4, usuarioId: 7, estatus_verificacion: EstatusEmpresa.APROBADA } : null,
+        estudiante: rol === RolUsuario.ESTUDIANTE ? { id: 3, usuarioId: 7 } : null,
+        admin: rol === RolUsuario.ADMIN ? { id: 2, usuarioId: 7 } : null,
+    };
+}
+
+function perfilFixture(): SnapshotPerfilV2 {
+    return {
+        version: 2, fechaCaptura: "2026-09-01T12:00:00.000Z",
+        identidad: {
+            nombre: "Nombre historico", apellidoPaterno: "Apellido historico", apellidoMaterno: null,
+            matricula: "HISTORICA", foto_perfil_url: null, estado: null, municipio: "",
+            reubicacion: "NO_DISPONIBLE", tipos_contrato: [], universidad: "Universidad historica",
+            universidadSiglas: "UH", carrera: "Carrera historica",
+        },
+        bio: null, habilidades: [], idiomas: [], experiencias: [], proyectos: [], educacion_extra: [], enlaces: null,
+        seccionesCompartidas: {
+            compartir_experiencia: true, compartir_proyectos: true, compartir_habilidades: true,
+            compartir_idiomas: true, compartir_educacion: true,
+        },
+    };
+}
+
+function postulacionFixture(): {
+    id: number; vacanteId: number; estudianteId: number; empresaId: number;
+    estatus: EstatusPostulacion; version: number;
+    editableHasta: Date; createdAt: Date;
+    perfil_snapshot: unknown; vacante_snapshot: {
+        titulo: string; descripcion: string; tipo_contrato: string; modalidad: string;
+        estado: null; municipio: null; horario: null; sueldo_min: null; sueldo_max: null;
+        empresaNombre: string; empresaLogo: null;
+    };
+    cv_url_snapshot: string;
+    vacante: { procesoConcluidoAt: Date | null };
+    estudiante: {
+        nombre: string; apellidoPaterno: string; bio: string;
+        habilidades: string[]; idiomas: string[]; cv_url: string;
+        experiencias: Array<{ puesto: string }>; proyectos: Array<{ nombre: string }>;
+        educacion_extra: Array<{ titulo: string }>;
+    };
+} {
+    return {
+        id: 10, vacanteId: 5, estudianteId: 3, empresaId: 4,
+        estatus: EstatusPostulacion.ENVIADA, version: 7,
+        editableHasta: AHORA, createdAt: new Date("2026-09-01T12:00:00.000Z"),
+        perfil_snapshot: perfilFixture() as unknown,
+        vacante_snapshot: {
+            titulo: "Vacante historica", descripcion: "", tipo_contrato: "ESTADIA", modalidad: "REMOTO",
+            estado: null, municipio: null, horario: null, sueldo_min: null, sueldo_max: null,
+            empresaNombre: "Empresa historica", empresaLogo: null,
+        },
+        cv_url_snapshot: "/cv-historico.pdf",
+        vacante: { procesoConcluidoAt: null },
+        estudiante: {
+            nombre: "NOMBRE_ACTUAL", apellidoPaterno: "APELLIDO_ACTUAL", bio: "BIO_ACTUAL",
+            habilidades: ["HABILIDAD_ACTUAL"], idiomas: ["IDIOMA_ACTUAL"], cv_url: "/cv-actual.pdf",
+            experiencias: [{ puesto: "EXPERIENCIA_ACTUAL" }], proyectos: [{ nombre: "PROYECTO_ACTUAL" }],
+            educacion_extra: [{ titulo: "EDUCACION_ACTUAL" }],
+        },
+    };
+}
+
+interface ConsultaSnapshot {
+    where: {
+        id: number;
+        vacante?: { empresaId: number };
+        estudianteId?: number;
+        editableHasta?: { lte: Date };
+        estatus?: { not: EstatusPostulacion };
+    };
+    select: Record<string, boolean | { select: { procesoConcluidoAt: boolean } }>;
+}
+
+let cuenta: CuentaFixture;
+let postulacion: ReturnType<typeof postulacionFixture>;
+
+async function htmlSnapshot() {
+    return renderToStaticMarkup(await PerfilSnapshotPage({ params: Promise.resolve({ id: "snapshot-hash" }) }));
+}
+
+beforeEach(() => {
+    vi.resetAllMocks();
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(AHORA);
+    cuenta = cuentaFixture();
+    postulacion = postulacionFixture();
+    mocks.getSession.mockResolvedValue({ userId: 7 });
+    mocks.findUsuario.mockImplementation(async () => cuenta);
+    mocks.decodeId.mockReturnValue(10);
+    mocks.bar.mockReturnValue(null);
+    mocks.findPostulacion.mockImplementation(async ({ where }: ConsultaSnapshot) => {
+        if (where.id !== postulacion.id) return null;
+        if (where.vacante && where.vacante.empresaId !== postulacion.empresaId) return null;
+        if (where.estudianteId && where.estudianteId !== postulacion.estudianteId) return null;
+        if (where.editableHasta && postulacion.editableHasta > where.editableHasta.lte) return null;
+        if (where.estatus && postulacion.estatus === where.estatus.not) return null;
+        return postulacion;
+    });
+});
+
+afterEach(() => { vi.useRealTimers(); });
+
+describe("PerfilSnapshotPage autorizacion sensible", () => {
+    it("rechaza hashes invalidos antes de autenticar o leer", async () => {
+        mocks.decodeId.mockReturnValue(null);
+        await expect(htmlSnapshot()).rejects.toThrow("NOT_FOUND");
+        expect(mocks.getSession).not.toHaveBeenCalled();
+        expect(mocks.findPostulacion).not.toHaveBeenCalled();
+    });
+
+    it("rechaza una sesion inexistente antes de consultar datos", async () => {
+        mocks.getSession.mockResolvedValue(null);
+        await expect(htmlSnapshot()).rejects.toThrow("REDIRECT:/login");
+        expect(mocks.findUsuario).not.toHaveBeenCalled();
+        expect(mocks.findPostulacion).not.toHaveBeenCalled();
+    });
+
+    it("rechaza una cookie de usuario inexistente", async () => {
+        mocks.findUsuario.mockResolvedValue(null);
+        await expect(htmlSnapshot()).rejects.toThrow("REDIRECT:/login");
+        expect(mocks.findPostulacion).not.toHaveBeenCalled();
+    });
+
+    it.each([RolUsuario.EMPRESA, RolUsuario.ESTUDIANTE, RolUsuario.ADMIN])("rechaza cuentas inactivas o eliminadas para %s", async (rol) => {
+        cuenta = { ...cuentaFixture(rol), activo: false };
+        await expect(htmlSnapshot()).rejects.toThrow("REDIRECT:/login");
+        cuenta = { ...cuentaFixture(rol), deletedAt: AHORA };
+        await expect(htmlSnapshot()).rejects.toThrow("REDIRECT:/login");
+        expect(mocks.findPostulacion).not.toHaveBeenCalled();
+    });
+
+    it.each([RolUsuario.EMPRESA, RolUsuario.ESTUDIANTE])("exige email verificado para %s antes del snapshot", async (rol) => {
+        cuenta = { ...cuentaFixture(rol), verifiedAt: null };
+        await expect(htmlSnapshot()).rejects.toThrow("REDIRECT:/verificar-correo?email=cuenta%40example.test");
+        expect(mocks.findPostulacion).not.toHaveBeenCalled();
+    });
+
+    it("preserva la excepcion sin OTP del administrador legitimo y usa auth basica", async () => {
+        cuenta = { ...cuentaFixture(RolUsuario.ADMIN), verifiedAt: null };
+        expect(await htmlSnapshot()).toContain("Nombre historico");
+        expect(mocks.bar).not.toHaveBeenCalled();
+        expect(mocks.findUsuario).toHaveBeenCalledWith({
+            where: { id: 7 },
+            select: {
+                id: true, correo: true, rol: true, activo: true, verifiedAt: true, deletedAt: true,
+                estudiante: true, empresa: true, admin: true,
+            },
+        });
+        expect(mocks.findPostulacion.mock.calls[0][0].where).toEqual({ id: 10 });
+    });
+
+    it.each([RolUsuario.EMPRESA, RolUsuario.ESTUDIANTE, RolUsuario.ADMIN])("no acepta un perfil de otro rol como autorizacion para %s", async (rol) => {
+        cuenta = { ...cuentaFixture(rol), empresa: null, estudiante: null, admin: null };
+        if (rol === RolUsuario.EMPRESA) cuenta.estudiante = { id: 3, usuarioId: 7 };
+        else cuenta.empresa = { id: 4, usuarioId: 7, estatus_verificacion: EstatusEmpresa.APROBADA };
+        if (rol === RolUsuario.ADMIN) cuenta.verifiedAt = null;
+        await expect(htmlSnapshot()).rejects.toThrow("NOT_FOUND");
+        expect(mocks.findPostulacion).not.toHaveBeenCalled();
+    });
+
+    it.each([RolUsuario.EMPRESA, RolUsuario.ESTUDIANTE, RolUsuario.ADMIN])("rechaza una entidad ajena al usuario para %s", async (rol) => {
+        cuenta = cuentaFixture(rol);
+        const entidad = cuenta.empresa ?? cuenta.estudiante ?? cuenta.admin;
+        if (!entidad) throw new Error("Fixture sin entidad");
+        entidad.usuarioId = 999;
+        await expect(htmlSnapshot()).rejects.toThrow("NOT_FOUND");
+        expect(mocks.findPostulacion).not.toHaveBeenCalled();
+    });
+
+    it("filtra propiedad, gracia y cancelacion de empresa en la consulta antes de leer snapshots", async () => {
+        postulacion.empresaId = 99;
+        await expect(htmlSnapshot()).rejects.toThrow("NOT_FOUND");
+        const consulta: ConsultaSnapshot = mocks.findPostulacion.mock.calls[0][0];
+        expect(consulta.where).toEqual({
+            id: 10, vacante: { empresaId: 4 }, editableHasta: { lte: AHORA }, estatus: { not: "CANCELADA" },
+        });
+        expect(consulta.select).not.toHaveProperty("estudiante");
+        expect(consulta.select.vacante).toEqual({ select: { procesoConcluidoAt: true } });
+        expect(mocks.bar).not.toHaveBeenCalled();
+    });
+
+    it("filtra propiedad del estudiante antes de leer el snapshot", async () => {
+        cuenta = cuentaFixture(RolUsuario.ESTUDIANTE);
+        postulacion.estudianteId = 99;
+        await expect(htmlSnapshot()).rejects.toThrow("NOT_FOUND");
+        expect(mocks.findPostulacion.mock.calls[0][0].where).toEqual({ id: 10, estudianteId: 3 });
+    });
+
+    it.each(["gracia", "cancelada"])("no entrega a la empresa una postulacion %s", async (caso) => {
+        if (caso === "gracia") postulacion.editableHasta = new Date(AHORA.getTime() + 1);
+        else postulacion.estatus = EstatusPostulacion.CANCELADA;
+        await expect(htmlSnapshot()).rejects.toThrow("NOT_FOUND");
+        expect(mocks.bar).not.toHaveBeenCalled();
+    });
+
+    it.each([RolUsuario.ESTUDIANTE, RolUsuario.ADMIN])("conserva la lectura propia/institucional durante gracia o cancelacion para %s", async (rol) => {
+        cuenta = cuentaFixture(rol);
+        postulacion.editableHasta = new Date(AHORA.getTime() + 1);
+        postulacion.estatus = EstatusPostulacion.CANCELADA;
+        expect(await htmlSnapshot()).toContain("Nombre historico");
+        expect(mocks.bar).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        EstatusEmpresa.SIN_ENVIAR, EstatusEmpresa.PENDIENTE, EstatusEmpresa.REQUIERE_CAMBIOS,
+        EstatusEmpresa.RECHAZADA, EstatusEmpresa.SUSPENDIDA,
+    ])("preserva lectura historica sin controles de mutacion para empresa %s", async (estatus) => {
+        if (!cuenta.empresa) throw new Error("Fixture sin empresa");
+        cuenta.empresa.estatus_verificacion = estatus;
+        expect(await htmlSnapshot()).toContain("Nombre historico");
+        expect(mocks.bar).not.toHaveBeenCalled();
+        expect(mocks.transaction).not.toHaveBeenCalled();
+    });
+
+    it("pasa el estatus/version intactos y opt-in solo a la empresa propietaria APROBADA", async () => {
+        await htmlSnapshot();
+        expect(mocks.bar.mock.calls[0][0]).toEqual({
+            postulacionId: 10, nombreCandidato: "Nombre historico Apellido historico",
+            estatusActual: "ENVIADA", versionActual: 7, registrarPrimeraVista: true, puedeDecidir: true,
+        });
+    });
+
+    it("no muta en render ni prefetch y nunca lee el perfil vivo del candidato", async () => {
+        Object.freeze(postulacion);
+        const antes = JSON.stringify(postulacion);
+        await htmlSnapshot();
+        await htmlSnapshot();
+        expect(JSON.stringify(postulacion)).toBe(antes);
+        expect(mocks.transaction).not.toHaveBeenCalled();
+        expect(mocks.updatePostulacion).not.toHaveBeenCalled();
+        expect(mocks.crearEvento).not.toHaveBeenCalled();
+        expect(mocks.findPostulacion).toHaveBeenCalledTimes(2);
+        expect(mocks.findPostulacion.mock.calls[0][0].select).toEqual({
+            id: true, vacanteId: true, estatus: true, version: true, createdAt: true,
+            perfil_snapshot: true, vacante_snapshot: true, cv_url_snapshot: true,
+            vacante: { select: { procesoConcluidoAt: true } },
+        });
+    });
+});
+
+describe("PerfilSnapshotPage integridad historica", () => {
+    it("lee conclusion fresca sin bloquear el expediente ni registrar la apertura en render", async () => {
+        await htmlSnapshot();
+        expect(mocks.bar.mock.calls[0][0].puedeDecidir).toBe(true);
+        postulacion.vacante.procesoConcluidoAt = AHORA;
+        expect(await htmlSnapshot()).toContain("/cv-historico.pdf");
+        expect(mocks.bar.mock.calls[1][0]).toMatchObject({ puedeDecidir: false, registrarPrimeraVista: true });
+        expect(mocks.updatePostulacion).not.toHaveBeenCalled();
+        expect(mocks.transaction).not.toHaveBeenCalled();
+    });
+    it("nunca completa un V2 vacio con bio, habilidades, idiomas o trayectoria actuales", async () => {
+        const html = await htmlSnapshot();
+        expect(html).toContain("Nombre historico");
+        expect(html).toContain("Vacante historica");
+        expect(html).toContain("/cv-historico.pdf");
+        expect(html).not.toContain("ACTUAL");
+        expect(html).not.toContain("Trayectoria Laboral");
+        expect(html).not.toContain("Proyectos Destacados");
+        expect(html).not.toContain("Habilidades Técnicas");
+        expect(html).not.toContain("/cv-actual.pdf");
+    });
+
+    it("muestra solo los campos realmente capturados en V1 y declara los demas no disponibles", async () => {
+        postulacion.perfil_snapshot = { bio: "Bio historica V1", habilidades: [], idiomas: [] };
+        const html = await htmlSnapshot();
+        expect(html).toContain("Bio historica V1");
+        expect(html).toContain("Identidad y trayectoria históricas no disponibles");
+        expect(html).toContain("Snapshot Histórico V1");
+        expect(html).not.toContain("ACTUAL");
+        expect(mocks.bar.mock.calls[0][0].nombreCandidato).toBe("Candidato");
+    });
+
+    it.each([null, {}, { version: 2, bio: null, habilidades: [], idiomas: [] }])("declara el perfil indisponible sin sustituirlo con datos vivos: %j", async (snapshot) => {
+        postulacion.perfil_snapshot = snapshot;
+        const html = await htmlSnapshot();
+        expect(html).toContain("Perfil histórico no disponible");
+        expect(html).toContain("No se muestran datos del perfil actual");
+        expect(html).not.toContain("ACTUAL");
+        expect(html).not.toContain("Nombre historico");
+        expect(html).toContain("/cv-historico.pdf");
+    });
+});

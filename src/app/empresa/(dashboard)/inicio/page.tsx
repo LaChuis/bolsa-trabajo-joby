@@ -1,5 +1,6 @@
-import { getSession } from "@/lib/session";
+import { getUsuarioAutenticado } from "@/lib/auth/requireUser";
 import { prisma } from "@/lib/prisma";
+import { empresaEditable } from "@/lib/transicionesEmpresa";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 
@@ -11,36 +12,44 @@ import { Suspense } from "react";
 import { calcularProgresoEmpresa, debeMostrarBarraProgreso, empresaAprobada } from "@/lib/perfilEmpresa";
 
 export default async function EmpresaInicioPage() {
-    const session = await getSession();
-    if (!session) redirect("/login?tipo=empresa");
+    const usuario = await getUsuarioAutenticado({
+        rolesPermitidos: ["EMPRESA"],
+        incluirDetalles: false,
+        exigirVerificado: false,
+    });
+    if (!usuario?.empresa) redirect("/login?tipo=empresa");
+    if (!usuario.verifiedAt) {
+        redirect(`/verificar-correo?email=${encodeURIComponent(usuario.correo)}`);
+    }
 
-    const usuarioInfo = await prisma.user.findUnique({
-        where: { id: session.userId },
+    const empresa = await prisma.empresa.findUnique({
+        where: { usuarioId: usuario.id },
         include: {
-            empresa: {
-                include: {
-                    vacantes: true,
-                    comunicaciones: {
-                        orderBy: { createdAt: 'desc' },
-                        take: 5
-                    },
-                    constanciaFiscal: {
-                        select: { archivoSubidoAt: true, resultado: true },
-                    },
-                }
-            }
+            vacantes: { select: { id: true, estatus: true } },
+            comunicaciones: {
+                select: { id: true, asunto: true, mensaje: true, createdAt: true },
+                orderBy: { createdAt: 'desc' },
+                take: 5
+            },
+            constanciaFiscal: {
+                select: { archivoSubidoAt: true, resultado: true },
+            },
         }
     });
 
-    if (!usuarioInfo || !usuarioInfo.empresa) {
+    if (!empresa) {
         redirect("/login?tipo=empresa");
     }
 
-    const empresa = usuarioInfo.empresa;
-
-    // Cálculo de métricas
+    // Cálculo de métricas con agregados reales (candidaturas no canceladas)
     const totalVacantes = empresa.vacantes.length;
-    const vacantesActivas = empresa.vacantes.filter((v) => v.estado === "ACTIVA").length;
+    const vacantesActivas = empresa.vacantes.filter((v) => v.estatus === "ABIERTA").length;
+    const postulacionesRecibidas = await prisma.postulacion.count({
+        where: {
+            vacante: { empresaId: empresa.id },
+            estatus: { not: "CANCELADA" },
+        },
+    });
 
     const constanciaFiscalLista =
         empresa.constanciaFiscal?.resultado === "VALIDADA" ||
@@ -49,6 +58,7 @@ export default async function EmpresaInicioPage() {
     const estatus = empresa.estatus_verificacion;
     const mostrarBarra = debeMostrarBarraProgreso(estatus);
     const aprobada = empresaAprobada(estatus);
+    const editable = empresaEditable(estatus);
 
     return (
         <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 space-y-8">
@@ -78,12 +88,9 @@ export default async function EmpresaInicioPage() {
                                 <li key={i}>{falta}</li>
                             ))}
                         </ul>
-                        <Link
-                            href="/empresa/perfil-empresa/editar/paso-3"
-                            className="inline-flex items-center px-4 py-2 mt-4 bg-amber-600 hover:bg-amber-700 text-white text-sm font-medium rounded-xl transition-colors shadow-sm"
-                        >
-                            Completar información
-                        </Link>
+                        <p className="text-sm text-amber-800/80 mt-4">
+                            Para actualizar estos datos, solicita a la administración una nueva revisión de tu perfil.
+                        </p>
                     </div>
                 </div>
             )}
@@ -261,7 +268,7 @@ export default async function EmpresaInicioPage() {
                         </div>
                         <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400">Candidatos</span>
                     </div>
-                    <p className="text-3xl font-black text-gray-800">0</p>
+                    <p className="text-3xl font-black text-gray-800">{postulacionesRecibidas}</p>
                     <p className="text-xs text-gray-500 mt-1">Postulaciones recibidas</p>
                 </div>
 
@@ -333,20 +340,22 @@ export default async function EmpresaInicioPage() {
                         </div>
                     </Link>
 
-                    <Link
-                        href="/empresa/perfil-empresa/editar/paso-1"
-                        className="flex items-center gap-3 p-4 bg-gray-50 hover:bg-violet-50 rounded-xl transition-colors group"
-                    >
-                        <div className="w-9 h-9 bg-violet-100 rounded-lg flex items-center justify-center group-hover:bg-violet-200 transition-colors">
-                            <svg className="w-4 h-4 text-violet-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
-                        </div>
-                        <div>
-                            <p className="text-sm font-semibold text-gray-800">
-                                {aprobada || (mostrarBarra && progreso === 100) ? "Editar Perfil" : "Completar Perfil"}
-                            </p>
-                            <p className="text-[11px] text-gray-400">Edita tu información</p>
-                        </div>
-                    </Link>
+                    {editable && (
+                        <Link
+                            href="/empresa/perfil-empresa/editar/paso-1"
+                            className="flex items-center gap-3 p-4 bg-gray-50 hover:bg-violet-50 rounded-xl transition-colors group"
+                        >
+                            <div className="w-9 h-9 bg-violet-100 rounded-lg flex items-center justify-center group-hover:bg-violet-200 transition-colors">
+                                <svg className="w-4 h-4 text-violet-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
+                            </div>
+                            <div>
+                                <p className="text-sm font-semibold text-gray-800">
+                                    {estatus === "PENDIENTE" || progreso === 100 ? "Editar Perfil" : "Completar Perfil"}
+                                </p>
+                                <p className="text-[11px] text-gray-400">Edita tu información</p>
+                            </div>
+                        </Link>
+                    )}
 
                     {/* Botón de Crear Vacante dinámico */}
                     {empresa.estatus_verificacion === "APROBADA" ? (

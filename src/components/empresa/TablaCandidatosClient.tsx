@@ -1,13 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { Users, Download, Eye, Mail, Calendar, CheckCircle2, Clock, XCircle, FileText, ChevronRight, Settings } from "lucide-react";
+import { Users, Eye, Settings } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { encodeId } from "@/lib/utils/hash";
 import ModalCambiarEstatusCandidato from "./ModalCambiarEstatusCandidato";
 import { useRouter } from "next/navigation";
 import { EstatusPostulacion } from "@prisma/client";
+import type { Prisma } from "@prisma/client";
+import { leerSnapshotPerfil } from "@/lib/postulaciones/snapshot";
 
 interface CandidatoItem {
     id: number;
@@ -16,7 +18,7 @@ interface CandidatoItem {
     createdAt: Date | string;
     primeraVistaAt: Date | string | null;
     cv_url_snapshot: string | null;
-    perfil_snapshot: any;
+    perfil_snapshot: Prisma.JsonValue;
     estudiante: {
         id: number;
         nombre: string;
@@ -27,18 +29,28 @@ interface CandidatoItem {
 
 interface TablaCandidatosClientProps {
     candidatos: CandidatoItem[];
-    vacanteId: number;
-    vacanteTitulo: string;
+    puedeDecidir?: boolean;
+}
+
+/** Nombre del expediente histórico; sin identidad guardada no se usa el perfil actual. */
+function nombreCandidato(c: CandidatoItem): string {
+    const snap = leerSnapshotPerfil(c.perfil_snapshot);
+    const identidad = snap && "version" in snap ? snap.identidad : null;
+    return identidad ? `${identidad.nombre} ${identidad.apellidoPaterno}` : "Candidato";
 }
 
 export default function TablaCandidatosClient({
     candidatos,
-    vacanteId,
-    vacanteTitulo,
+    puedeDecidir = true,
 }: TablaCandidatosClientProps) {
     const router = useRouter();
     const [filtroEstatus, setFiltroEstatus] = useState<string>("TODAS");
-    const [candidatoSeleccionado, setCandidatoSeleccionado] = useState<CandidatoItem | null>(null);
+    const [candidatoSeleccionadoId, setCandidatoSeleccionadoId] = useState<number | null>(null);
+    const candidatoSeleccionado = candidatos.find((c) => c.id === candidatoSeleccionadoId);
+    const puedeDecidirSeleccionado = candidatoSeleccionado && puedeDecidir
+        && candidatoSeleccionado.estatus !== EstatusPostulacion.ACEPTADA
+        && candidatoSeleccionado.estatus !== EstatusPostulacion.RECHAZADA
+        && candidatoSeleccionado.estatus !== EstatusPostulacion.CANCELADA;
 
     // Conteo por estatus
     const conteos = {
@@ -115,19 +127,17 @@ export default function TablaCandidatosClient({
                             </thead>
                             <tbody className="divide-y divide-slate-100 text-xs">
                                 {candidatosFiltrados.map((c) => {
-                                    const snap = c.perfil_snapshot || {};
-                                    const nombreCompleto = snap.identidad
-                                        ? `${snap.identidad.nombre} ${snap.identidad.apellidoPaterno}`
-                                        : `${c.estudiante.nombre} ${c.estudiante.apellidoPaterno}`;
-                                    const habilidades = snap.habilidades || [];
-                                    const bio = snap.bio || "Sin biografía capturada.";
+                                    const snap = leerSnapshotPerfil(c.perfil_snapshot);
+                                    const nombreCompleto = nombreCandidato(c);
+                                    const habilidades = snap?.habilidades ?? [];
+                                    const bio = snap?.bio || "Sin biografía capturada.";
 
                                     return (
                                         <tr key={c.id} className="hover:bg-slate-50/50 transition-colors">
                                             <td className="px-6 py-6">
                                                 <div className="flex items-center gap-3.5">
                                                     <div className="w-12 h-12 bg-gradient-to-br from-teal-500 to-teal-700 rounded-2xl flex items-center justify-center text-white font-black text-lg shadow-sm">
-                                                        {c.estudiante.nombre.charAt(0)}
+                                                        {nombreCompleto.charAt(0)}
                                                     </div>
                                                     <div>
                                                         <p className="font-black text-slate-900 text-sm leading-snug">
@@ -137,7 +147,7 @@ export default function TablaCandidatosClient({
                                                             Matrícula: {c.estudiante.matricula}
                                                         </p>
                                                         <p className="text-[11px] text-slate-500 italic line-clamp-1 max-w-xs mt-1">
-                                                            "{bio}"
+                                                            &quot;{bio}&quot;
                                                         </p>
                                                     </div>
                                                 </div>
@@ -186,14 +196,14 @@ export default function TablaCandidatosClient({
                                                         <span>Ver</span>
                                                     </Link>
 
-                                                    <button
-                                                        onClick={() => setCandidatoSeleccionado(c)}
+                                                    {puedeDecidir && c.estatus !== EstatusPostulacion.ACEPTADA && c.estatus !== EstatusPostulacion.RECHAZADA && c.estatus !== EstatusPostulacion.CANCELADA && <button
+                                                        onClick={() => setCandidatoSeleccionadoId(c.id)}
                                                         className="px-3.5 py-2 bg-slate-900 hover:bg-teal-600 text-white font-black rounded-xl transition-all shadow-sm flex items-center gap-1.5"
                                                         title="Calificar Candidatura"
                                                     >
                                                         <Settings className="w-3.5 h-3.5" />
                                                         <span>Decidir</span>
-                                                    </button>
+                                                    </button>}
                                                 </div>
                                             </td>
                                         </tr>
@@ -206,13 +216,13 @@ export default function TablaCandidatosClient({
             )}
 
             {/* Modal de decisión */}
-            {candidatoSeleccionado && (
+            {candidatoSeleccionado && puedeDecidirSeleccionado && (
                 <ModalCambiarEstatusCandidato
                     postulacionId={candidatoSeleccionado.id}
-                    nombreCandidato={`${candidatoSeleccionado.estudiante.nombre} ${candidatoSeleccionado.estudiante.apellidoPaterno}`}
+                    nombreCandidato={nombreCandidato(candidatoSeleccionado)}
                     estatusActual={candidatoSeleccionado.estatus}
                     versionActual={candidatoSeleccionado.version}
-                    onClose={() => setCandidatoSeleccionado(null)}
+                    onClose={() => setCandidatoSeleccionadoId(null)}
                     onSuccess={() => router.refresh()}
                 />
             )}

@@ -1,0 +1,1153 @@
+// @vitest-environment node
+import type { PrismaClient, EstatusPostulacion } from "@prisma/client";
+import { randomUUID } from "node:crypto";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+
+vi.setConfig({ testTimeout: 30000, hookTimeout: 30000 });
+
+const runtime = await vi.hoisted(async () => {
+    const { AsyncLocalStorage } = await import("node:async_hooks");
+    const { randomUUID } = await vi.importActual<typeof import("node:crypto")>("node:crypto");
+    const selected = process.env.JOBY_TEST_DATABASE_URL;
+    const runKey = `phase2_${randomUUID().replaceAll("-", "")}`;
+    let url: URL | undefined;
+    if (selected !== undefined) {
+        url = new URL(selected);
+        const database = decodeURIComponent(url.pathname.slice(1));
+        const loopback = ["127.0.0.1", "localhost", "[::1]"];
+        if (!["postgres:", "postgresql:"].includes(url.protocol) || !loopback.includes(url.hostname) ||
+            !/^\d+$/.test(url.port) || Number(url.port) === 5432 || Number(url.port) < 1024 ||
+            !(database === "joby_test_phase2" ? url.port === "55432" : /^joby_test_[a-zA-Z0-9_]+$/.test(database)) ||
+            [...url.searchParams.keys()].some((key) => !["schema", "connection_limit", "application_name"].includes(key)) ||
+            (url.searchParams.has("schema") && url.searchParams.get("schema") !== "public")) {
+            throw new Error("Unsafe JOBY_TEST_DATABASE_URL: explicit loopback test database/port required.");
+        }
+        if (process.env.DATABASE_URL) {
+            const inherited = new URL(process.env.DATABASE_URL);
+            if (loopback.includes(inherited.hostname) && (inherited.port || "5432") === url.port &&
+                decodeURIComponent(inherited.pathname) === decodeURIComponent(url.pathname)) {
+                throw new Error("JOBY_TEST_DATABASE_URL must not target the inherited DATABASE_URL destination.");
+            }
+        }
+        url.searchParams.set("connection_limit", "10");
+        url.searchParams.set("application_name", runKey);
+    }
+    return {
+        url: url?.toString(), runKey,
+        actors: new AsyncLocalStorage<number>(),
+        client: undefined as PrismaClient | undefined,
+        sendEmail: vi.fn<(options: { to: string; type?: string; idempotencyKey?: string }) => Promise<{ success: boolean; id?: string; error?: string }>>(async () => ({ success: true })),
+        forcedUUID: undefined as `${string}-${string}-${string}-${string}-${string}` | undefined,
+    };
+});
+
+vi.mock("node:crypto", async (importOriginal) => {
+    const original = await importOriginal<typeof import("node:crypto")>();
+    return { ...original, randomUUID: vi.fn(() => runtime.forcedUUID ?? original.randomUUID()) };
+});
+vi.mock("bcryptjs", async (importOriginal) => {
+    const original = await importOriginal<typeof import("bcryptjs")>();
+    const compare = vi.fn(async (password: string, hash: string) =>
+        password === "PHASE2_TEST_PASSWORD" && hash === "ARTIFICIAL_TEST_ONLY");
+    return { ...original, compare, default: { ...original.default, compare } };
+});
+
+vi.mock("@/lib/prisma", async () => {
+    const { PrismaClient } = await import("@prisma/client");
+    // La suite omitida no construye cliente ni consulta la URL normal de la aplicacion.
+    if (!runtime.url) return { prisma: undefined };
+    runtime.client = new PrismaClient({ datasources: { db: { url: runtime.url } } });
+    return { prisma: runtime.client };
+});
+vi.mock("@/lib/auth/requireUser", async () => {
+    const { prisma } = await import("@/lib/prisma");
+    return {
+        getUsuarioAutenticado: vi.fn(async (options: { rolesPermitidos?: string[]; exigirVerificado?: boolean } = {}) => {
+            const id = runtime.actors.getStore();
+            if (!id) return null;
+            const user = await prisma.user.findFirst({ where: { id }, include: {
+                empresa: true, admin: true, estudiante: { include: {
+                    universidad: true, carrera: true, experiencias: true,
+                    experienciasAcreditadas: { where: { postulacionId: null } }, proyectos: true, educacion_extra: true,
+                } },
+            } });
+            return user && user.activo && !user.deletedAt &&
+                (options.exigirVerificado === false || user.verifiedAt) &&
+                (!options.rolesPermitidos || options.rolesPermitidos.includes(user.rol)) ? user : null;
+        }),
+    };
+});
+vi.mock("@/lib/session", () => ({ getSession: vi.fn(async () => {
+    const userId = runtime.actors.getStore();
+    return userId ? { userId } : null;
+}) }));
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("next/headers", () => ({ cookies: vi.fn(async () => ({ get: vi.fn(), delete: vi.fn() })) }));
+vi.mock("@/lib/mail", () => ({ sendEmail: runtime.sendEmail }));
+vi.mock("@/lib/intentPostulacion", () => ({ limpiarIntencionPostular: vi.fn(async () => {}) }));
+
+import { prisma } from "@/lib/prisma";
+import { seleccionarCandidatoService } from "./seleccionarCandidato";
+import { confirmarOfertaPlazaService, declinarOfertaPlazaService } from "./responderOfertaPlaza";
+import { ejecutarTransaccionSeleccion } from "./transaccion";
+import { cancelarPostulacionAction, reactivarPostulacionAction, postularVacanteAction,
+    cambiarEstatusPostulacionAction, marcarPostulacionVistaAction } from "@/actions/postulaciones";
+import { editarVacanteAction, cerrarVacanteAction, concluirSeleccionVacanteAction, eliminarVacanteAction } from "@/actions/vacantes";
+import { expirarReservasVencidas } from "./expirarReservas";
+import { suspenderEmpresa, reactivarEmpresa } from "@/actions/adminEmpresas";
+import { suspenderCuentaEstudiante } from "@/actions/perfil/cuenta";
+import { procesarLoteCierreVacante } from "@/lib/trabajos/procesarCierreVacante";
+import { procesarOutboxEventos } from "@/lib/notificaciones/outboxProcessor";
+
+if (!runtime.url) expect(runtime.client).toBeUndefined();
+
+const suite = runtime.url ? describe : describe.skip;
+suite("Phase2/Phase3 PostgreSQL real: locks, CAS, worker and outbox", () => {
+    const users: number[] = [];
+    const vacancies: number[] = [];
+    const postIds = new Set<number>();
+    const companyEmails: string[] = [];
+    const queueIds = new Set<number>();
+    let universidadId: number | undefined;
+    let carreraId: number | undefined;
+    let verified = false;
+    let observedRaces = 0;
+    const as = <T>(id: number, operation: () => Promise<T>) => runtime.actors.run(id, operation);
+    const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+    const deferred = () => {
+        let resolve!: () => void;
+        const promise = new Promise<void>((done) => { resolve = done; });
+        return { promise, resolve };
+    };
+
+    beforeAll(async () => {
+        const target = new URL(runtime.url!);
+        const [server] = await prisma.$queryRaw<Array<{ database: string; address: string; port: number }>>`
+            SELECT current_database() AS database, host(inet_server_addr()) AS address, inet_server_port() AS port
+        `;
+        expect(server.database).toBe(decodeURIComponent(target.pathname.slice(1)));
+        expect(["127.0.0.1", "::1"]).toContain(server.address);
+        expect(server.port).toBe(Number(target.port));
+        // The production worker chooses the oldest job globally. Refuse to touch somebody else's job.
+        expect(await prisma.trabajoCierre.count({ where: { estado: { in: ["PENDIENTE", "EN_PROCESO"] } } })).toBe(0);
+        // The processor also claims globally: never admit an unrelated pending email.
+        expect(await prisma.outboxEvento.count({ where: { estado: "PENDIENTE" } })).toBe(0);
+        // Expiry batches are global, including when a test advances Date past a deadline.
+        expect(await prisma.asignacionPlaza.count({ where: { estatus: "RESERVADA" } })).toBe(0);
+        verified = true;
+        vi.stubGlobal("fetch", vi.fn(() => { throw new Error("Real network forbidden in PostgreSQL integration tests."); }));
+        universidadId = (await prisma.universidad.create({ data: { nombre: runtime.runKey, siglas: "TEST", tipo_periodo: "SEMESTRE" } })).id;
+        carreraId = (await prisma.carrera.create({ data: { nombre: runtime.runKey } })).id;
+    });
+
+    async function cleanup() {
+        if (!verified) return;
+        const posts = await prisma.postulacion.findMany({ where: { vacanteId: { in: vacancies } }, select: { id: true } });
+        for (const post of posts) postIds.add(post.id);
+        const ids = [...postIds];
+        const companyQueue = {
+            postulacionId: null, tipo: "ESTATUS_EMPRESA",
+            claveDeduplicacion: { startsWith: "estatus-empresa:" },
+            destinatarioEmail: { in: companyEmails, startsWith: `${runtime.runKey}_` },
+        };
+        await prisma.outboxEvento.deleteMany({ where: { postulacionId: { in: ids } } });
+        await prisma.outboxEvento.deleteMany({ where: companyQueue });
+        await prisma.outboxEvento.deleteMany({ where: { id: { in: [...queueIds] }, destinatarioEmail: { startsWith: `${runtime.runKey}_` } } });
+        const profiles = await prisma.perfilComunidad.findMany({ where: { OR: [
+            { empresa: { usuarioId: { in: users } } }, { estudiante: { usuarioId: { in: users } } },
+        ] }, select: { id: true } });
+        const profileIds = profiles.map((profile) => profile.id);
+        await prisma.solicitudContacto.deleteMany({ where: { OR: [
+            { postulacionId: { in: ids } }, { vacanteId: { in: vacancies } },
+            { emisorPerfilId: { in: profileIds } }, { receptorPerfilId: { in: profileIds } },
+        ] } });
+        await prisma.vacante.deleteMany({ where: { id: { in: vacancies } } });
+        // Empresa communications have an Admin FK without cascade: delete company users first.
+        await prisma.user.deleteMany({ where: { id: { in: users }, rol: { not: "ADMIN" } } });
+        await prisma.user.deleteMany({ where: { id: { in: users }, rol: "ADMIN" } });
+        expect(await prisma.outboxEvento.count({ where: { postulacionId: { in: ids } } })).toBe(0);
+        expect(await prisma.outboxEvento.count({ where: companyQueue })).toBe(0);
+        expect(await prisma.outboxEvento.count({ where: { id: { in: [...queueIds] } } })).toBe(0);
+        expect(await prisma.user.count({ where: { id: { in: users } } })).toBe(0);
+        expect(await prisma.vacante.count({ where: { id: { in: vacancies } } })).toBe(0);
+        users.length = 0;
+        vacancies.length = 0;
+        postIds.clear();
+        companyEmails.length = 0;
+        queueIds.clear();
+    }
+    afterEach(async () => {
+        runtime.forcedUUID = undefined;
+        runtime.sendEmail.mockReset();
+        runtime.sendEmail.mockResolvedValue({ success: true });
+        await cleanup();
+    });
+    afterAll(async () => {
+        try {
+            await cleanup();
+            if (verified && carreraId) await prisma.carrera.delete({ where: { id: carreraId } });
+            if (verified && universidadId) await prisma.universidad.delete({ where: { id: universidadId } });
+            console.info(`Phase2 observed contention: ${observedRaces} lock barriers satisfied; real email sends: 0 (mocked).`);
+        } finally {
+            vi.unstubAllGlobals();
+            await runtime.client?.$disconnect();
+        }
+    });
+
+    async function fixture(capacity = 1, count = 2) {
+        const company = await prisma.user.create({ data: {
+            correo: `${runtime.runKey}_${users.length}_company@example.test`, password_hash: "ARTIFICIAL_TEST_ONLY", rol: "EMPRESA", verifiedAt: new Date(),
+            empresa: { create: { nombre_comercial: "TestCo", nombre: "Artificial", apellidoPaterno: "Fixture", cargo_contacto: "Test", fotos_empresa: [], estatus_verificacion: "APROBADA" } },
+        }, include: { empresa: true } });
+        users.push(company.id);
+        companyEmails.push(company.correo);
+        const vacancy = await prisma.vacante.create({ data: {
+            empresaId: company.empresa!.id, titulo: "Phase2 test vacancy", descripcion: "Artificial integration fixture only.",
+            tipo_contrato: "ESTADIA", modalidad: "REMOTO", estado: "Quintana Roo", municipio: "Chetumal",
+            habilidades_req: ["TypeScript"], idiomas_req: [], numPosiciones: capacity, fecha_limite: new Date(Date.now() + 30 * 86400000),
+        } });
+        vacancies.push(vacancy.id);
+        const students = [];
+        const posts = [];
+        for (let index = 0; index < count; index++) {
+            const student = await prisma.user.create({ data: {
+                correo: `${runtime.runKey}_${users.length}_student@example.test`, password_hash: "ARTIFICIAL_TEST_ONLY", rol: "ESTUDIANTE", verifiedAt: new Date(),
+                estudiante: { create: { universidadId: universidadId!, carreraId: carreraId!, nombre: "Artificial", apellidoPaterno: "Student",
+                    matricula: `${runtime.runKey}_${users.length}`, habilidades: ["TypeScript"], idiomas: [], tipos_contrato: ["ESTADIA"],
+                    perfil_completado_at: new Date(), cv_url: "https://example.test/artificial.pdf" } },
+            }, include: { estudiante: true } });
+            users.push(student.id);
+            students.push(student);
+            posts.push(await prisma.postulacion.create({ data: { estudianteId: student.estudiante!.id, vacanteId: vacancy.id, editableHasta: new Date(Date.now() - 60000) } }));
+            postIds.add(posts[index].id);
+        }
+        return { company, vacancy, students, posts, empresaId: company.empresa!.id };
+    }
+    type Fixture = Awaited<ReturnType<typeof fixture>>;
+    async function adminFixture() {
+        const admin = await prisma.user.create({ data: { correo: `${runtime.runKey}_${users.length}_admin@example.test`, password_hash: "ARTIFICIAL_TEST_ONLY", rol: "ADMIN", verifiedAt: new Date(),
+            admin: { create: { nombre: "Artificial", apellidoPaterno: "Admin", esSuperAdmin: true } } } });
+        users.push(admin.id);
+        return admin;
+    }
+    const select = (f: Fixture, index = 0) => as(f.company.id, () => seleccionarCandidatoService({ postulacionId: f.posts[index].id, versionEsperada: 1 }));
+    const conclude = (f: Fixture) => as(f.company.id, () => concluirSeleccionVacanteAction(f.vacancy.id));
+    const decision = (f: Fixture, status: EstatusPostulacion = "RECHAZADA") => as(f.company.id, () => cambiarEstatusPostulacionAction({ postulacionId: f.posts[0].id, nuevoEstatus: status, versionEsperada: 1, mensajePublico: "Artificial integration decision." }));
+    async function reservation(f: Fixture, index = 0) {
+        expect((await select(f, index)).success).toBe(true);
+        return prisma.asignacionPlaza.findUniqueOrThrow({ where: { postulacionId: f.posts[index].id } });
+    }
+    async function waitLocks(expected: number) {
+        const deadline = performance.now() + 8000;
+        while (performance.now() < deadline) {
+            const [row] = await prisma.$queryRaw<Array<{ count: number }>>`
+                SELECT count(*)::int AS count FROM pg_stat_activity
+                WHERE datname = current_database() AND application_name = ${runtime.runKey}
+                    AND wait_event_type = 'Lock' AND pid <> pg_backend_pid()
+            `;
+            if (row.count >= expected) {
+                console.info(`Phase2 lock contention observed: ${row.count} >= ${expected} writers.`);
+                observedRaces++;
+                return;
+            }
+            await delay(15);
+        }
+        throw new Error(`Did not observe ${expected} simultaneous PostgreSQL Lock waiters.`);
+    }
+    async function overlap<T>(empresaId: number, writers: Array<() => Promise<T>>, whileBlocked?: () => Promise<void>, expectedLockWaiters = writers.length) {
+        const held = deferred();
+        const release = deferred();
+        const blocker = prisma.$transaction(async (tx) => {
+            await tx.$queryRaw`SELECT id FROM "Empresa" WHERE id = ${empresaId} FOR UPDATE`;
+            held.resolve();
+            await release.promise;
+        }, { timeout: 15000 });
+        const pending: Promise<T>[] = [];
+        try {
+            await Promise.race([held.promise, blocker.then(() => { throw new Error("Blocker exited early."); })]);
+            pending.push(...writers.map((writer) => writer()));
+            if (expectedLockWaiters > 0) await waitLocks(expectedLockWaiters);
+            await whileBlocked?.();
+            release.resolve();
+            await blocker;
+            return await Promise.all(pending);
+        } finally {
+            release.resolve();
+            await Promise.allSettled([blocker, ...pending]);
+        }
+    }
+    async function assertTransition(postId: number, version: number) {
+        const post = await prisma.postulacion.findUniqueOrThrow({ where: { id: postId } });
+        const events = await prisma.postulacionEvento.findMany({ where: { postulacionId: postId }, orderBy: { secuencia: "asc" } });
+        expect(post.version).toBe(version);
+        expect(events.map((event) => event.secuencia)).toEqual(Array.from({ length: version - 1 }, (_, index) => index + 2));
+        expect(events.at(-1)?.estatusNuevo).toBe(post.estatus);
+        return post;
+    }
+    async function outboxes(postId: number) {
+        return prisma.outboxEvento.findMany({ where: { postulacionId: postId } });
+    }
+    const editData = (f: Fixture, capacity: number) => ({ ...f.vacancy, numPosiciones: capacity,
+        fecha_limite: f.vacancy.fecha_limite!.toISOString().slice(0, 10) });
+    const apply = (f: Fixture) => as(f.students[0].id, async () => {
+        const form = new FormData();
+        form.set("vacanteId", String(f.vacancy.id));
+        form.set("opcionCV", "perfil");
+        const result = await postularVacanteAction(form);
+        const posts = await prisma.postulacion.findMany({ where: { vacanteId: f.vacancy.id, estudianteId: f.students[0].estudiante!.id }, select: { id: true } });
+        for (const post of posts) postIds.add(post.id);
+        return result;
+    });
+
+    it("two selections competing for the last place have exactly one winner", async () => {
+        const f = await fixture();
+        const results = await overlap(f.empresaId, [() => select(f), () => select(f, 1)]);
+        expect(results.filter((result) => result.success)).toHaveLength(1);
+        expect(await prisma.asignacionPlaza.count({ where: { vacanteId: f.vacancy.id } })).toBe(1);
+        for (const [index, post] of f.posts.entries()) {
+            if (results[index].success) {
+                expect((await assertTransition(post.id, 2)).estatus).toBe("ACEPTADA");
+                expect(await outboxes(post.id)).toHaveLength(1);
+            } else {
+                expect((await prisma.postulacion.findUniqueOrThrow({ where: { id: post.id } })).version).toBe(1);
+                expect(await outboxes(post.id)).toHaveLength(0);
+            }
+        }
+    });
+
+    it("selection versus rejection with the same version resolves once with consistent assignment/event/outbox", async () => {
+        const f = await fixture();
+        const results = await overlap<{ success?: boolean; error?: string }>(f.empresaId, [() => select(f), () => decision(f)]);
+        expect(results.filter((result) => result.success)).toHaveLength(1);
+        const post = await assertTransition(f.posts[0].id, 2);
+        expect(await prisma.asignacionPlaza.count({ where: { postulacionId: post.id } })).toBe(post.estatus === "ACEPTADA" ? 1 : 0);
+        expect(await outboxes(post.id)).toHaveLength(1);
+    });
+
+    it("confirmation versus decline of one reservation has one winner", async () => {
+        const f = await fixture();
+        const assigned = await reservation(f);
+        const input = { asignacionId: assigned.id, versionEsperada: 1 };
+        const results = await overlap(f.empresaId, [
+            () => as(f.students[0].id, () => confirmarOfertaPlazaService(input)),
+            () => as(f.students[0].id, () => declinarOfertaPlazaService(input)),
+        ]);
+        expect(results.filter((result) => result.success)).toHaveLength(1);
+        const current = await prisma.asignacionPlaza.findUniqueOrThrow({ where: { id: assigned.id } });
+        expect(current.version).toBe(2);
+        expect(current.estatus).toBe(results[0].success ? "CONFIRMADA" : "DECLINADA");
+        await assertTransition(f.posts[0].id, 3);
+        expect(await outboxes(f.posts[0].id)).toHaveLength(2);
+    });
+
+    it("confirmation queued before expiry uses the timestamp after locks and atomically expires instead", async () => {
+        const f = await fixture();
+        const assigned = await reservation(f);
+        const expiraAt = new Date(Date.now() + 1500);
+        await prisma.asignacionPlaza.update({ where: { id: assigned.id }, data: { expiraAt } });
+        const [result] = await overlap(f.empresaId, [() => as(f.students[0].id, () => confirmarOfertaPlazaService({ asignacionId: assigned.id, versionEsperada: 1 }))], async () => {
+            expect(Date.now()).toBeLessThan(expiraAt.getTime());
+            await delay(Math.max(0, expiraAt.getTime() - Date.now()) + 30);
+        });
+        expect(result.success).toBe(false);
+        expect(result.error).toMatch(/expir/i);
+        const current = await prisma.asignacionPlaza.findUniqueOrThrow({ where: { id: assigned.id } });
+        expect(current).toMatchObject({ estatus: "VENCIDA", version: 2, respondidaAt: null });
+        await assertTransition(f.posts[0].id, 3);
+        const events = await prisma.postulacionEvento.findMany({ where: { postulacionId: f.posts[0].id, tipo: "PLAZA_VENCIDA" } });
+        expect(events).toHaveLength(1);
+        expect(events[0].createdAt.getTime()).toBeGreaterThanOrEqual(expiraAt.getTime());
+        const boxes = await outboxes(f.posts[0].id);
+        expect(boxes.filter((box) => box.claveDeduplicacion.startsWith("plaza-vencida:"))).toHaveLength(1);
+        expect(boxes.some((box) => box.claveDeduplicacion.startsWith("plaza-confirmada:"))).toBe(false);
+    });
+
+    it("duplicate first view at one expected version returns the latest version with one event", async () => {
+        const f = await fixture();
+        const view = () => as(f.company.id, () => marcarPostulacionVistaAction(f.posts[0].id, 1));
+        const results = await overlap(f.empresaId, [view, view]);
+        expect(results).toEqual([expect.objectContaining({ success: true, versionActual: 2 }), expect.objectContaining({ success: true, versionActual: 2 })]);
+        expect((await assertTransition(f.posts[0].id, 2)).estatus).toBe("VISTA");
+    });
+
+    it("capacity cannot fall below confirmed plus unexpired reserved places", async () => {
+        const f = await fixture(3);
+        const first = await reservation(f);
+        await reservation(f, 1);
+        expect((await as(f.students[0].id, () => confirmarOfertaPlazaService({ asignacionId: first.id, versionEsperada: 1 }))).success).toBe(true);
+        const result = await as(f.company.id, () => editarVacanteAction(f.vacancy.id, editData(f, 1)));
+        expect(result.success).toBe(false);
+        expect(result.error).toMatch(/reservas vigentes.*confirmadas/i);
+        expect((await prisma.vacante.findUniqueOrThrow({ where: { id: f.vacancy.id } })).numPosiciones).toBe(3);
+    });
+
+    it("capacity reduction versus selection never exceeds the committed capacity", async () => {
+        const f = await fixture(2);
+        await reservation(f);
+        const results = await overlap<{ success?: boolean; error?: string }>(f.empresaId, [
+            () => as(f.company.id, () => editarVacanteAction(f.vacancy.id, editData(f, 1))),
+            () => select(f, 1),
+        ]);
+        expect(results.filter((result) => result.success)).toHaveLength(1);
+        const vacancy = await prisma.vacante.findUniqueOrThrow({ where: { id: f.vacancy.id } });
+        const occupied = await prisma.asignacionPlaza.count({ where: { vacanteId: vacancy.id, OR: [{ estatus: "CONFIRMADA" }, { estatus: "RESERVADA", expiraAt: { gt: new Date() } }] } });
+        expect(occupied).toBeLessThanOrEqual(vacancy.numPosiciones);
+    });
+
+    it("student cancel/reactivate preserves the original grace and outbox deadline", async () => {
+        const f = await fixture();
+        const deadline = new Date(Date.now() + 60000);
+        await prisma.postulacion.update({ where: { id: f.posts[0].id }, data: { editableHasta: deadline } });
+        expect((await apply(f)).success).toBe(true);
+        expect((await as(f.students[0].id, () => cancelarPostulacionAction(f.posts[0].id))).success).toBe(true);
+        expect((await outboxes(f.posts[0].id))[0].estado).toBe("OMITIDO");
+        expect((await as(f.students[0].id, () => reactivarPostulacionAction(f.posts[0].id))).success).toBe(true);
+        const post = await assertTransition(f.posts[0].id, 4);
+        expect(post.editableHasta).toEqual(deadline);
+        expect(await outboxes(post.id)).toEqual([expect.objectContaining({ estado: "PENDIENTE", notBefore: deadline })]);
+    });
+
+    it("concurrent application edits read one version and only one commits", async () => {
+        const f = await fixture();
+        const deadline = new Date(Date.now() + 60000);
+        await prisma.postulacion.update({ where: { id: f.posts[0].id }, data: { editableHasta: deadline } });
+        const results = await overlap(f.empresaId, [() => apply(f), () => apply(f)]);
+        expect(results.filter((result) => result.success)).toHaveLength(1);
+        expect(results.find((result) => !result.success)?.error).toMatch(/cambi/i);
+        expect((await assertTransition(f.posts[0].id, 2)).editableHasta).toEqual(deadline);
+        expect(await outboxes(f.posts[0].id)).toHaveLength(1);
+    });
+
+    it("concurrent first applications create one candidature, one event and one grace deadline", async () => {
+        const f = await fixture();
+        await prisma.postulacion.delete({ where: { id: f.posts[0].id } });
+        const results = await overlap(f.empresaId, [() => apply(f), () => apply(f)]);
+        expect(results.filter((result) => result.success)).toHaveLength(1);
+        expect(results.find((result) => !result.success)?.error).toMatch(/cambi/i);
+        const posts = await prisma.postulacion.findMany({ where: { vacanteId: f.vacancy.id, estudianteId: f.students[0].estudiante!.id } });
+        expect(posts).toHaveLength(1);
+        expect(posts[0]).toMatchObject({ estatus: "ENVIADA", version: 1 });
+        expect(await prisma.postulacionEvento.findMany({ where: { postulacionId: posts[0].id } })).toEqual([
+            expect.objectContaining({ tipo: "CREADA", secuencia: 1, actorId: f.students[0].id }),
+        ]);
+        expect(await outboxes(posts[0].id)).toEqual([expect.objectContaining({ notBefore: posts[0].editableHasta })]);
+    });
+
+    it("suspension committed while selection/decision wait invalidates their stale initial authentication", async () => {
+        const f = await fixture();
+        const admin = await adminFixture();
+        // Queue the real admin action first, then admit both stale company writers.
+        let suspension: Promise<Awaited<ReturnType<typeof suspenderEmpresa>>> | undefined;
+        try {
+            const results = await overlap<{ success?: boolean; error?: string }>(f.empresaId, [async () => {
+                suspension = as(admin.id, () => suspenderEmpresa(f.empresaId, "Artificial integration suspension"));
+                await waitLocks(1);
+                return select(f);
+            }, async () => {
+                await waitLocks(1);
+                return decision(f);
+            }], () => waitLocks(3));
+            expect(await suspension).toMatchObject({ success: true });
+            expect(results.every((result) => !result.success)).toBe(true);
+        } finally {
+            await suspension;
+        }
+        expect((await prisma.empresa.findUniqueOrThrow({ where: { id: f.empresaId } })).estatus_verificacion).toBe("SUSPENDIDA");
+        expect((await prisma.postulacion.findUniqueOrThrow({ where: { id: f.posts[0].id } })).version).toBe(1);
+        expect(await outboxes(f.posts[0].id)).toHaveLength(0);
+        expect((await prisma.vacante.findUniqueOrThrow({ where: { id: f.vacancy.id } })).estatus).toBe("PAUSADA");
+        expect(await prisma.historialComunicacion.findMany({ where: { empresaId: f.empresaId } })).toEqual([
+            expect.objectContaining({ tipo: "SUSPENSION", mensaje: "Artificial integration suspension" }),
+        ]);
+        expect(await prisma.outboxEvento.findMany({ where: { postulacionId: null, destinatarioEmail: f.company.correo } })).toEqual([
+            expect.objectContaining({ tipo: "ESTATUS_EMPRESA", estado: "PENDIENTE", claveDeduplicacion: expect.stringMatching(new RegExp(`^estatus-empresa:${f.empresaId}:`)) }),
+        ]);
+        expect(runtime.sendEmail).not.toHaveBeenCalled();
+    });
+
+    async function closedFixture() {
+        const f = await fixture(1, 3);
+        const assigned = await reservation(f, 2);
+        expect((await as(f.students[2].id, () => confirmarOfertaPlazaService({ asignacionId: assigned.id, versionEsperada: 1 }))).success).toBe(true);
+        expect(await prisma.trabajoCierre.count({ where: { vacanteId: f.vacancy.id } })).toBe(1);
+        return f;
+    }
+    it("closure worker versus company review keeps audit sequences consistent and rejects once", async () => {
+        const f = await closedFixture();
+        await overlap<unknown>(f.empresaId, [() => procesarLoteCierreVacante(), () => decision(f, "EN_REVISION")], undefined, 1);
+        await procesarLoteCierreVacante();
+        const post = await prisma.postulacion.findUniqueOrThrow({ where: { id: f.posts[0].id } });
+        expect(post.estatus).toBe("RECHAZADA");
+        await assertTransition(post.id, post.version);
+        expect(await prisma.postulacionEvento.count({ where: { postulacionId: post.id, tipo: "RECHAZADA" } })).toBe(1);
+        expect((await outboxes(post.id)).filter((box) => box.claveDeduplicacion.startsWith("rechazo-cupo:"))).toHaveLength(1);
+    });
+
+    it("two closure workers do not duplicate rejection, event, outbox or processed count", async () => {
+        const f = await closedFixture();
+        const before = await prisma.trabajoCierre.findFirstOrThrow({ where: { vacanteId: f.vacancy.id } });
+        const notifications = await prisma.notificacion.findMany({ where: { usuarioId: { in: f.students.map((student) => student.id) } }, orderBy: { id: "asc" } });
+        const revisions = await prisma.bandejaEstado.findMany({ where: { usuarioId: { in: f.students.map((student) => student.id) } }, orderBy: { usuarioId: "asc" } });
+        await overlap(f.empresaId, [], async () => {
+            const busy = await Promise.all([procesarLoteCierreVacante(), procesarLoteCierreVacante()]);
+            expect(busy).toEqual([expect.objectContaining({ busy: true, procesados: 0 }), expect.objectContaining({ busy: true, procesados: 0 })]);
+            expect(await prisma.trabajoCierre.findUniqueOrThrow({ where: { id: before.id } })).toEqual(before);
+            expect(await prisma.notificacion.findMany({ where: { usuarioId: { in: f.students.map((student) => student.id) } }, orderBy: { id: "asc" } })).toEqual(notifications);
+            expect(await prisma.bandejaEstado.findMany({ where: { usuarioId: { in: f.students.map((student) => student.id) } }, orderBy: { usuarioId: "asc" } })).toEqual(revisions);
+            for (const post of f.posts.slice(0, 2)) {
+                expect(await prisma.postulacion.findUniqueOrThrow({ where: { id: post.id } })).toEqual(post);
+                expect(await outboxes(post.id)).toHaveLength(0);
+                expect(await prisma.postulacionEvento.count({ where: { postulacionId: post.id } })).toBe(0);
+            }
+        }, 0);
+        const results = await Promise.all([procesarLoteCierreVacante(), procesarLoteCierreVacante()]);
+        expect(results.reduce((sum, result) => sum + result.procesados, 0)).toBe(2);
+        for (const post of f.posts.slice(0, 2)) {
+            expect((await assertTransition(post.id, 2)).estatus).toBe("RECHAZADA");
+            expect(await outboxes(post.id)).toHaveLength(1);
+        }
+        expect(await prisma.trabajoCierre.findFirst({ where: { vacanteId: f.vacancy.id } })).toMatchObject({ estado: "COMPLETADO", procesadas: 2 });
+    });
+
+    it("an actual outbox unique violation rolls back assignment, version, event, notification and inbox revision", async () => {
+        const f = await fixture();
+        const key = `oferta-plaza:${f.posts[0].id}:2`;
+        const sentinel = await prisma.outboxEvento.create({ data: { postulacionId: f.posts[0].id, tipo: "TEST_SENTINEL", destinatarioEmail: "sentinel@example.test", asunto: "test", titulo: "test", mensaje: "test", claveDeduplicacion: key } });
+        expect((await select(f)).success).toBe(false);
+        expect(await prisma.postulacion.findUniqueOrThrow({ where: { id: f.posts[0].id } })).toMatchObject({ estatus: "ENVIADA", version: 1 });
+        expect(await prisma.asignacionPlaza.count({ where: { vacanteId: f.vacancy.id } })).toBe(0);
+        expect(await prisma.postulacionEvento.count({ where: { postulacionId: f.posts[0].id } })).toBe(0);
+        expect(await prisma.notificacion.count({ where: { usuarioId: f.students[0].id } })).toBe(0);
+        expect(await prisma.bandejaEstado.findUnique({ where: { usuarioId: f.students[0].id } })).toBeNull();
+        expect(await outboxes(f.posts[0].id)).toEqual([sentinel]);
+    });
+
+    it("student self-suspension versus selection retains physical deletion and omits every owned post notification", async () => {
+        // Exercise both queue orders without imposing a new actor-retention policy.
+        for (const suspensionFirst of [true, false]) {
+            const f = await fixture();
+            const postId = f.posts[0].id;
+            for (const estado of ["PENDIENTE", "ERROR"]) {
+                await prisma.outboxEvento.create({ data: { postulacionId: postId, tipo: "POSTULACION_DISPONIBLE",
+                    destinatarioEmail: f.company.correo, asunto: "Artificial test", titulo: "Artificial test", mensaje: "Artificial test",
+                    claveDeduplicacion: `${runtime.runKey}:${postId}:${estado}`, estado } });
+            }
+            const suspend = () => as(f.students[0].id, () => suspenderCuentaEstudiante({ passwordActual: "PHASE2_TEST_PASSWORD" }));
+            const writers = suspensionFirst ? [suspend, () => select(f)] : [() => select(f), suspend];
+            const results = await overlap<{ success?: boolean; error?: string }>(f.empresaId, [
+                writers[0], async () => { await waitLocks(1); return writers[1](); },
+            ], async () => {
+                const user = await prisma.user.findUniqueOrThrow({ where: { id: f.students[0].id } });
+                expect(user).toMatchObject({ deletedAt: null, scheduledDeletionAt: null });
+                expect(await prisma.postulacion.count({ where: { id: postId } })).toBe(1);
+                expect((await outboxes(postId)).map((box) => box.estado).sort()).toEqual(["ERROR", "PENDIENTE"]);
+            });
+            expect(results[suspensionFirst ? 0 : 1]).toMatchObject({ success: true });
+            const selection = results[suspensionFirst ? 1 : 0];
+            const user = await prisma.user.findUniqueOrThrow({ where: { id: f.students[0].id } });
+            expect(user.activo).toBe(true);
+            expect(user.deletedAt).not.toBeNull();
+            expect(user.scheduledDeletionAt!.getTime() - user.deletedAt!.getTime()).toBe(15 * 86400000);
+            expect(await prisma.postulacion.count({ where: { estudianteId: f.students[0].estudiante!.id } })).toBe(0);
+            expect(await prisma.postulacionEvento.count({ where: { postulacionId: postId } })).toBe(0);
+            const boxes = await outboxes(postId);
+            expect(boxes).toHaveLength(selection.success ? 3 : 2);
+            expect(boxes.every((box) => box.estado === "OMITIDO")).toBe(true);
+            expect(await prisma.asignacionPlaza.count({ where: { postulacionId: postId } })).toBe(0);
+            const occupied = await prisma.asignacionPlaza.count({ where: { vacanteId: f.vacancy.id, OR: [
+                { estatus: "CONFIRMADA" }, { estatus: "RESERVADA", expiraAt: { gt: new Date() } },
+            ] } });
+            expect(occupied).toBeLessThanOrEqual(f.vacancy.numPosiciones);
+            expect(runtime.sendEmail).toHaveBeenCalledWith(expect.objectContaining({ to: f.students[0].correo, type: "WARNING" }));
+        }
+        expect(runtime.sendEmail).toHaveBeenCalledTimes(2);
+    });
+
+    it("two expired response writers persist one VENCIDA transition and one expiration outbox", async () => {
+        const f = await fixture();
+        const assigned = await reservation(f);
+        await prisma.asignacionPlaza.update({ where: { id: assigned.id }, data: { expiraAt: new Date(Date.now() - 1000) } });
+        const input = { asignacionId: assigned.id, versionEsperada: 1 };
+        const results = await overlap(f.empresaId, [
+            () => as(f.students[0].id, () => confirmarOfertaPlazaService(input)),
+            () => as(f.students[0].id, () => declinarOfertaPlazaService(input)),
+        ]);
+        expect(results.every((result) => !result.success)).toBe(true);
+        expect(results.filter((result) => /expir/i.test(result.error ?? ""))).toHaveLength(1);
+        expect(await prisma.asignacionPlaza.findUniqueOrThrow({ where: { id: assigned.id } })).toMatchObject({ estatus: "VENCIDA", version: 2, respondidaAt: null });
+        await assertTransition(f.posts[0].id, 3);
+        expect(await prisma.postulacionEvento.count({ where: { postulacionId: f.posts[0].id, tipo: "PLAZA_VENCIDA" } })).toBe(1);
+        const boxes = await outboxes(f.posts[0].id);
+        expect(boxes).toHaveLength(2);
+        expect(boxes.filter((box) => box.claveDeduplicacion === `plaza-vencida:${assigned.id}:2`)).toHaveLength(1);
+        expect(await prisma.notificacion.count({ where: { usuarioId: f.company.id } })).toBe(1);
+        expect((await prisma.bandejaEstado.findUniqueOrThrow({ where: { usuarioId: f.company.id } })).revision).toBe(BigInt(1));
+    });
+
+    async function assertExpired(f: Fixture, asignacionId: number, actor?: { actorRol: "ADMIN" | "ESTUDIANTE"; actorId: number | null }) {
+        const assigned = await prisma.asignacionPlaza.findUniqueOrThrow({ where: { id: asignacionId } });
+        expect(assigned).toMatchObject({ estatus: "VENCIDA", version: 2, respondidaAt: null });
+        expect(await assertTransition(f.posts[0].id, 3)).toMatchObject({ estatus: "ACEPTADA" });
+        const events = await prisma.postulacionEvento.findMany({ where: { postulacionId: f.posts[0].id, tipo: "PLAZA_VENCIDA" } });
+        expect(events).toHaveLength(1);
+        expect(events[0]).toMatchObject({ secuencia: 3, estatusAnterior: "ACEPTADA", estatusNuevo: "ACEPTADA", ...(actor ?? {}) });
+        const boxes = await outboxes(f.posts[0].id);
+        expect(boxes).toHaveLength(2);
+        expect(boxes.filter((box) => box.claveDeduplicacion === `plaza-vencida:${asignacionId}:2`)).toHaveLength(1);
+        expect(boxes.some((box) => /plaza-confirmada:|plaza-declinada:/.test(box.claveDeduplicacion))).toBe(false);
+        expect(await prisma.notificacion.count({ where: { usuarioId: f.company.id } })).toBe(1);
+        expect((await prisma.bandejaEstado.findUniqueOrThrow({ where: { usuarioId: f.company.id } })).revision).toBe(BigInt(1));
+        expect(await expirarReservasVencidas()).toEqual({ expiradas: 0, omitidas: 0, errores: 0 });
+    }
+
+    it("two automatic expiry workers commit one expiration with a machine actor and one deduplicated outbox", async () => {
+        const f = await fixture();
+        const assigned = await reservation(f);
+        await prisma.asignacionPlaza.update({ where: { id: assigned.id }, data: { expiraAt: new Date(Date.now() - 1000) } });
+        const results = await overlap(f.empresaId, [() => expirarReservasVencidas(), () => expirarReservasVencidas()]);
+        expect(results.reduce((sum, result) => sum + result.expiradas, 0)).toBe(1);
+        expect(results.reduce((sum, result) => sum + result.omitidas, 0)).toBe(1);
+        expect(results.every((result) => result.errores === 0)).toBe(true);
+        await assertExpired(f, assigned.id, { actorRol: "ADMIN", actorId: null });
+        expect((await prisma.postulacionEvento.findFirstOrThrow({ where: { postulacionId: f.posts[0].id, tipo: "PLAZA_VENCIDA" } })).mensajePublico).toMatch(/automaticamente/);
+    });
+
+    it.each(["confirm", "decline"] as const)("automatic expiry versus elapsed manual %s has one consistent expiration", async (response) => {
+        const f = await fixture();
+        const assigned = await reservation(f);
+        await prisma.asignacionPlaza.update({ where: { id: assigned.id }, data: { expiraAt: new Date(Date.now() - 1000) } });
+        const respond = response === "confirm" ? confirmarOfertaPlazaService : declinarOfertaPlazaService;
+        const results = await overlap<unknown>(f.empresaId, [
+            () => expirarReservasVencidas(),
+            () => as(f.students[0].id, () => respond({ asignacionId: assigned.id, versionEsperada: 1 })),
+        ]);
+        expect(results[0]).toMatchObject({ errores: 0 });
+        const automatic = results[0] as Awaited<ReturnType<typeof expirarReservasVencidas>>;
+        expect(automatic.expiradas + automatic.omitidas).toBe(1);
+        expect(results[1]).toMatchObject({ success: false, error: expect.any(String) });
+        await assertExpired(f, assigned.id, automatic.expiradas === 1 ? { actorRol: "ADMIN", actorId: null } : { actorRol: "ESTUDIANTE", actorId: f.students[0].id });
+    });
+
+    it.each(["confirm", "decline"] as const)("manual %s queued before deadline expires using fresh time after real locks", async (response) => {
+        const f = await fixture();
+        const assigned = await reservation(f);
+        const now = Date.now();
+        const deadline = new Date(now + 60000);
+        await prisma.asignacionPlaza.update({ where: { id: assigned.id }, data: { expiraAt: deadline } });
+        vi.useFakeTimers({ toFake: ["Date"] });
+        vi.setSystemTime(now);
+        try {
+            expect(await expirarReservasVencidas()).toEqual({ expiradas: 0, omitidas: 0, errores: 0 });
+            const respond = response === "confirm" ? confirmarOfertaPlazaService : declinarOfertaPlazaService;
+            let automatic: ReturnType<typeof expirarReservasVencidas> | undefined;
+            try {
+                const [manual] = await overlap(f.empresaId, [() => as(f.students[0].id, () => respond({ asignacionId: assigned.id, versionEsperada: 1 }))], async () => {
+                    expect(Date.now()).toBeLessThan(deadline.getTime());
+                    vi.setSystemTime(deadline);
+                    automatic = expirarReservasVencidas();
+                    await waitLocks(2);
+                });
+                expect(manual).toMatchObject({ success: false, error: expect.stringMatching(/expir/i) });
+                expect(await automatic).toEqual({ expiradas: 0, omitidas: 1, errores: 0 });
+            } finally { await automatic; }
+            await assertExpired(f, assigned.id, { actorRol: "ESTUDIANTE", actorId: f.students[0].id });
+        } finally { vi.useRealTimers(); }
+    });
+
+    it("automatic expiry leaves unexpired reservations and confirmed assignments/posts unchanged", async () => {
+        const f = await fixture(3);
+        const reserved = await reservation(f);
+        const offered = await reservation(f, 1);
+        expect(await as(f.students[1].id, () => confirmarOfertaPlazaService({ asignacionId: offered.id, versionEsperada: 1 }))).toMatchObject({ success: true });
+        // A confirmed offer may have an old original deadline; it must never be expired again.
+        await prisma.asignacionPlaza.update({ where: { id: offered.id }, data: { expiraAt: new Date(Date.now() - 1000) } });
+        const assignments = await prisma.asignacionPlaza.findMany({ where: { vacanteId: f.vacancy.id }, orderBy: { id: "asc" } });
+        const posts = await prisma.postulacion.findMany({ where: { vacanteId: f.vacancy.id }, orderBy: { id: "asc" } });
+        const events = await prisma.postulacionEvento.findMany({ where: { postulacionId: { in: posts.map((post) => post.id) } }, orderBy: { id: "asc" } });
+        expect(reserved.expiraAt.getTime()).toBeGreaterThan(Date.now());
+        expect(await expirarReservasVencidas()).toEqual({ expiradas: 0, omitidas: 0, errores: 0 });
+        expect(await prisma.asignacionPlaza.findMany({ where: { vacanteId: f.vacancy.id }, orderBy: { id: "asc" } })).toEqual(assignments);
+        expect(await prisma.postulacion.findMany({ where: { vacanteId: f.vacancy.id }, orderBy: { id: "asc" } })).toEqual(posts);
+        expect(await prisma.postulacionEvento.findMany({ where: { postulacionId: { in: posts.map((post) => post.id) } }, orderBy: { id: "asc" } })).toEqual(events);
+    });
+
+    it("automatic expiry reports inconsistent routes as errors and invalid post states as omissions without mutation", async () => {
+        const f = await fixture(2);
+        const assigned = await reservation(f);
+        const other = await fixture();
+        await prisma.asignacionPlaza.update({ where: { id: assigned.id }, data: { expiraAt: new Date(Date.now() - 1000), vacanteId: other.vacancy.id } });
+        const inconsistent = await prisma.asignacionPlaza.findUniqueOrThrow({ where: { id: assigned.id } });
+        expect(await expirarReservasVencidas()).toEqual({ expiradas: 0, omitidas: 0, errores: 1 });
+        expect(await prisma.asignacionPlaza.findUniqueOrThrow({ where: { id: assigned.id } })).toEqual(inconsistent);
+        await prisma.asignacionPlaza.update({ where: { id: assigned.id }, data: { vacanteId: f.vacancy.id } });
+        await prisma.postulacion.update({ where: { id: f.posts[0].id }, data: { estatus: "RECHAZADA" } });
+        const invalidPost = await prisma.postulacion.findUniqueOrThrow({ where: { id: f.posts[0].id } });
+        expect(await expirarReservasVencidas()).toEqual({ expiradas: 0, omitidas: 1, errores: 0 });
+        expect(await prisma.postulacion.findUniqueOrThrow({ where: { id: invalidPost.id } })).toEqual(invalidPost);
+        expect(await prisma.asignacionPlaza.findUniqueOrThrow({ where: { id: assigned.id } })).toMatchObject({ estatus: "RESERVADA", version: 1 });
+        expect(await prisma.postulacionEvento.count({ where: { postulacionId: invalidPost.id } })).toBe(1);
+        expect(await outboxes(invalidPost.id)).toHaveLength(1);
+        expect(await prisma.notificacion.count({ where: { usuarioId: f.company.id } })).toBe(0);
+    });
+
+    it("admin suspension outbox unique violation atomically rolls back company, documents, vacancies and history", async () => {
+        const f = await fixture();
+        const admin = await adminFixture();
+        const document = await prisma.documentoVerificacionEmpresa.create({ data: {
+            empresaId: f.empresaId, archivoBase64: "ARTIFICIAL_TEST_DOCUMENT", archivoSubidoAt: new Date(), resultado: "PENDIENTE",
+        } });
+        const uuid = "00000000-0000-4000-8000-000000000002";
+        const sentinel = await prisma.outboxEvento.create({ data: {
+            tipo: "ESTATUS_EMPRESA", postulacionId: null, destinatarioEmail: f.company.correo,
+            asunto: "Artificial sentinel", titulo: "Artificial sentinel", mensaje: "Artificial sentinel",
+            claveDeduplicacion: `estatus-empresa:${f.empresaId}:${uuid}`,
+        } });
+        runtime.forcedUUID = uuid;
+        const generatedBefore = vi.mocked(randomUUID).mock.calls.length;
+        try {
+            expect(await as(admin.id, () => suspenderEmpresa(f.empresaId, "Artificial rollback suspension"))).toEqual({ error: "Error al suspender empresa" });
+        } finally {
+            runtime.forcedUUID = undefined;
+        }
+        // Key generation occurs after all state/history writes and immediately before the real insert.
+        expect(vi.mocked(randomUUID).mock.calls).toHaveLength(generatedBefore + 1);
+        expect(vi.mocked(randomUUID).mock.results.at(-1)?.value).toBe(uuid);
+        expect(await prisma.empresa.findUniqueOrThrow({ where: { id: f.empresaId } })).toEqual(f.company.empresa);
+        expect(await prisma.documentoVerificacionEmpresa.findUniqueOrThrow({ where: { empresaId: f.empresaId } })).toEqual(document);
+        expect(await prisma.vacante.findUniqueOrThrow({ where: { id: f.vacancy.id } })).toEqual(f.vacancy);
+        expect(await prisma.historialComunicacion.count({ where: { empresaId: f.empresaId } })).toBe(0);
+        expect(await prisma.outboxEvento.findMany({ where: { postulacionId: null, destinatarioEmail: f.company.correo } })).toEqual([sentinel]);
+        expect(runtime.sendEmail).not.toHaveBeenCalled();
+    });
+
+    it("intake closure versus selection serializes without concluding selection or revoking a reservation", async () => {
+        const f = await fixture();
+        const results = await overlap<{ success?: boolean; error?: string }>(f.empresaId, [
+            () => as(f.company.id, () => cerrarVacanteAction(f.vacancy.id)), () => select(f),
+        ]);
+        expect(results.every((result) => result.success)).toBe(true);
+        expect(await prisma.vacante.findUniqueOrThrow({ where: { id: f.vacancy.id } })).toMatchObject({ estatus: "CERRADA", procesoConcluidoAt: null, causaConclusion: null });
+        expect((await assertTransition(f.posts[0].id, 2)).estatus).toBe("ACEPTADA");
+        const assigned = await prisma.asignacionPlaza.findMany({ where: { vacanteId: f.vacancy.id } });
+        expect(assigned).toHaveLength(1);
+        expect(assigned[0]).toMatchObject({ estatus: "RESERVADA", version: 1 });
+        expect(assigned[0].expiraAt.getTime()).toBeGreaterThan(Date.now());
+        expect(assigned.length).toBeLessThanOrEqual(f.vacancy.numPosiciones);
+        expect(await outboxes(f.posts[0].id)).toHaveLength(1);
+        expect(await prisma.trabajoCierre.count({ where: { vacanteId: f.vacancy.id } })).toBe(0);
+    });
+
+    it("intake closure leaves no formal marker and existing review and selection can continue", async () => {
+        const f = await fixture();
+        expect(await as(f.company.id, () => cerrarVacanteAction(f.vacancy.id))).toMatchObject({ success: true });
+        expect(await decision(f, "EN_REVISION")).toMatchObject({ success: true });
+        expect((await as(f.company.id, () => seleccionarCandidatoService({ postulacionId: f.posts[0].id, versionEsperada: 2 }))).success).toBe(true);
+        expect((await assertTransition(f.posts[0].id, 3)).estatus).toBe("ACEPTADA");
+        expect(await prisma.vacante.findUniqueOrThrow({ where: { id: f.vacancy.id } })).toMatchObject({ estatus: "CERRADA", procesoConcluidoAt: null, causaConclusion: null });
+        expect(await prisma.trabajoCierre.count({ where: { vacanteId: f.vacancy.id } })).toBe(0);
+    });
+
+    it.each(["PAUSADA", "VENCIDA"] as const)("%s intake without a formal marker permits existing evaluations", async (estatus) => {
+        const f = await fixture(2, 3);
+        await prisma.vacante.update({ where: { id: f.vacancy.id }, data: { estatus } });
+        expect(await decision(f, "EN_REVISION")).toMatchObject({ success: true });
+        expect(await select(f, 1)).toMatchObject({ success: true });
+        expect(await as(f.company.id, () => cambiarEstatusPostulacionAction({ postulacionId: f.posts[2].id, nuevoEstatus: "RECHAZADA", versionEsperada: 1, mensajePublico: "Artificial integration decision." }))).toMatchObject({ success: true });
+        expect(await prisma.vacante.findUniqueOrThrow({ where: { id: f.vacancy.id } })).toMatchObject({ estatus, procesoConcluidoAt: null });
+    });
+
+    it("concurrent and repeated formal conclusions retain one job, original timestamps/cause and grace candidates", async () => {
+        const f = await fixture();
+        const deadline = new Date(Date.now() + 60000);
+        await prisma.postulacion.update({ where: { id: f.posts[0].id }, data: { editableHasta: deadline } });
+        expect((await overlap(f.empresaId, [() => conclude(f), () => conclude(f)])).every((result) => result.success)).toBe(true);
+        const vacancy = await prisma.vacante.findUniqueOrThrow({ where: { id: f.vacancy.id } });
+        expect(vacancy).toMatchObject({ estatus: "CERRADA", causaConclusion: "CANCELADA_EMPRESA", procesoConcluidoAt: expect.any(Date), cerrada_en: vacancy.procesoConcluidoAt });
+        const jobs = await prisma.trabajoCierre.findMany({ where: { vacanteId: vacancy.id } });
+        expect(jobs).toEqual([expect.objectContaining({ estado: "PENDIENTE", totalAfectadas: 2, procesadas: 0, version: 1 })]);
+        expect(await conclude(f)).toMatchObject({ success: true });
+        expect(await prisma.vacante.findUniqueOrThrow({ where: { id: vacancy.id } })).toEqual(vacancy);
+        expect(await prisma.trabajoCierre.findMany({ where: { vacanteId: vacancy.id } })).toEqual(jobs);
+        expect(await prisma.postulacion.findUniqueOrThrow({ where: { id: f.posts[0].id } })).toMatchObject({ estatus: "ENVIADA", version: 1, editableHasta: deadline });
+        for (const post of f.posts) {
+            expect(await prisma.postulacionEvento.count({ where: { postulacionId: post.id } })).toBe(0);
+            expect(await outboxes(post.id)).toHaveLength(0);
+        }
+    });
+
+    it("suspension committed before a queued formal conclusion invalidates stale company approval", async () => {
+        const f = await fixture();
+        const admin = await adminFixture();
+        const results = await overlap<{ success?: boolean; error?: string }>(f.empresaId, [
+            () => as(admin.id, () => suspenderEmpresa(f.empresaId, "Artificial approval race")),
+            async () => { await waitLocks(1); return conclude(f); },
+        ]);
+        expect(results[0]).toMatchObject({ success: true });
+        expect(results[1].success).not.toBe(true);
+        expect(results[1].error).toBeTruthy();
+        expect(await prisma.vacante.findUniqueOrThrow({ where: { id: f.vacancy.id } })).toMatchObject({ estatus: "PAUSADA", procesoConcluidoAt: null, causaConclusion: null });
+        expect(await prisma.trabajoCierre.count({ where: { vacanteId: f.vacancy.id } })).toBe(0);
+    });
+
+    it.each([true, false])("formal conclusion versus selection honors the real lock order (selection first: %s)", async (selectionFirst) => {
+        const f = await fixture();
+        const writers = selectionFirst ? [() => select(f), () => conclude(f)] : [() => conclude(f), () => select(f)];
+        const results = await overlap(f.empresaId, [writers[0], async () => { await waitLocks(1); return writers[1](); }]);
+        expect(results[selectionFirst ? 1 : 0]).toMatchObject({ success: true });
+        const selection = results[selectionFirst ? 0 : 1];
+        expect(selection.success).toBe(selectionFirst);
+        expect(await prisma.vacante.findUniqueOrThrow({ where: { id: f.vacancy.id } })).toMatchObject({ causaConclusion: "CANCELADA_EMPRESA", procesoConcluidoAt: expect.any(Date) });
+        expect(await prisma.trabajoCierre.count({ where: { vacanteId: f.vacancy.id } })).toBe(1);
+        if (selectionFirst) {
+            expect((await assertTransition(f.posts[0].id, 2)).estatus).toBe("ACEPTADA");
+            expect(await prisma.asignacionPlaza.findUniqueOrThrow({ where: { postulacionId: f.posts[0].id } })).toMatchObject({ estatus: "RESERVADA", version: 1, expiraAt: expect.any(Date) });
+            expect(await outboxes(f.posts[0].id)).toHaveLength(1);
+        } else {
+            expect(selection.error).toMatch(/conclu/i);
+            expect(await prisma.postulacion.findUniqueOrThrow({ where: { id: f.posts[0].id } })).toEqual(f.posts[0]);
+            expect(await prisma.asignacionPlaza.count({ where: { vacanteId: f.vacancy.id } })).toBe(0);
+            expect(await outboxes(f.posts[0].id)).toHaveLength(0);
+        }
+    });
+
+    it("formal conclusion rejects new review, rejection and VISTA-as-decision without history mutations", async () => {
+        const f = await fixture();
+        expect(await conclude(f)).toMatchObject({ success: true });
+        for (const status of ["EN_REVISION", "RECHAZADA", "VISTA"] as const) {
+            const result = await decision(f, status);
+            expect(result.success).not.toBe(true);
+            expect(result.error).toMatch(/conclu/i);
+        }
+        expect(await prisma.postulacion.findUniqueOrThrow({ where: { id: f.posts[0].id } })).toEqual(f.posts[0]);
+        expect(await prisma.postulacionEvento.count({ where: { postulacionId: f.posts[0].id } })).toBe(0);
+        expect(await outboxes(f.posts[0].id)).toHaveLength(0);
+    });
+
+    it("company closure worker uses company-specific reasons/messages and preserves selected offers and confirmed places", async () => {
+        const f = await fixture(3, 4);
+        const reserved = await reservation(f, 2);
+        const offered = await reservation(f, 3);
+        expect(await as(f.students[3].id, () => confirmarOfertaPlazaService({ asignacionId: offered.id, versionEsperada: 1 }))).toMatchObject({ success: true });
+        const selected = await prisma.postulacion.findMany({ where: { id: { in: f.posts.slice(2).map((post) => post.id) } }, orderBy: { id: "asc" } });
+        const assignments = await prisma.asignacionPlaza.findMany({ where: { vacanteId: f.vacancy.id }, orderBy: { id: "asc" } });
+        const selectedBoxes = await prisma.outboxEvento.findMany({ where: { postulacionId: { in: selected.map((post) => post.id) } }, orderBy: { id: "asc" } });
+        const now = Date.now();
+        const deadline = new Date(now + 60000);
+        await prisma.postulacion.update({ where: { id: f.posts[0].id }, data: { editableHasta: deadline } });
+        vi.useFakeTimers({ toFake: ["Date"] });
+        vi.setSystemTime(now);
+        try {
+            expect(await conclude(f)).toMatchObject({ success: true });
+            const conclusion = await prisma.vacante.findUniqueOrThrow({ where: { id: f.vacancy.id } });
+            const admin = await adminFixture();
+            expect(await as(admin.id, () => suspenderEmpresa(f.empresaId, "Artificial preserved offers"))).toMatchObject({ success: true });
+            expect(await prisma.vacante.findUniqueOrThrow({ where: { id: f.vacancy.id } })).toEqual(conclusion);
+            expect(await procesarLoteCierreVacante()).toMatchObject({ procesados: 1, finalizado: false });
+            expect(await prisma.postulacion.findUniqueOrThrow({ where: { id: f.posts[0].id } })).toMatchObject({ estatus: "ENVIADA", version: 1 });
+            vi.setSystemTime(deadline);
+            expect(await procesarLoteCierreVacante()).toMatchObject({ procesados: 0, finalizado: false, cursor: 0 });
+            expect(await procesarLoteCierreVacante()).toMatchObject({ procesados: 1, finalizado: true });
+            for (const [index, post] of f.posts.slice(0, 2).entries()) {
+                expect(await assertTransition(post.id, 2)).toMatchObject({ estatus: "RECHAZADA", motivoResolucion: "CANCELADA_EMPRESA" });
+                const events = await prisma.postulacionEvento.findMany({ where: { postulacionId: post.id } });
+                expect(events).toEqual([expect.objectContaining({ tipo: "RECHAZADA", actorRol: "EMPRESA", actorId: f.company.id, mensajePublico: expect.stringContaining("empresa dio por concluido") })]);
+                const boxes = await outboxes(post.id);
+                expect(boxes).toEqual([expect.objectContaining({ claveDeduplicacion: `rechazo-cierre-empresa:${post.id}:2`, mensaje: expect.stringContaining("dio por concluido el proceso"), asunto: expect.stringContaining("empresa") })]);
+                expect(boxes[0].mensaje).not.toMatch(/plazas.*asignadas|100%|cupo/i);
+                expect(await prisma.notificacion.findMany({ where: { usuarioId: f.students[index].id } })).toEqual([expect.objectContaining({ mensaje: expect.stringContaining("dio por concluido") })]);
+                expect((await prisma.bandejaEstado.findUniqueOrThrow({ where: { usuarioId: f.students[index].id } })).revision).toBe(BigInt(1));
+            }
+            expect(await prisma.postulacion.findMany({ where: { id: { in: selected.map((post) => post.id) } }, orderBy: { id: "asc" } })).toEqual(selected);
+            expect(await prisma.asignacionPlaza.findMany({ where: { vacanteId: f.vacancy.id }, orderBy: { id: "asc" } })).toEqual(assignments);
+            expect(await prisma.outboxEvento.findMany({ where: { postulacionId: { in: selected.map((post) => post.id) } }, orderBy: { id: "asc" } })).toEqual(selectedBoxes);
+            expect(Date.now()).toBeLessThan(reserved.expiraAt.getTime());
+            expect(await as(f.students[2].id, () => confirmarOfertaPlazaService({ asignacionId: reserved.id, versionEsperada: 1 }))).toMatchObject({ success: true });
+            expect(await prisma.asignacionPlaza.findUniqueOrThrow({ where: { id: reserved.id } })).toMatchObject({ estatus: "CONFIRMADA", version: 2, expiraAt: reserved.expiraAt });
+            expect(await prisma.vacante.findUniqueOrThrow({ where: { id: f.vacancy.id } })).toEqual(conclusion);
+            const completed = await prisma.trabajoCierre.findFirstOrThrow({ where: { vacanteId: f.vacancy.id } });
+            expect(completed).toMatchObject({ estado: "COMPLETADO", procesadas: 2, totalAfectadas: 2 });
+            expect(await procesarLoteCierreVacante()).toEqual({ procesados: 0, finalizado: false });
+            expect(await prisma.trabajoCierre.findUniqueOrThrow({ where: { id: completed.id } })).toEqual(completed);
+        } finally { vi.useRealTimers(); }
+    });
+
+    it("physical vacancy deletion versus selection rejects deletion and retains all history and outboxes", async () => {
+        const f = await fixture();
+        await prisma.outboxEvento.create({ data: { postulacionId: f.posts[0].id, tipo: "POSTULACION_DISPONIBLE",
+            destinatarioEmail: f.company.correo, asunto: "Artificial test", titulo: "Artificial test", mensaje: "Artificial test",
+            claveDeduplicacion: `postulacion-disponible:${f.posts[0].id}` } });
+        const results = await overlap<{ success?: boolean; error?: string }>(f.empresaId, [
+            () => select(f), () => as(f.company.id, () => eliminarVacanteAction(f.vacancy.id)),
+        ]);
+        expect(results[0]).toMatchObject({ success: true });
+        expect(results[1]).toMatchObject({ success: false });
+        expect(await prisma.vacante.findUniqueOrThrow({ where: { id: f.vacancy.id } })).toEqual(f.vacancy);
+        expect(await prisma.postulacion.count({ where: { vacanteId: f.vacancy.id } })).toBe(2);
+        expect(await prisma.asignacionPlaza.count({ where: { vacanteId: f.vacancy.id } })).toBe(1);
+        expect((await assertTransition(f.posts[0].id, 2)).estatus).toBe("ACEPTADA");
+        const boxes = await outboxes(f.posts[0].id);
+        expect(boxes).toHaveLength(2);
+        expect(boxes.every((box) => box.estado === "PENDIENTE" && box.procesadoAt === null)).toBe(true);
+    });
+
+    it("closure cursor revisits a grace-deferred post after expiry and repeated workers remain idempotent", async () => {
+        const f = await closedFixture();
+        const inicio = Date.now();
+        const deadline = new Date(inicio + 60000);
+        await prisma.postulacion.update({ where: { id: f.posts[0].id }, data: { editableHasta: deadline } });
+        // Solo se controla Date: conexiones, bloqueos y timers de PostgreSQL siguen siendo reales.
+        vi.useFakeTimers({ toFake: ["Date"] });
+        vi.setSystemTime(inicio);
+        try {
+            const first = await procesarLoteCierreVacante(1);
+            expect(first).toMatchObject({ procesados: 0, finalizado: false, cursor: f.posts[0].id });
+            expect(Date.now()).toBeLessThan(deadline.getTime());
+            expect(await prisma.postulacionEvento.count({ where: { postulacionId: f.posts[0].id } })).toBe(0);
+            expect(await procesarLoteCierreVacante(1)).toMatchObject({ procesados: 1, finalizado: false, cursor: f.posts[1].id });
+            expect(await procesarLoteCierreVacante(1)).toMatchObject({ procesados: 0, finalizado: false, cursor: 0 });
+            vi.setSystemTime(deadline.getTime() + 20);
+            expect(await procesarLoteCierreVacante(1)).toMatchObject({ procesados: 1, finalizado: true, cursor: f.posts[0].id });
+            for (const post of f.posts.slice(0, 2)) {
+                expect((await assertTransition(post.id, 2)).estatus).toBe("RECHAZADA");
+                expect(await outboxes(post.id)).toHaveLength(1);
+            }
+            const completed = await prisma.trabajoCierre.findFirstOrThrow({ where: { vacanteId: f.vacancy.id } });
+            expect(completed).toMatchObject({ estado: "COMPLETADO", procesadas: 2 });
+            expect(await procesarLoteCierreVacante(1)).toEqual({ procesados: 0, finalizado: false });
+            expect(await procesarLoteCierreVacante(1)).toEqual({ procesados: 0, finalizado: false });
+            expect(await prisma.trabajoCierre.findUniqueOrThrow({ where: { id: completed.id } })).toEqual(completed);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    it("suspension preserves terminal vacancies and formal conclusion marks; reactivation never reopens intake", async () => {
+        const f = await fixture();
+        const admin = await adminFixture();
+        const terminal = [];
+        for (const [estatus, concluded] of [["CERRADA", false], ["VENCIDA", false], ["CERRADA", true], ["VENCIDA", true], ["ABIERTA", true]] as const) {
+            const vacancy = await prisma.vacante.create({ data: {
+                ...f.vacancy, id: undefined, estatus, procesoConcluidoAt: concluded ? new Date() : null,
+                causaConclusion: concluded ? "CUPO_CUBIERTO" : null, cerrada_en: concluded ? new Date() : null,
+            } });
+            vacancies.push(vacancy.id);
+            terminal.push(vacancy);
+        }
+        expect(await as(admin.id, () => suspenderEmpresa(f.empresaId, "Artificial terminal preservation"))).toMatchObject({ success: true });
+        const paused = await prisma.vacante.findUniqueOrThrow({ where: { id: f.vacancy.id } });
+        expect(paused.estatus).toBe("PAUSADA");
+        for (const vacancy of terminal) expect(await prisma.vacante.findUniqueOrThrow({ where: { id: vacancy.id } })).toEqual(vacancy);
+        expect(await as(admin.id, () => reactivarEmpresa(f.empresaId, "Artificial reactivation"))).toMatchObject({ success: true });
+        expect(await prisma.vacante.findUniqueOrThrow({ where: { id: paused.id } })).toEqual(paused);
+        for (const vacancy of terminal) expect(await prisma.vacante.findUniqueOrThrow({ where: { id: vacancy.id } })).toEqual(vacancy);
+    });
+
+    it("a busy older closure cannot starve another company's job", async () => {
+        const older = await closedFixture();
+        const newer = await closedFixture();
+        const job = await prisma.trabajoCierre.findFirstOrThrow({ where: { vacanteId: older.vacancy.id } });
+        await prisma.trabajoCierre.update({ where: { id: job.id }, data: { updatedAt: new Date(Date.now() - 60000) } });
+        const before = await prisma.trabajoCierre.findUniqueOrThrow({ where: { id: job.id } });
+        await overlap(older.empresaId, [], async () => {
+            expect(await procesarLoteCierreVacante()).toMatchObject({ procesados: 2, finalizado: true });
+            expect(await prisma.trabajoCierre.findUniqueOrThrow({ where: { id: job.id } })).toEqual(before);
+            expect(await prisma.trabajoCierre.findFirstOrThrow({ where: { vacanteId: newer.vacancy.id } })).toMatchObject({ estado: "COMPLETADO", procesadas: 2 });
+        }, 0);
+        expect(await procesarLoteCierreVacante()).toMatchObject({ procesados: 2, finalizado: true });
+    });
+
+    it("an inconsistent no-conclusion job becomes ERROR while a valid job still completes idempotently", async () => {
+        const invalid = await fixture();
+        const job = await prisma.trabajoCierre.create({ data: { vacanteId: invalid.vacancy.id, updatedAt: new Date(Date.now() - 60000) } });
+        const valid = await closedFixture();
+        expect(await procesarLoteCierreVacante()).toMatchObject({ procesados: 2, finalizado: true });
+        expect(await prisma.trabajoCierre.findUniqueOrThrow({ where: { id: job.id } })).toMatchObject({ estado: "ERROR", procesadas: 0, ultimoError: expect.stringContaining("procesoConcluidoAt") });
+        for (const post of invalid.posts) expect(await prisma.postulacion.findUniqueOrThrow({ where: { id: post.id } })).toEqual(post);
+        const completed = await prisma.trabajoCierre.findFirstOrThrow({ where: { vacanteId: valid.vacancy.id } });
+        const histories = await prisma.postulacionEvento.findMany({ where: { postulacionId: { in: valid.posts.map((post) => post.id) } }, orderBy: { id: "asc" } });
+        const boxes = await prisma.outboxEvento.findMany({ where: { postulacionId: { in: valid.posts.map((post) => post.id) } }, orderBy: { id: "asc" } });
+        expect(await procesarLoteCierreVacante()).toEqual({ procesados: 0, finalizado: false });
+        expect(await prisma.trabajoCierre.findUniqueOrThrow({ where: { id: completed.id } })).toEqual(completed);
+        expect(await prisma.postulacionEvento.findMany({ where: { postulacionId: { in: valid.posts.map((post) => post.id) } }, orderBy: { id: "asc" } })).toEqual(histories);
+        expect(await prisma.outboxEvento.findMany({ where: { postulacionId: { in: valid.posts.map((post) => post.id) } }, orderBy: { id: "asc" } })).toEqual(boxes);
+    });
+
+    async function queue(f: Fixture, standalone = false) {
+        const row = await prisma.outboxEvento.create({ data: {
+            tipo: standalone ? "ESTATUS_EMPRESA" : "POSTULACION_DISPONIBLE",
+            postulacionId: standalone ? null : f.posts[0].id, destinatarioEmail: f.company.correo,
+            asunto: "Artificial processor test", titulo: "Artificial processor test", mensaje: "Artificial processor test",
+            claveDeduplicacion: standalone ? `${runtime.runKey}:processor:${randomUUID()}` : `postulacion-disponible:${f.posts[0].id}`,
+            notBefore: new Date(Date.now() - 1000),
+        } });
+        queueIds.add(row.id);
+        return row;
+    }
+
+    async function assertInbox(f: Fixture, outboxId: number) {
+        expect(await prisma.notificacion.findMany({ where: { usuarioId: f.company.id } })).toEqual([
+            expect.objectContaining({ datos: { outboxId } }),
+        ]);
+        expect((await prisma.bandejaEstado.findUniqueOrThrow({ where: { usuarioId: f.company.id } })).revision).toBe(BigInt(1));
+    }
+
+    it("a standalone admin-produced company event is delivered without a post or inbox mutation", async () => {
+        const f = await fixture();
+        const admin = await adminFixture();
+        expect(await as(admin.id, () => suspenderEmpresa(f.empresaId, "Artificial standalone producer"))).toMatchObject({ success: true });
+        const row = await prisma.outboxEvento.findFirstOrThrow({ where: { postulacionId: null, destinatarioEmail: f.company.correo } });
+        queueIds.add(row.id);
+        expect(row).toMatchObject({ tipo: "ESTATUS_EMPRESA", estado: "PENDIENTE" });
+        expect(runtime.sendEmail).not.toHaveBeenCalled();
+        expect(await procesarOutboxEventos()).toEqual({ procesados: 1, omitidos: 0, errores: 0, diferidos: 0 });
+        expect(runtime.sendEmail).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ to: f.company.correo, idempotencyKey: expect.stringMatching(/^joby-outbox-[a-f0-9]{64}$/) }));
+        expect(await prisma.outboxEvento.findUniqueOrThrow({ where: { id: row.id } })).toMatchObject({ estado: "ENVIADO", bloqueadoHasta: null });
+        expect(await prisma.notificacion.count({ where: { usuarioId: f.company.id } })).toBe(0);
+        expect(await prisma.bandejaEstado.findUnique({ where: { usuarioId: f.company.id } })).toBeNull();
+        await procesarOutboxEventos();
+        expect(runtime.sendEmail).toHaveBeenCalledTimes(1);
+    });
+
+    it("two actual processors sharing a batch send at most once per key and create one inbox marker/revision", async () => {
+        const f = await fixture();
+        const post = await queue(f);
+        const standalone = await queue(f, true);
+        const entered = deferred();
+        const release = deferred();
+        runtime.sendEmail.mockImplementation(async () => { entered.resolve(); await release.promise; return { success: true, id: "artificial-provider" }; });
+        const first = procesarOutboxEventos(2);
+        try {
+            await Promise.race([entered.promise, first.then(() => { throw new Error("Processor exited before reaching transport."); })]);
+            expect(runtime.sendEmail).toHaveBeenCalledTimes(1);
+            expect(await procesarOutboxEventos(2)).toEqual({ procesados: 0, omitidos: 0, errores: 0, diferidos: 0 });
+            expect(runtime.sendEmail).toHaveBeenCalledTimes(1);
+            release.resolve();
+            expect(await first).toMatchObject({ procesados: 2, errores: 0 });
+        } finally { release.resolve(); await first; }
+        const keys = runtime.sendEmail.mock.calls.map(([options]) => options.idempotencyKey);
+        expect(keys).toHaveLength(2);
+        expect(new Set(keys).size).toBe(2);
+        for (const key of keys) expect(key).toMatch(/^joby-outbox-[a-f0-9]{64}$/);
+        for (const row of [post, standalone]) expect(await prisma.outboxEvento.findUniqueOrThrow({ where: { id: row.id } })).toMatchObject({ estado: "ENVIADO", bloqueadoHasta: null, proveedorId: "artificial-provider" });
+        await assertInbox(f, post.id);
+        await procesarOutboxEventos();
+        expect(runtime.sendEmail).toHaveBeenCalledTimes(2);
+        await assertInbox(f, post.id);
+    });
+
+    it("failed email schedules a retry with the same transport key and one notification/revision", async () => {
+        const f = await fixture();
+        const row = await queue(f);
+        const now = Date.now();
+        vi.useFakeTimers({ toFake: ["Date"] });
+        vi.setSystemTime(now);
+        try {
+            runtime.sendEmail.mockResolvedValueOnce({ success: false, error: "Artificial first failure" });
+            expect(await procesarOutboxEventos()).toMatchObject({ errores: 1, procesados: 0 });
+            const retry = await prisma.outboxEvento.findUniqueOrThrow({ where: { id: row.id } });
+            expect(retry).toMatchObject({ estado: "PENDIENTE", intentos: 1, bloqueadoHasta: null, ultimoError: "Artificial first failure" });
+            expect(retry.notBefore.getTime()).toBe(now + 3 * 60000);
+            await assertInbox(f, row.id);
+            expect(await procesarOutboxEventos()).toMatchObject({ procesados: 0, errores: 0 });
+            expect(runtime.sendEmail).toHaveBeenCalledTimes(1);
+            vi.setSystemTime(retry.notBefore);
+            expect(await procesarOutboxEventos()).toMatchObject({ procesados: 1, errores: 0 });
+            expect(runtime.sendEmail).toHaveBeenCalledTimes(2);
+            expect(runtime.sendEmail.mock.calls[1][0].idempotencyKey).toBe(runtime.sendEmail.mock.calls[0][0].idempotencyKey);
+            expect(await prisma.outboxEvento.findUniqueOrThrow({ where: { id: row.id } })).toMatchObject({ estado: "ENVIADO", intentos: 1, ultimoError: null });
+            await assertInbox(f, row.id);
+        } finally { vi.useRealTimers(); }
+    });
+
+    it("a grace post defers transport and inbox until its original deadline", async () => {
+        const f = await fixture();
+        const row = await queue(f);
+        const now = Date.now();
+        const deadline = new Date(now + 60000);
+        await prisma.postulacion.update({ where: { id: f.posts[0].id }, data: { editableHasta: deadline } });
+        vi.useFakeTimers({ toFake: ["Date"] });
+        vi.setSystemTime(now);
+        try {
+            expect(await procesarOutboxEventos()).toMatchObject({ diferidos: 1, procesados: 0 });
+            expect(await prisma.outboxEvento.findUniqueOrThrow({ where: { id: row.id } })).toMatchObject({ estado: "PENDIENTE", notBefore: deadline, bloqueadoHasta: null });
+            expect(runtime.sendEmail).not.toHaveBeenCalled();
+            expect(await prisma.notificacion.count({ where: { usuarioId: f.company.id } })).toBe(0);
+            expect(await prisma.bandejaEstado.findUnique({ where: { usuarioId: f.company.id } })).toBeNull();
+            await procesarOutboxEventos();
+            expect(runtime.sendEmail).not.toHaveBeenCalled();
+            vi.setSystemTime(deadline);
+            expect(await procesarOutboxEventos()).toMatchObject({ procesados: 1 });
+            expect(runtime.sendEmail).toHaveBeenCalledTimes(1);
+            await assertInbox(f, row.id);
+        } finally { vi.useRealTimers(); }
+    });
+
+    it("an expired owner finishing after a new claim cannot clear the new lease or overwrite cancellation", async () => {
+        const f = await fixture();
+        const row = await queue(f);
+        const entered = [deferred(), deferred()];
+        const release = [deferred(), deferred()];
+        let sends = 0;
+        runtime.sendEmail.mockImplementation(async () => {
+            const index = sends++;
+            entered[index].resolve();
+            await release[index].promise;
+            return { success: true, id: `artificial-owner-${index}` };
+        });
+        vi.useFakeTimers({ toFake: ["Date"] });
+        vi.setSystemTime(Date.now());
+        const first = procesarOutboxEventos();
+        let second: ReturnType<typeof procesarOutboxEventos> | undefined;
+        try {
+            await Promise.race([entered[0].promise, first.then(() => { throw new Error("First owner exited before reaching transport."); })]);
+            expect(runtime.sendEmail).toHaveBeenCalledTimes(1);
+            const old = await prisma.outboxEvento.findUniqueOrThrow({ where: { id: row.id } });
+            vi.setSystemTime(old.bloqueadoHasta!.getTime() + 1);
+            second = procesarOutboxEventos();
+            await Promise.race([entered[1].promise, second.then(() => { throw new Error("New owner exited before reaching transport."); })]);
+            expect(runtime.sendEmail).toHaveBeenCalledTimes(2);
+            const claimed = await prisma.outboxEvento.findUniqueOrThrow({ where: { id: row.id } });
+            expect(claimed.bloqueadoHasta!.getTime()).toBeGreaterThan(old.bloqueadoHasta!.getTime());
+            expect(runtime.sendEmail.mock.calls[0][0].idempotencyKey).toBe(runtime.sendEmail.mock.calls[1][0].idempotencyKey);
+            release[0].resolve();
+            expect(await first).toMatchObject({ procesados: 0, omitidos: 1 });
+            expect(await prisma.outboxEvento.findUniqueOrThrow({ where: { id: row.id } })).toEqual(claimed);
+            // Admit the real cancellation action after delivery preparation (which required expired grace).
+            await prisma.postulacion.update({ where: { id: f.posts[0].id }, data: { editableHasta: new Date(Date.now() + 60000) } });
+            expect(await as(f.students[0].id, () => cancelarPostulacionAction(f.posts[0].id))).toMatchObject({ success: true });
+            const cancelled = await prisma.outboxEvento.findUniqueOrThrow({ where: { id: row.id } });
+            expect(cancelled.estado).toBe("OMITIDO");
+            release[1].resolve();
+            expect(await second).toMatchObject({ procesados: 0, omitidos: 1 });
+            expect(await prisma.outboxEvento.findUniqueOrThrow({ where: { id: row.id } })).toEqual(cancelled);
+            await assertInbox(f, row.id);
+        } finally {
+            release.forEach((barrier) => barrier.resolve());
+            await Promise.allSettled([first, ...(second ? [second] : [])]);
+            vi.useRealTimers();
+        }
+    });
+
+    it("the production transaction helper retries a real PostgreSQL deadlock without duplicate writes", async () => {
+        const f = await fixture();
+        const ready = [deferred(), deferred()];
+        const attempts = [0, 0];
+        const run = (index: number) => ejecutarTransaccionSeleccion(async (tx) => {
+            attempts[index]++;
+            const first = f.posts[index].id;
+            const second = f.posts[1 - index].id;
+            await tx.$queryRaw`SELECT id FROM "Postulacion" WHERE id = ${first} FOR UPDATE`;
+            if (attempts[index] === 1) {
+                ready[index].resolve();
+                await ready[1 - index].promise;
+            }
+            await tx.$queryRaw`SELECT id FROM "Postulacion" WHERE id = ${second} FOR UPDATE`;
+            await tx.postulacion.update({ where: { id: first }, data: { version: { increment: 1 } } });
+        });
+        const results = await Promise.allSettled([run(0), run(1)]);
+        expect(results.map((result) => result.status)).toEqual(["fulfilled", "fulfilled"]);
+        expect(attempts.reduce((sum, count) => sum + count, 0)).toBe(3);
+        for (const post of f.posts) expect((await prisma.postulacion.findUniqueOrThrow({ where: { id: post.id } })).version).toBe(2);
+        console.info(`Phase2 real deadlock recovered: callback attempts ${attempts.join("/")}.`);
+    });
+});

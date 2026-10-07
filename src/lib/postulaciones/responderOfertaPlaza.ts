@@ -1,7 +1,7 @@
-import { prisma } from "@/lib/prisma";
 import { getUsuarioAutenticado } from "@/lib/auth/requireUser";
-import { RolUsuario, EstatusVacante } from "@prisma/client";
-import { revalidatePath } from "next/cache";
+import { RolUsuario, EstatusVacante, EstatusPostulacion } from "@prisma/client";
+import { bloquearCuentaActor, bloquearAsignacion, contarOcupacionVigente, ejecutarTransaccionSeleccion, ErrorProcesoSeleccion } from "./transaccion";
+import { expirarReservaEnTransaccion } from "./expirarReservas";
 
 export interface ResponderOfertaInput {
     asignacionId: number;
@@ -15,342 +15,127 @@ export interface ResponderOfertaResultado {
     message?: string;
 }
 
-/**
- * El estudiante confirma formalmente una oferta de plaza reservada.
- */
-export async function confirmarOfertaPlazaService(
-    input: ResponderOfertaInput
-): Promise<ResponderOfertaResultado> {
+export async function confirmarOfertaPlazaService(input: ResponderOfertaInput): Promise<ResponderOfertaResultado> {
+    return responderOferta(input, true);
+}
+
+export async function declinarOfertaPlazaService(input: ResponderOfertaInput): Promise<ResponderOfertaResultado> {
+    return responderOferta(input, false);
+}
+
+async function responderOferta(input: ResponderOfertaInput, confirmar: boolean): Promise<ResponderOfertaResultado> {
     try {
-        const usuario = await getUsuarioAutenticado({
-            rolesPermitidos: [RolUsuario.ESTUDIANTE],
-        });
+        const usuario = await getUsuarioAutenticado({ rolesPermitidos: [RolUsuario.ESTUDIANTE] });
+        if (!usuario?.estudiante) return { success: false, error: "No autorizado: Se requiere cuenta de estudiante activa." };
 
-        if (!usuario?.estudiante) {
-            return { success: false, error: "No autorizado: Se requiere cuenta de estudiante activa." };
-        }
-
-        const ahora = new Date();
-
-        return await prisma.$transaction(async (tx) => {
+        return await ejecutarTransaccionSeleccion(async (tx) => {
+            const actor = await bloquearCuentaActor(tx, { usuarioId: usuario.id, rol: RolUsuario.ESTUDIANTE });
+            const vacante = await bloquearAsignacion(tx, input.asignacionId);
+            if (!vacante) throw new ErrorProcesoSeleccion("Asignación de plaza no encontrada.");
             const asignacion = await tx.asignacionPlaza.findUnique({
                 where: { id: input.asignacionId },
-                include: {
-                    postulacion: {
-                        include: {
-                            estudiante: {
-                                include: {
-                                    usuario: { select: { id: true, correo: true } }
-                                }
-                            },
-                            vacante: {
-                                include: {
-                                    empresa: {
-                                        include: {
-                                            usuario: { select: { id: true, correo: true } }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
+                include: { postulacion: { include: {
+                    estudiante: true,
+                    vacante: { include: { empresa: { include: { usuario: { select: { id: true, correo: true } } } } } },
+                } } },
             });
-
-            if (!asignacion) {
-                return { success: false, error: "Asignación de plaza no encontrada." };
+            const ahora = new Date();
+            if (!asignacion) throw new ErrorProcesoSeleccion("Asignación de plaza no encontrada.");
+            const post = asignacion.postulacion;
+            if (!actor.estudiante || post.estudianteId !== actor.estudiante.id) {
+                throw new ErrorProcesoSeleccion("Acceso denegado: Esta asignación pertenece a otro estudiante.");
             }
-
-            if (asignacion.postulacion.estudianteId !== usuario.estudiante.id) {
-                return { success: false, error: "Acceso denegado: Esta asignación pertenece a otro estudiante." };
+            if (asignacion.vacanteId !== vacante.id || post.vacanteId !== vacante.id || post.vacante.empresaId !== vacante.empresaId) {
+                throw new ErrorProcesoSeleccion("La asignación ha cambiado. Por favor recarga la página.");
             }
-
             if (input.versionEsperada !== undefined && asignacion.version !== input.versionEsperada) {
-                return { success: false, error: "La asignación ha cambiado. Por favor recarga la página." };
+                throw new ErrorProcesoSeleccion("La asignación ha cambiado. Por favor recarga la página.");
+            }
+            if (asignacion.estatus !== "RESERVADA" || post.estatus !== EstatusPostulacion.ACEPTADA) {
+                throw new ErrorProcesoSeleccion("La oferta ya no está reservada para una candidatura aceptada.");
             }
 
-            if (asignacion.estatus === "CONFIRMADA") {
-                return { success: false, error: "Esta plaza ya ha sido confirmada previamente." };
+            const vencida = asignacion.expiraAt <= ahora;
+            if (vencida) {
+                await expirarReservaEnTransaccion(tx, { asignacion, vacante, ahora, actor: { rol: RolUsuario.ESTUDIANTE, id: actor.id } });
+                // El vencimiento se confirma aunque la respuesta de negocio sea negativa.
+                return { success: false, error: "El plazo límite para responder esta oferta ha expirado." };
             }
-
-            if (asignacion.estatus !== "RESERVADA") {
-                return { success: false, error: `No es posible confirmar una oferta en estado '${asignacion.estatus}'.` };
+            if (confirmar) {
+                // La reserva actual ya ocupa una plaza; confirmar no agrega otra.
+                const ocupadas = await contarOcupacionVigente(tx, vacante.id, ahora);
+                if (ocupadas > vacante.numPosiciones) throw new ErrorProcesoSeleccion("La capacidad de esta vacante ha cambiado. Contacta a la empresa.");
             }
-
-            if (asignacion.expiraAt < ahora) {
-                // Marcar como vencida si ya pasó el plazo
-                await tx.asignacionPlaza.update({
-                    where: { id: asignacion.id },
-                    data: { estatus: "VENCIDA", updatedAt: ahora }
-                });
-                return { success: false, error: "El plazo límite para confirmar esta oferta ha expirado." };
-            }
-
-            // Bloquear la vacante para conteo de confirmaciones
-            const [vacanteBloqueada] = await tx.$queryRaw<Array<{ id: number; numPosiciones: number; procesoConcluidoAt: Date | null }>>`
-                SELECT id, "numPosiciones", "procesoConcluidoAt"
-                FROM "Vacante"
-                WHERE id = ${asignacion.vacanteId}
-                FOR UPDATE
-            `;
-
-            // Pasar la asignación a CONFIRMADA
-            const asignacionActualizada = await tx.asignacionPlaza.update({
-                where: { id: asignacion.id },
-                data: {
-                    estatus: "CONFIRMADA",
-                    respondidaAt: ahora,
-                    version: { increment: 1 }
-                }
-            });
-
-            // Registrar auditoría en PostulacionEvento
-            await tx.postulacionEvento.create({
-                data: {
-                    postulacionId: asignacion.postulacionId,
-                    secuencia: asignacion.postulacion.version + 1,
-                    tipo: "ACEPTADA",
-                    actorRol: RolUsuario.ESTUDIANTE,
-                    actorId: usuario.id,
-                    estatusAnterior: asignacion.postulacion.estatus,
-                    estatusNuevo: asignacion.postulacion.estatus,
-                    mensajePublico: "El estudiante ha confirmado la oferta de plaza.",
-                }
-            });
-
-            // Actualizar la versión de la postulación
-            await tx.postulacion.update({
-                where: { id: asignacion.postulacionId },
-                data: { version: { increment: 1 } }
-            });
-
-            const empresaUsuarioId = asignacion.postulacion.vacante.empresa.usuario.id;
-            const empresaNombre = asignacion.postulacion.vacante.empresa.nombre_comercial;
-            const vacanteTitulo = asignacion.postulacion.vacante.titulo;
-            const estudianteNombreCompleto = `${asignacion.postulacion.estudiante.nombre} ${asignacion.postulacion.estudiante.apellidoPaterno}`;
-
-            // Notificación in-app a la empresa
-            await tx.notificacion.create({
-                data: {
-                    usuarioId: empresaUsuarioId,
-                    titulo: "🎉 ¡Plaza confirmada por el candidato!",
-                    mensaje: `El candidato ${estudianteNombreCompleto} ha confirmado su plaza para la vacante "${vacanteTitulo}".`,
-                    enlace: `/empresa/vacantes`,
-                    tipo: "GENERAL"
-                }
-            });
-
-            // Monotónico para empresa
-            await tx.$executeRaw`
-                INSERT INTO "BandejaEstado" ("usuarioId", "revision", "updatedAt")
-                VALUES (${empresaUsuarioId}, 1, NOW())
-                ON CONFLICT ("usuarioId")
-                DO UPDATE SET "revision" = "BandejaEstado"."revision" + 1, "updatedAt" = NOW()
-            `;
-
-            // Outbox a la empresa
-            const dedupKey = `plaza-confirmada:${asignacion.id}:${asignacionActualizada.version}`;
-            await tx.outboxEvento.create({
-                data: {
-                    tipo: "CAMBIO_ESTATUS",
-                    postulacionId: asignacion.postulacionId,
-                    destinatarioEmail: asignacion.postulacion.vacante.empresa.usuario.correo,
-                    destinatarioNombre: empresaNombre,
-                    asunto: `¡Plaza Confirmada! - ${vacanteTitulo}`,
-                    titulo: "Candidato confirmó la oferta de plaza",
-                    mensaje: `El candidato ${estudianteNombreCompleto} ha confirmado su aceptación para la vacante "${vacanteTitulo}". Puedes coordinar los detalles formales mediante el canal de mensajes habilitado en la plataforma.`,
-                    enlace: "/empresa/mensajes",
-                    enlaceTexto: "Ir al Panel de Empresa",
-                    tipoColor: "SUCCESS",
-                    claveDeduplicacion: dedupKey,
-                    notBefore: ahora,
-                    estado: "PENDIENTE"
-                }
-            });
-
-            // Verificar si con esta confirmación se completaron todas las plazas requeridas
-            const totalConfirmadas = await tx.asignacionPlaza.count({
+            const estatusNuevo = confirmar ? "CONFIRMADA" : "DECLINADA";
+            const cambio = await tx.asignacionPlaza.updateMany({
                 where: {
-                    vacanteId: asignacion.vacanteId,
-                    estatus: "CONFIRMADA"
-                }
+                    id: asignacion.id, version: input.versionEsperada ?? asignacion.version,
+                    estatus: "RESERVADA", vacanteId: vacante.id, postulacionId: post.id,
+                    expiraAt: { gt: ahora },
+                },
+                data: { estatus: estatusNuevo, version: { increment: 1 }, respondidaAt: ahora },
             });
-
-            const capacidad = vacanteBloqueada?.numPosiciones || 1;
-            const seCompletaronTodas = totalConfirmadas >= capacidad;
-
-            if (seCompletaronTodas && !vacanteBloqueada.procesoConcluidoAt) {
-                // Marcar vacante como concluida por cupo cubierto y cerrada
-                await tx.vacante.update({
-                    where: { id: asignacion.vacanteId },
-                    data: {
-                        estatus: EstatusVacante.CERRADA,
-                        procesoConcluidoAt: ahora,
-                        causaConclusion: "CUPO_CUBIERTO",
-                        cerrada_en: ahora
-                    }
-                });
-
-                // Registrar TrabajoCierre para procesar en lotes a los demás candidatos
-                await tx.trabajoCierre.create({
-                    data: {
-                        vacanteId: asignacion.vacanteId,
-                        estado: "PENDIENTE",
-                        version: 1
-                    }
-                });
-            }
-
-            return {
-                success: true,
-                message: "¡Has confirmado tu plaza con éxito! La empresa ha sido notificada para coordinar la incorporación."
-            };
-        });
-
-    } catch (error: any) {
-        console.error("Error en confirmarOfertaPlazaService:", error);
-        return { success: false, error: error?.message || "Error al confirmar la oferta de plaza." };
-    }
-}
-
-/**
- * El estudiante declina formalmente una oferta de plaza reservada.
- * La plaza queda liberada inmediatamente para la empresa.
- */
-export async function declinarOfertaPlazaService(
-    input: ResponderOfertaInput
-): Promise<ResponderOfertaResultado> {
-    try {
-        const usuario = await getUsuarioAutenticado({
-            rolesPermitidos: [RolUsuario.ESTUDIANTE],
-        });
-
-        if (!usuario?.estudiante) {
-            return { success: false, error: "No autorizado." };
-        }
-
-        const ahora = new Date();
-
-        return await prisma.$transaction(async (tx) => {
-            const asignacion = await tx.asignacionPlaza.findUnique({
-                where: { id: input.asignacionId },
-                include: {
-                    postulacion: {
-                        include: {
-                            estudiante: {
-                                include: {
-                                    usuario: { select: { id: true, correo: true } }
-                                }
-                            },
-                            vacante: {
-                                include: {
-                                    empresa: {
-                                        include: {
-                                            usuario: { select: { id: true, correo: true } }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
+            if (cambio.count !== 1) throw new ErrorProcesoSeleccion("La asignación ha cambiado. Por favor recarga la página.");
+            const cambioPost = await tx.postulacion.updateMany({
+                where: { id: post.id, version: post.version, estatus: EstatusPostulacion.ACEPTADA, estudianteId: actor.estudiante.id, vacanteId: vacante.id },
+                data: { version: { increment: 1 } },
             });
+            if (cambioPost.count !== 1) throw new ErrorProcesoSeleccion("La candidatura ha cambiado. Por favor recarga la página.");
+            const postActualizada = await tx.postulacion.findUniqueOrThrow({ where: { id: post.id } });
+            const asignacionActualizada = await tx.asignacionPlaza.findUniqueOrThrow({ where: { id: asignacion.id } });
+            const mensaje = confirmar
+                ? "El estudiante ha confirmado la oferta de plaza."
+                : input.motivoDeclinacion ? `El estudiante declinó la oferta. Motivo: ${input.motivoDeclinacion}` : "El estudiante declinó amablemente la oferta de plaza.";
+            await tx.postulacionEvento.create({ data: {
+                postulacionId: post.id, secuencia: postActualizada.version,
+                tipo: confirmar ? "ACEPTADA" : "RECHAZADA",
+                actorRol: RolUsuario.ESTUDIANTE, actorId: actor.id,
+                estatusAnterior: post.estatus, estatusNuevo: postActualizada.estatus, mensajePublico: mensaje,
+            } });
 
-            if (!asignacion) {
-                return { success: false, error: "Asignación de plaza no encontrada." };
-            }
-
-            if (asignacion.postulacion.estudianteId !== usuario.estudiante.id) {
-                return { success: false, error: "Acceso denegado." };
-            }
-
-            if (asignacion.estatus === "DECLINADA") {
-                return { success: false, error: "Esta oferta ya fue declinada previamente." };
-            }
-
-            if (asignacion.estatus === "CONFIRMADA") {
-                return { success: false, error: "No es posible declinar una plaza ya confirmada." };
-            }
-
-            // Actualizar la asignación a DECLINADA (libera la plaza de inmediato)
-            const asignacionActualizada = await tx.asignacionPlaza.update({
-                where: { id: asignacion.id },
-                data: {
-                    estatus: "DECLINADA",
-                    respondidaAt: ahora,
-                    version: { increment: 1 }
-                }
-            });
-
-            // Registrar auditoría en PostulacionEvento
-            await tx.postulacionEvento.create({
-                data: {
-                    postulacionId: asignacion.postulacionId,
-                    secuencia: asignacion.postulacion.version + 1,
-                    tipo: "RECHAZADA",
-                    actorRol: RolUsuario.ESTUDIANTE,
-                    actorId: usuario.id,
-                    estatusAnterior: asignacion.postulacion.estatus,
-                    estatusNuevo: asignacion.postulacion.estatus,
-                    mensajePublico: input.motivoDeclinacion
-                        ? `El estudiante declinó la oferta. Motivo: ${input.motivoDeclinacion}`
-                        : "El estudiante declinó amablemente la oferta de plaza.",
-                }
-            });
-
-            const empresaUsuarioId = asignacion.postulacion.vacante.empresa.usuario.id;
-            const empresaNombre = asignacion.postulacion.vacante.empresa.nombre_comercial;
-            const vacanteTitulo = asignacion.postulacion.vacante.titulo;
-            const estudianteNombreCompleto = `${asignacion.postulacion.estudiante.nombre} ${asignacion.postulacion.estudiante.apellidoPaterno}`;
-
-            // Notificación in-app a la empresa de plaza liberada
-            await tx.notificacion.create({
-                data: {
-                    usuarioId: empresaUsuarioId,
-                    titulo: "Oferta declinada - Plaza liberada",
-                    mensaje: `El candidato ${estudianteNombreCompleto} ha declinado la oferta para "${vacanteTitulo}". La plaza se encuentra disponible nuevamente en tu panel.`,
-                    enlace: `/empresa/vacantes`,
-                    tipo: "GENERAL"
-                }
-            });
-
-            // Monotónico para empresa
+            const empresa = post.vacante.empresa;
+            const estudianteNombre = `${post.estudiante.nombre} ${post.estudiante.apellidoPaterno}`;
+            const titulo = confirmar ? "¡Plaza confirmada por el candidato!" : "Oferta declinada - Plaza liberada";
+            await tx.notificacion.create({ data: {
+                usuarioId: empresa.usuario.id, titulo,
+                mensaje: `${estudianteNombre}: ${mensaje} Vacante: "${post.vacante.titulo}".`,
+                enlace: "/empresa/vacantes", tipo: "GENERAL",
+            } });
             await tx.$executeRaw`
                 INSERT INTO "BandejaEstado" ("usuarioId", "revision", "updatedAt")
-                VALUES (${empresaUsuarioId}, 1, NOW())
+                VALUES (${empresa.usuario.id}, 1, NOW())
                 ON CONFLICT ("usuarioId")
                 DO UPDATE SET "revision" = "BandejaEstado"."revision" + 1, "updatedAt" = NOW()
             `;
+            const prefijo = confirmar ? "plaza-confirmada" : "plaza-declinada";
+            await tx.outboxEvento.create({ data: {
+                tipo: "CAMBIO_ESTATUS", postulacionId: post.id,
+                destinatarioEmail: empresa.usuario.correo, destinatarioNombre: empresa.nombre_comercial,
+                asunto: `${titulo} - ${post.vacante.titulo}`, titulo,
+                mensaje: `${estudianteNombre}: ${mensaje} Vacante: "${post.vacante.titulo}".`,
+                enlace: confirmar ? "/empresa/mensajes" : "/empresa/vacantes",
+                enlaceTexto: "Ir al Panel de Empresa", tipoColor: confirmar ? "SUCCESS" : "INFO",
+                claveDeduplicacion: `${prefijo}:${asignacion.id}:${asignacionActualizada.version}`,
+                notBefore: ahora, estado: "PENDIENTE",
+            } });
 
-            // Outbox a la empresa
-            const dedupKey = `plaza-declinada:${asignacion.id}:${asignacionActualizada.version}`;
-            await tx.outboxEvento.create({
-                data: {
-                    tipo: "CAMBIO_ESTATUS",
-                    postulacionId: asignacion.postulacionId,
-                    destinatarioEmail: asignacion.postulacion.vacante.empresa.usuario.correo,
-                    destinatarioNombre: empresaNombre,
-                    asunto: `Actualización: Oferta declinada - ${vacanteTitulo}`,
-                    titulo: "Un candidato declinó la oferta de plaza",
-                    mensaje: `El candidato ${estudianteNombreCompleto} declinó la oferta para la vacante "${vacanteTitulo}".\n\nTu plaza ha quedado liberada automáticamente para que puedas seleccionar a otro de los aspirantes en lista.`,
-                    enlace: "/empresa/vacantes",
-                    enlaceTexto: "Revisar Candidatos",
-                    tipoColor: "INFO",
-                    claveDeduplicacion: dedupKey,
-                    notBefore: ahora,
-                    estado: "PENDIENTE"
+            if (confirmar) {
+                const confirmadas = await tx.asignacionPlaza.count({ where: { vacanteId: vacante.id, estatus: "CONFIRMADA" } });
+                if (confirmadas >= vacante.numPosiciones && vacante.procesoConcluidoAt === null && vacante.causaConclusion === null) {
+                    const cierre = await tx.vacante.updateMany({
+                        where: { id: vacante.id, procesoConcluidoAt: null, causaConclusion: null },
+                        data: { estatus: EstatusVacante.CERRADA, procesoConcluidoAt: ahora, causaConclusion: "CUPO_CUBIERTO", cerrada_en: ahora },
+                    });
+                    if (cierre.count === 1) await tx.trabajoCierre.create({ data: { vacanteId: vacante.id, estado: "PENDIENTE", version: 1 } });
                 }
-            });
-
-            return {
-                success: true,
-                message: "Has declinado la oferta. La plaza ha sido liberada para que la empresa pueda asignar a otro aspirante."
-            };
+            }
+            return { success: true, message: confirmar
+                ? "¡Has confirmado tu plaza con éxito! La empresa ha sido notificada para coordinar la incorporación."
+                : "Has declinado la oferta. La plaza ha sido liberada para que la empresa pueda asignar a otro aspirante." };
         });
-
-    } catch (error: any) {
-        console.error("Error en declinarOfertaPlazaService:", error);
-        return { success: false, error: error?.message || "Error al declinar la oferta." };
+    } catch (error) {
+        if (error instanceof ErrorProcesoSeleccion) return { success: false, error: error.message };
+        console.error("Error al responder la oferta de plaza:", error);
+        return { success: false, error: "Error al procesar la respuesta a la oferta de plaza." };
     }
 }
-

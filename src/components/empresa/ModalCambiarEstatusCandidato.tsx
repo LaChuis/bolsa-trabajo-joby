@@ -6,7 +6,41 @@ import { cn } from "@/lib/utils";
 import { cambiarEstatusPostulacionAction } from "@/actions/postulaciones";
 import { toast } from "sonner";
 import { EstatusPostulacion } from "@prisma/client";
+import { transicionesPostulacionPermitidas } from "@/lib/transicionesPostulacion";
 import { useScrollLock } from "@/hooks/useScrollLock";
+
+const OPCIONES_DECISION = [
+    EstatusPostulacion.EN_REVISION,
+    EstatusPostulacion.ACEPTADA,
+    EstatusPostulacion.RECHAZADA,
+] as const;
+
+const CONFIGURACION_OPCION: Record<
+    (typeof OPCIONES_DECISION)[number],
+    { etiqueta: string; icono: typeof Clock; iconoClase: string; activo: string; inactivo: string }
+> = {
+    [EstatusPostulacion.EN_REVISION]: {
+        etiqueta: "En Revisión",
+        icono: Clock,
+        iconoClase: "text-blue-500",
+        activo: "border-blue-500 bg-blue-50/50 text-blue-700 font-black",
+        inactivo: "border-slate-100 hover:border-slate-200 text-slate-600 font-bold",
+    },
+    [EstatusPostulacion.ACEPTADA]: {
+        etiqueta: "Seleccionar",
+        icono: CheckCircle2,
+        iconoClase: "text-emerald-500",
+        activo: "border-emerald-500 bg-emerald-50/50 text-emerald-700 font-black",
+        inactivo: "border-slate-100 hover:border-slate-200 text-slate-600 font-bold",
+    },
+    [EstatusPostulacion.RECHAZADA]: {
+        etiqueta: "Rechazar",
+        icono: XCircle,
+        iconoClase: "text-rose-500",
+        activo: "border-rose-500 bg-rose-50/50 text-rose-700 font-black",
+        inactivo: "border-slate-100 hover:border-slate-200 text-slate-600 font-bold",
+    },
+};
 
 interface ModalCambiarEstatusCandidatoProps {
     postulacionId: number;
@@ -27,10 +61,12 @@ export default function ModalCambiarEstatusCandidato({
 }: ModalCambiarEstatusCandidatoProps) {
     useScrollLock();
     const [isPending, startTransition] = useTransition();
+    // Solo se ofrecen las transiciones permitidas desde el estatus actual.
+    const opcionesDisponibles = OPCIONES_DECISION.filter((opcion) =>
+        transicionesPostulacionPermitidas(estatusActual).includes(opcion)
+    );
     const [nuevoEstatus, setNuevoEstatus] = useState<EstatusPostulacion>(
-        estatusActual === EstatusPostulacion.ENVIADA || estatusActual === EstatusPostulacion.VISTA
-            ? EstatusPostulacion.EN_REVISION
-            : EstatusPostulacion.ACEPTADA
+        opcionesDisponibles[0] ?? EstatusPostulacion.EN_REVISION
     );
     const [mensajePublico, setMensajePublico] = useState("");
     const [notaInterna, setNotaInterna] = useState("");
@@ -79,48 +115,25 @@ export default function ModalCambiarEstatusCandidato({
                         <label className="text-xs font-black text-slate-400 uppercase tracking-widest block mb-3">
                             Selecciona el Nuevo Estatus
                         </label>
-                        <div className="grid grid-cols-3 gap-2">
-                            <button
-                                type="button"
-                                onClick={() => setNuevoEstatus(EstatusPostulacion.EN_REVISION)}
-                                className={cn(
-                                    "p-3 rounded-2xl border-2 text-center transition-all flex flex-col items-center gap-1.5",
-                                    nuevoEstatus === EstatusPostulacion.EN_REVISION
-                                        ? "border-blue-500 bg-blue-50/50 text-blue-700 font-black"
-                                        : "border-slate-100 hover:border-slate-200 text-slate-600 font-bold"
-                                )}
-                            >
-                                <Clock className="w-5 h-5 text-blue-500" />
-                                <span className="text-xs">En Revisión</span>
-                            </button>
-
-                            <button
-                                type="button"
-                                onClick={() => setNuevoEstatus(EstatusPostulacion.ACEPTADA)}
-                                className={cn(
-                                    "p-3 rounded-2xl border-2 text-center transition-all flex flex-col items-center gap-1.5",
-                                    nuevoEstatus === EstatusPostulacion.ACEPTADA
-                                        ? "border-emerald-500 bg-emerald-50/50 text-emerald-700 font-black"
-                                        : "border-slate-100 hover:border-slate-200 text-slate-600 font-bold"
-                                )}
-                            >
-                                <CheckCircle2 className="w-5 h-5 text-emerald-500" />
-                                <span className="text-xs">Seleccionar</span>
-                            </button>
-
-                            <button
-                                type="button"
-                                onClick={() => setNuevoEstatus(EstatusPostulacion.RECHAZADA)}
-                                className={cn(
-                                    "p-3 rounded-2xl border-2 text-center transition-all flex flex-col items-center gap-1.5",
-                                    nuevoEstatus === EstatusPostulacion.RECHAZADA
-                                        ? "border-rose-500 bg-rose-50/50 text-rose-700 font-black"
-                                        : "border-slate-100 hover:border-slate-200 text-slate-600 font-bold"
-                                )}
-                            >
-                                <XCircle className="w-5 h-5 text-rose-500" />
-                                <span className="text-xs">Rechazar</span>
-                            </button>
+                        <div className={cn("grid gap-2", opcionesDisponibles.length > 2 ? "grid-cols-3" : "grid-cols-2")}>
+                            {opcionesDisponibles.map((opcion) => {
+                                const config = CONFIGURACION_OPCION[opcion];
+                                const Icono = config.icono;
+                                return (
+                                    <button
+                                        key={opcion}
+                                        type="button"
+                                        onClick={() => setNuevoEstatus(opcion)}
+                                        className={cn(
+                                            "p-3 rounded-2xl border-2 text-center transition-all flex flex-col items-center gap-1.5",
+                                            nuevoEstatus === opcion ? config.activo : config.inactivo
+                                        )}
+                                    >
+                                        <Icono className={`w-5 h-5 ${config.iconoClase}`} />
+                                        <span className="text-xs">{config.etiqueta}</span>
+                                    </button>
+                                );
+                            })}
                         </div>
                     </div>
 

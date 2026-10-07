@@ -1,0 +1,96 @@
+// @vitest-environment jsdom
+import "@testing-library/jest-dom/vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { render, screen, within } from "@testing-library/react";
+import { EstatusEmpresa, type Empresa } from "@prisma/client";
+
+vi.mock("@/lib/auth/requireUser", () => ({ getUsuarioAutenticado: vi.fn() }));
+vi.mock("@/lib/prisma", () => ({ prisma: { empresa: { findUnique: vi.fn() }, postulacion: { count: vi.fn() } } }));
+vi.mock("next/navigation", () => ({ redirect: vi.fn((ruta: string): never => { throw new Error(ruta); }) }));
+vi.mock("./AlertsInterceptor", () => ({ default: () => null }));
+vi.mock("./BienvenidaAprobado", () => ({ default: () => null }));
+vi.mock("./TimelineComunicaciones", () => ({ default: () => null }));
+
+import EmpresaInicioPage from "./page";
+import { getUsuarioAutenticado } from "@/lib/auth/requireUser";
+import { prisma } from "@/lib/prisma";
+
+const empresa: Empresa = {
+    id: 1, usuarioId: 7, nombre_comercial: "Empresa de prueba",
+    descripcion: null, logo_url: null, banner_url: null,
+    sitio_web: null, enlaces: null, razon_social: "Empresa de prueba", rfc: "EPT010101AAA",
+    estado: "Quintana Roo", municipio: "Chetumal",
+    nombre: "Ana", apellidoPaterno: "Perez", apellidoMaterno: null,
+    cargo_contacto: "Reclutadora", telefono_contacto: null,
+    contactoAutorizado: true, contactoAutorizadoAt: new Date("2026-09-01"),
+    fotos_empresa: [], estatus_verificacion: "SIN_ENVIAR", motivo_rechazo: null,
+    createdAt: new Date("2026-09-01"), updatedAt: new Date("2026-09-01"),
+};
+
+beforeEach(() => {
+    vi.resetAllMocks();
+    vi.mocked(getUsuarioAutenticado).mockResolvedValue({
+        id: 7, correo: "empresa@example.test", rol: "EMPRESA", activo: true,
+        deletedAt: null, verifiedAt: new Date("2026-09-01"), empresa, estudiante: null, admin: null,
+    });
+});
+
+describe("EmpresaInicioPage", () => {
+    it.each([
+        [EstatusEmpresa.SIN_ENVIAR, true],
+        [EstatusEmpresa.PENDIENTE, true],
+        [EstatusEmpresa.REQUIERE_CAMBIOS, true],
+        [EstatusEmpresa.APROBADA, false],
+        [EstatusEmpresa.RECHAZADA, false],
+        [EstatusEmpresa.SUSPENDIDA, false],
+    ])("ofrece enlaces de edicion solo cuando corresponde para %s", async (estatus, editable) => {
+        const datos = { ...empresa, estatus_verificacion: estatus, vacantes: [], comunicaciones: [], constanciaFiscal: null };
+        vi.mocked(prisma.empresa.findUnique).mockResolvedValue(datos);
+
+        render(await EmpresaInicioPage());
+        const enlacesEdicion = screen.getAllByRole("link").filter(
+            enlace => enlace.getAttribute("href")?.startsWith("/empresa/perfil-empresa/editar/"),
+        );
+
+        expect(enlacesEdicion.length > 0).toBe(editable);
+        expect(screen.getByRole("link", { name: /Ver Perfil/ })).toBeInTheDocument();
+        if (estatus === "PENDIENTE") expect(screen.getByRole("link", { name: /Editar Perfil/ })).toBeInTheDocument();
+        if (estatus === "APROBADA") expect(screen.getByText(/solicita a la administraci/)).toBeInTheDocument();
+        expect(getUsuarioAutenticado).toHaveBeenCalledWith({
+            rolesPermitidos: ["EMPRESA"], incluirDetalles: false, exigirVerificado: false,
+        });
+    });
+
+    it("conserva el conteo de vacantes ABIERTA", async () => {
+        const datos = {
+            ...empresa, vacantes: [{ estatus: "ABIERTA" }, { estatus: "PAUSADA" }],
+            comunicaciones: [], constanciaFiscal: null,
+        };
+        vi.mocked(prisma.empresa.findUnique).mockResolvedValue(datos);
+        render(await EmpresaInicioPage());
+
+        const tarjeta = screen.getByText("Vacantes publicadas").parentElement;
+        if (!tarjeta) throw new Error("No se encontro la tarjeta de vacantes");
+        expect(within(tarjeta).getByText("1")).toBeInTheDocument();
+    });
+
+    it("muestra el agregado real de postulaciones no canceladas", async () => {
+        const datos = { ...empresa, vacantes: [], comunicaciones: [], constanciaFiscal: null };
+        vi.mocked(prisma.empresa.findUnique).mockResolvedValue(datos);
+        vi.mocked(prisma.postulacion.count).mockResolvedValue(5);
+        render(await EmpresaInicioPage());
+
+        const tarjeta = screen.getByText("Postulaciones recibidas").parentElement;
+        if (!tarjeta) throw new Error("No se encontro la tarjeta de candidatos");
+        expect(within(tarjeta).getByText("5")).toBeInTheDocument();
+        expect(prisma.postulacion.count).toHaveBeenCalledWith({
+            where: { vacante: { empresaId: 1 }, estatus: { not: "CANCELADA" } },
+        });
+    });
+
+    it("rechaza al usuario no autorizado antes de consultar el perfil", async () => {
+        vi.mocked(getUsuarioAutenticado).mockResolvedValue(null);
+        await expect(EmpresaInicioPage()).rejects.toThrow("/login?tipo=empresa");
+        expect(prisma.empresa.findUnique).not.toHaveBeenCalled();
+    });
+});

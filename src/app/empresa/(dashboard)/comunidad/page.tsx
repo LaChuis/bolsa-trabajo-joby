@@ -20,12 +20,13 @@ export default async function EmpresaComunidadPage() {
     const siguienteCursorInicial = muroRes.siguienteCursor ?? null;
 
     let vacantesDisponibles: { id: number; titulo: string }[] = [];
-    const esEmpresaAprobada = usuario?.empresa && usuario.empresa.estatus_verificacion === "APROBADA";
+    const empresa = usuario?.empresa;
+    const esEmpresaAprobada = empresa?.estatus_verificacion === "APROBADA";
 
-    if (esEmpresaAprobada) {
+    if (empresa && esEmpresaAprobada) {
         vacantesDisponibles = await prisma.vacante.findMany({
             where: {
-                empresaId: usuario.empresa.id,
+                empresaId: empresa.id,
                 estatus: "ABIERTA"
             },
             select: { id: true, titulo: true },

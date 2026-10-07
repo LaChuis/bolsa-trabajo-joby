@@ -10,6 +10,7 @@ interface MailOptions {
     buttonText?: string
     buttonUrl?: string
     type?: "SUCCESS" | "WARNING" | "DANGER" | "INFO"
+    idempotencyKey?: string
 }
 
 export async function sendEmail({
@@ -19,7 +20,8 @@ export async function sendEmail({
     message,
     buttonText,
     buttonUrl,
-    type = "INFO"
+    type = "INFO",
+    idempotencyKey,
 }: MailOptions) {
     const colors = {
         SUCCESS: { bg: "#0d9488", text: "#ccfbf1", accent: "#0f766e" }, // Teal
@@ -84,7 +86,7 @@ export async function sendEmail({
         </body>
         </html>
             `,
-        })
+        }, idempotencyKey ? { idempotencyKey } : undefined)
 
         if (error) {
             console.error("Resend Error:", error)
@@ -92,8 +94,8 @@ export async function sendEmail({
         }
 
         return { success: true, id: data?.id }
-    } catch (err: any) {
+    } catch (err: unknown) {
         console.error("Mail Dispatch Error:", err)
-        return { success: false, error: err.message }
+        return { success: false, error: err instanceof Error ? err.message : "Error al enviar el correo." }
     }
 }

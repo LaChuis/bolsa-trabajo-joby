@@ -1,144 +1,160 @@
+import { createHash } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { sendEmail } from "@/lib/mail";
-import { EstatusPostulacion } from "@prisma/client";
+import { bloquearPostulacion } from "@/lib/postulaciones/transaccion";
+import { EstatusPostulacion, type OutboxEvento } from "@prisma/client";
 
-/**
- * Procesa un lote de eventos pendientes del Outbox con idempotencia y reintentos (Regla D12).
- */
-export async function procesarOutboxEventos(limite = 20) {
-    const ahora = new Date();
+const LEASE_MS = 2 * 60 * 1000;
 
-    // 1. Reclamar eventos pendientes cuyo plazo de espera (notBefore) ya venció
-    const eventos = await prisma.outboxEvento.findMany({
-        where: {
-            estado: "PENDIENTE",
-            notBefore: { lte: ahora },
-            OR: [
-                { bloqueadoHasta: null },
-                { bloqueadoHasta: { lt: ahora } }
-            ]
-        },
-        take: limite,
-        orderBy: { notBefore: "asc" }
-    });
-
-    if (eventos.length === 0) {
-        return { procesados: 0, omitidos: 0, errores: 0 };
-    }
-
-    const ids = eventos.map(e => e.id);
-    const leaseTime = new Date(Date.now() + 2 * 60 * 1000); // 2 minutos de bloqueo
-
-    await prisma.outboxEvento.updateMany({
-        where: { id: { in: ids } },
-        data: { bloqueadoHasta: leaseTime }
+/** La deduplicacion del proveedor tiene una ventana finita; no garantiza entrega unica. */
+export async function procesarOutboxEventos(limite = 25) {
+    const cantidad = Number.isFinite(limite) ? Math.max(1, Math.min(100, Math.trunc(limite))) : 25;
+    const eventos = await prisma.$transaction(async (tx) => {
+        const ahora = new Date();
+        // Prisma guarda estos instantes como timestamp UTC sin zona, no en la zona de la sesion SQL.
+        const filas = await tx.$queryRaw<OutboxEvento[]>`
+            SELECT * FROM "OutboxEvento"
+            WHERE estado = 'PENDIENTE' AND "notBefore" <= (${ahora}::timestamptz AT TIME ZONE 'UTC')
+              AND ("bloqueadoHasta" IS NULL OR "bloqueadoHasta" <= (${ahora}::timestamptz AT TIME ZONE 'UTC'))
+            ORDER BY "notBefore", id
+            LIMIT ${cantidad} FOR UPDATE SKIP LOCKED
+        `;
+        if (!filas.length) return [];
+        const lease = new Date(Date.now() + LEASE_MS);
+        const reclamados = await tx.outboxEvento.updateMany({
+            where: { id: { in: filas.map((ev) => ev.id) }, estado: "PENDIENTE" },
+            data: { bloqueadoHasta: lease },
+        });
+        if (reclamados.count !== filas.length) throw new Error("Reclamacion incompleta del outbox.");
+        return filas.map((ev) => ({ ...ev, bloqueadoHasta: lease }));
     });
 
     let procesados = 0;
     let omitidos = 0;
     let errores = 0;
-
-    const baseUrl = process.env.APP_URL || process.env.NEXT_PUBLIC_APP_URL || "https://jobychetumal.online";
+    let diferidos = 0;
 
     for (const ev of eventos) {
+        let lease = ev.bloqueadoHasta;
+        // Todo cambio exige el token vigente y no vencido, incluso despues del envio.
+        const propiedad = () => ({
+            id: ev.id, estado: "PENDIENTE", bloqueadoHasta: { equals: lease, gt: new Date() },
+        });
         try {
-            // Caso especial: POSTULACION_DISPONIBLE
-            // Validar si la postulación sigue activa o fue cancelada dentro del periodo de gracia
-            if (ev.tipo === "POSTULACION_DISPONIBLE" && ev.postulacionId) {
-                const post = await prisma.postulacion.findUnique({
-                    where: { id: ev.postulacionId },
-                    include: {
-                        vacante: {
-                            include: {
-                                empresa: {
-                                    include: {
-                                        usuario: true
-                                    }
-                                }
-                            }
-                        }
-                    }
+            const preparado = await prisma.$transaction(async (tx) => {
+                // Empresa -> Vacante -> Postulacion -> Outbox, igual que las cancelaciones/cascadas.
+                const vacante = ev.postulacionId !== null
+                    ? await bloquearPostulacion(tx, ev.postulacionId) : null;
+                const post = ev.postulacionId !== null && vacante
+                    ? await tx.postulacion.findUnique({
+                        where: { id: ev.postulacionId },
+                        select: { estatus: true, editableHasta: true },
+                    }) : null;
+                await tx.$queryRaw`SELECT id FROM "OutboxEvento" WHERE id = ${ev.id} FOR UPDATE`;
+
+                const omitir = ev.tipo === "POSTULACION_DISPONIBLE"
+                    ? !post || post.estatus === EstatusPostulacion.CANCELADA
+                    : ev.tipo === "CAMBIO_ESTATUS" && ev.postulacionId !== null && !post;
+                if (omitir) {
+                    const cambio = await tx.outboxEvento.updateMany({
+                        where: propiedad(),
+                        data: {
+                            estado: "OMITIDO", procesadoAt: new Date(), bloqueadoHasta: null,
+                            ultimoError: "La postulacion fue cancelada o ya no existe.",
+                        },
+                    });
+                    return { resultado: cambio.count === 1 ? "omitido" : "perdido" };
+                }
+                if (ev.tipo === "POSTULACION_DISPONIBLE" && post?.editableHasta && post.editableHasta > new Date()) {
+                    const cambio = await tx.outboxEvento.updateMany({
+                        where: propiedad(),
+                        data: { notBefore: post.editableHasta, bloqueadoHasta: null },
+                    });
+                    return { resultado: cambio.count === 1 ? "diferido" : "perdido" };
+                }
+
+                const renovado = new Date(Math.max(Date.now() + LEASE_MS, lease.getTime() + 1));
+                const cambio = await tx.outboxEvento.updateMany({
+                    where: propiedad(), data: { bloqueadoHasta: renovado },
                 });
+                if (cambio.count !== 1) return { resultado: "perdido" };
 
-                if (!post || post.estatus === EstatusPostulacion.CANCELADA) {
-                    await prisma.outboxEvento.update({
-                        where: { id: ev.id },
-                        data: {
-                            estado: "OMITIDO",
-                            ultimoError: "La postulación fue cancelada por el alumno antes de finalizar la gracia.",
-                            procesadoAt: new Date(),
-                            bloqueadoHasta: null,
-                        }
+                if (ev.tipo === "POSTULACION_DISPONIBLE" && vacante) {
+                    const existente = await tx.notificacion.findFirst({
+                        where: { datos: { path: ["outboxId"], equals: ev.id } }, select: { id: true },
                     });
-                    omitidos++;
-                    continue;
+                    if (!existente) {
+                        const usuarioId = vacante.empresa.usuarioId;
+                        await tx.notificacion.create({
+                            data: {
+                                usuarioId, tipo: "GENERAL", titulo: ev.titulo, mensaje: ev.mensaje,
+                                enlace: ev.enlace, datos: { outboxId: ev.id },
+                            },
+                        });
+                        await tx.bandejaEstado.upsert({
+                            where: { usuarioId }, create: { usuarioId, revision: BigInt(1) },
+                            update: { revision: { increment: BigInt(1) } },
+                        });
+                    }
                 }
-
-                // Generar notificación interna in-app para la empresa
-                if (post.vacante.empresa?.usuario?.id) {
-                    await prisma.notificacion.create({
-                        data: {
-                            usuarioId: post.vacante.empresa.usuario.id,
-                            titulo: "¡Nueva postulación recibida!",
-                            mensaje: `Un alumno se ha postulado para la vacante '${post.vacante.titulo}'. Ya puedes revisar su expediente completo.`,
-                            enlace: ev.enlace || "/empresa/vacantes",
-                            tipo: "GENERAL",
-                        }
-                    });
-                }
+                return { resultado: "listo", lease: renovado };
+            });
+            if (preparado.resultado !== "listo" || !preparado.lease) {
+                if (preparado.resultado === "diferido") diferidos++;
+                else omitidos++;
+                continue;
             }
+            lease = preparado.lease;
 
-            // Enviar correo transaccional vía Resend
-            const buttonFullUrl = ev.enlace ? (ev.enlace.startsWith("http") ? ev.enlace : `${baseUrl}${ev.enlace}`) : undefined;
-
+            const baseUrl = process.env.NEXT_PUBLIC_APP_URL ||
+                (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` :
+                    process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : undefined);
+            const buttonUrl = ev.enlace
+                ? /^https?:\/\//i.test(ev.enlace) ? ev.enlace : baseUrl ? new URL(ev.enlace, baseUrl).href : undefined
+                : undefined;
+            const type = ev.tipoColor === "SUCCESS" || ev.tipoColor === "WARNING" ||
+                ev.tipoColor === "DANGER" || ev.tipoColor === "INFO" ? ev.tipoColor : "INFO";
+            const renovado = new Date(Math.max(Date.now() + LEASE_MS, lease.getTime() + 1));
+            const renovacion = await prisma.outboxEvento.updateMany({
+                where: propiedad(), data: { bloqueadoHasta: renovado },
+            });
+            if (renovacion.count !== 1) {
+                omitidos++;
+                continue;
+            }
+            lease = renovado;
+            // Ninguna llamada de red se ejecuta en una transaccion o callback reintentable.
             const resEmail = await sendEmail({
-                to: ev.destinatarioEmail,
-                subject: ev.asunto,
-                title: ev.titulo,
-                message: ev.mensaje,
-                buttonText: ev.enlaceTexto || "Ver en Joby",
-                buttonUrl: buttonFullUrl,
-                type: (ev.tipoColor as any) || "INFO",
+                to: ev.destinatarioEmail, subject: ev.asunto, title: ev.titulo, message: ev.mensaje,
+                buttonText: ev.enlaceTexto || "Ver en Joby", buttonUrl, type,
+                idempotencyKey: `joby-outbox-${createHash("sha256").update(ev.claveDeduplicacion).digest("hex")}`,
             });
-
-            if (resEmail.success) {
-                await prisma.outboxEvento.update({
-                    where: { id: ev.id },
-                    data: {
-                        estado: "ENVIADO",
-                        proveedorId: resEmail.id || null,
-                        procesadoAt: new Date(),
-                        bloqueadoHasta: null,
-                        ultimoError: null,
-                    }
-                });
-                procesados++;
-            } else {
-                throw new Error(resEmail.error || "Fallo desconocido al despachar correo.");
-            }
-
-        } catch (err: any) {
-            console.error(`Error procesando Outbox ID ${ev.id}:`, err);
-            const nuevosIntentos = ev.intentos + 1;
-            const nuevoEstado = nuevosIntentos >= 4 ? "ERROR" : "PENDIENTE";
-            // Backoff exponencial: 1 min, 5 min, 15 min, 30 min
-            const minutosEspera = Math.min(60, Math.pow(3, nuevosIntentos));
-            const reintentoEn = new Date(Date.now() + minutosEspera * 60 * 1000);
-
-            await prisma.outboxEvento.update({
-                where: { id: ev.id },
+            if (!resEmail.success) throw new Error(resEmail.error || "Fallo desconocido al despachar correo.");
+            const ack = await prisma.outboxEvento.updateMany({
+                where: propiedad(),
                 data: {
-                    intentos: nuevosIntentos,
-                    estado: nuevoEstado,
-                    ultimoError: err?.message || String(err),
-                    notBefore: reintentoEn,
-                    bloqueadoHasta: null,
-                }
+                    estado: "ENVIADO", proveedorId: resEmail.id || null, procesadoAt: new Date(),
+                    bloqueadoHasta: null, ultimoError: null,
+                },
             });
-            errores++;
+            if (ack.count === 1) procesados++;
+            else omitidos++;
+        } catch (err: unknown) {
+            const intentos = ev.intentos + 1;
+            // 3, 9, 27 minutos; el cuarto fallo es terminal (calculo limitado a 60 minutos).
+            const minutos = Math.min(60, Math.pow(3, intentos));
+            const fallo = await prisma.outboxEvento.updateMany({
+                where: propiedad(),
+                data: {
+                    intentos, estado: intentos >= 4 ? "ERROR" : "PENDIENTE",
+                    ultimoError: err instanceof Error ? err.message : String(err),
+                    notBefore: new Date(Date.now() + minutos * 60 * 1000), bloqueadoHasta: null,
+                },
+            });
+            if (fallo.count === 1) errores++;
+            else omitidos++;
         }
     }
 
-    return { procesados, omitidos, errores };
+    return { procesados, omitidos, errores, diferidos };
 }
-

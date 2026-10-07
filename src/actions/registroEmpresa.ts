@@ -5,6 +5,8 @@ import { Resend } from "resend"
 import { reenviarOTPAction } from "./auth"
 import { toTitleCase } from "@/lib/toTitleCase"
 import { cookies } from "next/headers"
+import { eliminarCuentaNoVerificada } from "@/lib/postulaciones/cascadasCuenta"
+import { ErrorProcesoSeleccion } from "@/lib/postulaciones/transaccion"
 
 const resend = new Resend(process.env.RESEND_API_KEY)
 
@@ -36,9 +38,9 @@ export async function registrarEmpresa(datos: {
                 where: { correo: datos.correoAnterior }
             })
             if (oldUser && !oldUser.verifiedAt) {
-                await prisma.user.delete({
-                    where: { id: oldUser.id }
-                })
+                if (!await eliminarCuentaNoVerificada(oldUser.id)) {
+                    return { success: false, error: "El registro anterior cambió o ya fue verificado. Vuelve a intentarlo." }
+                }
             }
         }
 
@@ -117,9 +119,9 @@ export async function registrarEmpresa(datos: {
                     // RFC en limbo
                     // Si ya expiró, eliminamos el usuario viejo para que lo puedan volver a registrar con este RFC
                     if (rfcExistente.usuario.otpExpiresAt && new Date() > rfcExistente.usuario.otpExpiresAt) {
-                        await prisma.user.delete({
-                            where: { id: rfcExistente.usuario.id }
-                        })
+                        if (!await eliminarCuentaNoVerificada(rfcExistente.usuario.id, rfcExistente.usuario.otpExpiresAt)) {
+                            return { success: false, error: "El registro de este RFC cambió o ya fue verificado. Vuelve a intentarlo." }
+                        }
                     } else {
                         // Si no ha expirado, reenviamos el OTP
                         const resReenviar = await reenviarOTPAction(rfcExistente.usuario.correo)
@@ -249,7 +251,8 @@ export async function registrarEmpresa(datos: {
 
         return { success: true, redirect: `/verificar-correo?email=${encodeURIComponent(datos.correo)}` }
 
-    } catch (error: any) {
+    } catch (error: unknown) {
+        if (error instanceof ErrorProcesoSeleccion) return { success: false, error: error.message }
         console.error("Error en registro de empresa:", error)
         return { success: false, error: "Ocurrió un error inesperado al registrar la empresa." }
     }

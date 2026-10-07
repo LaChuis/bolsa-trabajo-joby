@@ -68,6 +68,7 @@ describe("vacanteFormSchema", () => {
     municipio: "Chetumal",
     sueldo_min: "10000",
     sueldo_max: "15000",
+    numPosiciones: 1,
     fecha_limite: "2026-06-20",
   };
 
@@ -79,7 +80,36 @@ describe("vacanteFormSchema", () => {
     expect(vacanteFormSchema.safeParse({ ...base, titulo: "abc" }).success).toBe(false);
   });
 
+  it.each([undefined, 0, -1, 1.5, 100])("rechaza una capacidad invalida: %s", (numPosiciones) => {
+    expect(vacanteFormSchema.safeParse({ ...base, numPosiciones }).success).toBe(false);
+  });
+
   it("rechaza una fecha de cierre en el pasado", () => {
     expect(vacanteFormSchema.safeParse({ ...base, fecha_limite: "2026-06-10" }).success).toBe(false);
+  });
+
+  it("rechaza una fecha de calendario inexistente", () => {
+    expect(vacanteFormSchema.safeParse({ ...base, fecha_limite: "2026-02-30" }).success).toBe(false);
+  });
+
+  it.each(["", "   ", undefined])("acepta sueldo vacío como sin sueldo: %s", (sueldo) => {
+    const resultado = vacanteFormSchema.safeParse({ ...base, sueldo_min: sueldo, sueldo_max: sueldo });
+    expect(resultado.success).toBe(true);
+  });
+
+  it.each(["abc", "-5", "12.5", "1e3"])("rechaza un sueldo inválido: %s", (sueldo_min) => {
+    expect(vacanteFormSchema.safeParse({ ...base, sueldo_min }).success).toBe(false);
+  });
+
+  it("rechaza un mínimo mayor que el máximo", () => {
+    const resultado = vacanteFormSchema.safeParse({ ...base, sueldo_min: "15000", sueldo_max: "10000" });
+    expect(resultado.success).toBe(false);
+    if (!resultado.success) {
+      expect(resultado.error.issues[0]?.path).toEqual(["sueldo_max"]);
+    }
+  });
+
+  it("acepta sueldos coherentes e iguales", () => {
+    expect(vacanteFormSchema.safeParse({ ...base, sueldo_min: "10000", sueldo_max: "10000" }).success).toBe(true);
   });
 });

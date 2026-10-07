@@ -1,0 +1,167 @@
+import { EstatusVacante, Prisma } from "@prisma/client";
+import { fechaLimiteVigente } from "@/lib/vacanteEstatus";
+import { ErrorProcesoSeleccion, ejecutarTransaccionSeleccion } from "./transaccion";
+
+export async function bloquearCuentaCascada(tx: Prisma.TransactionClient, usuarioId: number) {
+    await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${usuarioId} FOR UPDATE`;
+    return tx.user.findUnique({
+        where: { id: usuarioId },
+        include: { estudiante: true, empresa: true },
+    });
+}
+
+// La cuenta ya debe estar bloqueada. Incluye ambas rutas de onDelete: Cascade.
+export async function bloquearCascadasCuenta(tx: Prisma.TransactionClient, usuarioId: number) {
+    await tx.$queryRaw`
+        SELECT e.id FROM "Empresa" e
+        WHERE e."usuarioId" = ${usuarioId} OR e.id IN (
+            SELECT v."empresaId" FROM "Vacante" v
+            JOIN "Postulacion" p ON p."vacanteId" = v.id
+            JOIN "Estudiante" s ON s.id = p."estudianteId"
+            WHERE s."usuarioId" = ${usuarioId}
+        ) ORDER BY e.id FOR UPDATE OF e`;
+    const dominioVacante = Prisma.sql`v."empresaId" IN (
+        SELECT id FROM "Empresa" WHERE "usuarioId" = ${usuarioId}
+    ) OR v.id IN (
+        SELECT p."vacanteId" FROM "Postulacion" p
+        JOIN "Estudiante" s ON s.id = p."estudianteId"
+        WHERE s."usuarioId" = ${usuarioId}
+    )`;
+    await tx.$queryRaw`SELECT v.id FROM "Vacante" v
+        WHERE ${dominioVacante} ORDER BY v.id FOR UPDATE OF v`;
+    const dominioPost = Prisma.sql`p."estudianteId" IN (
+        SELECT id FROM "Estudiante" WHERE "usuarioId" = ${usuarioId}
+    ) OR p."vacanteId" IN (
+        SELECT v.id FROM "Vacante" v JOIN "Empresa" e ON e.id = v."empresaId"
+        WHERE e."usuarioId" = ${usuarioId}
+    )`;
+    const posts = await tx.$queryRaw<{ id: number }[]>`SELECT p.id FROM "Postulacion" p
+        WHERE ${dominioPost} ORDER BY p.id FOR UPDATE OF p`;
+    // Las asignaciones también pueden colgar directamente de una vacante.
+    await tx.$queryRaw`SELECT a.id FROM "AsignacionPlaza" a
+        WHERE a."postulacionId" IN (SELECT p.id FROM "Postulacion" p WHERE ${dominioPost})
+        OR a."vacanteId" IN (
+            SELECT v.id FROM "Vacante" v JOIN "Empresa" e ON e.id = v."empresaId"
+            WHERE e."usuarioId" = ${usuarioId}
+        )
+        ORDER BY a.id FOR UPDATE OF a`;
+    return posts.map((post) => post.id);
+}
+
+export async function omitirOutboxCuenta(tx: Prisma.TransactionClient, postulacionIds: number[]) {
+    if (postulacionIds.length === 0) return;
+    await tx.outboxEvento.updateMany({
+        where: { postulacionId: { in: postulacionIds }, estado: { in: ["PENDIENTE", "ERROR"] } },
+        data: { estado: "OMITIDO" },
+    });
+}
+
+/**
+ * Suspension de cuenta del estudiante: sus postulaciones se borran, pero antes se avisa a
+ * cada empresa donde tenia una plaza CONFIRMADA o una reserva vigente. Si la vacante estaba
+ * cerrada por CUPO_CUBIERTO y la plaza liberada era confirmada, se reabre:
+ * ABIERTA si la fecha sigue vigente, VENCIDA si ya paso (la empresa decide si extiende) y
+ * PAUSADA si la empresa no esta APROBADA. Los candidatos ya rechazados por cupo no se tocan.
+ * Requiere que bloquearCascadasCuenta ya haya bloqueado Empresa -> Vacante -> Postulacion -> Asignacion.
+ */
+export async function liberarPlazasPorSuspensionEstudiante(
+    tx: Prisma.TransactionClient, estudianteId: number, ahora: Date,
+) {
+    const asignaciones = await tx.asignacionPlaza.findMany({
+        where: {
+            postulacion: { estudianteId },
+            OR: [{ estatus: "CONFIRMADA" }, { estatus: "RESERVADA", expiraAt: { gt: ahora } }],
+        },
+        orderBy: { id: "asc" },
+        include: {
+            postulacion: { select: { estudiante: { select: { nombre: true, apellidoPaterno: true } } } },
+            vacante: { include: { empresa: { select: {
+                nombre_comercial: true, estatus_verificacion: true,
+                usuario: { select: { id: true, correo: true } },
+            } } } },
+        },
+    });
+
+    for (const asignacion of asignaciones) {
+        const vacante = asignacion.vacante;
+        const empresa = vacante.empresa;
+        let estatusReapertura: EstatusVacante | null = null;
+
+        if (asignacion.estatus === "CONFIRMADA" && vacante.estatus === EstatusVacante.CERRADA &&
+            vacante.causaConclusion === "CUPO_CUBIERTO") {
+            const confirmadasRestantes = await tx.asignacionPlaza.count({ where: {
+                vacanteId: vacante.id, estatus: "CONFIRMADA", postulacion: { estudianteId: { not: estudianteId } },
+            } });
+            if (confirmadasRestantes < vacante.numPosiciones) {
+                estatusReapertura = empresa.estatus_verificacion !== "APROBADA"
+                    ? EstatusVacante.PAUSADA
+                    : fechaLimiteVigente(vacante.fecha_limite) ? EstatusVacante.ABIERTA : EstatusVacante.VENCIDA;
+                const reapertura = await tx.vacante.updateMany({
+                    where: { id: vacante.id, updatedAt: vacante.updatedAt, estatus: EstatusVacante.CERRADA, causaConclusion: "CUPO_CUBIERTO" },
+                    data: { estatus: estatusReapertura, procesoConcluidoAt: null, causaConclusion: null, cerrada_en: null },
+                });
+                if (reapertura.count !== 1) throw new ErrorProcesoSeleccion("Una vacante cambió durante la suspensión. Vuelve a intentarlo.");
+                // El cierre ya no aplica: los pendientes siguen en proceso y los ya rechazados se conservan.
+                await tx.trabajoCierre.updateMany({
+                    where: { vacanteId: vacante.id, estado: { in: ["PENDIENTE", "EN_PROCESO"] } },
+                    data: { estado: "CANCELADO", ultimoError: "Vacante reabierta: plaza liberada por suspensión de cuenta.",
+                        version: { increment: 1 }, updatedAt: ahora },
+                });
+            }
+        }
+
+        const estudiante = asignacion.postulacion.estudiante;
+        const nombre = `${estudiante.nombre} ${estudiante.apellidoPaterno}`;
+        const plaza = asignacion.estatus === "CONFIRMADA" ? "su plaza confirmada" : "su reserva de plaza";
+        const detalle = estatusReapertura === EstatusVacante.ABIERTA
+            ? " La vacante se reabrió y vuelve a recibir postulaciones."
+            : estatusReapertura === EstatusVacante.VENCIDA
+                ? " La vacante se reabrió, pero su fecha límite ya pasó: extiéndela para volver a recibir postulaciones."
+                : estatusReapertura === EstatusVacante.PAUSADA
+                    ? " La vacante se reabrió en pausa."
+                    : " Ese lugar vuelve a estar disponible.";
+        const titulo = estatusReapertura ? "Plaza liberada: vacante reabierta" : "Plaza liberada por suspensión de cuenta";
+        const mensaje = `${nombre} suspendió su cuenta y ${plaza} en "${vacante.titulo}" quedó liberada.${detalle}`;
+
+        await tx.notificacion.create({ data: {
+            usuarioId: empresa.usuario.id, titulo, mensaje, enlace: "/empresa/vacantes", tipo: "GENERAL",
+        } });
+        await tx.$executeRaw`
+            INSERT INTO "BandejaEstado" ("usuarioId", "revision", "updatedAt")
+            VALUES (${empresa.usuario.id}, 1, NOW())
+            ON CONFLICT ("usuarioId")
+            DO UPDATE SET "revision" = "BandejaEstado"."revision" + 1, "updatedAt" = NOW()
+        `;
+        // Sin postulacionId: la postulacion se borra en esta misma transaccion.
+        await tx.outboxEvento.create({ data: {
+            tipo: "AVISO_EMPRESA", postulacionId: null,
+            destinatarioEmail: empresa.usuario.correo, destinatarioNombre: empresa.nombre_comercial,
+            asunto: `${titulo} - ${vacante.titulo}`, titulo, mensaje,
+            enlace: "/empresa/vacantes", enlaceTexto: "Ver mis vacantes", tipoColor: "WARNING",
+            claveDeduplicacion: `plaza-liberada-suspension:${asignacion.id}:${asignacion.version}`,
+            notBefore: ahora, estado: "PENDIENTE",
+        } });
+    }
+    return asignaciones.length;
+}
+
+export async function eliminarCuentaNoVerificada(usuarioId: number, otpExpiradoEsperado?: Date) {
+    return ejecutarTransaccionSeleccion(async (tx) => {
+        const usuario = await bloquearCuentaCascada(tx, usuarioId);
+        const ahora = new Date();
+        if (!usuario || usuario.verifiedAt !== null || (otpExpiradoEsperado && (
+            !usuario.otpExpiresAt || usuario.otpExpiresAt.getTime() !== otpExpiradoEsperado.getTime() ||
+            usuario.otpExpiresAt >= ahora
+        ))) return false;
+        const ids = await bloquearCascadasCuenta(tx, usuarioId);
+        await omitirOutboxCuenta(tx, ids);
+        const eliminado = await tx.user.deleteMany({ where: {
+            id: usuarioId,
+            verifiedAt: null,
+            ...(otpExpiradoEsperado ? { otpExpiresAt: { equals: otpExpiradoEsperado, lt: new Date() } } : {}),
+        } });
+        // Un conflicto debe abortar tambien la supresion de outbox.
+        if (eliminado.count !== 1) throw new ErrorProcesoSeleccion("El registro cambió. Vuelve a intentarlo.");
+        return true;
+    });
+}

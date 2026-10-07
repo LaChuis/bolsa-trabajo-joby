@@ -559,7 +559,7 @@ export default function LandingClient({ estudiantes, empresasVerificadas, vacant
                             <li className="leading-relaxed">
                                 Universidad Tecnológica de Chetumal
                             </li>
-                            <li>Calle Insurgentes 330, Chetumal, Q. Roo</li>
+                            <li>Acceso Universidad Tecnológica de Chetumal, 77040 Q.R., Mexico</li>
                         </ul>
                     </div>
                 </div>

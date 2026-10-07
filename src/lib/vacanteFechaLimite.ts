@@ -14,9 +14,22 @@ export function parseFechaLimiteVacanteToLocalDate(isoDate: string): Date {
     return new Date(y, m - 1, d)
 }
 
-/** La fecha elegida debe ser al menos mañana (hoy y antes no válidos). */
+/** Comprueba que YYYY-MM-DD sea una fecha de calendario real (sin rodamiento). */
+export function esFechaCalendarioReal(isoDate: string): boolean {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return false
+    const [y, m, d] = isoDate.split("-").map(Number)
+    if (!Number.isInteger(y) || !Number.isInteger(m) || !Number.isInteger(d)) return false
+    const reconstruida = new Date(y, m - 1, d)
+    return (
+        reconstruida.getFullYear() === y &&
+        reconstruida.getMonth() === m - 1 &&
+        reconstruida.getDate() === d
+    )
+}
+
+/** La fecha elegida debe ser real y como mínimo mañana (hoy y antes no válidos). */
 export function esFechaCierreVacanteValida(isoDate: string): boolean {
-    if (!isoDate || !/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return false
+    if (!isoDate || !esFechaCalendarioReal(isoDate)) return false
     const picked = parseFechaLimiteVacanteToLocalDate(isoDate)
     picked.setHours(0, 0, 0, 0)
     const tomorrow = new Date()

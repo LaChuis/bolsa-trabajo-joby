@@ -173,6 +173,17 @@ El flujo guarda temporalmente el PDF en una tabla separada, restringe su descarg
 
 - Cualquier cambio de RFC, razón social, o pasar de `APROBADA` a `REQUIERE_CAMBIOS`, invalida la CSF pendiente y la deja en `PENDIENTE` sin archivo, forzando una nueva subida.
 
+### Acuerdo Fase 3: recepción, selección y reservas
+
+Confirmado por quien solicita la mejora el 2026-10-05:
+
+- `PAUSADA` y `VENCIDA` bloquean solo nuevas postulaciones. Una empresa aprobada puede evaluar candidaturas existentes mientras la selección no haya concluido formalmente.
+- **Cerrar recepción** impide nuevas postulaciones y conserva la evaluación de las existentes.
+- **Concluir selección** es una acción separada para la empresa aprobada. Registra `procesoConcluidoAt` y `causaConclusion = CANCELADA_EMPRESA`; resuelve por lotes las candidaturas no seleccionadas como `RECHAZADA`, con un motivo de cierre empresarial distinto de cupo cubierto. Respeta la gracia original.
+- Las reservas ya emitidas siguen confirmables hasta su `expiraAt` original tras la conclusión empresarial o suspensión. No se amplía el plazo ni se representa una revocación mediante `DECLINADA` o `VENCIDA`.
+- La conclusión empresarial y la suspensión conservan las plazas confirmadas y el historial. La expiración automática solo cambia reservas cuyo plazo realmente terminó; este acuerdo no modifica la política global de eliminación de cuentas.
+- Suspender no altera estados de recepción cerrada/vencida ni marcas de conclusión. Reactivar una empresa no reabre vacantes automáticamente.
+
 ### Empresa
 
 1. Entiende requisitos, documentos y duración aproximada del proceso.

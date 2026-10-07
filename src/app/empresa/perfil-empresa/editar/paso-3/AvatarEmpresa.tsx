@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useCallback } from "react";
-import Cropper from "react-easy-crop";
+import Cropper, { type Area } from "react-easy-crop";
 import { toast } from "sonner";
 import { Camera, Trash2, Upload, X, AlertTriangle } from "lucide-react";
 import { getCroppedImg } from "@/lib/cropImage";
@@ -11,9 +11,10 @@ import { cn } from "@/lib/utils";
 interface AvatarEmpresaProps {
     logoActualUrl: string | null;
     iniciales: string;
+    editable?: boolean;
 }
 
-export default function AvatarEmpresa({ logoActualUrl, iniciales }: AvatarEmpresaProps) {
+export default function AvatarEmpresa({ logoActualUrl, iniciales, editable = true }: AvatarEmpresaProps) {
     const [modalAbierto, setModalAbierto] = useState(false);
     const [modalEliminar, setModalEliminar] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -22,10 +23,11 @@ export default function AvatarEmpresa({ logoActualUrl, iniciales }: AvatarEmpres
     const [imageSrc, setImageSrc] = useState<string | null>(null);
     const [crop, setCrop] = useState({ x: 0, y: 0 });
     const [zoom, setZoom] = useState(1);
-    const [croppedAreaPixels, setCroppedAreaPixels] = useState(null);
+    const [croppedAreaPixels, setCroppedAreaPixels] = useState<Area | null>(null);
 
     // 1. Cuando el usuario selecciona un archivo
     const onFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        if (!editable) return;
         if (e.target.files && e.target.files.length > 0) {
             const file = e.target.files[0];
 
@@ -42,13 +44,13 @@ export default function AvatarEmpresa({ logoActualUrl, iniciales }: AvatarEmpres
         }
     };
 
-    const onCropComplete = useCallback((croppedArea: any, croppedAreaPixels: any) => {
+    const onCropComplete = useCallback((_croppedArea: Area, croppedAreaPixels: Area) => {
         setCroppedAreaPixels(croppedAreaPixels);
     }, []);
 
     // 2. Guardar el logo recortado
     const handleGuardarLogo = async () => {
-        if (!imageSrc || !croppedAreaPixels) return;
+        if (!editable || !imageSrc || !croppedAreaPixels) return;
 
         setIsSubmitting(true);
         const idCarga = toast.loading("Procesando y guardando logo...");
@@ -68,7 +70,7 @@ export default function AvatarEmpresa({ logoActualUrl, iniciales }: AvatarEmpres
                 setModalAbierto(false);
                 setImageSrc(null);
             }
-        } catch (e) {
+        } catch {
             toast.error("Error al procesar la imagen", { id: idCarga });
         } finally {
             setIsSubmitting(false);
@@ -77,6 +79,7 @@ export default function AvatarEmpresa({ logoActualUrl, iniciales }: AvatarEmpres
 
     // 3. Eliminar logo
     const handleEliminar = async () => {
+        if (!editable) return;
         const idCarga = toast.loading("Eliminando logo...");
         const result = await eliminarLogoEmpresa();
         if (result.error) toast.error(result.error, { id: idCarga });
@@ -102,36 +105,40 @@ export default function AvatarEmpresa({ logoActualUrl, iniciales }: AvatarEmpres
                     </div>
 
                     {/* Overlay que aparece al hacer hover */}
-                    <div className="absolute inset-0 bg-black/60 text-white opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center rounded-2xl m-1 overflow-hidden">
-                        <label className={cn(
-                            "flex flex-col items-center justify-center w-full hover:bg-white/20 transition-colors cursor-pointer",
-                            logoActualUrl ? "h-1/2 border-b border-white/10" : "h-full"
-                        )}>
-                            <Camera className="w-5 h-5 mb-0.5" />
-                            <span className="text-[9px] font-black uppercase tracking-tighter">Cambiar</span>
-                            <input type="file" accept="image/png, image/jpeg, image/webp" className="hidden" onChange={onFileChange} />
-                        </label>
-                        {logoActualUrl && (
-                            <button 
-                                onClick={(e) => { e.preventDefault(); setModalEliminar(true); }}
-                                className="flex items-center justify-center gap-1.5 w-full h-1/2 hover:bg-red-600/60 transition-colors text-red-100"
-                            >
-                                <Trash2 className="w-4 h-4" />
-                                <span className="text-[9px] font-black uppercase tracking-tighter">Eliminar</span>
-                            </button>
-                        )}
-                    </div>
+                    {editable && (
+                        <div className="absolute inset-0 bg-black/60 text-white opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center rounded-2xl m-1 overflow-hidden">
+                            <label className={cn(
+                                "flex flex-col items-center justify-center w-full hover:bg-white/20 transition-colors cursor-pointer",
+                                logoActualUrl ? "h-1/2 border-b border-white/10" : "h-full"
+                            )}>
+                                <Camera className="w-5 h-5 mb-0.5" />
+                                <span className="text-[9px] font-black uppercase tracking-tighter">Cambiar</span>
+                                <input type="file" aria-label="Cambiar logo" accept="image/png, image/jpeg, image/webp" className="hidden" onChange={onFileChange} />
+                            </label>
+                            {logoActualUrl && (
+                                <button
+                                    type="button"
+                                    aria-label="Eliminar logo"
+                                    onClick={() => setModalEliminar(true)}
+                                    className="flex items-center justify-center gap-1.5 w-full h-1/2 hover:bg-red-600/60 transition-colors text-red-100"
+                                >
+                                    <Trash2 className="w-4 h-4" />
+                                    <span className="text-[9px] font-black uppercase tracking-tighter">Eliminar</span>
+                                </button>
+                            )}
+                        </div>
+                    )}
                 </div>
             </div>
 
             {/* MODAL DE RECORTE */}
-            {modalAbierto && imageSrc && (
+            {editable && modalAbierto && imageSrc && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 animate-in fade-in duration-200">
                     <div className="bg-white rounded-2xl w-full max-w-md shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200 flex flex-col">
 
                         <div className="flex items-center justify-between p-4 border-b border-gray-100">
                             <h3 className="font-bold text-gray-800">Ajustar logo de empresa</h3>
-                            <button onClick={() => { setModalAbierto(false); setImageSrc(null); }} className="text-gray-400 hover:text-gray-700">
+                            <button type="button" onClick={() => { setModalAbierto(false); setImageSrc(null); }} className="text-gray-400 hover:text-gray-700">
                                 <X className="w-5 h-5" />
                             </button>
                         </div>
@@ -163,8 +170,8 @@ export default function AvatarEmpresa({ logoActualUrl, iniciales }: AvatarEmpres
                         </div>
 
                         <div className="flex justify-end gap-3 p-4 bg-gray-50">
-                            <button onClick={() => { setModalAbierto(false); setImageSrc(null); }} className="px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-200 rounded-lg">Cancelar</button>
-                            <button onClick={handleGuardarLogo} disabled={isSubmitting} className="flex items-center px-4 py-2 text-sm font-bold bg-violet-600 text-white hover:bg-violet-700 rounded-lg disabled:opacity-50">
+                            <button type="button" onClick={() => { setModalAbierto(false); setImageSrc(null); }} className="px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-200 rounded-lg">Cancelar</button>
+                            <button type="button" onClick={handleGuardarLogo} disabled={isSubmitting} className="flex items-center px-4 py-2 text-sm font-bold bg-violet-600 text-white hover:bg-violet-700 rounded-lg disabled:opacity-50">
                                 <Upload className="w-4 h-4 mr-2" /> {isSubmitting ? "Guardando..." : "Guardar logo"}
                             </button>
                         </div>
@@ -173,7 +180,7 @@ export default function AvatarEmpresa({ logoActualUrl, iniciales }: AvatarEmpres
             )}
 
             {/* MODAL DE CONFIRMACIÓN PARA ELIMINAR */}
-            {modalEliminar && (
+            {editable && modalEliminar && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 animate-in fade-in">
                     <div className="bg-white rounded-2xl w-full max-w-sm p-6 text-center shadow-2xl animate-in zoom-in-95">
                         <div className="w-12 h-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center mx-auto mb-4">
@@ -182,8 +189,8 @@ export default function AvatarEmpresa({ logoActualUrl, iniciales }: AvatarEmpres
                         <h3 className="text-lg font-bold text-gray-900 mb-2">¿Eliminar logo actual?</h3>
                         <p className="text-sm text-gray-500 mb-6">Tu perfil volverá a mostrar las iniciales de tu empresa.</p>
                         <div className="flex gap-3">
-                            <button onClick={() => setModalEliminar(false)} className="flex-1 px-4 py-2.5 text-sm font-medium bg-gray-100 hover:bg-gray-200 rounded-xl">Cancelar</button>
-                            <button onClick={handleEliminar} className="flex-1 px-4 py-2.5 text-sm font-bold text-white bg-red-600 hover:bg-red-700 rounded-xl">Sí, eliminar</button>
+                            <button type="button" onClick={() => setModalEliminar(false)} className="flex-1 px-4 py-2.5 text-sm font-medium bg-gray-100 hover:bg-gray-200 rounded-xl">Cancelar</button>
+                            <button type="button" onClick={handleEliminar} className="flex-1 px-4 py-2.5 text-sm font-bold text-white bg-red-600 hover:bg-red-700 rounded-xl">Sí, eliminar</button>
                         </div>
                     </div>
                 </div>

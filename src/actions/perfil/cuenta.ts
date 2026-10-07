@@ -1,10 +1,13 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/session";
 import { sendEmail } from "@/lib/mail";
 import bcrypt from "bcryptjs";
 import { sincronizarHitoPerfilEstudiante } from "./_shared";
+import { ErrorProcesoSeleccion, ejecutarTransaccionSeleccion } from "@/lib/postulaciones/transaccion";
+import { bloquearCuentaCascada, bloquearCascadasCuenta, liberarPlazasPorSuspensionEstudiante, omitirOutboxCuenta } from "@/lib/postulaciones/cascadasCuenta";
 
 export async function actualizarConfiguracionEstudiante(data: {
     nombre: string;
@@ -74,12 +77,14 @@ export async function actualizarConfiguracionEstudiante(data: {
             }
         }
 
-        // Preparar datos para actualización
-        const updateData: any = {
+        // Preparar datos para actualización.
+        // La carrera se conecta por relación: el cliente generado no admite
+        // `carreraId` directo en updates verificados.
+        const updateData: Prisma.EstudianteUpdateInput = {
             nombre: data.nombre.trim(),
             apellidoPaterno: data.apellidoPaterno.trim(),
             apellidoMaterno: data.apellidoMaterno?.trim() || null,
-            carreraId: data.carreraId,
+            carrera: { connect: { id: data.carreraId } },
         };
 
         if (nombreCambio) {
@@ -208,19 +213,33 @@ export async function suspenderCuentaEstudiante(data: {
             return { error: "Estudiante no encontrado" };
         }
 
-        // 1. Borrar todas sus postulaciones inmediatamente
-        await prisma.postulacion.deleteMany({
-            where: { estudianteId }
-        });
-
-        // 2. Establecer deletedAt y scheduledDeletionAt (+15 días)
-        const fechaLimite = new Date(Date.now() + 15 * 24 * 60 * 60 * 1000);
-        await prisma.user.update({
-            where: { id: session.userId },
-            data: {
-                deletedAt: new Date(),
-                scheduledDeletionAt: fechaLimite
+        const fechaLimite = await ejecutarTransaccionSeleccion(async (tx) => {
+            const actual = await bloquearCuentaCascada(tx, session.userId);
+            if (!actual || actual.rol !== "ESTUDIANTE" || !actual.activo || actual.deletedAt !== null ||
+                !actual.verifiedAt || actual.estudiante?.id !== estudianteId ||
+                actual.password_hash !== usuario.password_hash ||
+                actual.updatedAt.getTime() !== usuario.updatedAt.getTime() ||
+                actual.estudiante?.updatedAt.getTime() !== usuario.estudiante?.updatedAt.getTime() ||
+                actual.scheduledDeletionAt?.getTime() !== usuario.scheduledDeletionAt?.getTime()) {
+                throw new ErrorProcesoSeleccion("Tu cuenta cambió. Inicia sesión de nuevo para confirmar la suspensión.");
             }
+            const ids = await bloquearCascadasCuenta(tx, session.userId);
+            await omitirOutboxCuenta(tx, ids);
+            const ahora = new Date();
+            // Antes de borrar: avisar a las empresas y reabrir vacantes cerradas por cupo cubierto.
+            await liberarPlazasPorSuspensionEstudiante(tx, estudianteId, ahora);
+            await tx.postulacion.deleteMany({ where: { estudianteId } });
+            const limite = new Date(ahora.getTime() + 15 * 24 * 60 * 60 * 1000);
+            const actualizado = await tx.user.updateMany({
+                where: {
+                    id: actual.id, rol: "ESTUDIANTE", activo: true, deletedAt: null,
+                    verifiedAt: actual.verifiedAt, password_hash: usuario.password_hash,
+                    updatedAt: usuario.updatedAt, scheduledDeletionAt: usuario.scheduledDeletionAt,
+                },
+                data: { deletedAt: ahora, scheduledDeletionAt: limite },
+            });
+            if (actualizado.count !== 1) throw new ErrorProcesoSeleccion("Tu cuenta cambió. Vuelve a intentarlo.");
+            return limite;
         });
 
         // 3. Enviar correo de aviso
@@ -241,6 +260,7 @@ export async function suspenderCuentaEstudiante(data: {
         return { success: true };
     } catch (error) {
         console.error("Error al suspender cuenta:", error);
+        if (error instanceof ErrorProcesoSeleccion) return { error: error.message };
         return { error: "Error interno al suspender la cuenta" };
     }
 }

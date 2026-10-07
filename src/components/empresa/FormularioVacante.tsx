@@ -3,7 +3,7 @@
 import * as React from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { crearVacanteAction, editarVacanteAction } from "@/actions/vacantes"
+import { crearVacanteAction, editarVacanteAction, type VacanteItemConPostulaciones } from "@/actions/vacantes"
 import { toast } from "sonner"
 import {
     X,
@@ -35,7 +35,7 @@ import {
 interface FormularioVacanteProps {
     onSuccess: () => void
     onCancel: () => void
-    vacanteAEditar?: any
+    vacanteAEditar?: VacanteItemConPostulaciones | null
 }
 
 export default function FormularioVacante({ onSuccess, onCancel, vacanteAEditar }: FormularioVacanteProps) {
@@ -71,8 +71,8 @@ export default function FormularioVacante({ onSuccess, onCancel, vacanteAEditar 
         defaultValues: {
             titulo: vacanteAEditar?.titulo || "",
             descripcion: vacanteAEditar?.descripcion || "",
-            tipo_contrato: vacanteAEditar?.tipo_contrato || "" as any,
-            modalidad: vacanteAEditar?.modalidad || "" as any,
+            tipo_contrato: (vacanteAEditar?.tipo_contrato ?? "") as VacanteFormValues["tipo_contrato"],
+            modalidad: (vacanteAEditar?.modalidad ?? "") as VacanteFormValues["modalidad"],
             estado: vacanteAEditar?.estado || "",
             municipio: vacanteAEditar?.municipio || "",
             sueldo_min: vacanteAEditar?.sueldo_min != null ? String(vacanteAEditar.sueldo_min) : "",
@@ -153,7 +153,7 @@ export default function FormularioVacante({ onSuccess, onCancel, vacanteAEditar 
         )()
     }
 
-    const tienePostulaciones = vacanteAEditar?._count?.postulaciones > 0
+    const tienePostulaciones = (vacanteAEditar?._count?.postulaciones ?? 0) > 0
     const esEdicion = !!vacanteAEditar
 
     return (
@@ -372,6 +372,8 @@ export default function FormularioVacante({ onSuccess, onCancel, vacanteAEditar 
                                 <Input
                                     id="vacante-sueldo-min"
                                     type="number"
+                                    min={0}
+                                    step={1}
                                     placeholder="0"
                                     {...register("sueldo_min")}
                                 />
@@ -383,6 +385,8 @@ export default function FormularioVacante({ onSuccess, onCancel, vacanteAEditar 
                                 <Input
                                     id="vacante-sueldo-max"
                                     type="number"
+                                    min={0}
+                                    step={1}
                                     placeholder="0"
                                     {...register("sueldo_max")}
                                 />
@@ -395,7 +399,12 @@ export default function FormularioVacante({ onSuccess, onCancel, vacanteAEditar 
                             <Input
                                 id="vacante-fecha-limite"
                                 type="date"
-                                min={vacanteAEditar?.fecha_limite ? formatFechaToLocalString(vacanteAEditar.fecha_limite) : getMinimaFechaCierreVacanteString()}
+                                min={(() => {
+                                    const minima = getMinimaFechaCierreVacanteString()
+                                    if (!vacanteAEditar?.fecha_limite) return minima
+                                    const original = formatFechaToLocalString(vacanteAEditar.fecha_limite)
+                                    return original >= minima ? original : minima
+                                })()}
                                 className={cn(errors.fecha_limite && "border-red-500 focus-visible:ring-red-200")}
                                 {...register("fecha_limite")}
                             />

@@ -249,7 +249,7 @@ export async function obtenerReportesAdminAction(filtro?: {
     tipoDestino?: TipoDestinoReporte;
 }) {
     try {
-        const usuario = await getUsuarioAutenticado({ rolesPermitidos: ["ADMIN"] });
+        const usuario = await getUsuarioAutenticado({ rolesPermitidos: ["ADMIN"], exigirVerificado: false });
         if (!usuario || !usuario.admin) {
             return { error: "Acceso denegado. Se requieren permisos de administrador." };
         }
@@ -294,11 +294,12 @@ export async function resolverReporteAction(input: {
     motivo: string;
 }) {
     try {
-        const usuario = await getUsuarioAutenticado({ rolesPermitidos: ["ADMIN"] });
+        const usuario = await getUsuarioAutenticado({ rolesPermitidos: ["ADMIN"], exigirVerificado: false });
         if (!usuario || !usuario.admin) {
             return { error: "Acceso denegado. Se requieren permisos de administrador." };
         }
-        if (!puedeAcceder({ rol: usuario.rol, esSuperAdmin: usuario.admin.esSuperAdmin }, "admin.moderacion.resolver")) {
+        const admin = usuario.admin;
+        if (!puedeAcceder({ rol: usuario.rol, esSuperAdmin: admin.esSuperAdmin }, "admin.moderacion.resolver")) {
             return { error: "No tienes permisos para resolver reportes." };
         }
 
@@ -331,7 +332,7 @@ export async function resolverReporteAction(input: {
             await tx.reporteEvento.create({
                 data: {
                     reporteId,
-                    adminId: usuario.admin.id,
+                    adminId: admin.id,
                     accion,
                     estadoAnterior: reporte.estatus,
                     estadoNuevo: nuevoEstatus,

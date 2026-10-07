@@ -13,7 +13,7 @@ export default function AlertsInterceptor() {
         
         if (errorType === "locked") {
             toast.error("Edición Bloqueada", {
-                description: "Tu perfil empresarial se encuentra bajo revisión o restricción y no puede ser editado."
+                description: "La edición no está disponible en el estado actual de tu empresa. Contacta a la administración para solicitar cambios."
             });
             // Opcional: Limpiar la URL sin recargar
             router.replace("/empresa/inicio", { scroll: false });

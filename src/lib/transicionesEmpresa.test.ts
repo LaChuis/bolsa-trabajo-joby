@@ -7,6 +7,30 @@ import {
 } from "./transicionesEmpresa";
 
 describe("transicionesEmpresa", () => {
+    const estados = Object.values(EstatusEmpresa);
+    const actores = ["EMPRESA", "ADMIN"] as const;
+    const matrizAcordada = [
+        "EMPRESA:SIN_ENVIAR:PENDIENTE",
+        "EMPRESA:REQUIERE_CAMBIOS:PENDIENTE",
+        "ADMIN:PENDIENTE:REQUIERE_CAMBIOS",
+        "ADMIN:PENDIENTE:APROBADA",
+        "ADMIN:PENDIENTE:RECHAZADA",
+        "ADMIN:APROBADA:REQUIERE_CAMBIOS",
+        "ADMIN:APROBADA:SUSPENDIDA",
+        "ADMIN:RECHAZADA:PENDIENTE",
+        "ADMIN:SUSPENDIDA:PENDIENTE",
+    ];
+
+    it.each(actores)("comprueba toda la matriz D-05 para %s", (actor) => {
+        for (const desde of estados) {
+            for (const hacia of estados) {
+                expect(esTransicionValida(desde, hacia, actor)).toBe(
+                    matrizAcordada.includes(`${actor}:${desde}:${hacia}`),
+                );
+            }
+        }
+    });
+
     it("rechaza transiciones no permitidas", () => {
         expect(esTransicionValida("SIN_ENVIAR", "APROBADA", "EMPRESA")).toBe(false);
         expect(esTransicionValida("PENDIENTE", "APROBADA", "EMPRESA")).toBe(false);

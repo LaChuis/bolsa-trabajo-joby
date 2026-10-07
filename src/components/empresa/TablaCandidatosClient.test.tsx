@@ -1,0 +1,82 @@
+// @vitest-environment jsdom
+import "@testing-library/jest-dom/vitest";
+import type { ComponentProps } from "react";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { EstatusPostulacion } from "@prisma/client";
+
+type PropsDecision = ComponentProps<typeof import("./ModalCambiarEstatusCandidato").default>;
+const mocks = vi.hoisted(() => ({ refresh: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: mocks.refresh }) }));
+vi.mock("@/lib/utils/hash", () => ({ encodeId: (id: number) => `hash-${id}` }));
+vi.mock("./ModalCambiarEstatusCandidato", () => ({
+    default: ({ postulacionId, estatusActual, versionActual }: PropsDecision) => (
+        <div role="dialog" data-id={postulacionId} data-estatus={estatusActual} data-version={versionActual} />
+    ),
+}));
+
+import TablaCandidatosClient from "./TablaCandidatosClient";
+
+type PropsTabla = ComponentProps<typeof TablaCandidatosClient>;
+const candidato: PropsTabla["candidatos"][number] = {
+    id: 10, estatus: EstatusPostulacion.ENVIADA, version: 7,
+    createdAt: new Date("2026-10-01T12:00:00Z"), primeraVistaAt: null, cv_url_snapshot: "/cv.pdf",
+    perfil_snapshot: { bio: "Bio historica", habilidades: ["React"], idiomas: [] },
+    estudiante: { id: 3, nombre: "Ana", apellidoPaterno: "Perez", matricula: "123" },
+};
+const props: PropsTabla = { candidatos: [candidato] };
+
+beforeEach(() => vi.resetAllMocks());
+
+describe("TablaCandidatosClient", () => {
+    it.each([EstatusPostulacion.ENVIADA, EstatusPostulacion.VISTA, EstatusPostulacion.EN_REVISION])("permite decidir una candidatura pendiente %s", (estatus) => {
+        render(<TablaCandidatosClient {...props} candidatos={[{ ...candidato, estatus }]} />);
+        fireEvent.click(screen.getByRole("button", { name: "Decidir" }));
+        expect(screen.getByRole("dialog")).toHaveAttribute("data-estatus", estatus);
+        expect(screen.getByRole("dialog")).toHaveAttribute("data-version", "7");
+        expect(screen.getByRole("link", { name: "Ver" })).toHaveAttribute("href", "/perfil-estudiante-snapshot/hash-10");
+    });
+
+    it.each([EstatusPostulacion.ACEPTADA, EstatusPostulacion.RECHAZADA, EstatusPostulacion.CANCELADA])("mantiene lectura sin decision para %s", (estatus) => {
+        render(<TablaCandidatosClient {...props} candidatos={[{ ...candidato, estatus }]} />);
+        expect(screen.queryByRole("button", { name: "Decidir" })).not.toBeInTheDocument();
+        expect(screen.getByRole("link", { name: "Ver" })).toBeInTheDocument();
+    });
+
+    it("retira una decision abierta cuando la seleccion concluye", () => {
+        const { rerender } = render(<TablaCandidatosClient {...props} />);
+        fireEvent.click(screen.getByRole("button", { name: "Decidir" }));
+        expect(screen.getByRole("dialog")).toBeInTheDocument();
+        rerender(<TablaCandidatosClient {...props} puedeDecidir={false} />);
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: "Decidir" })).not.toBeInTheDocument();
+        expect(screen.getByRole("link", { name: "Ver" })).toBeInTheDocument();
+        expect(mocks.refresh).not.toHaveBeenCalled();
+    });
+
+    it("usa metadata fresca del seleccionado y retira el dialogo al resolverse", () => {
+        const { rerender } = render(<TablaCandidatosClient {...props} />);
+        fireEvent.click(screen.getByRole("button", { name: "Decidir" }));
+        rerender(<TablaCandidatosClient {...props} candidatos={[{ ...candidato, estatus: EstatusPostulacion.EN_REVISION, version: 8 }]} />);
+        expect(screen.getByRole("dialog")).toHaveAttribute("data-estatus", "EN_REVISION");
+        expect(screen.getByRole("dialog")).toHaveAttribute("data-version", "8");
+        rerender(<TablaCandidatosClient {...props} candidatos={[{ ...candidato, estatus: EstatusPostulacion.ACEPTADA, version: 9 }]} />);
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+        expect(mocks.refresh).not.toHaveBeenCalled();
+    });
+
+    it("no usa el perfil actual cuando el snapshot no trae identidad", () => {
+        render(<TablaCandidatosClient {...props} />);
+        expect(screen.getByText("Candidato")).toBeInTheDocument();
+        expect(screen.queryByText("Ana Perez")).not.toBeInTheDocument();
+    });
+
+    it("valida JSON historico y no renderiza objetos invalidos", () => {
+        const { rerender } = render(<TablaCandidatosClient {...props} />);
+        expect(screen.getByText("React")).toBeInTheDocument();
+        expect(screen.getByText(/Bio historica/)).toBeInTheDocument();
+        rerender(<TablaCandidatosClient {...props} candidatos={[{ ...candidato, perfil_snapshot: { bio: {}, habilidades: [42] } }]} />);
+        expect(screen.queryByText("React")).not.toBeInTheDocument();
+        expect(screen.getByText(/Sin biografía capturada/)).toBeInTheDocument();
+    });
+});

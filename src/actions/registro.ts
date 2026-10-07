@@ -9,9 +9,27 @@ import { sendEmail } from "@/lib/mail"
 import { toTitleCase } from "@/lib/toTitleCase"
 import { leerIntencionPostular, esRutaInternaPermitida } from "@/lib/intentPostulacion"
 import { validarCorreoInstitucional } from "@/lib/correoInstitucional"
+import { eliminarCuentaNoVerificada } from "@/lib/postulaciones/cascadasCuenta"
+import { ErrorProcesoSeleccion } from "@/lib/postulaciones/transaccion"
+import type { EstatusAcademico } from "@prisma/client"
 const resend = new Resend(process.env.RESEND_API_KEY)
 
-export async function registrarEstudiante(datos: any, redirectTarget?: string) {
+export interface DatosRegistroEstudiante {
+    aceptaTerminos?: boolean;
+    aceptaNotificacionesEmpleo?: boolean;
+    correo: string;
+    correoAnterior?: string;
+    password: string;
+    nombre: string;
+    apellidoPaterno: string;
+    apellidoMaterno?: string;
+    matricula: string;
+    estatus_academico: EstatusAcademico;
+    periodo_academico?: string;
+    carreraId: string;
+}
+
+export async function registrarEstudiante(datos: DatosRegistroEstudiante, redirectTarget?: string) {
     try {
         // Priorizar intent de postulación sobre cualquier redirect explícito
         const intent = await leerIntencionPostular();
@@ -40,9 +58,9 @@ export async function registrarEstudiante(datos: any, redirectTarget?: string) {
                 where: { correo: datos.correoAnterior }
             })
             if (oldUser && !oldUser.verifiedAt) {
-                await prisma.user.delete({
-                    where: { id: oldUser.id }
-                })
+                if (!await eliminarCuentaNoVerificada(oldUser.id)) {
+                    return { success: false, error: "El registro anterior cambió o ya fue verificado. Vuelve a intentarlo." }
+                }
             }
         }
 
@@ -122,9 +140,9 @@ export async function registrarEstudiante(datos: any, redirectTarget?: string) {
             // Alumno en limbo por matrícula
             // Si el OTP del alumno en limbo ya expiró, eliminamos ese usuario viejo para permitir el nuevo registro con esta matrícula
             if (matriculaExistente.usuario.otpExpiresAt && new Date() > matriculaExistente.usuario.otpExpiresAt) {
-                await prisma.user.delete({
-                    where: { id: matriculaExistente.usuario.id }
-                })
+                if (!await eliminarCuentaNoVerificada(matriculaExistente.usuario.id, matriculaExistente.usuario.otpExpiresAt)) {
+                    return { success: false, error: "El registro de esta matrícula cambió o ya fue verificado. Vuelve a intentarlo." }
+                }
             } else {
                 const resReenviar = await reenviarOTPAction(matriculaExistente.usuario.correo)
                 if (resReenviar.error) return { success: false, error: resReenviar.error }
@@ -208,15 +226,16 @@ export async function registrarEstudiante(datos: any, redirectTarget?: string) {
 
         return { success: true, redirect: `/verificar-correo?email=${encodeURIComponent(datos.correo)}${redirectSuffix}` }
 
-    } catch (error: any) {
+    } catch (error: unknown) {
+        if (error instanceof ErrorProcesoSeleccion) return { success: false, error: error.message }
         // En Next.js 13/14, si tiramos un redirect, tira un error llamado NEXT_REDIRECT
         // Para no bloquearlo:
-        if (error?.message === "NEXT_REDIRECT") {
+        if (error instanceof Error && error.message === "NEXT_REDIRECT") {
             throw error;
         }
-        
+
         console.error("Error completo en registro:", error)
-        return { success: false, error: `Error interno: ${error?.message || "Desconocido"}. Revisa la consola del servidor.` }
+        return { success: false, error: "Error interno al procesar el registro. Intenta de nuevo." }
     }
 }
 

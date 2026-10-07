@@ -1,8 +1,11 @@
 "use client"
 import { Clock, ShieldAlert, ChevronDown, ChevronUp } from "lucide-react"
 import { useState } from "react"
+import type { HistorialComunicacion } from "@prisma/client"
 
-export default function TimelineComunicaciones({ comunicaciones }: { comunicaciones: any[] }) {
+type ComunicacionResumen = Pick<HistorialComunicacion, "id" | "asunto" | "mensaje" | "createdAt">;
+
+export default function TimelineComunicaciones({ comunicaciones }: { comunicaciones: ComunicacionResumen[] }) {
     const [expandido, setExpandido] = useState(false);
 
     if (!comunicaciones || comunicaciones.length === 0) return null;

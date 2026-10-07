@@ -1,19 +1,39 @@
 import { cache } from "react";
 import { getSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
-import { RolUsuario } from "@prisma/client";
+import type { Prisma, RolUsuario } from "@prisma/client";
 
-export interface UsuarioAutenticado {
-    id: number;
-    correo: string;
-    rol: RolUsuario;
-    activo: boolean;
-    verifiedAt: Date | null;
-    deletedAt: Date | null;
-    estudiante?: any;
-    empresa?: any;
-    admin?: any;
-}
+const seleccionBasica = {
+    id: true,
+    correo: true,
+    rol: true,
+    activo: true,
+    verifiedAt: true,
+    deletedAt: true,
+    estudiante: true,
+    empresa: true,
+    admin: true,
+} satisfies Prisma.UserSelect;
+
+const seleccionDetallada = {
+    ...seleccionBasica,
+    estudiante: {
+        include: {
+            universidad: true,
+            carrera: true,
+            experiencias: { orderBy: { fechaInicio: "desc" } },
+            experienciasAcreditadas: {
+                where: { postulacionId: null },
+                orderBy: { fechaInicio: "desc" },
+            },
+            proyectos: { orderBy: { fechaInicio: "desc" } },
+            educacion_extra: { orderBy: { año: "desc" } },
+        },
+    },
+} satisfies Prisma.UserSelect;
+
+export type UsuarioAutenticado = Prisma.UserGetPayload<{ select: typeof seleccionBasica }>;
+export type UsuarioAutenticadoDetallado = Prisma.UserGetPayload<{ select: typeof seleccionDetallada }>;
 
 interface OpcionesUsuarioAutenticado {
     rolesPermitidos?: RolUsuario[];
@@ -21,44 +41,29 @@ interface OpcionesUsuarioAutenticado {
     incluirDetalles?: boolean;
 }
 
-/**
- * Obtiene el usuario autenticado verificando sesión y estado en base de datos.
- * Rechaza si la cuenta está inactiva, eliminada (soft delete) o no verificada.
- *
- * Envuelto en React.cache() para deduplicar llamadas idénticas dentro del mismo
- * request (layout + page, layout + action) sin cambiar el comportamiento.
- */
-export const getUsuarioAutenticado = cache(async (
-    opciones?: OpcionesUsuarioAutenticado
-): Promise<UsuarioAutenticado | null> => {
+async function obtenerUsuarioAutenticado(
+    opciones: OpcionesUsuarioAutenticado & { incluirDetalles: false },
+): Promise<UsuarioAutenticado | null>;
+async function obtenerUsuarioAutenticado(
+    opciones?: OpcionesUsuarioAutenticado & { incluirDetalles?: true },
+): Promise<UsuarioAutenticadoDetallado | null>;
+async function obtenerUsuarioAutenticado(
+    opciones: OpcionesUsuarioAutenticado,
+): Promise<UsuarioAutenticado | UsuarioAutenticadoDetallado | null>;
+async function obtenerUsuarioAutenticado(
+    opciones?: OpcionesUsuarioAutenticado,
+): Promise<UsuarioAutenticado | UsuarioAutenticadoDetallado | null> {
     const session = await getSession();
     if (!session?.userId) return null;
 
     const incluirDetalles = opciones?.incluirDetalles ?? true;
 
-    const usuario = await prisma.user.findUnique({
+    const usuario = incluirDetalles ? await prisma.user.findUnique({
         where: { id: session.userId },
-        include: incluirDetalles ? {
-            estudiante: {
-                include: {
-                    universidad: true,
-                    carrera: true,
-                    experiencias: { orderBy: { fechaInicio: "desc" } },
-                    experienciasAcreditadas: {
-                        where: { postulacionId: null },
-                        orderBy: { fechaInicio: "desc" },
-                    },
-                    proyectos: { orderBy: { fechaInicio: "desc" } },
-                    educacion_extra: { orderBy: { año: "desc" } },
-                },
-            },
-            empresa: true,
-            admin: true,
-        } : {
-            estudiante: true,
-            empresa: true,
-            admin: true,
-        },
+        select: seleccionDetallada,
+    }) : await prisma.user.findUnique({
+        where: { id: session.userId },
+        select: seleccionBasica,
     });
 
     if (!usuario) return null;
@@ -80,4 +85,7 @@ export const getUsuarioAutenticado = cache(async (
     }
 
     return usuario;
-});
+}
+
+// Cache solo por request; no conserva permisos entre peticiones.
+export const getUsuarioAutenticado = cache(obtenerUsuarioAutenticado);

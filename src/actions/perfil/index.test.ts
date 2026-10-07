@@ -10,17 +10,22 @@ vi.mock("@/lib/syncPerfilEstudiante", () => ({
     revalidateDashboardEstudiante: vi.fn(),
 }));
 vi.mock("bcryptjs", () => ({ default: { compare: vi.fn(), hash: vi.fn() } }));
-vi.mock("@/lib/prisma", () => ({
-    prisma: {
-        user: { findUnique: vi.fn(), update: vi.fn() },
+const boundary = vi.hoisted(() => {
+    const tx = {
+        $queryRaw: vi.fn().mockResolvedValue([]),
+        outboxEvento: { updateMany: vi.fn() },
+        user: { findUnique: vi.fn(), update: vi.fn(), updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
         estudiante: { update: vi.fn(), findFirst: vi.fn() },
         carrera: { findUnique: vi.fn() },
         postulacion: { deleteMany: vi.fn() },
+        asignacionPlaza: { findMany: vi.fn().mockResolvedValue([]) },
         proyecto: { create: vi.fn(), update: vi.fn(), delete: vi.fn() },
         experiencia: { create: vi.fn(), update: vi.fn(), delete: vi.fn() },
         educacionExtra: { create: vi.fn(), update: vi.fn(), delete: vi.fn() },
-    },
-}));
+    };
+    return { ...tx, $transaction: vi.fn(async (callback: (cliente: typeof tx) => Promise<unknown>) => callback(tx)) };
+});
+vi.mock("@/lib/prisma", () => ({ prisma: boundary }));
 
 import bcrypt from "bcryptjs";
 import { getSession } from "@/lib/session";
@@ -41,8 +46,15 @@ function usuarioMock() {
         id: 7,
         correo: "diego@uni.mx",
         password_hash: "hashViejo",
+        rol: "ESTUDIANTE",
+        activo: true,
+        deletedAt: null,
+        scheduledDeletionAt: null,
+        verifiedAt: new Date("2026-01-01"),
+        updatedAt: new Date("2026-01-01"),
         estudiante: {
             id: 42,
+            updatedAt: new Date("2026-01-01"),
             nombre: "Diego",
             apellidoPaterno: "Beltran",
             apellidoMaterno: "Can",
@@ -106,6 +118,15 @@ describe("actualizarConfiguracionEstudiante", () => {
         expect(prisma.estudiante.update).toHaveBeenCalledTimes(1);
         expect(sendEmail).toHaveBeenCalledTimes(1);
     });
+
+    it("conecta la carrera por relacion en vez de escribir el FK directo", async () => {
+        await actualizarConfiguracionEstudiante({ ...base, carreraId: 2 });
+        expect(prisma.estudiante.update).toHaveBeenCalledWith(
+            expect.objectContaining({
+                data: expect.objectContaining({ carrera: { connect: { id: 2 } } }),
+            }),
+        );
+    });
 });
 
 describe("actualizarPasswordEstudiante", () => {
@@ -146,8 +167,8 @@ describe("suspenderCuentaEstudiante", () => {
         const res = await suspenderCuentaEstudiante({ passwordActual: "vieja123" });
         expect(res).toEqual({ success: true });
         expect(prisma.postulacion.deleteMany).toHaveBeenCalledWith({ where: { estudianteId: 42 } });
-        expect(prisma.user.update).toHaveBeenCalledTimes(1);
-        const updateArg = vi.mocked(prisma.user.update).mock.calls[0][0] as { data: Record<string, unknown> };
+        expect(prisma.user.updateMany).toHaveBeenCalledTimes(1);
+        const updateArg = vi.mocked(prisma.user.updateMany).mock.calls[0][0];
         expect(updateArg.data).toHaveProperty("deletedAt");
         expect(updateArg.data).toHaveProperty("scheduledDeletionAt");
         expect(sendEmail).toHaveBeenCalledTimes(1);

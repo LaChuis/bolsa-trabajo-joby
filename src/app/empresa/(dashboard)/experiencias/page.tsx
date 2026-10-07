@@ -27,9 +27,9 @@ export default async function EmpresaExperienciasPage() {
     return (
         <div className="py-6 px-4 max-w-7xl mx-auto">
             <BandejaConfirmacionesExperiencias
-                pendientesIniciales={pendientes as any}
-                confirmadasIniciales={confirmadas as any}
-                historialInicial={historial as any}
+                pendientesIniciales={pendientes}
+                confirmadasIniciales={confirmadas}
+                historialInicial={historial}
             />
         </div>
     );

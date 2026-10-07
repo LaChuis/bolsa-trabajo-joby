@@ -1,39 +1,37 @@
 import DashboardShellEmpresa from '@/components/DashboardShellEmpresa';
-import { getSession } from '@/lib/session';
+import { getUsuarioAutenticado } from '@/lib/auth/requireUser';
 import { prisma } from '@/lib/prisma';
 import { redirect } from 'next/navigation';
 import { calcularProgresoEmpresa } from '@/lib/perfilEmpresa';
 
 export default async function EmpresaLayout({ children }: { children: React.ReactNode; }) {
-    const session = await getSession();
+    const usuario = await getUsuarioAutenticado({
+        rolesPermitidos: ["EMPRESA"],
+        incluirDetalles: false,
+        exigirVerificado: false,
+    });
 
-    if (!session) {
+    if (!usuario?.empresa) {
         redirect('/login?tipo=empresa');
     }
 
-    const usuarioInfo = await prisma.user.findUnique({
-        where: { id: session.userId },
+    if (!usuario.verifiedAt) {
+        redirect(`/verificar-correo?email=${encodeURIComponent(usuario.correo)}`);
+    }
+
+    const empresa = await prisma.empresa.findUnique({
+        where: { usuarioId: usuario.id },
         include: {
-            empresa: {
-                include: {
-                    constanciaFiscal: {
-                        select: { archivoSubidoAt: true, resultado: true },
-                    },
-                },
-            }
+            constanciaFiscal: {
+                select: { archivoSubidoAt: true, resultado: true },
+            },
         }
     });
 
-    if (!usuarioInfo || !usuarioInfo.empresa) {
-        redirect('/inicio');
+    if (!empresa) {
+        redirect('/login?tipo=empresa');
     }
 
-    // --- PROTECCIÓN: VERIFICACIÓN DE CORREO (WALL) ---
-    if (!usuarioInfo.verifiedAt) {
-        redirect(`/verificar-correo?email=${encodeURIComponent(usuarioInfo.correo)}`);
-    }
-
-    const empresa = usuarioInfo.empresa;
     const constanciaFiscalLista =
         empresa.constanciaFiscal?.resultado === "VALIDADA" ||
         (empresa.constanciaFiscal?.resultado === "PENDIENTE" && Boolean(empresa.constanciaFiscal.archivoSubidoAt));

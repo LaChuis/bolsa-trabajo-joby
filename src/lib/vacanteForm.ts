@@ -8,6 +8,14 @@ import {
 export const horarioRegex =
   /^([01][0-9]|2[0-3]):[0-5][0-9] - ([01][0-9]|2[0-3]):[0-5][0-9]$/;
 
+/** Sueldo como texto de input: vacío (sin sueldo) o solo dígitos (entero no negativo). */
+const sueldoTextoSchema = z
+  .string()
+  .optional()
+  .refine((val) => val === undefined || val.trim() === "" || /^\d+$/.test(val.trim()), {
+    message: "Ingresa un sueldo entero no negativo o deja el campo vacío.",
+  });
+
 /** Alineado con `vacanteSchema` del servidor (mismos límites y mensajes clave). */
 export const vacanteFormSchema = z.object({
   titulo: z
@@ -27,8 +35,8 @@ export const vacanteFormSchema = z.object({
   }),
   estado: z.string().min(2, "Selecciona un estado"),
   municipio: z.string().min(2, "Selecciona un municipio"),
-  sueldo_min: z.string().optional(),
-  sueldo_max: z.string().optional(),
+  sueldo_min: sueldoTextoSchema,
+  sueldo_max: sueldoTextoSchema,
   numPosiciones: z.number().int().min(1, "Mínimo 1 plaza disponible").max(99, "Máximo 99 plazas"),
   fecha_limite: z
     .string()
@@ -36,7 +44,17 @@ export const vacanteFormSchema = z.object({
     .refine(esFechaCierreVacanteValida, {
       message: "La fecha de cierre debe ser como mínimo mañana",
     }),
-});
+}).refine(
+  (data) => {
+    const min = parseSueldo(data.sueldo_min);
+    const max = parseSueldo(data.sueldo_max);
+    return min === null || max === null || min <= max;
+  },
+  {
+    message: "El sueldo mínimo no puede ser mayor que el máximo.",
+    path: ["sueldo_max"],
+  },
+);
 
 export type VacanteFormValues = z.infer<typeof vacanteFormSchema>;
 

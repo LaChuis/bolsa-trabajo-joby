@@ -57,5 +57,16 @@ describe("vacanteFechaLimite", () => {
     it("rechaza un formato inválido", () => {
       expect(esFechaCierreVacanteValida("15/06/2026")).toBe(false);
     });
+
+    it.each(["2026-02-30", "2026-02-29", "2026-04-31", "2026-13-01", "2026-00-10", "2026-06-00"])(
+      "rechaza una fecha de calendario inexistente: %s",
+      (fecha) => {
+        expect(esFechaCierreVacanteValida(fecha)).toBe(false);
+      },
+    );
+
+    it("acepta el 29 de febrero de un año bisiesto futuro", () => {
+      expect(esFechaCierreVacanteValida("2028-02-29")).toBe(true);
+    });
   });
 });

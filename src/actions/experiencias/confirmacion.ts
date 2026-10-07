@@ -157,7 +157,7 @@ export async function validarExperienciaInstitucionalAction(input: {
     experienciaId: number;
     motivoResolucion?: string;
 }) {
-    const usuario = await getUsuarioAutenticado({ rolesPermitidos: ["ADMIN"] });
+    const usuario = await getUsuarioAutenticado({ rolesPermitidos: ["ADMIN"], exigirVerificado: false });
     if (!usuario || !usuario.admin) {
         return { success: false, error: "Acceso denegado. Se requiere rol de administración o vinculación institucional." };
     }
@@ -206,7 +206,7 @@ export async function validarExperienciaInstitucionalAction(input: {
  */
 export async function obtenerSolicitudesValidacionEmpresaAction() {
     const usuario = await getUsuarioAutenticado();
-    if (!usuario || !usuario.empresa) {
+    if (!usuario || !usuario.empresa || usuario.empresa.estatus_verificacion !== "APROBADA") {
         return { pendientes: [], confirmadas: [], historial: [] };
     }
 
@@ -220,7 +220,7 @@ export async function obtenerSolicitudesValidacionEmpresaAction() {
             vacante: true,
             estudiante: {
                 include: {
-                    usuario: true
+                    usuario: { include: { estudiante: true, empresa: true, admin: true } }
                 }
             }
         }

@@ -1,5 +1,7 @@
-import { getSession } from "@/lib/session";
+import { getUsuarioAutenticado } from "@/lib/auth/requireUser";
+import { EstatusEmpresa } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { esCandidaturaVisibleParaEmpresa } from "@/lib/reglasPostulacion";
 import { decodeId } from "@/lib/utils/hash";
 import { notFound, redirect } from "next/navigation";
 import { ChevronLeft, Calendar } from "lucide-react";
@@ -12,36 +14,48 @@ export default async function CandidatosVacantePage({ params }: { params: Promis
     
     if (!vacanteId) notFound();
 
-    const session = await getSession();
-    if (!session) redirect("/login");
+    const usuario = await getUsuarioAutenticado({ rolesPermitidos: ["EMPRESA"], incluirDetalles: false });
+    if (!usuario) redirect("/login");
+    if (!usuario.empresa || usuario.empresa.usuarioId !== usuario.id) notFound();
 
-    // Verificar que la vacante pertenezca a la empresa logueada
+    // Verificar que la vacante pertenezca a la empresa logueada.
+    // Solo se seleccionan los campos que la tabla necesita (sin perfiles completos).
     const vacante = await prisma.vacante.findUnique({
         where: { id: vacanteId },
-        include: {
-            empresa: true,
+        select: {
+            id: true,
+            titulo: true,
+            createdAt: true,
+            empresaId: true,
+            procesoConcluidoAt: true,
+            empresa: { select: { usuarioId: true } },
             postulaciones: {
-                include: {
-                    estudiante: true
+                select: {
+                    id: true,
+                    estatus: true,
+                    version: true,
+                    createdAt: true,
+                    editableHasta: true,
+                    primeraVistaAt: true,
+                    cv_url_snapshot: true,
+                    perfil_snapshot: true,
+                    estudiante: {
+                        select: { id: true, nombre: true, apellidoPaterno: true, matricula: true },
+                    },
                 },
                 orderBy: { createdAt: "desc" }
             }
         }
     });
 
-    if (!vacante || vacante.empresa.usuarioId !== session.userId) {
+    if (!vacante || vacante.empresaId !== usuario.empresa.id || vacante.empresa.usuarioId !== usuario.id) {
         notFound();
     }
 
     // Regla D01 y D04: Ocultar candidaturas que aún están en periodo de gracia de 5 min o canceladas
-    const ahora = Date.now();
-    const postulacionesVisibles = vacante.postulaciones.filter((p) => {
-        if (p.estatus === "CANCELADA") return false;
-        const editableHasta = (p as any).editableHasta
-            ? new Date((p as any).editableHasta).getTime()
-            : new Date(p.createdAt).getTime() + 5 * 60 * 1000;
-        return ahora >= editableHasta;
-    });
+    const postulacionesVisibles = vacante.postulaciones.filter((postulacion) =>
+        esCandidaturaVisibleParaEmpresa(postulacion)
+    );
 
     return (
         <div className="max-w-7xl mx-auto px-6 py-12">
@@ -73,9 +87,8 @@ export default async function CandidatosVacantePage({ params }: { params: Promis
             </div>
 
             <TablaCandidatosClient
-                candidatos={postulacionesVisibles as any}
-                vacanteId={vacante.id}
-                vacanteTitulo={vacante.titulo}
+                candidatos={postulacionesVisibles}
+                puedeDecidir={usuario.empresa.estatus_verificacion === EstatusEmpresa.APROBADA && !vacante.procesoConcluidoAt}
             />
         </div>
     );

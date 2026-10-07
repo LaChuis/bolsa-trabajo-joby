@@ -1,5 +1,5 @@
-import { getSession } from "@/lib/session"
-import { prisma } from "@/lib/prisma"
+import { getUsuarioAutenticado } from "@/lib/auth/requireUser"
+import { empresaEditable } from "@/lib/transicionesEmpresa"
 import { redirect } from "next/navigation"
 import StepperEdicionCliente from "./StepperEdicionCliente"
 
@@ -7,24 +7,20 @@ import Link from "next/link";
 import { X } from "lucide-react";
 
 export default async function EditarPerfilEmpresaLayout({ children }: { children: React.ReactNode }) {
-    const session = await getSession();
-    if (!session) redirect("/login?tipo=empresa");
-
-    const usuarioInfo = await prisma.user.findUnique({
-        where: { id: session.userId },
-        include: { empresa: true }
+    const usuario = await getUsuarioAutenticado({
+        rolesPermitidos: ["EMPRESA"],
+        incluirDetalles: false,
+        exigirVerificado: false,
     });
 
-    if (!usuarioInfo || !usuarioInfo.empresa) redirect("/empresa/inicio");
-
-    const estatus = usuarioInfo.empresa.estatus_verificacion;
-
-    // Protección principal de rutas de guardado/edición
-    if (estatus === "APROBADA" || estatus === "RECHAZADA" || estatus === "SUSPENDIDA") {
-        redirect("/empresa/inicio?error=locked");
+    if (!usuario?.empresa) redirect("/login?tipo=empresa");
+    if (!usuario.verifiedAt) {
+        redirect(`/verificar-correo?email=${encodeURIComponent(usuario.correo)}`);
     }
 
-    // Nota: El Paso 1 estará protegido explícitamente en su propio componente si estatus === 'APROBADA'
+    if (!empresaEditable(usuario.empresa.estatus_verificacion)) {
+        redirect("/empresa/inicio?error=locked");
+    }
 
     return (
         <div className="max-w-2xl mx-auto py-8 px-4">

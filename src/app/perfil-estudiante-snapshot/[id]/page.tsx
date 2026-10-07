@@ -1,5 +1,7 @@
-import { getSession } from "@/lib/session";
+import { getUsuarioAutenticado } from "@/lib/auth/requireUser";
 import { prisma } from "@/lib/prisma";
+import { EstatusEmpresa, EstatusPostulacion, RolUsuario } from "@prisma/client";
+import { leerSnapshotPerfil, leerSnapshotVacante } from "@/lib/postulaciones/snapshot";
 import { notFound, redirect } from "next/navigation";
 import { 
     FileText, 
@@ -28,171 +30,73 @@ export default async function PerfilSnapshotPage({ params }: { params: Promise<{
 
     if (!postulacionId) notFound();
 
-    const session = await getSession();
-    if (!session) redirect("/login");
-
-    const usuarioInfo = await prisma.user.findUnique({
-        where: { id: session.userId }
+    const usuarioInfo = await getUsuarioAutenticado({
+        incluirDetalles: false,
+        exigirVerificado: false,
     });
-
     if (!usuarioInfo) redirect("/login");
 
-    const postulacion = await prisma.postulacion.findUnique({
-        where: { id: postulacionId },
-        include: {
-            estudiante: {
-                include: {
-                    universidad: true,
-                    carrera: true,
-                    experiencias: {
-                        orderBy: { fechaInicio: 'desc' }
-                    },
-                    experienciasAcreditadas: {
-                        where: { postulacionId: null },
-                        orderBy: { fechaInicio: 'desc' }
-                    },
-                    proyectos: {
-                        orderBy: { fechaInicio: 'desc' }
-                    },
-                    educacion_extra: {
-                        orderBy: { año: 'desc' }
-                    }
-                }
-            },
-            vacante: {
-                include: {
-                    empresa: true
-                }
-            }
-        }
-    });
-
-    if (!postulacion || !postulacion.estudiante) notFound();
-
-    // Seguridad: Admin, empresa dueña o el estudiante dueño pueden ver esto
-    const isAdmin = usuarioInfo.rol === "ADMIN";
-    const isEmpresaDueña = usuarioInfo.rol === "EMPRESA" && postulacion.vacante.empresa.usuarioId === session.userId;
-    const isEstudianteDueño = usuarioInfo.rol === "ESTUDIANTE" && postulacion.estudiante.usuarioId === session.userId;
-
-    // Regla D01: La empresa solo puede ver la postulación si ya pasó el periodo de gracia de 5 min y no fue cancelada
-    if (isEmpresaDueña) {
-        const ahora = Date.now();
-        const editableHasta = (postulacion as any).editableHasta 
-            ? new Date((postulacion as any).editableHasta).getTime() 
-            : new Date(postulacion.createdAt).getTime() + 5 * 60 * 1000;
-
-        if (ahora < editableHasta || postulacion.estatus === "CANCELADA") {
-            notFound();
-        }
-
-        // Marcar automáticamente como VISTA si estaba en ENVIADA
-        if (postulacion.estatus === "ENVIADA") {
-            await prisma.$transaction(async (tx) => {
-                await tx.postulacion.update({
-                    where: { id: postulacion.id },
-                    data: {
-                        estatus: "VISTA",
-                        primeraVistaAt: postulacion.primeraVistaAt || new Date(),
-                        version: { increment: 1 },
-                    }
-                });
-
-                await tx.postulacionEvento.create({
-                    data: {
-                        postulacionId: postulacion.id,
-                        secuencia: postulacion.version + 1,
-                        tipo: "VISTA",
-                        actorRol: "EMPRESA",
-                        actorId: usuarioInfo.id,
-                        estatusAnterior: "ENVIADA",
-                        estatusNuevo: "VISTA",
-                        mensajePublico: "La empresa ha abierto y revisado el expediente del candidato.",
-                    }
-                });
-            });
-            postulacion.estatus = "VISTA";
-        }
+    if ((usuarioInfo.rol === RolUsuario.EMPRESA || usuarioInfo.rol === RolUsuario.ESTUDIANTE) && !usuarioInfo.verifiedAt) {
+        redirect(`/verificar-correo?email=${encodeURIComponent(usuarioInfo.correo)}`);
     }
 
-    if (!isAdmin && !isEmpresaDueña && !isEstudianteDueño) {
+    const isAdmin = usuarioInfo.rol === RolUsuario.ADMIN && usuarioInfo.admin?.usuarioId === usuarioInfo.id;
+    const empresa = usuarioInfo.rol === RolUsuario.EMPRESA ? usuarioInfo.empresa : null;
+    const estudiante = usuarioInfo.rol === RolUsuario.ESTUDIANTE ? usuarioInfo.estudiante : null;
+
+    if (!isAdmin && !(empresa?.usuarioId === usuarioInfo.id) && !(estudiante?.usuarioId === usuarioInfo.id)) {
         notFound();
     }
 
+    // La consulta filtra propiedad y gracia antes de leer los snapshots sensibles.
+    const postulacion = await prisma.postulacion.findUnique({
+        where: {
+            id: postulacionId,
+            ...(empresa ? {
+                vacante: { empresaId: empresa.id },
+                editableHasta: { lte: new Date() },
+                estatus: { not: EstatusPostulacion.CANCELADA },
+            } : {}),
+            ...(estudiante ? { estudianteId: estudiante.id } : {}),
+        },
+        select: {
+            id: true,
+            vacanteId: true,
+            estatus: true,
+            version: true,
+            createdAt: true,
+            perfil_snapshot: true,
+            vacante_snapshot: true,
+            cv_url_snapshot: true,
+            vacante: { select: { procesoConcluidoAt: true } },
+        },
+    });
+
+    if (!postulacion) notFound();
+
     const backUrl = isAdmin 
         ? "/admin/vacantes" 
-        : isEmpresaDueña 
+        : empresa
             ? `/empresa/candidatos/${encodeId(postulacion.vacanteId)}` 
             : "/mis-postulaciones";
 
-    // Manejo de Snapshot V1 vs V2 (Regla H02)
-    const snap = (postulacion.perfil_snapshot as any) || {};
-    const esV2 = snap.version === 2;
-
-    const identidad = esV2 && snap.identidad ? snap.identidad : {
-        nombre: postulacion.estudiante.nombre,
-        apellidoPaterno: postulacion.estudiante.apellidoPaterno,
-        apellidoMaterno: postulacion.estudiante.apellidoMaterno,
-        matricula: postulacion.estudiante.matricula,
-        foto_perfil_url: postulacion.estudiante.foto_perfil_url,
-        estado: postulacion.estudiante.estado,
-        municipio: postulacion.estudiante.municipio,
-        reubicacion: postulacion.estudiante.reubicacion,
-        tipos_contrato: postulacion.estudiante.tipos_contrato,
-        universidad: postulacion.estudiante.universidad?.nombre,
-        universidadSiglas: postulacion.estudiante.universidad?.siglas,
-        carrera: postulacion.estudiante.carrera?.nombre,
-    };
-
-    const bioAMostrar = snap.bio !== undefined ? snap.bio : postulacion.estudiante.bio;
-    const habilidadesAMostrar = Array.isArray(snap.habilidades) && snap.habilidades.length > 0 
-        ? snap.habilidades 
-        : postulacion.estudiante.habilidades;
-    const idiomasAMostrar = Array.isArray(snap.idiomas) && snap.idiomas.length > 0 
-        ? snap.idiomas 
-        : postulacion.estudiante.idiomas;
-
-    const experienciasAMostrar = esV2 && Array.isArray(snap.experiencias) 
-        ? snap.experiencias 
-        : postulacion.estudiante.experiencias;
-
-    const proyectosAMostrar = esV2 && Array.isArray(snap.proyectos) 
-        ? snap.proyectos 
-        : postulacion.estudiante.proyectos;
-
-    const educacionAMostrar = esV2 && Array.isArray(snap.educacion_extra) 
-        ? snap.educacion_extra 
-        : postulacion.estudiante.educacion_extra;
+    const snap = leerSnapshotPerfil(postulacion.perfil_snapshot);
+    const snapV2 = snap && "version" in snap ? snap : null;
+    const esV2 = snapV2 !== null;
+    const identidad = snapV2?.identidad;
+    const vacanteSnapshot = leerSnapshotVacante(postulacion.vacante_snapshot);
+    const bioAMostrar = snap?.bio;
+    const habilidadesAMostrar = snap?.habilidades ?? [];
+    const idiomasAMostrar = snap?.idiomas ?? [];
+    const experienciasAMostrar = snapV2?.experiencias ?? [];
+    const proyectosAMostrar = snapV2?.proyectos ?? [];
+    const educacionAMostrar = snapV2?.educacion_extra ?? [];
 
     const showExperiencias = experienciasAMostrar && experienciasAMostrar.length > 0;
     const showProyectos = proyectosAMostrar && proyectosAMostrar.length > 0;
     const showHabilidades = habilidadesAMostrar && habilidadesAMostrar.length > 0;
     const showIdiomas = idiomasAMostrar && idiomasAMostrar.length > 0;
     const showEducacion = educacionAMostrar && educacionAMostrar.length > 0;
-
-    // Normaliza experiencias de cualquier fuente (legacy Experiencia, V2 snapshot
-    // o nuevo modelo ExperienciaEstudiante) a un mismo shape para el render:
-    // { id, puesto, empresa, logros[], fechaInicio, fechaFin }
-    const experienciasNormalizadas = (experienciasAMostrar || []).map((exp: any) => {
-        const logrosLegacy = Array.isArray(exp.logros) ? exp.logros : [];
-        const logrosDesdeNuevo: string[] = [];
-        if (exp.aportacionLogro) logrosDesdeNuevo.push(exp.aportacionLogro);
-        if (exp.actividades && typeof exp.actividades === "string") {
-            exp.actividades
-                .split("\n")
-                .map((l: string) => l.replace(/^•\s*/, "").trim())
-                .filter((l: string) => l.length > 0)
-                .forEach((l: string) => logrosDesdeNuevo.push(l));
-        }
-        const logros = logrosLegacy.length > 0 ? logrosLegacy : logrosDesdeNuevo;
-        return {
-            id: exp.id,
-            puesto: exp.puesto ?? exp.puestoFuncion ?? "",
-            empresa: exp.empresa ?? exp.empresaNombreExterno ?? "",
-            logros,
-            fechaInicio: exp.fechaInicio,
-            fechaFin: exp.fechaFin ?? null,
-        };
-    });
 
     return (
         <div className="min-h-screen bg-slate-50/50 flex flex-col font-sans text-slate-900 pb-20">
@@ -211,7 +115,7 @@ export default async function PerfilSnapshotPage({ params }: { params: Promise<{
                             <h1 className="text-sm md:text-base font-black tracking-tight leading-none text-slate-800">Expediente de Postulación</h1>
                             <p className="text-[9px] md:text-[10px] text-slate-450 font-black uppercase tracking-widest mt-1.5 flex items-center gap-1.5">
                                 <span className="inline-block w-1.5 h-1.5 rounded-full bg-amber-500"></span>
-                                {esV2 ? "Snapshot Inmutable V2" : "Historial de Candidato"}
+                                {esV2 ? "Snapshot Inmutable V2" : snap ? "Snapshot Histórico V1" : "Snapshot no disponible"}
                             </p>
                         </div>
                     </div>
@@ -223,13 +127,14 @@ export default async function PerfilSnapshotPage({ params }: { params: Promise<{
             </header>
 
             <main className="max-w-4xl mx-auto px-4 md:px-6 pt-8 w-full space-y-6">
-                {/* Si la empresa es la dueña, mostramos la barra interactiva de decisión */}
-                {isEmpresaDueña && (
+                {empresa?.estatus_verificacion === EstatusEmpresa.APROBADA && (
                     <ExpedienteDecisionBar
                         postulacionId={postulacion.id}
-                        nombreCandidato={`${identidad.nombre} ${identidad.apellidoPaterno}`}
+                        nombreCandidato={identidad ? `${identidad.nombre} ${identidad.apellidoPaterno}` : "Candidato"}
                         estatusActual={postulacion.estatus}
                         versionActual={postulacion.version}
+                        registrarPrimeraVista
+                        puedeDecidir={!postulacion.vacante.procesoConcluidoAt}
                     />
                 )}
 
@@ -240,10 +145,12 @@ export default async function PerfilSnapshotPage({ params }: { params: Promise<{
                     </div>
                     <div>
                         <h5 className="text-xs font-black text-slate-800 uppercase tracking-wider mb-1">
-                            Expediente Histórico Inmutable
+                            {snap ? "Expediente Histórico Inmutable" : "Perfil histórico no disponible"}
                         </h5>
                         <p className="text-[11px] font-semibold text-slate-500 leading-relaxed">
-                            Los datos presentados corresponden al momento exacto en el que el candidato formalizó su postulación. Los cambios posteriores en el perfil general del estudiante no alteran este expediente para asegurar la transparencia del proceso de selección.
+                            {snap
+                                ? "Los datos presentados corresponden al momento exacto en el que el candidato formalizó su postulación. Los cambios posteriores en el perfil general del estudiante no alteran este expediente para asegurar la transparencia del proceso de selección."
+                                : "El perfil de esta postulación no fue registrado o no tiene un formato válido. No se muestran datos del perfil actual del estudiante como sustituto."}
                         </p>
                     </div>
                 </div>
@@ -252,8 +159,8 @@ export default async function PerfilSnapshotPage({ params }: { params: Promise<{
                 <div className="bg-white rounded-[24px] p-6 border border-slate-200/80 shadow-sm grid grid-cols-1 md:grid-cols-3 gap-6">
                     <div className="space-y-1">
                         <p className="text-[10px] text-slate-400 font-black uppercase tracking-widest">Vacante Asociada</p>
-                        <p className="text-sm font-black text-slate-800 leading-snug">{postulacion.vacante.titulo}</p>
-                        <p className="text-[11px] font-bold text-teal-600 uppercase">{postulacion.vacante.empresa.nombre_comercial}</p>
+                        <p className="text-sm font-black text-slate-800 leading-snug">{vacanteSnapshot?.titulo ?? "Vacante sin datos históricos"}</p>
+                        <p className="text-[11px] font-bold text-teal-600 uppercase">{vacanteSnapshot?.empresaNombre ?? "Empresa sin datos históricos"}</p>
                     </div>
                     <div className="space-y-1">
                         <p className="text-[10px] text-slate-400 font-black uppercase tracking-widest">Estatus de Postulación</p>
@@ -280,6 +187,7 @@ export default async function PerfilSnapshotPage({ params }: { params: Promise<{
                 </div>
 
                 {/* Tarjeta Principal de Identidad */}
+                {identidad ? (
                 <div className="bg-white rounded-[24px] p-8 border border-slate-200/80 shadow-sm relative overflow-hidden flex flex-col md:flex-row gap-8 items-center md:items-start">
                     <div className="w-32 h-32 bg-gradient-to-br from-slate-100 to-slate-50 border border-slate-200/60 rounded-[36px] flex items-center justify-center relative shadow-md overflow-hidden shrink-0">
                         {identidad.foto_perfil_url ? (
@@ -331,6 +239,14 @@ export default async function PerfilSnapshotPage({ params }: { params: Promise<{
                         </div>
                     </div>
                 </div>
+                ) : snap && (
+                    <div className="bg-white rounded-[24px] p-6 border border-slate-200/80 shadow-sm space-y-2">
+                        <h3 className="text-xs font-black text-slate-800 uppercase tracking-wider">Identidad y trayectoria históricas no disponibles</h3>
+                        <p className="text-xs font-semibold text-slate-500 leading-relaxed">
+                            El expediente V1 solo conservó biografía, habilidades e idiomas. No se capturaron identidad, experiencia, proyectos ni educación adicional.
+                        </p>
+                    </div>
+                )}
 
                 {/* Biografía / Acerca de */}
                 {bioAMostrar && (
@@ -339,7 +255,7 @@ export default async function PerfilSnapshotPage({ params }: { params: Promise<{
                             <UserCircle className="w-4 h-4 text-teal-600" />
                             Acerca de Mí (Carta de Presentación)
                         </h3>
-                        <p className="text-slate-600 leading-relaxed text-sm whitespace-pre-wrap italic">"{bioAMostrar}"</p>
+                        <p className="text-slate-600 leading-relaxed text-sm whitespace-pre-wrap italic">&quot;{bioAMostrar}&quot;</p>
                     </div>
                 )}
 
@@ -389,7 +305,7 @@ export default async function PerfilSnapshotPage({ params }: { params: Promise<{
                             Trayectoria Laboral
                         </h3>
                         <div className="space-y-6 relative before:absolute before:left-3 before:top-2 before:bottom-2 before:w-0.5 before:bg-slate-100">
-                            {experienciasNormalizadas.map((exp: any) => (
+                            {experienciasAMostrar.map((exp) => (
                                 <div key={exp.id} className="relative pl-8 space-y-1.5">
                                     <div className="absolute left-[7px] top-1.5 w-3 h-3 rounded-full bg-teal-600 border-4 border-white shadow-sm ring-1 ring-teal-600/20"></div>
                                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
@@ -421,7 +337,7 @@ export default async function PerfilSnapshotPage({ params }: { params: Promise<{
                             Proyectos Destacados
                         </h3>
                         <div className="space-y-6">
-                            {proyectosAMostrar.map((proy: any) => (
+                            {proyectosAMostrar.map((proy) => (
                                 <div key={proy.id} className="border-b border-slate-100 last:border-0 pb-6 last:pb-0 space-y-2">
                                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                                         <div className="flex items-center gap-2">
@@ -464,7 +380,7 @@ export default async function PerfilSnapshotPage({ params }: { params: Promise<{
                             Educación Complementaria y Certificados
                         </h3>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            {educacionAMostrar.map((edu: any) => (
+                            {educacionAMostrar.map((edu) => (
                                 <div key={edu.id} className="p-4 bg-slate-50 border border-slate-200/50 rounded-xl space-y-1">
                                     <h4 className="font-bold text-slate-800 text-xs leading-snug">{edu.titulo}</h4>
                                     <p className="text-[10px] text-slate-500 font-bold uppercase">{edu.institucion}</p>
@@ -493,7 +409,7 @@ export default async function PerfilSnapshotPage({ params }: { params: Promise<{
                                         <FileText className="w-5 h-5 text-slate-500" />
                                     </div>
                                     <div>
-                                        <p className="text-sm font-black text-slate-800 leading-none">CV_{identidad.nombre}_{identidad.apellidoPaterno}.pdf</p>
+                                        <p className="text-sm font-black text-slate-800 leading-none">{identidad ? `CV_${identidad.nombre}_${identidad.apellidoPaterno}.pdf` : "CV_Postulacion.pdf"}</p>
                                         <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">Archivo de Postulación (Inmutable)</p>
                                     </div>
                                 </div>

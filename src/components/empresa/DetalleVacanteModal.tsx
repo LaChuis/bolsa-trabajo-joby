@@ -23,11 +23,14 @@ import {
 import {
     cambiarEstatusVacanteAction,
     cerrarVacanteAction,
+    concluirSeleccionVacanteAction,
     eliminarVacanteAction,
 } from "@/actions/vacantes"
+import type { VacanteItemConPostulaciones } from "@/actions/vacantes"
 import { toast } from "sonner"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
+import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from "@/components/ui/alert-dialog"
 import {
     clasesBadgeEstatus,
     clasesEncabezadoDetalleVacante,
@@ -39,10 +42,11 @@ import CompartirVacanteModal from "@/components/CompartirVacanteModal"
 
 
 interface DetalleVacanteModalProps {
-    vacante: any
+    vacante: VacanteItemConPostulaciones
     onClose: () => void
     onUpdate: () => void
     onExtender?: () => void
+    puedeConcluir?: boolean
 }
 
 export default function DetalleVacanteModal({
@@ -50,22 +54,29 @@ export default function DetalleVacanteModal({
     onClose,
     onUpdate,
     onExtender,
+    puedeConcluir = true,
 }: DetalleVacanteModalProps) {
     const [isPending, setIsPending] = useState(false)
     const [confirmarEliminar, setConfirmarEliminar] = useState(false)
     const [confirmarCerrar, setConfirmarCerrar] = useState(false)
+    const [confirmarConcluir, setConfirmarConcluir] = useState(false)
     const [showQrModal, setShowQrModal] = useState(false)
 
     const origin = typeof window !== "undefined" ? window.location.origin : ""
     const publicUrl = urlCortaVacante(vacante.empresaId, vacante.id, origin)
 
-    const estatus = vacante.estatus as string
+    const estatus = vacante.estatus
     const esCerrada = estatus === "CERRADA"
     const esVencida = estatus === "VENCIDA"
     const esAbierta = estatus === "ABIERTA"
     const esPausada = estatus === "PAUSADA"
+    const concluida = Boolean(vacante.procesoConcluidoAt)
+    const puedeCerrar = !esCerrada && !concluida
+    const puedeConcluirSeleccion = puedeConcluir && !concluida
+    const puedeEliminar = puedeCerrar && !vacante.causaConclusion && !vacante.cerrada_en && vacante._count.postulaciones === 0
 
     const handlePausar = async () => {
+        if (!esAbierta || concluida || isPending) return
         setIsPending(true)
         try {
             const res = await cambiarEstatusVacanteAction(vacante.id, "PAUSADA")
@@ -84,6 +95,7 @@ export default function DetalleVacanteModal({
     }
 
     const handleReactivar = async () => {
+        if (!esPausada || concluida || isPending) return
         setIsPending(true)
         try {
             const res = await cambiarEstatusVacanteAction(vacante.id, "ABIERTA")
@@ -102,6 +114,7 @@ export default function DetalleVacanteModal({
     }
 
     const handleCerrar = async () => {
+        if (!puedeCerrar || isPending) return
         setIsPending(true)
         try {
             const res = await cerrarVacanteAction(vacante.id)
@@ -120,7 +133,28 @@ export default function DetalleVacanteModal({
         }
     }
 
+    const handleConcluir = async () => {
+        if (!puedeConcluirSeleccion || isPending) return
+        setIsPending(true)
+        try {
+            const res = await concluirSeleccionVacanteAction(vacante.id)
+            if (res.success) {
+                toast.success(res.message)
+                onUpdate()
+                onClose()
+            } else {
+                toast.error(res.error)
+            }
+        } catch {
+            toast.error("Error al concluir la selección")
+        } finally {
+            setIsPending(false)
+            setConfirmarConcluir(false)
+        }
+    }
+
     const handleEliminar = async () => {
+        if (!puedeEliminar || isPending) return
         setIsPending(true)
         try {
             const res = await eliminarVacanteAction(vacante.id)
@@ -169,14 +203,19 @@ export default function DetalleVacanteModal({
                         <X className="w-5 h-5" />
                     </Button>
                 </div>
-                {esVencida && (
+                {esVencida && !concluida && (
                     <p className="text-xs text-red-700 font-medium">
-                        La fecha de cierre ya pasó. Extiende la convocatoria o ciérrala definitivamente.
+                        La recepción venció. Puedes extenderla o continuar la selección de los candidatos recibidos.
                     </p>
                 )}
-                {esCerrada && (
+                {esCerrada && !concluida && (
                     <p className="text-xs text-slate-600 font-medium">
-                        Convocatoria cerrada. Solo puedes consultar el detalle y los candidatos.
+                        Recepción cerrada. Puedes continuar la selección de los candidatos recibidos.
+                    </p>
+                )}
+                {concluida && (
+                    <p className="text-xs text-slate-600 font-medium">
+                        Selección concluida. Las ofertas ya emitidas siguen confirmables hasta su plazo original.
                     </p>
                 )}
                 <div>
@@ -249,8 +288,11 @@ export default function DetalleVacanteModal({
                         <div className="rounded-xl border border-violet-100 bg-white p-4 italic">
                             {vacante.sueldo_min || vacante.sueldo_max ? (
                                 <p className="text-lg font-black text-gray-900">
-                                    ${(vacante.sueldo_min || 0).toLocaleString()} - $
-                                    {(vacante.sueldo_max || 0).toLocaleString()}
+                                    {vacante.sueldo_min && vacante.sueldo_max
+                                        ? `$${vacante.sueldo_min.toLocaleString()} - $${vacante.sueldo_max.toLocaleString()}`
+                                        : vacante.sueldo_min
+                                          ? `Desde $${vacante.sueldo_min.toLocaleString()}`
+                                          : `Hasta $${(vacante.sueldo_max ?? 0).toLocaleString()}`}
                                     <span className="text-xs font-normal text-gray-500 ml-2">
                                         MXN Mensuales
                                     </span>
@@ -317,7 +359,7 @@ export default function DetalleVacanteModal({
 
             <div className="p-5 bg-gray-50 border-t border-gray-100 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4 shrink-0">
                 <div className="flex flex-wrap items-center gap-2">
-                    {!esCerrada &&
+                    {puedeEliminar &&
                         (confirmarEliminar ? (
                             <div className="flex flex-wrap items-center gap-2 animate-in slide-in-from-left-2">
                                 <span className="text-xs font-semibold text-red-700 flex items-center gap-1.5 bg-red-50 px-3 py-2 rounded-lg border border-red-100">
@@ -365,7 +407,7 @@ export default function DetalleVacanteModal({
                         Código QR
                     </Button>
 
-                    {esVencida && onExtender && (
+                    {esVencida && !concluida && onExtender && (
                         <Button
                             type="button"
                             onClick={onExtender}
@@ -377,7 +419,7 @@ export default function DetalleVacanteModal({
                         </Button>
                     )}
 
-                    {esAbierta && (
+                    {esAbierta && !concluida && (
                         <Button
                             type="button"
                             onClick={handlePausar}
@@ -389,7 +431,7 @@ export default function DetalleVacanteModal({
                         </Button>
                     )}
 
-                    {esPausada && (
+                    {esPausada && !concluida && (
                         <Button
                             type="button"
                             onClick={handleReactivar}
@@ -401,7 +443,7 @@ export default function DetalleVacanteModal({
                         </Button>
                     )}
 
-                    {!esCerrada &&
+                    {puedeCerrar &&
                         (confirmarCerrar ? (
                             <div className="flex flex-wrap items-center gap-2">
                                 <Button
@@ -411,7 +453,7 @@ export default function DetalleVacanteModal({
                                     disabled={isPending}
                                     className="bg-red-600 hover:bg-red-700 text-white font-semibold rounded-xl"
                                 >
-                                    Confirmar cierre
+                                    Confirmar cierre de recepción
                                 </Button>
                                 <Button
                                     type="button"
@@ -430,18 +472,41 @@ export default function DetalleVacanteModal({
                                 disabled={isPending}
                                 className="border-red-300 bg-red-50 text-red-700 hover:bg-red-100 hover:text-red-800 font-semibold rounded-xl"
                             >
-                                Cerrar convocatoria
+                                Cerrar recepción
                             </Button>
                         ))}
+                    {puedeConcluirSeleccion && (
+                        <Button type="button" variant="outline" disabled={isPending}
+                            onClick={() => setConfirmarConcluir(true)}
+                            className="border-red-300 bg-red-50 text-red-700 hover:bg-red-100 hover:text-red-800 font-semibold rounded-xl">
+                            Concluir selección
+                        </Button>
+                    )}
                 </div>
             </div>
+
+            <AlertDialog open={confirmarConcluir && puedeConcluirSeleccion} onOpenChange={setConfirmarConcluir}>
+                <AlertDialogContent className="z-[110]">
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>Concluir selección</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            Esta acción concluye la selección y resuelve las candidaturas no seleccionadas.
+                            Las ofertas ya emitidas siguen confirmables hasta su plazo original, incluso con la recepción cerrada o la empresa suspendida.
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel disabled={isPending}>Cancelar</AlertDialogCancel>
+                        <AlertDialogAction disabled={isPending} onClick={handleConcluir}>Confirmar conclusión</AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
 
             {/* Modal de Compartir QR */}
             <CompartirVacanteModal
                 isOpen={showQrModal}
                 onClose={() => setShowQrModal(false)}
                 tituloVacante={vacante.titulo}
-                nombreEmpresa={vacante.empresa?.nombre_comercial || "Nuestra Empresa"}
+                nombreEmpresa="Nuestra Empresa"
                 publicUrl={publicUrl}
                 colorTheme="violet"
             />

@@ -1,8 +1,6 @@
-import { prisma } from "@/lib/prisma";
 import { getUsuarioAutenticado } from "@/lib/auth/requireUser";
 import { EstatusPostulacion, RolUsuario } from "@prisma/client";
-import { encodeId } from "@/lib/utils/hash";
-import { revalidatePath } from "next/cache";
+import { bloquearCuentaActor, bloquearPostulacion, contarOcupacionVigente, ejecutarTransaccionSeleccion, ErrorProcesoSeleccion } from "./transaccion";
 
 export interface SeleccionarCandidatoInput {
     postulacionId: number;
@@ -22,8 +20,8 @@ export interface SeleccionarCandidatoResultado {
 
 /**
  * Servicio transaccional de selección empresarial con bloqueo pesimista en base de datos.
- * Aplica el protocolo estricto:
- * 1. SELECT ... FOR UPDATE sobre la vacante para evitar sobreasignación concurrente.
+ * Aplica el protocolo compartido cuenta -> empresa -> vacante -> postulación -> asignación.
+ * 1. Bloqueo de los recursos antes de validar la candidatura.
  * 2. Conteo de ocupación vigente (CONFIRMADA + RESERVADA vigente).
  * 3. Asignación de plaza en estado RESERVADA con plazo límite.
  * 4. Transición de postulación a ACEPTADA con auditoría y Outbox.
@@ -41,10 +39,23 @@ export async function seleccionarCandidatoService(
         if (!usuario?.empresa) {
             return { success: false, error: "No autorizado: Solo empresas aprobadas pueden seleccionar candidatos." };
         }
+        const diasVigencia = input.diasVigenciaReserva ?? 3;
+        if (!Number.isInteger(diasVigencia) || diasVigencia <= 0) {
+            return { success: false, error: "La vigencia de la reserva debe ser un número entero positivo de días." };
+        }
 
-        const ahora = new Date();
-
-        return await prisma.$transaction(async (tx) => {
+        return await ejecutarTransaccionSeleccion(async (tx) => {
+            const actor = await bloquearCuentaActor(tx, { usuarioId: usuario.id, rol: RolUsuario.EMPRESA });
+            const vacanteFila = await bloquearPostulacion(tx, input.postulacionId);
+            if (!vacanteFila) throw new ErrorProcesoSeleccion("Postulación no encontrada.");
+            if (!actor.empresa || vacanteFila.empresaId !== actor.empresa.id) {
+                throw new ErrorProcesoSeleccion("Acceso denegado: Esta postulación pertenece a otra empresa.");
+            }
+            if (vacanteFila.empresa.estatus_verificacion !== "APROBADA") {
+                throw new ErrorProcesoSeleccion("No autorizado: Solo empresas aprobadas pueden seleccionar candidatos.");
+            }
+            await tx.$queryRaw`SELECT id FROM "AsignacionPlaza" WHERE "postulacionId" = ${input.postulacionId} FOR UPDATE`;
+            const ahora = new Date();
             // 1. Obtener la postulación con select mínimo
             const postulacion = await tx.postulacion.findUnique({
                 where: { id: input.postulacionId },
@@ -89,7 +100,7 @@ export async function seleccionarCandidatoService(
                 return { success: false, error: "Postulación no encontrada." };
             }
 
-            if (postulacion.vacante.empresaId !== usuario.empresa.id) {
+            if (postulacion.vacanteId !== vacanteFila.id || postulacion.vacante.empresaId !== actor.empresa.id) {
                 return { success: false, error: "Acceso denegado: Esta postulación pertenece a otra empresa." };
             }
 
@@ -120,20 +131,6 @@ export async function seleccionarCandidatoService(
                 };
             }
 
-            // 2. Adquirir bloqueo pesimista en PostgreSQL sobre la fila de la Vacante
-            const vacantesBloqueadas = await tx.$queryRaw<Array<{ id: number; numPosiciones: number; procesoConcluidoAt: Date | null }>>`
-                SELECT id, "numPosiciones", "procesoConcluidoAt"
-                FROM "Vacante"
-                WHERE id = ${postulacion.vacanteId}
-                FOR UPDATE
-            `;
-
-            if (!vacantesBloqueadas || vacantesBloqueadas.length === 0) {
-                return { success: false, error: "No se pudo bloquear la vacante asociada." };
-            }
-
-            const vacanteFila = vacantesBloqueadas[0];
-
             if (vacanteFila.procesoConcluidoAt !== null) {
                 return {
                     success: false,
@@ -142,18 +139,12 @@ export async function seleccionarCandidatoService(
             }
 
             // 3. Contar ocupación vigente bajo el bloqueo
-            const asignacionesOcupadas = await tx.asignacionPlaza.count({
-                where: {
-                    vacanteId: postulacion.vacanteId,
-                    postulacionId: { not: postulacion.id },
-                    OR: [
-                        { estatus: "CONFIRMADA" },
-                        { estatus: "RESERVADA", expiraAt: { gt: ahora } }
-                    ]
-                }
-            });
-
-            const capacidadTotal = vacanteFila.numPosiciones > 0 ? vacanteFila.numPosiciones : 1;
+            const asignacionExistente = await tx.asignacionPlaza.findUnique({ where: { postulacionId: postulacion.id } });
+            if (asignacionExistente) {
+                throw new ErrorProcesoSeleccion("Esta candidatura ya tiene una asignación de plaza. Recarga la página.");
+            }
+            const asignacionesOcupadas = await contarOcupacionVigente(tx, postulacion.vacanteId, ahora);
+            const capacidadTotal = vacanteFila.numPosiciones;
 
             if (asignacionesOcupadas >= capacidadTotal) {
                 return {
@@ -162,30 +153,30 @@ export async function seleccionarCandidatoService(
                 };
             }
 
-            // 4. Crear o actualizar la AsignacionPlaza en estado RESERVADA
-            const diasVigencia = input.diasVigenciaReserva || 3;
+            // 4. Crear una reserva sin sobrescribir asignaciones previas.
             const expiraAt = new Date(ahora.getTime() + diasVigencia * 24 * 60 * 60 * 1000);
+            if (!Number.isFinite(expiraAt.getTime())) {
+                throw new ErrorProcesoSeleccion("La vigencia de la reserva no es válida.");
+            }
 
-            await tx.asignacionPlaza.upsert({
-                where: { postulacionId: postulacion.id },
-                create: {
+            await tx.asignacionPlaza.create({
+                data: {
                     vacanteId: postulacion.vacanteId,
                     postulacionId: postulacion.id,
                     estatus: "RESERVADA",
                     expiraAt: expiraAt,
                     version: 1
-                },
-                update: {
-                    estatus: "RESERVADA",
-                    expiraAt: expiraAt,
-                    respondidaAt: null,
-                    version: { increment: 1 }
                 }
             });
 
             // 5. Actualizar la Postulacion a ACEPTADA
-            const postActualizada = await tx.postulacion.update({
-                where: { id: postulacion.id },
+            const cambio = await tx.postulacion.updateMany({
+                where: {
+                    id: postulacion.id, version: input.versionEsperada ?? postulacion.version,
+                    estatus: postulacion.estatus, vacanteId: vacanteFila.id,
+                    vacante: { empresaId: actor.empresa.id, procesoConcluidoAt: null },
+                    editableHasta: { lte: ahora },
+                },
                 data: {
                     estatus: EstatusPostulacion.ACEPTADA,
                     resueltaAt: ahora,
@@ -193,6 +184,8 @@ export async function seleccionarCandidatoService(
                     version: { increment: 1 }
                 }
             });
+            if (cambio.count !== 1) throw new ErrorProcesoSeleccion("La información de la candidatura fue modificada por otro usuario. Por favor recarga la página.");
+            const postActualizada = await tx.postulacion.findUniqueOrThrow({ where: { id: postulacion.id } });
 
             // 6. Registrar en bitácora de auditoría PostulacionEvento
             await tx.postulacionEvento.create({
@@ -244,7 +237,7 @@ export async function seleccionarCandidatoService(
                     destinatarioNombre: `${postulacion.estudiante.nombre} ${postulacion.estudiante.apellidoPaterno}`,
                     asunto: `Oferta de plaza: ${postulacion.vacante.titulo} - ${postulacion.vacante.empresa.nombre_comercial}`,
                     titulo: "¡Has sido seleccionado/a para una oferta de plaza!",
-                    mensaje: `La empresa ${postulacion.vacante.empresa.nombre_comercial} ha evaluado favorablemente tu postulación y te ofrece una plaza para "${postulacion.vacante.titulo}".\n\nTu plaza se encuentra reservada temporalmente hasta el ${fechaLimiteStr}. Por favor ingresa a Joby para revisar los detalles y confirmar o declinar la oferta.`,
+                    mensaje: `La empresa ${postulacion.vacante.empresa.nombre_comercial} te ha seleccionado para "${postulacion.vacante.titulo}". Tu plaza está reservada hasta el ${fechaLimiteStr}. Revisa tu bandeja para responder y confirmar o declinar la oferta.`,
                     enlace: "/mis-postulaciones",
                     enlaceTexto: "Revisar Oferta de Plaza",
                     tipoColor: "SUCCESS",
@@ -324,11 +317,12 @@ export async function seleccionarCandidatoService(
             };
         });
 
-    } catch (error: any) {
+    } catch (error) {
+        if (error instanceof ErrorProcesoSeleccion) return { success: false, error: error.message };
         console.error("Error en seleccionarCandidatoService:", error);
         return {
             success: false,
-            error: error?.message || "Error interno al procesar la selección del candidato."
+            error: "Error interno al procesar la selección del candidato."
         };
     }
 }

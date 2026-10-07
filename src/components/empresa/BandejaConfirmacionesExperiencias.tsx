@@ -22,7 +22,7 @@ import { responderConfirmacionEmpresaAction } from "@/actions/experiencias/confi
 import { ModalOtorgarInsignia } from "./ModalOtorgarInsignia";
 import { formatearMesAnio } from "@/lib/utils/dateFormatter";
 
-interface SolicitudExperienciaItem {
+export interface SolicitudExperienciaItem {
     id: number;
     puestoFuncion: string;
     tipo: string;

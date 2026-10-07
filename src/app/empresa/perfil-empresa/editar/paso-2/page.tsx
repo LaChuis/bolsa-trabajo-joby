@@ -1,26 +1,33 @@
-import { getSession } from "@/lib/session";
-import { prisma } from "@/lib/prisma";
+import { getUsuarioAutenticado } from "@/lib/auth/requireUser";
+import { empresaEditable } from "@/lib/transicionesEmpresa";
+import type { Empresa } from "@prisma/client";
 import { redirect } from "next/navigation";
 import FormPaso2Empresa from "./FormPaso2Empresa";
 
 export default async function Paso2EmpresaPage() {
-    const session = await getSession();
-    if (!session) redirect("/login?tipo=empresa");
-
-    const usuario = await prisma.user.findUnique({
-        where: { id: session.userId },
-        include: { empresa: true }
+    const usuario = await getUsuarioAutenticado({
+        rolesPermitidos: ["EMPRESA"],
+        incluirDetalles: false,
+        exigirVerificado: false,
     });
 
-    if (!usuario?.empresa) redirect("/empresa/inicio");
+    if (!usuario?.empresa) redirect("/login?tipo=empresa");
+    if (!usuario.verifiedAt) {
+        redirect(`/verificar-correo?email=${encodeURIComponent(usuario.correo)}`);
+    }
+
+    const empresa: Empresa = usuario.empresa;
+    if (!empresaEditable(empresa.estatus_verificacion)) {
+        redirect("/empresa/inicio?error=locked");
+    }
 
     const valoresIniciales = {
-        nombre: usuario.empresa.nombre || "",
-        apellidoPaterno: usuario.empresa.apellidoPaterno || "",
-        apellidoMaterno: usuario.empresa.apellidoMaterno || "",
-        cargo_contacto: usuario.empresa.cargo_contacto || "",
-        telefono_contacto: usuario.empresa.telefono_contacto || "",
-        contactoAutorizado: usuario.empresa.contactoAutorizado,
+        nombre: empresa.nombre || "",
+        apellidoPaterno: empresa.apellidoPaterno || "",
+        apellidoMaterno: empresa.apellidoMaterno || "",
+        cargo_contacto: empresa.cargo_contacto || "",
+        telefono_contacto: empresa.telefono_contacto || "",
+        contactoAutorizado: empresa.contactoAutorizado,
     };
 
     return (

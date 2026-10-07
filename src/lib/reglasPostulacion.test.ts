@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { EstatusPostulacion } from "@prisma/client";
-import { postulacionesVisibles, validarMensajePostulacion } from "./reglasPostulacion";
+import { esCandidaturaVisibleParaEmpresa, postulacionesVisibles, validarMensajePostulacion } from "./reglasPostulacion";
 
 const HOY = new Date("2026-09-25T12:00:00.000Z");
 
@@ -54,6 +54,29 @@ describe("postulacionesVisibles", () => {
                 createdAt: hace10Dias,
             }, HOY),
         ).toBe(true);
+    });
+});
+
+describe("esCandidaturaVisibleParaEmpresa", () => {
+    const graciaVencida = new Date(HOY.getTime() - 60 * 1000);
+    const enGracia = new Date(HOY.getTime() + 60 * 1000);
+
+    it("oculta canceladas aunque haya vencido la gracia", () => {
+        expect(esCandidaturaVisibleParaEmpresa({ estatus: EstatusPostulacion.CANCELADA, editableHasta: graciaVencida }, HOY)).toBe(false);
+    });
+
+    it("oculta candidaturas dentro del periodo de gracia", () => {
+        expect(esCandidaturaVisibleParaEmpresa({ estatus: EstatusPostulacion.ENVIADA, editableHasta: enGracia }, HOY)).toBe(false);
+    });
+
+    it.each([
+        EstatusPostulacion.ENVIADA,
+        EstatusPostulacion.VISTA,
+        EstatusPostulacion.EN_REVISION,
+        EstatusPostulacion.ACEPTADA,
+        EstatusPostulacion.RECHAZADA,
+    ])("muestra %s con gracia vencida", (estatus) => {
+        expect(esCandidaturaVisibleParaEmpresa({ estatus, editableHasta: graciaVencida }, HOY)).toBe(true);
     });
 });
 

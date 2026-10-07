@@ -7,6 +7,8 @@ import { redirect } from "next/navigation"
 import { sendEmail } from "@/lib/mail"
 import { leerIntencionPostular } from "@/lib/intentPostulacion"
 import { esRutaInternaPermitida } from "@/lib/intentPostulacion"
+import { eliminarCuentaNoVerificada } from "@/lib/postulaciones/cascadasCuenta"
+import { ErrorProcesoSeleccion } from "@/lib/postulaciones/transaccion"
 
 
 export async function loginAction(formData: FormData) {
@@ -358,9 +360,9 @@ export async function cancelarRegistroPendienteAction(email: string) {
     }
 
     // 1. Eliminar el usuario (por onDelete: Cascade, se borra Estudiante/Empresa)
-    await prisma.user.delete({
-      where: { id: user.id }
-    })
+    if (!await eliminarCuentaNoVerificada(user.id)) {
+      return { error: "El registro cambió o ya fue verificado. Vuelve a intentarlo." }
+    }
 
     // 2. Borrar la cookie del navegador actual
     const cookieStore = await cookies()
@@ -369,6 +371,7 @@ export async function cancelarRegistroPendienteAction(email: string) {
     return { success: true, rol: user.rol }
   } catch (error) {
     console.error("Error al cancelar registro:", error)
+    if (error instanceof ErrorProcesoSeleccion) return { error: error.message }
     return { error: "Error al cancelar el registro en el servidor" }
   }
 }
