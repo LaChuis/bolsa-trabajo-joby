@@ -5,10 +5,17 @@ import { Sparkles, X, Send, Loader2, RotateCcw } from "lucide-react";
 
 export type AssistantSection = 'bio' | 'habilidades' | 'experiencias' | 'proyectos';
 
+export interface PropuestaCambio {
+    campo: 'bio' | 'habilidades' | 'experiencia_logro' | 'proyecto_punto';
+    targetIndex?: number;
+    subIndex?: number;
+    valor: string;
+}
+
 export interface AssistantMessage {
     role: 'user' | 'assistant';
     text: string;
-    propuestaCambio?: any;
+    propuestaCambio?: PropuestaCambio;
     propuestaAplicada?: boolean;
 }
 
@@ -23,8 +30,8 @@ export interface AssistantDrawerProps {
     onChangeUserInput: (value: string) => void;
     onSubmit: () => void;
     onChangeFocusSection: (section: AssistantSection) => void;
-    onApplyProposal: (propuesta: any, messageIndex: number) => void;
-    onRevertProposal: (propuesta: any, messageIndex: number) => void;
+    onApplyProposal: (propuesta: PropuestaCambio, messageIndex: number) => void;
+    onRevertProposal: (propuesta: PropuestaCambio, messageIndex: number) => void;
 }
 
 function AssistantDrawerImpl({
@@ -107,13 +114,13 @@ function AssistantDrawerImpl({
                                         Cambio Sugerido
                                     </p>
                                     <p className="text-[11px] text-gray-700 italic bg-white p-2 rounded-lg border border-violet-50 leading-relaxed font-medium">
-                                        "{msg.propuestaCambio.valor}"
+                                        &quot;{msg.propuestaCambio.valor}&quot;
                                     </p>
                                     <div className="mt-2.5 flex gap-2">
                                         {msg.propuestaAplicada ? (
                                             <button
                                                 type="button"
-                                                onClick={() => onRevertProposal(msg.propuestaCambio, idx)}
+                                                onClick={() => onRevertProposal(msg.propuestaCambio!, idx)}
                                                 className="flex-1 py-1.5 px-2 bg-gray-200 hover:bg-gray-300 text-gray-700 font-bold rounded-lg text-[10px] transition-colors flex items-center justify-center gap-1"
                                             >
                                                 <RotateCcw className="w-3 h-3" /> Revertir
@@ -121,7 +128,7 @@ function AssistantDrawerImpl({
                                         ) : (
                                             <button
                                                 type="button"
-                                                onClick={() => onApplyProposal(msg.propuestaCambio, idx)}
+                                                onClick={() => onApplyProposal(msg.propuestaCambio!, idx)}
                                                 className="flex-1 py-1.5 px-2 bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700 text-white font-bold rounded-lg text-[10px] transition-all shadow-sm flex items-center justify-center gap-1"
                                             >
                                                 <Sparkles className="w-3 h-3 animate-pulse" /> Aplicar a mi CV

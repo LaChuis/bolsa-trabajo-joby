@@ -205,8 +205,26 @@ export async function getEstudianteCVDataAction() {
         if (est.foto_perfil_url.startsWith('http') || est.foto_perfil_url.startsWith('data:')) {
             fotoUrl = est.foto_perfil_url;
         } else {
-            // Ruta local: convertir a absoluta para que @react-pdf/renderer pueda leerla
-            fotoUrl = path.join(process.cwd(), "public", est.foto_perfil_url);
+            // Ruta local heredada: leer del disco y convertir a data URL para que
+            // @react-pdf/renderer en el cliente (Browser) pueda renderizar la imagen.
+            // El servidor de Next sirve /public, pero el renderer cliente NO puede
+            // resolver rutas absolutas del filesystem (C:\...) ni rutas relativas
+            // contra un origin arbitrario: necesita un blob embebido.
+            try {
+                const photoPath = path.join(process.cwd(), "public", est.foto_perfil_url);
+                if (fs.existsSync(photoPath)) {
+                    const bitmap = fs.readFileSync(photoPath);
+                    const base64Data = bitmap.toString("base64");
+                    const ext = path.extname(est.foto_perfil_url).toLowerCase();
+                    let mimeType = "image/jpeg";
+                    if (ext === ".png") mimeType = "image/png";
+                    else if (ext === ".gif") mimeType = "image/gif";
+                    else if (ext === ".webp") mimeType = "image/webp";
+                    fotoUrl = `data:${mimeType};base64,${base64Data}`;
+                }
+            } catch (err) {
+                console.error("Error al leer la foto de perfil para base64:", err);
+            }
         }
     }
 

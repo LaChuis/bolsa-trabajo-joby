@@ -1,9 +1,9 @@
 "use client";
 
-import { memo, useMemo } from "react";
+import { memo, useMemo, type ComponentProps, type ReactElement } from "react";
 import { BlobProvider } from "@react-pdf/renderer";
 import { Loader2, FileText, Sparkles } from "lucide-react";
-import { PlantillaCV } from "@/lib/pdf/PlantillaCV";
+import { PlantillaCV, type CVData } from "@/lib/pdf/PlantillaCV";
 
 function PreviewSkeleton({ message }: { message: string }) {
     return (
@@ -22,7 +22,7 @@ function PreviewSkeleton({ message }: { message: string }) {
 }
 
 export interface PreviewData {
-    data: any;
+    data: CVData;
     accentColor: string;
     showPhoto: boolean;
     templateInfo: { base: string; variante: string; sections: { id: string; visible: boolean }[] };
@@ -43,7 +43,7 @@ export interface MagicCVPreviewProps {
 }
 
 function MagicCVPreviewImpl({ previewData }: MagicCVPreviewProps) {
-    const documentoCV = useMemo(() => {
+    const documentoCV = useMemo<ReactElement | null>(() => {
         if (!previewData) return null;
         const orderKey = previewData.templateInfo.sections
             .map(s => s.id + (s.visible ? '1' : '0'))
@@ -58,6 +58,30 @@ function MagicCVPreviewImpl({ previewData }: MagicCVPreviewProps) {
                 styling={previewData.styling}
             />
         );
+    }, [previewData]);
+
+    // Key estable para el iframe: solo cambia cuando hay un cambio REAL en la
+    // data (no en cada re-render). Esto evita que el navegador recargue el PDF
+    // completo si las referencias son iguales (mismo object shape tras varios renders).
+    const previewSignature = useMemo(() => {
+        if (!previewData) return "empty";
+        const { data, accentColor, showPhoto, templateInfo, styling } = previewData;
+        return JSON.stringify({
+            bio: data?.bio,
+            exp: data?.experiencias?.length,
+            projs: data?.proyectos?.length,
+            edus: data?.educacion_extra?.length,
+            habs: data?.habilidades?.length,
+            idiomas: data?.idiomas?.length,
+            accentColor,
+            showPhoto,
+            tpl: `${templateInfo.base}_${templateInfo.variante}`,
+            sections: templateInfo.sections.map(s => `${s.id}:${s.visible}`).join(","),
+            styling: `${styling.fontSize}-${styling.lineSpacing}-${styling.fontFamily}-${styling.singlePage}-${styling.showCarrera}`,
+            hiddenE: styling.hiddenExperiences?.join(","),
+            hiddenP: styling.hiddenProjects?.join(","),
+            hiddenEd: styling.hiddenEducations?.join(","),
+        });
     }, [previewData]);
 
     if (!previewData || !documentoCV) {
@@ -102,13 +126,14 @@ function MagicCVPreviewImpl({ previewData }: MagicCVPreviewProps) {
                 </div>
             </div>
 
-            <BlobProvider document={documentoCV as any}>
+            <BlobProvider document={documentoCV as ComponentProps<typeof BlobProvider>["document"]}>
                 {({ url, loading }) => {
                     if (loading || !url) {
                         return <PreviewSkeleton message="Generando vista previa…" />;
                     }
                     return (
                         <iframe
+                            key={previewSignature}
                             src={url}
                             title="Vista previa del CV"
                             className="flex-1 w-full border-none bg-gray-50"

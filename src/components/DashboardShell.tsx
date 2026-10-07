@@ -4,8 +4,9 @@
 import { useState } from "react";
 import Sidebar from "./Sidebar";
 import { FloatingMessagingDock } from "@/components/chat/FloatingMessagingDock";
-import CampanaNotificaciones from "@/components/notificaciones/CampanaNotificaciones";
+import { NotificacionesBellRoot, NotificacionesBellButton } from "@/components/notificaciones/CampanaNotificaciones";
 import QueryProvider from "@/components/providers/QueryProvider";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 export default function DashboardShell({
     children,
@@ -20,7 +21,7 @@ export default function DashboardShell({
 
     return (
         <QueryProvider>
-            <div className="flex min-h-screen bg-gray-50">
+            <div className="flex min-h-screen bg-background">
                 {sidebarOpen && (
                     <div
                         className="fixed inset-0 bg-black/40 z-40 md:hidden transition-opacity"
@@ -37,33 +38,37 @@ export default function DashboardShell({
                 </div>
 
                 <main className="flex-1 flex flex-col w-full md:w-auto min-w-0">
-                    <header className="md:hidden bg-white border-b border-gray-200 p-4 flex justify-between items-center sticky top-0 z-10 shadow-sm">
-                        <div className="flex items-center gap-2">
-                            <div className="w-7 h-7 bg-emerald-600 rounded-lg flex items-center justify-center text-white font-bold italic text-xs shadow-xs">
-                                UT
+                    <NotificacionesBellRoot>
+                        <header className="md:hidden bg-card border-b border-border p-4 flex justify-between items-center sticky top-0 z-10 shadow-sm">
+                            <div className="flex items-center gap-2">
+                                <div className="w-7 h-7 bg-emerald-600 rounded-lg flex items-center justify-center text-white font-bold italic text-xs shadow-xs">
+                                    UT
+                                </div>
+                                <div className="flex items-center gap-1.5">
+                                    <span className="font-extrabold text-teal-800 dark:text-teal-300 text-xl tracking-tight">Joby</span>
+                                    <span className="text-xs text-muted-foreground font-medium">· UT Chetumal</span>
+                                </div>
                             </div>
-                            <div className="flex items-center gap-1.5">
-                                <span className="font-extrabold text-teal-800 text-xl tracking-tight">Joby</span>
-                                <span className="text-xs text-slate-500 font-medium">· UT Chetumal</span>
+                            <div className="flex items-center gap-1">
+                                <ThemeToggle />
+                                <NotificacionesBellButton />
+                                <button
+                                    onClick={() => setSidebarOpen(true)}
+                                    className="text-muted-foreground hover:bg-muted p-2 rounded-md"
+                                    aria-label="Abrir navegación"
+                                >
+                                    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+                                    </svg>
+                                </button>
                             </div>
-                        </div>
-                        <div className="flex items-center gap-1">
-                            <CampanaNotificaciones />
-                            <button
-                                onClick={() => setSidebarOpen(true)}
-                                className="text-gray-500 hover:bg-gray-100 p-2 rounded-md"
-                                aria-label="Abrir navegación"
-                            >
-                                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-                                </svg>
-                            </button>
-                        </div>
-                    </header>
+                        </header>
 
-                    <header className="hidden md:flex sticky top-0 z-20 bg-white/80 dark:bg-stone-900/80 backdrop-blur border-b border-stone-200 dark:border-stone-800 px-8 py-3 items-center justify-end">
-                        <CampanaNotificaciones />
-                    </header>
+                        <header className="hidden md:flex sticky top-0 z-20 bg-white/80 dark:bg-stone-900/80 backdrop-blur border-b border-stone-200 dark:border-stone-800 px-8 py-3 items-center justify-end">
+                            <ThemeToggle className="mr-1" />
+                            <NotificacionesBellButton />
+                        </header>
+                    </NotificacionesBellRoot>
 
                     <div className="p-4 md:p-8 flex-1 overflow-y-auto">
                         <div className="max-w-7xl mx-auto w-full">{children}</div>

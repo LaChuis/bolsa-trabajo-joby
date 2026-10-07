@@ -1,14 +1,13 @@
 "use client";
 
-import { logoutAction } from "@/actions/auth";
 import { enviarSolicitudVerificacion } from "@/actions/perfilEmpresa";
 import { debeMostrarBarraProgreso, empresaAprobada } from "@/lib/perfilEmpresa";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { createPortal } from "react-dom";
 import { toast } from "sonner";
 import { AlertTriangle, Award } from "lucide-react";
+import { ModalSalir } from "./ModalSalir";
 
 interface SidebarEmpresaProps {
     perfil?: {
@@ -264,23 +263,7 @@ export default function SidebarEmpresa({ perfil, onClose }: SidebarEmpresaProps)
             </div>
         </aside>
 
-        {/* MODAL DE CONFIRMACIÓN PARA CERRAR SESIÓN */}
-        {modalSalir && typeof document !== 'undefined' && createPortal(
-            <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4 animate-in fade-in">
-                <div className="bg-white rounded-2xl w-full max-w-sm p-6 text-center shadow-2xl animate-in zoom-in-95 duration-200">
-                    <div className="w-12 h-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center mx-auto mb-4">
-                        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" /></svg>
-                    </div>
-                    <h3 className="text-lg font-bold text-gray-900 mb-2">¿Cerrar sesión?</h3>
-                    <p className="text-sm text-gray-500 mb-6">Tendrás que volver a ingresar tus credenciales para acceder a tu cuenta.</p>
-                    <div className="flex gap-3">
-                        <button onClick={() => setModalSalir(false)} className="flex-1 px-4 py-2.5 text-sm font-medium bg-gray-100 hover:bg-gray-200 rounded-xl transition-colors">Cancelar</button>
-                        <button onClick={() => logoutAction()} className="flex-1 px-4 py-2.5 text-sm font-bold text-white bg-red-600 hover:bg-red-700 rounded-xl transition-colors">Sí, cerrar sesión</button>
-                    </div>
-                </div>
-            </div>,
-            document.body
-        )}
+        <ModalSalir open={modalSalir} onClose={() => setModalSalir(false)} />
         </>
     );
 }

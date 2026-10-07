@@ -21,11 +21,6 @@ export default function ModalEducacion({
     educacionInicial: EducacionExtra | null;
     onClose: () => void;
 }) {
-    const [mounted, setMounted] = useState(false);
-    useState(() => {
-        setMounted(true);
-        return mounted;
-    });
     const [isPending, startTransition] = useTransition();
 
     const [titulo, setTitulo] = useState(educacionInicial?.titulo || "");
@@ -75,7 +70,7 @@ export default function ModalEducacion({
         });
     };
 
-    if (!mounted) return null;
+    if (typeof document === "undefined") return null;
 
     return createPortal(
         <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-200">

@@ -53,25 +53,25 @@ export default function FiltrosVacantes() {
     }, [debouncedQ, modalidad, contrato, updateParams, searchParams]);
 
     return (
-        <div className="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 mb-8 flex flex-col md:flex-row gap-4">
+        <div className="bg-card p-4 rounded-2xl shadow-sm border border-border mb-8 flex flex-col md:flex-row gap-4">
             <div className="relative flex-1">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
                 <input
                     type="text"
                     placeholder="Buscar por vacante o empresa..."
-                    className="w-full pl-10 pr-10 py-3 bg-gray-50 border-none rounded-xl focus:ring-2 focus:ring-teal-500 font-medium text-sm text-gray-700 outline-none"
+                    className="w-full pl-10 pr-10 py-3 bg-muted border-none rounded-xl focus:ring-2 focus:ring-primary font-medium text-sm text-foreground placeholder:text-muted-foreground outline-none"
                     value={q}
                     onChange={(e) => setQ(e.target.value)}
                 />
                 <div className="absolute right-3 top-1/2 -translate-y-1/2">
-                    {isPending && <Loader2 className="w-5 h-5 text-teal-500 animate-spin" />}
+                    {isPending && <Loader2 className="w-5 h-5 text-primary animate-spin" />}
                 </div>
             </div>
 
             <div className="flex flex-col sm:flex-row gap-4">
                 <div className="relative">
                     <select
-                        className="w-full sm:w-52 pl-10 pr-4 py-3 bg-gray-50 border-none rounded-xl focus:ring-2 focus:ring-teal-500 font-bold text-sm text-gray-600 appearance-none outline-none cursor-pointer"
+                        className="w-full sm:w-52 pl-10 pr-4 py-3 bg-muted border-none rounded-xl focus:ring-2 focus:ring-primary font-bold text-sm text-foreground appearance-none outline-none cursor-pointer"
                         value={contrato}
                         onChange={(e) => setContrato(e.target.value)}
                     >
@@ -80,12 +80,12 @@ export default function FiltrosVacantes() {
                         <option value="MEDIO_TIEMPO">Medio Tiempo</option>
                         <option value="ESTADIA">Estadía</option>
                     </select>
-                    <Briefcase className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-teal-500 pointer-events-none" />
+                    <Briefcase className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-primary pointer-events-none" />
                 </div>
 
                 <div className="relative">
                     <select
-                        className="w-full sm:w-52 pl-10 pr-4 py-3 bg-gray-50 border-none rounded-xl focus:ring-2 focus:ring-teal-500 font-bold text-sm text-gray-600 appearance-none outline-none cursor-pointer"
+                        className="w-full sm:w-52 pl-10 pr-4 py-3 bg-muted border-none rounded-xl focus:ring-2 focus:ring-primary font-bold text-sm text-foreground appearance-none outline-none cursor-pointer"
                         value={modalidad}
                         onChange={(e) => setModalidad(e.target.value)}
                     >
@@ -94,7 +94,7 @@ export default function FiltrosVacantes() {
                         <option value="REMOTO">Remoto</option>
                         <option value="HIBRIDO">Híbrido</option>
                     </select>
-                    <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-teal-500 pointer-events-none" />
+                    <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-primary pointer-events-none" />
                 </div>
             </div>
         </div>

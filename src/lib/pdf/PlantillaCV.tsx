@@ -46,7 +46,7 @@ const baseStyles = StyleSheet.create({
   headerEjecutivo: { flexDirection: 'row', borderBottomWidth: 2, paddingBottom: 15, marginBottom: 15 }
 });
 
-interface CVData {
+export interface CVData {
     nombre: string;
     apellidoPaterno: string;
     apellidoMaterno?: string;

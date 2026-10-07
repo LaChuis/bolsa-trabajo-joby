@@ -1,0 +1,15 @@
+{
+    "appId": "com.joby.estudiantes",
+    "appName": "Joby Estudiantes",
+    "webDir": ".next",
+    "server": {
+        "url": "http://localhost:3000/m/comunidad",
+        "cleartext": true,
+        "headers": {
+            "X-Joby-Native": "1"
+        }
+    },
+    "android": {
+        "backgroundColor": "#009374"
+    }
+}

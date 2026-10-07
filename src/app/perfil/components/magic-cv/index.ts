@@ -26,4 +26,4 @@ export { MagicCVPreview } from "./MagicCVPreview";
 export type { MagicCVPreviewProps, PreviewData } from "./MagicCVPreview";
 
 export { AssistantDrawer } from "./AssistantDrawer";
-export type { AssistantDrawerProps, AssistantMessage, AssistantSection } from "./AssistantDrawer";
+export type { AssistantDrawerProps, AssistantMessage, AssistantSection, PropuestaCambio } from "./AssistantDrawer";
