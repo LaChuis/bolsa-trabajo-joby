@@ -90,7 +90,7 @@ export default async function EmpresaPublicPage({ params, searchParams }: Params
     const empresaId = decodeId(hashId);
     const highlightedVacanteId = vacanteHash ? decodeId(vacanteHash) : null;
 
-    let empresa = empresaId ? await prisma.empresa.findUnique({
+    const empresa = empresaId ? await prisma.empresa.findUnique({
         where: { id: empresaId },
         select: {
             id: true,

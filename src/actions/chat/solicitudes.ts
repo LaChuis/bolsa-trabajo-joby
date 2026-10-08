@@ -51,7 +51,7 @@ export async function enviarInvitacionConversarAction(input: EnviarInvitacionInp
 
     let receptorPerfilId: number | null = null;
     let vacanteIdParaSolicitud: number | null = input.vacanteId || null;
-    let postulacionIdParaSolicitud: number | null = input.postulacionId || null;
+    const postulacionIdParaSolicitud: number | null = input.postulacionId || null;
 
     if (input.contexto === "POSTULACION") {
         if (!input.postulacionId) {
