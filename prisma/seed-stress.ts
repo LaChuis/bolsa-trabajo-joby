@@ -105,10 +105,14 @@ const EMPRESAS_NOMBRES = [
 ];
 
 const DISTRIBUCION_ESTUDIANTES = [
-    { carreraId: 4, nombre: "Desarrollo y Gestión de Software", cantidad: 15 },
-    { carreraId: 2, nombre: "Gastronomía", cantidad: 12 },
-    { carreraId: 3, nombre: "Mecatrónica", cantidad: 12 },
-    { carreraId: 1, nombre: "Innovación de Negocios y Mercadotecnia", cantidad: 11 },
+    { carreraId: 1, nombre: "TSU en Gastronomía", cantidad: 6 },
+    { carreraId: 2, nombre: "TSU en Desarrollo de Negocios", cantidad: 6 },
+    { carreraId: 3, nombre: "TSU en Mecatrónica", cantidad: 6 },
+    { carreraId: 4, nombre: "TSU en Tecnologías de la Información", cantidad: 6 },
+    { carreraId: 5, nombre: "Licenciatura en Gastronomía", cantidad: 7 },
+    { carreraId: 6, nombre: "Innovación de Negocios y Mercadotecnia", cantidad: 7 },
+    { carreraId: 7, nombre: "Ingeniería en Mecatrónica", cantidad: 6 },
+    { carreraId: 8, nombre: "Desarrollo y Gestión de Software", cantidad: 6 },
 ];
 
 interface EmpresaFixture {
@@ -287,10 +291,14 @@ async function asegurarUniversidad(): Promise<void> {
 
 async function asegurarCarreras(): Promise<void> {
     const deseadas: Array<{ id: number; nombre: string }> = [
-        { id: 1, nombre: "Innovacion de Negocios y Mercadotecnia" },
-        { id: 2, nombre: "Gastronomia" },
-        { id: 3, nombre: "Mecatronica" },
-        { id: 4, nombre: "Desarrollo y Gestion de Software" },
+        { id: 1, nombre: "TSU en Gastronomía" },
+        { id: 2, nombre: "TSU en Desarrollo de Negocios (área Mercadotecnia)" },
+        { id: 3, nombre: "TSU en Mecatrónica (área Sistemas de Manufactura Flexible)" },
+        { id: 4, nombre: "TSU en Tecnologías de la Información (área Desarrollo de Software Multiplataforma)" },
+        { id: 5, nombre: "Licenciatura en Gastronomía" },
+        { id: 6, nombre: "Licenciatura en Innovación de Negocios y Mercadotecnia" },
+        { id: 7, nombre: "Ingeniería en Mecatrónica" },
+        { id: 8, nombre: "Ingeniería en Desarrollo y Gestión de Software" },
     ];
     for (const d of deseadas) {
         const existente = await prisma.carrera.findUnique({ where: { id: d.id } });

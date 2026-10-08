@@ -335,23 +335,35 @@ function LoginContent() {
               <div className="flex items-center justify-between text-xs text-slate-400 font-medium">
                 <span>Carreras oficiales UT Chetumal</span>
                 <span className={isEmpresa ? "text-indigo-400" : "text-emerald-400"}>
-                  4 Programas
+                  8 Programas
                 </span>
               </div>
 
-              {/* 4 Carreras en pastillas limpias */}
+              {/* 8 Carreras en pastillas limpias */}
               <div className="grid grid-cols-2 gap-2 text-xs">
                 <div className="px-3 py-2 rounded-xl bg-white/[0.04] text-slate-300 border border-white/5 truncate">
-                  Ing. de Software
+                  TSU en Gastronomía
+                </div>
+                <div className="px-3 py-2 rounded-xl bg-white/[0.04] text-slate-300 border border-white/5 truncate">
+                  TSU en Negocios
+                </div>
+                <div className="px-3 py-2 rounded-xl bg-white/[0.04] text-slate-300 border border-white/5 truncate">
+                  TSU en Mecatrónica
+                </div>
+                <div className="px-3 py-2 rounded-xl bg-white/[0.04] text-slate-300 border border-white/5 truncate">
+                  TSU en TI
                 </div>
                 <div className="px-3 py-2 rounded-xl bg-white/[0.04] text-slate-300 border border-white/5 truncate">
                   Lic. en Gastronomía
                 </div>
                 <div className="px-3 py-2 rounded-xl bg-white/[0.04] text-slate-300 border border-white/5 truncate">
+                  Lic. en Negocios
+                </div>
+                <div className="px-3 py-2 rounded-xl bg-white/[0.04] text-slate-300 border border-white/5 truncate">
                   Ing. en Mecatrónica
                 </div>
                 <div className="px-3 py-2 rounded-xl bg-white/[0.04] text-slate-300 border border-white/5 truncate">
-                  Lic. en Negocios
+                  Ing. de Software
                 </div>
               </div>
 

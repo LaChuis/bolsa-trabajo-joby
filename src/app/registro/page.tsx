@@ -575,10 +575,14 @@ function RegistroContent() {
                                         className="flex h-11 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
                                     >
                                         <option value="">Selecciona tu carrera...</option>
-                                        <option value="1">Ingeniería de Software</option>
-                                        <option value="2">Licenciatura en Gastronomía</option>
-                                        <option value="3">Ingeniería en Mecatrónica</option>
-                                        <option value="4">Licenciatura en Negocios y Mercadotecnia</option>
+                                        <option value="1">TSU en Gastronomía</option>
+                                        <option value="2">TSU en Desarrollo de Negocios (área Mercadotecnia)</option>
+                                        <option value="3">TSU en Mecatrónica (área Sistemas de Manufactura Flexible)</option>
+                                        <option value="4">TSU en Tecnologías de la Información (área Desarrollo de Software Multiplataforma)</option>
+                                        <option value="5">Licenciatura en Gastronomía</option>
+                                        <option value="6">Licenciatura en Innovación de Negocios y Mercadotecnia</option>
+                                        <option value="7">Ingeniería en Mecatrónica</option>
+                                        <option value="8">Ingeniería en Desarrollo y Gestión de Software</option>
                                     </select>
                                     {errors.carreraId && <p className="text-xs text-rose-500 font-medium">{(errors.carreraId as any).message}</p>}
                                 </div>

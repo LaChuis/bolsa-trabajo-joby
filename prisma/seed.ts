@@ -18,12 +18,16 @@ async function main() {
   })
   console.log(`✅ Universidad registrada: ${utch.nombre}`)
 
-  // 2. Crear las Carreras oficiales de Joby (Ajustado según la interfaz)
+  // 2. Carreras oficiales de la UT Chetumal (modelo bivalente: TSU + continuidad)
   const carreras = [
-    'Ingeniería de Software',
+    'TSU en Gastronomía',
+    'TSU en Desarrollo de Negocios (área Mercadotecnia)',
+    'TSU en Mecatrónica (área Sistemas de Manufactura Flexible)',
+    'TSU en Tecnologías de la Información (área Desarrollo de Software Multiplataforma)',
     'Licenciatura en Gastronomía',
+    'Licenciatura en Innovación de Negocios y Mercadotecnia',
     'Ingeniería en Mecatrónica',
-    'Licenciatura en Negocios'
+    'Ingeniería en Desarrollo y Gestión de Software'
   ]
 
   for (const nombreCarrera of carreras) {

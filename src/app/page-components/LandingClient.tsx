@@ -185,7 +185,7 @@ export default function LandingClient({ estudiantes, empresasVerificadas, vacant
                         {/* Carrera Tags */}
                         <div className="flex flex-wrap gap-2 justify-center lg:justify-start">
                             <span className="text-xs font-semibold text-slate-500 mr-2 self-center">Carreras populares:</span>
-                            {["Desarrollo de Software", "Gastronomía", "Mecatrónica", "Diseño Digital", "Energías Renovables"].map((carrera) => (
+                            {["Desarrollo y Gestión de Software", "Gastronomía", "Mecatrónica", "Negocios y Mercadotecnia"].map((carrera) => (
                                 <button
                                     key={carrera}
                                     type="button"
@@ -471,14 +471,16 @@ export default function LandingClient({ estudiantes, empresasVerificadas, vacant
                         </p>
                     </div>
 
-                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 max-w-6xl mx-auto">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 max-w-6xl mx-auto">
                         {[
-                            { nombre: "Desarrollo de Software", icon: Code2 },
-                            { nombre: "Gastronomía", icon: UtensilsCrossed },
-                            { nombre: "Mecatrónica", icon: Cpu },
-                            { nombre: "Diseño Digital", icon: Laptop },
-                            { nombre: "Energías Renovables", icon: Zap },
-                            { nombre: "Administración", icon: Building },
+                            { nombre: "TSU en Gastronomía", icon: UtensilsCrossed },
+                            { nombre: "TSU en Negocios", icon: TrendingUp },
+                            { nombre: "TSU en Mecatrónica", icon: Cpu },
+                            { nombre: "TSU en TI", icon: Laptop },
+                            { nombre: "Lic. en Gastronomía", icon: GraduationCap },
+                            { nombre: "Lic. en Negocios", icon: Building },
+                            { nombre: "Ing. en Mecatrónica", icon: Zap },
+                            { nombre: "Ing. de Software", icon: Code2 },
                         ].map((carrera) => (
                             <button
                                 key={carrera.nombre}
