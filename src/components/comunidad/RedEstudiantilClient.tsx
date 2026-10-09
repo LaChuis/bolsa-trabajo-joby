@@ -73,6 +73,7 @@ interface SugerenciaItem {
 }
 
 interface RedEstudiantilClientProps {
+    tabInicial?: string;
     conexionesIniciales: ConexionItem[];
     solicitudesRecibidasIniciales: SolicitudRecibidaItem[];
     solicitudesEnviadasIniciales: SolicitudEnviadaItem[];
@@ -80,13 +81,16 @@ interface RedEstudiantilClientProps {
 }
 
 export function RedEstudiantilClient({
+    tabInicial,
     conexionesIniciales,
     solicitudesRecibidasIniciales,
     solicitudesEnviadasIniciales,
     sugerenciasIniciales
 }: RedEstudiantilClientProps) {
     const router = useRouter();
-    const [tabActiva, setTabActiva] = useState<"conexiones" | "solicitudes" | "sugerencias">("conexiones");
+    const [tabActiva, setTabActiva] = useState<"conexiones" | "solicitudes" | "sugerencias">(
+        tabInicial === "solicitudes" || tabInicial === "sugerencias" ? tabInicial : "conexiones"
+    );
     const [filtroBusqueda, setFiltroBusqueda] = useState("");
 
     // Estados locales reactivos

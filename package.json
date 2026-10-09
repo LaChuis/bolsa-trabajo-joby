@@ -14,6 +14,8 @@
     "seed:stress": "tsx prisma/seed-stress.ts"
   },
   "dependencies": {
+    "@capacitor/core": "^8.5.3",
+    "@capacitor/network": "^8.0.1",
     "@google/genai": "^2.10.0",
     "@hookform/resolvers": "^5.2.2",
     "@prisma/client": "^6.19.2",

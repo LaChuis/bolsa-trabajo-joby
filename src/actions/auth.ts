@@ -122,6 +122,13 @@ export async function logoutAdminAction() {
   redirect("/admin/login")
 }
 
+export async function mobileLogoutAction() {
+  const cookieStore = await cookies()
+  cookieStore.delete("session")
+  redirect("/m/login")
+}
+
+
 // -----------------------------------------------------------------------------
 // VERIFICAR OTP
 // -----------------------------------------------------------------------------

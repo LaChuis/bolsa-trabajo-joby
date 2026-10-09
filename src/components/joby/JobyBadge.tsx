@@ -7,6 +7,7 @@ const jobyBadgeVariants = cva(
     {
         variants: {
             tone: {
+                primary: "bg-primary/10 text-primary border border-primary/20",
                 teal: "bg-primary/10 text-primary border border-primary/20",
                 emerald:
                     "bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/30 dark:text-emerald-300 dark:border-emerald-800",
