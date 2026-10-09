@@ -53,26 +53,26 @@ export default function SeccionSeguridad({ isOpen, onToggle }: SeccionSeguridadP
     };
 
     return (
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden transition-all duration-300">
+        <div className="bg-card rounded-2xl border border-border shadow-sm overflow-hidden transition-all duration-300">
             <button
                 type="button"
                 onClick={onToggle}
-                className="w-full flex items-center justify-between p-6 sm:p-8 text-left hover:bg-gray-50/50 transition-colors focus:outline-none cursor-pointer"
+                className="w-full flex items-center justify-between p-6 sm:p-8 text-left hover:bg-muted/60 transition-colors focus:outline-none cursor-pointer"
             >
                 <div className="flex items-center gap-4">
-                    <div className="p-3 bg-teal-50 text-teal-600 rounded-2xl">
+                    <div className="p-3 bg-primary/10 text-primary rounded-2xl">
                         <Shield className="w-5 h-5" />
                     </div>
                     <div>
-                        <h2 className="text-lg font-bold text-gray-800">Seguridad (Contraseña)</h2>
-                        <p className="text-xs text-gray-400 mt-0.5">Actualiza tus credenciales de acceso</p>
+                        <h2 className="text-lg font-bold text-foreground">Seguridad (Contraseña)</h2>
+                        <p className="text-xs text-muted-foreground mt-0.5">Actualiza tus credenciales de acceso</p>
                     </div>
                 </div>
-                <ChevronDown className={`w-5 h-5 text-gray-400 transition-transform duration-300 ${isOpen ? "rotate-180" : ""}`} />
+                <ChevronDown className={`w-5 h-5 text-muted-foreground transition-transform duration-300 ${isOpen ? "rotate-180" : ""}`} />
             </button>
 
             <div className={`transition-all duration-300 ease-in-out overflow-hidden ${isOpen
-                    ? "max-h-[800px] opacity-100 border-t border-gray-100"
+                    ? "max-h-[800px] opacity-100 border-t border-border"
                     : "max-h-0 opacity-0 pointer-events-none"
                 }`}>
                 <form onSubmit={handlePasswordSubmit} className="p-6 sm:p-8 space-y-6">
@@ -85,9 +85,9 @@ export default function SeccionSeguridad({ isOpen, onToggle }: SeccionSeguridadP
                                 value={passwordActual}
                                 onChange={(e) => setPasswordActual(e.target.value)}
                                 placeholder="••••••••"
-                                className={passwordErrors.passwordActual ? "border-red-500 focus-visible:ring-red-500" : ""}
+                                className={passwordErrors.passwordActual ? "border-destructive focus-visible:ring-destructive" : ""}
                             />
-                            {passwordErrors.passwordActual && <p className="text-xs text-red-500 font-semibold">{passwordErrors.passwordActual}</p>}
+                            {passwordErrors.passwordActual && <p className="text-xs text-destructive font-semibold">{passwordErrors.passwordActual}</p>}
                         </div>
 
                         <div className="space-y-2">
@@ -98,9 +98,9 @@ export default function SeccionSeguridad({ isOpen, onToggle }: SeccionSeguridadP
                                 value={passwordNuevo}
                                 onChange={(e) => setPasswordNuevo(e.target.value)}
                                 placeholder="Mín. 8 caracteres"
-                                className={passwordErrors.passwordNuevo ? "border-red-500 focus-visible:ring-red-500" : ""}
+                                className={passwordErrors.passwordNuevo ? "border-destructive focus-visible:ring-destructive" : ""}
                             />
-                            {passwordErrors.passwordNuevo && <p className="text-xs text-red-500 font-semibold">{passwordErrors.passwordNuevo}</p>}
+                            {passwordErrors.passwordNuevo && <p className="text-xs text-destructive font-semibold">{passwordErrors.passwordNuevo}</p>}
                         </div>
 
                         <div className="space-y-2">
@@ -111,17 +111,17 @@ export default function SeccionSeguridad({ isOpen, onToggle }: SeccionSeguridadP
                                 value={confirmarPasswordNuevo}
                                 onChange={(e) => setConfirmarPasswordNuevo(e.target.value)}
                                 placeholder="Repite la contraseña"
-                                className={passwordErrors.confirmarPasswordNuevo ? "border-red-500 focus-visible:ring-red-500" : ""}
+                                className={passwordErrors.confirmarPasswordNuevo ? "border-destructive focus-visible:ring-destructive" : ""}
                             />
-                            {passwordErrors.confirmarPasswordNuevo && <p className="text-xs text-red-500 font-semibold">{passwordErrors.confirmarPasswordNuevo}</p>}
+                            {passwordErrors.confirmarPasswordNuevo && <p className="text-xs text-destructive font-semibold">{passwordErrors.confirmarPasswordNuevo}</p>}
                         </div>
                     </div>
 
-                    <div className="flex items-center justify-end pt-4 border-t border-gray-100 mt-6">
+                    <div className="flex items-center justify-end pt-4 border-t border-border mt-6">
                         <Button
                             type="submit"
                             disabled={passwordLoading}
-                            className="font-bold px-8 bg-teal-600 hover:bg-teal-700 text-white rounded-xl shadow-sm transition-all"
+                            className="font-bold px-8 bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl shadow-sm transition-all"
                         >
                             {passwordLoading ? (
                                 <>

@@ -1,4 +1,4 @@
-import { EstatusVacante } from "@prisma/client"
+import { EstatusPostulacion, EstatusVacante } from "@prisma/client";
 
 export type VacanteConEmpresaMin = {
     estatus: EstatusVacante
@@ -125,4 +125,116 @@ export function ordenarVacantesPorEstatus<T extends { estatus: EstatusVacante; c
         if (pa !== pb) return pa - pb
         return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
     })
+}
+
+/**
+ * ===================================================================
+ * Postulaciones (EstatusPostulacion): helpers de UI para Mis Postulaciones
+ * ===================================================================
+ */
+
+export const ETIQUETA_ESTATUS_POSTULACION: Record<EstatusPostulacion, string> = {
+    ENVIADA: "Enviada",
+    VISTA: "Vista",
+    EN_REVISION: "En Revisión",
+    ACEPTADA: "Seleccionada",
+    RECHAZADA: "No seleccionada",
+    CANCELADA: "Cancelada",
+};
+
+/** Tone Joby a usar en JobyBadge según el estatus de la postulación. */
+export function tonoJobyEstatusPostulacion(
+    e: EstatusPostulacion | string
+): "blue" | "amber" | "violet" | "emerald" | "stone" | "rose" {
+    switch (e) {
+        case EstatusPostulacion.ENVIADA:
+        case EstatusPostulacion.VISTA:
+        case EstatusPostulacion.EN_REVISION:
+            return "blue";
+        case EstatusPostulacion.ACEPTADA:
+            return "emerald";
+        case EstatusPostulacion.RECHAZADA:
+            return "stone";
+        case EstatusPostulacion.CANCELADA:
+            return "rose";
+        default:
+            return "stone";
+    }
+}
+
+/** Color de acento decorativo (corner blur) por estatus. */
+export function acentoEstatusPostulacion(e: EstatusPostulacion | string): string {
+    switch (e) {
+        case EstatusPostulacion.ENVIADA:
+            return "bg-sky-200/60 dark:bg-sky-800/30";
+        case EstatusPostulacion.VISTA:
+            return "bg-amber-200/60 dark:bg-amber-800/30";
+        case EstatusPostulacion.EN_REVISION:
+            return "bg-violet-200/60 dark:bg-violet-800/30";
+        case EstatusPostulacion.ACEPTADA:
+            return "bg-emerald-200/60 dark:bg-emerald-800/30";
+        case EstatusPostulacion.RECHAZADA:
+            return "bg-stone-200/70 dark:bg-stone-700/40";
+        case EstatusPostulacion.CANCELADA:
+            return "bg-rose-200/60 dark:bg-rose-800/30";
+        default:
+            return "bg-muted";
+    }
+}
+
+/** Indica si el estatus está en un estado "vivo" (aún sin decisión). */
+export function estatusActivo(e: EstatusPostulacion | string): boolean {
+    return (
+        e === EstatusPostulacion.ENVIADA ||
+        e === EstatusPostulacion.VISTA ||
+        e === EstatusPostulacion.EN_REVISION
+    );
+}
+
+/**
+ * Filtros consolidados para la vista Mis Postulaciones.
+ * 5 grupos (no 6 estatus sueltos) → más simples y agrupados lógicamente.
+ */
+export type FiltroPostulaciones =
+    | "TODAS"
+    | "EN_PROCESO"
+    | "ACEPTADA"
+    | "RECHAZADA"
+    | "CANCELADA";
+
+export interface FiltroPostulacionDef {
+    id: FiltroPostulaciones;
+    nombre: string;
+    /** Lista de estatus Postulacion que pertenecen al grupo (vacío = todas). */
+    estatus: EstatusPostulacion[];
+    /** Tone para el JobyBadge / pill activa. */
+    tone: "stone" | "blue" | "emerald" | "rose";
+}
+
+export const FILTROS_POSTULACIONES: FiltroPostulacionDef[] = [
+    { id: "TODAS", nombre: "Todas", estatus: [], tone: "stone" },
+    {
+        id: "EN_PROCESO",
+        nombre: "En Proceso",
+        estatus: [
+            EstatusPostulacion.ENVIADA,
+            EstatusPostulacion.VISTA,
+            EstatusPostulacion.EN_REVISION,
+        ],
+        tone: "blue",
+    },
+    { id: "ACEPTADA", nombre: "Seleccionadas", estatus: [EstatusPostulacion.ACEPTADA], tone: "emerald" },
+    { id: "RECHAZADA", nombre: "No seleccionadas", estatus: [EstatusPostulacion.RECHAZADA], tone: "stone" },
+    { id: "CANCELADA", nombre: "Canceladas", estatus: [EstatusPostulacion.CANCELADA], tone: "rose" },
+];
+
+export function esFiltroPostulacionesValido(v: unknown): v is FiltroPostulaciones {
+    return (
+        typeof v === "string" &&
+        FILTROS_POSTULACIONES.some((f) => f.id === v)
+    );
+}
+
+export function getFiltroPostulacionDef(id: FiltroPostulaciones): FiltroPostulacionDef {
+    return FILTROS_POSTULACIONES.find((f) => f.id === id) ?? FILTROS_POSTULACIONES[0];
 }

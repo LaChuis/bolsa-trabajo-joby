@@ -26,7 +26,6 @@ export default function AvatarEditor({
     iniciales,
 }: AvatarEditorProps) {
     const [modalAbierto, setModalAbierto] = useState(false);
-    const [mounted, setMounted] = useState(false);
     const [showConfirmDelete, setShowConfirmDelete] = useState(false);
 
     const [imageSrc, setImageSrc] = useState<string | null>(null);
@@ -36,11 +35,6 @@ export default function AvatarEditor({
 
     const [isPendingUpload, startTransitionUpload] = useTransition();
     const [isPendingDelete, startTransitionDelete] = useTransition();
-
-    useState(() => {
-        setMounted(true);
-        return mounted;
-    });
 
     const onFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         if (e.target.files && e.target.files.length > 0) {
@@ -152,7 +146,7 @@ export default function AvatarEditor({
                 )}
             </div>
 
-            {mounted &&
+            {typeof document !== "undefined" &&
                 modalAbierto &&
                 imageSrc &&
                 createPortal(

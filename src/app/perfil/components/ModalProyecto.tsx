@@ -23,11 +23,6 @@ export default function ModalProyecto({
     proyectoInicial: ProyectoInicial | null;
     onClose: () => void;
 }) {
-    const [mounted, setMounted] = useState(false);
-    useState(() => {
-        setMounted(true);
-        return mounted;
-    });
     const [isPending, startTransition] = useTransition();
 
     const formatFecha = (fecha: Date | null | undefined) =>
@@ -128,7 +123,7 @@ export default function ModalProyecto({
         });
     };
 
-    if (!mounted) return null;
+    if (typeof document === "undefined") return null;
 
     return createPortal(
         <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-200">

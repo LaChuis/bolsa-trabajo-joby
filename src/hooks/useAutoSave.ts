@@ -63,6 +63,11 @@ export function useAutoSave<T>({
         };
     }, []);
 
+    const latestDataRef = useRef(data);
+    useEffect(() => {
+        latestDataRef.current = data;
+    }, [data]);
+
     const performSave = useCallback(async () => {
         if (!enabled) return;
         if (isMountedRef.current) setStatus("saving");
@@ -110,8 +115,8 @@ export function useAutoSave<T>({
 
     const markReady = useCallback(() => {
         readyRef.current = true;
-        dataRef.current = data; // sincronizar baseline para no contar el set inicial
-    }, [data]);
+        dataRef.current = latestDataRef.current; // sincronizar baseline para no contar el set inicial
+    }, []);
 
     return { status, hasUnsavedChanges, saveNow, reset, markReady };
 }

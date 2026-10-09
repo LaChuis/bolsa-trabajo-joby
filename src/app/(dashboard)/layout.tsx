@@ -1,6 +1,7 @@
 import { getSession } from '@/lib/session';
 import { redirect } from 'next/navigation';
 import DashboardShell from '@/components/DashboardShell';
+import { ThemeProvider } from '@/components/providers/ThemeProvider';
 import { calcularProgresoEstudiante } from '@/lib/perfilEstudiante';
 import { obtenerEstudianteYSincronizarHito } from '@/lib/syncPerfilEstudiante';
 import { TipoContrato } from '@prisma/client';
@@ -78,9 +79,15 @@ export default async function DashboardLayout({ children }: { children: React.Re
     };
 
     return (
-        <DashboardShell perfil={perfilReal} chatInicial={chatInicial}>
-            <NotificacionesListener />
-            {children}
-        </DashboardShell>
+        <ThemeProvider
+            attribute="class"
+            defaultTheme="system"
+            enableSystem
+        >
+            <DashboardShell perfil={perfilReal} chatInicial={chatInicial}>
+                <NotificacionesListener />
+                {children}
+            </DashboardShell>
+        </ThemeProvider>
     );
 }

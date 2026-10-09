@@ -39,7 +39,7 @@ export default function FormConfiguracion({ estudiante, carreras, relojVinculado
             <div>
                 <Link
                     href="/perfil"
-                    className="inline-flex items-center text-sm font-medium text-gray-500 hover:text-teal-600 transition-colors"
+                    className="inline-flex items-center text-sm font-medium text-muted-foreground hover:text-primary transition-colors"
                 >
                     <ArrowLeft className="w-4 h-4 mr-1" />
                     Volver a mi perfil
@@ -48,8 +48,8 @@ export default function FormConfiguracion({ estudiante, carreras, relojVinculado
 
             {/* Encabezado */}
             <div>
-                <h1 className="text-3xl font-bold text-gray-800 tracking-tight">Configuración de la Cuenta</h1>
-                <p className="text-gray-500 mt-1">Gestiona tu identidad, datos escolares y contraseña.</p>
+                <h1 className="text-3xl font-bold text-foreground tracking-tight">Configuración de la Cuenta</h1>
+                <p className="text-muted-foreground mt-1">Gestiona tu identidad, datos escolares y contraseña.</p>
             </div>
 
             {/* Acordeón de Secciones */}

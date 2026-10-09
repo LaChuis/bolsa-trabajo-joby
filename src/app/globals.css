@@ -146,6 +146,22 @@
   body {
     @apply bg-background text-foreground;
   }
+
+  html {
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    body,
+    html * {
+      transition-property: background-color, border-color, color, fill, stroke;
+      transition-duration: 250ms;
+      transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    }
+  }
 }
 
 /* Ocultar barra de desplazamiento manteniendo funcionalidad */

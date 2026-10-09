@@ -7,10 +7,10 @@ import { Loader2, Edit2, Eye, Save } from "lucide-react";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { useScrollLock } from "@/hooks/useScrollLock";
-import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { useDebouncedObject } from "@/hooks/useDebouncedObject";
 import { useAutoSave } from "@/hooks/useAutoSave";
 import { getEstudianteCVDataAction, saveMagicCVAction, saveMagicCVDraftAction } from "@/actions/cvGenerator";
-import { PlantillaCV } from "@/lib/pdf/PlantillaCV";
+import { PlantillaCV, type CVData } from "@/lib/pdf/PlantillaCV";
 import { cn } from "@/lib/utils";
 
 import {
@@ -31,6 +31,7 @@ import {
     type LineSpacing,
     type AssistantSection,
     type AssistantMessage,
+    type PropuestaCambio,
 } from "./magic-cv";
 
 const PLANTILLAS_CONFIG: PlantillaConfig[] = [
@@ -61,7 +62,7 @@ interface MagicCVBuilderProps {
     onClose: () => void;
 }
 
-function checkPerfilVacio(est: any) {
+function checkPerfilVacio(est: Pick<CVData, 'bio' | 'habilidades' | 'idiomas' | 'experiencias' | 'proyectos' | 'educacion_extra'>) {
     const hasBio = !!est.bio?.trim();
     const hasHabilidades = est.habilidades && est.habilidades.length > 0;
     const hasIdiomas = est.idiomas && est.idiomas.length > 0;
@@ -69,6 +70,15 @@ function checkPerfilVacio(est: any) {
     const hasProyectos = est.proyectos && est.proyectos.length > 0;
     const hasEducacion = est.educacion_extra && est.educacion_extra.length > 0;
     return !hasBio && !hasHabilidades && !hasIdiomas && !hasExperiencias && !hasProyectos && !hasEducacion;
+}
+
+async function saveMagicCVActionOnly(updatedData: Parameters<typeof saveMagicCVDraftAction>[0]): Promise<{ success: boolean; error?: string }> {
+    try {
+        const res = await saveMagicCVDraftAction(updatedData);
+        return res;
+    } catch (e: any) {
+        return { success: false, error: e?.message || 'Error en auto-save' };
+    }
 }
 
 export default function MagicCVBuilder({ onClose }: MagicCVBuilderProps) {
@@ -118,22 +128,40 @@ export default function MagicCVBuilder({ onClose }: MagicCVBuilderProps) {
     dataRef.current = data;
 
     // ============================================================================
-    // Debounce unificado para el preview del PDF (400ms)
-    // Solo se aplica cuando el panel es visible para no gastar CPU.
+    // Debounce UNIFICADO para el preview del PDF (400ms).
+    // Antes había 13 `useDebouncedValue` independientes → 13 timers corriendo por
+    // cada keystroke. Ahora un solo `useDebouncedObject` programa un único timer
+    // compartido, reduciendo scheduling y re-renders en ~12x.
     // ============================================================================
-    const debouncedData = useDebouncedValue(data, 400);
-    const debouncedAccentColor = useDebouncedValue(accentColor, 400);
-    const debouncedShowPhoto = useDebouncedValue(showPhoto, 400);
-    const debouncedSections = useDebouncedValue(sections, 400);
-    const debouncedFontSize = useDebouncedValue(fontSize, 400);
-    const debouncedLineSpacing = useDebouncedValue(lineSpacing, 400);
-    const debouncedFontFamily = useDebouncedValue(fontFamily, 400);
-    const debouncedSinglePage = useDebouncedValue(singlePage, 400);
-    const debouncedShowCarrera = useDebouncedValue(showCarrera, 400);
-    const debouncedHiddenExperiences = useDebouncedValue(hiddenExperiences, 400);
-    const debouncedHiddenProjects = useDebouncedValue(hiddenProjects, 400);
-    const debouncedHiddenEducations = useDebouncedValue(hiddenEducations, 400);
-    const debouncedSelectedTemplate = useDebouncedValue(selectedTemplate, 400);
+    const debounced = useDebouncedObject({
+        data,
+        accentColor,
+        showPhoto,
+        sections,
+        fontSize,
+        lineSpacing,
+        fontFamily,
+        singlePage,
+        showCarrera,
+        hiddenExperiences,
+        hiddenProjects,
+        hiddenEducations,
+        selectedTemplate,
+    }, 400);
+
+    const debouncedData = debounced.data;
+    const debouncedAccentColor = debounced.accentColor;
+    const debouncedShowPhoto = debounced.showPhoto;
+    const debouncedSections = debounced.sections;
+    const debouncedFontSize = debounced.fontSize;
+    const debouncedLineSpacing = debounced.lineSpacing;
+    const debouncedFontFamily = debounced.fontFamily;
+    const debouncedSinglePage = debounced.singlePage;
+    const debouncedShowCarrera = debounced.showCarrera;
+    const debouncedHiddenExperiences = debounced.hiddenExperiences;
+    const debouncedHiddenProjects = debounced.hiddenProjects;
+    const debouncedHiddenEducations = debounced.hiddenEducations;
+    const debouncedSelectedTemplate = debounced.selectedTemplate;
 
     // ============================================================================
     // Auto-save con debounce de 3s
@@ -184,9 +212,19 @@ export default function MagicCVBuilder({ onClose }: MagicCVBuilderProps) {
     // ============================================================================
     // Carga inicial
     // ============================================================================
+    // onClose se captura por ref para que el efecto NO se re-ejecute si el padre
+    // pasa una nueva función (por ejemplo al re-renderizar GestionCV). Combinado
+    // con el flag `cancelled` garantiza que la carga inicial corra una sola vez
+    // y se cancele limpiamente al desmontar el modal.
+    const onCloseRef = useRef(onClose);
+    onCloseRef.current = onClose;
+
     useEffect(() => {
+        let cancelled = false;
+
         async function loadData() {
             const res = await getEstudianteCVDataAction();
+            if (cancelled) return;
             if (res?.success) {
                 if (checkPerfilVacio(res.data)) {
                     setIsProfileEmpty(true);
@@ -211,15 +249,20 @@ export default function MagicCVBuilder({ onClose }: MagicCVBuilderProps) {
                 }
                 // Marca el estado como listo SOLO después de cargar todos los datos,
                 // para que el auto-save no se dispare por los cambios de inicialización.
-                requestAnimationFrame(() => markReady());
+                requestAnimationFrame(() => {
+                    if (!cancelled) markReady();
+                });
             } else {
                 toast.error("Error al cargar datos del estudiante");
-                onClose();
+                onCloseRef.current();
             }
-            setLoading(false);
+            if (!cancelled) setLoading(false);
         }
         loadData();
-    }, [onClose, markReady]);
+        return () => {
+            cancelled = true;
+        };
+    }, [markReady]);
 
     // ============================================================================
     // Template
@@ -239,7 +282,7 @@ export default function MagicCVBuilder({ onClose }: MagicCVBuilderProps) {
     const previewData = useMemo(() => {
         if (!debouncedData) return null;
         return {
-            data: debouncedData,
+            data: debouncedData as CVData,
             accentColor: debouncedAccentColor,
             showPhoto: debouncedShowPhoto,
             templateInfo: {
@@ -478,7 +521,7 @@ export default function MagicCVBuilder({ onClose }: MagicCVBuilderProps) {
         }
     }, [userInput, sendingChat, chatMessages, focusSection]);
 
-    const aplicarPropuesta = useCallback((propuesta: any, messageIndex: number) => {
+    const aplicarPropuesta = useCallback((propuesta: PropuestaCambio, messageIndex: number) => {
         const { campo, targetIndex, subIndex, valor } = propuesta;
         setData((prev: any) => {
             if (!prev) return prev;
@@ -526,7 +569,7 @@ export default function MagicCVBuilder({ onClose }: MagicCVBuilderProps) {
         setChatMessages(prev => prev.map((msg, idx) => idx === messageIndex ? { ...msg, propuestaAplicada: true } : msg));
     }, []);
 
-    const deshacerPropuesta = useCallback((propuesta: any, messageIndex: number) => {
+    const deshacerPropuesta = useCallback((propuesta: PropuestaCambio, messageIndex: number) => {
         const { campo, targetIndex, subIndex } = propuesta;
         setData((prev: any) => {
             if (!prev) return prev;
@@ -536,12 +579,15 @@ export default function MagicCVBuilder({ onClose }: MagicCVBuilderProps) {
                 const backupVal = backupsRef.current[`bio_${messageIndex}`];
                 if (backupVal !== undefined) nuevoEstado.bio = backupVal;
             } else if (campo === 'habilidades') {
+                if (targetIndex === undefined) return prev;
                 const backupVal = backupsRef.current[`habilidad_${targetIndex}_${messageIndex}`];
                 if (backupVal !== undefined) nuevoEstado.habilidades[targetIndex] = backupVal;
             } else if (campo === 'experiencia_logro') {
+                if (targetIndex === undefined || subIndex === undefined) return prev;
                 const backupVal = backupsRef.current[`exp_${targetIndex}_${subIndex}_${messageIndex}`];
                 if (backupVal !== undefined) nuevoEstado.experiencias[targetIndex].logros[subIndex] = backupVal;
             } else if (campo === 'proyecto_punto') {
+                if (targetIndex === undefined || subIndex === undefined) return prev;
                 const backupVal = backupsRef.current[`proj_${targetIndex}_${subIndex}_${messageIndex}`];
                 if (backupVal !== undefined) nuevoEstado.proyectos[targetIndex].puntos_clave[subIndex] = backupVal;
             }
@@ -784,16 +830,4 @@ export default function MagicCVBuilder({ onClose }: MagicCVBuilderProps) {
         </div>,
         document.body
     );
-}
-
-// ============================================================================
-// Helper: solo guarda el borrador sin regenerar PDF (usado por auto-save)
-// ============================================================================
-async function saveMagicCVActionOnly(updatedData: any): Promise<{ success: boolean; error?: string }> {
-    try {
-        const res = await saveMagicCVDraftAction(updatedData);
-        return res;
-    } catch (e: any) {
-        return { success: false, error: e?.message || 'Error en auto-save' };
-    }
 }
