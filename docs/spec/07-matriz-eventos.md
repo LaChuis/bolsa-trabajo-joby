@@ -15,13 +15,13 @@ Columnas:
 
 | Evento | Hoy | Aviso | Estado | Propuesta |
 |---|---|---|---|---|
-| Admin **aprueba** | Puede publicar y decidir | — | ✅ | Mantener |
-| Admin **rechaza** (desde PENDIENTE) | Normalmente no tiene vacantes | — | ✅ | Mantener |
-| Admin **pide cambios** a una empresa aprobada | Vacantes siguen visibles con botón "Postular" que falla; la empresa no puede decidir; sigue viendo CVs | No | 🔴 | Pausar vacantes; ¿puede seguir evaluando? ❓ P-EMP-04 |
-| Admin **suspende** | Vacantes abiertas → pausadas; postulaciones abiertas **nadie las puede resolver**; reservas confirmables; la empresa sigue viendo CVs y escribiendo por chat | No | 🔴 | Bloquear CVs y chat; el admin cierra los procesos con mensaje neutro y aviso ❓ P-EMP-03, P-ADM-03 |
-| Admin **reactiva** | Vuelve a PENDIENTE con nueva CSF; vacantes siguen pausadas | No | 🟠 | ❓ P-EMP-05 |
+| Admin **aprueba** | Puede publicar y decidir; no queda registro de quién aprobó | Correo por cola | 🟠 | Mantener; registrar quién aprobó (HZ-36) |
+| Admin **rechaza** (desde PENDIENTE) | Si antes estuvo aprobada (pasó por correcciones), puede tener **vacantes abiertas y candidatos esperando**; rechazar no los toca | No | 🔴 | **Decidido (DEC-023):** sus candidatos en proceso pasan a RECHAZADA con mensaje neutro y aviso; definitivo salvo reapertura |
+| Admin **pide cambios** a una empresa aprobada | Vacantes siguen ABIERTA: salen del catálogo pero siguen en recomendaciones, enlaces/QR y el muro, con "Postular" que falla; la empresa no puede decidir; sigue viendo CVs; el estudiante no ve ninguna marca | No | 🔴 | **Decidido (DEC-019):** vacantes pausadas; puede ver, marcar EN_REVISION, rechazar y chatear, no aceptar; aviso neutro al estudiante |
+| Admin **suspende** | Vacantes abiertas → pausadas; postulaciones abiertas **nadie las puede resolver** (salvo cierres que ya estaban en marcha); reservas confirmables; la empresa sigue viendo CVs, escribiendo por chat y comentando | No | 🔴 | **Decidido (DEC-026):** congela 30 días todos sus candidatos en proceso con aviso neutro; sin CVs ni chat; al día 30 se cierran con mensaje neutro y aviso |
+| Admin **reactiva** | Vuelve a PENDIENTE y se borra la CSF validada; vacantes siguen pausadas; la empresa no ve el motivo ni que falta la CSF | No | 🟠 | **Decidido (DEC-022):** suspendida → APROBADA y todo continúa; rechazada → REQUIERE_CAMBIOS con nueva CSF |
 | Empresa **se da de baja** | ⬜ No existe. Un borrado manual eliminaría en cascada vacantes y postulaciones | — | 🔴 | **Decidido (DEC-012):** no hay baja en el MVP; la empresa lo pide a la escuela, que la desactiva |
-| Admin **desactiva** la empresa | ⬜ No existe | — | 🔴 | **Decidido (DEC-011):** no entra, sesiones cortadas, perfil oculto, vacantes cerradas y postulantes con respuesta ❓ cómo: P-EMP-03 · pantalla: P-ADM-01 |
+| Admin **desactiva** la empresa | ⬜ No existe | — | 🔴 | **Decidido (DEC-011):** no entra, sesiones cortadas, perfil oculto, vacantes cerradas y postulantes en proceso a RECHAZADA con mensaje neutro y aviso (manda sobre una suspensión, DEC-026) · pantalla: P-ADM-01 |
 
 ## Eventos de la vacante
 
@@ -31,7 +31,7 @@ Columnas:
 | **Vence** la fecha límite | Postulaciones siguen "en proceso"; VENCIDA solo se marca si la empresa abre su panel | No | 🔴 | Cierre automático a N días con rechazo neutro ❓ P-VAC-02 |
 | Empresa **cierra recepción** | Postulaciones siguen "en proceso"; irreversible | No | 🔴 | Una sola acción "Cerrar vacante" que resuelve a todos ❓ P-VAC-01 |
 | Empresa **concluye selección** | Pendientes → RECHAZADA **solo si corre el cron** (no corre) | Solo si corre el cron | 🔴 | Resolver en la misma operación ❓ P-NOT-02 |
-| **Se cubren las plazas** | Igual que concluir; cuenta solo plazas confirmadas | Solo si corre el cron | 🔴 | ❓ P-POS-01, P-VAC-05 |
+| **Se cubren las plazas** | Igual que concluir; cuenta solo plazas confirmadas | Solo si corre el cron | ⚫ | **Decidido (DEC-024, DEC-025):** se retiran las plazas y el número de plazas; la empresa concluye |
 | Empresa **edita** la vacante | El estudiante conserva las condiciones originales (snapshot) | No | ✅ | ❓ ¿avisar si cambian condiciones? P-VAC-03 |
 | Empresa **elimina** la vacante | Solo se permite si no tiene postulaciones | — | ✅ | Mantener |
 | Admin **despublica** la vacante | ⬜ No existe | — | 🔴 | ❓ P-ADM-01 |
@@ -43,18 +43,18 @@ Columnas:
 | Estudiante **postula** | La empresa la ve a los 5 min; el aviso a la empresa depende del cron | Confirmación en pantalla | 🟠 | Aviso inmediato a la empresa ❓ P-POS-02 |
 | Estudiante **se retira** | Solo dentro de 5 min | — | 🟠 | Mientras no esté resuelta ❓ P-POS-02 |
 | Empresa **abre el expediente** | Pasa a VISTA | Visible en su historial | ✅ | ❓ ¿mostrar "vista" al estudiante? P-POS-05 |
-| Empresa **acepta** | Reserva de 3 días + invitación de chat | En la app | 🟠 | Aceptada = plaza ocupada ❓ P-POS-01 |
-| Estudiante **no confirma** la reserva | Vence; la postulación sigue "Seleccionada" | No | 🔴 | ❓ P-POS-01 |
-| Estudiante **declina** la plaza | La postulación sigue "Seleccionada"; la empresa no lo ve en su tabla | — | 🟠 | ❓ P-POS-01 |
+| Empresa **acepta** | Reserva de 3 días + invitación de chat | En la app | 🟠 | **Decidido (DEC-024):** "Seleccionada" es el final; la empresa contacta fuera de la app · chat: ❓ P-POS-07 |
+| Estudiante **no confirma** la reserva | Vence; la postulación sigue "Seleccionada" | No | ⚫ | Desaparece al retirar las plazas (DEC-024) |
+| Estudiante **declina** la plaza | La postulación sigue "Seleccionada"; la empresa no lo ve en su tabla | — | ⚫ | Desaparece: si el seleccionado se arrepiente se resuelve fuera de la app (DEC-024) |
 | Empresa **rechaza** | RECHAZADA con mensaje | En la app | ✅ | Mantener; ¿mensaje obligatorio? ❓ P-POS-04 |
 
 ## Eventos de la cuenta del estudiante
 
 | Evento | Hoy | Aviso | Estado | Propuesta |
 |---|---|---|---|---|
-| Estudiante **se da de baja** | **Todas sus postulaciones se borran**; plazas liberadas | La empresa solo si tenía plaza | 🟠 | **Decidido (DEC-009):** las que estaban en proceso pasan a CANCELADA ("el estudiante se dio de baja") y se conservan; plaza liberada con aviso |
+| Estudiante **se da de baja** | **Todas sus postulaciones se borran**; plazas liberadas | La empresa solo si tenía plaza | 🟠 | **Decidido (DEC-009):** las que estaban en proceso pasan a CANCELADA ("el estudiante se dio de baja") y se conservan; si estaba seleccionado se avisa a la empresa (DEC-024) |
 | Estudiante **reactiva** su cuenta | Las postulaciones borradas no vuelven | — | 🟠 | **Decidido (DEC-009):** puede reactivar durante 15 días; las canceladas siguen canceladas |
-| Admin **desactiva** al estudiante | ⬜ No existe | — | 🔴 | **Decidido (DEC-011):** no entra, sesiones cortadas, perfil oculto; postulaciones en proceso a CANCELADA y plaza liberada con aviso · pantalla: P-ADM-01 |
+| Admin **desactiva** al estudiante | ⬜ No existe | — | 🔴 | **Decidido (DEC-011):** no entra, sesiones cortadas, perfil oculto; postulaciones en proceso a CANCELADA y aviso a la empresa si estaba seleccionado · pantalla: P-ADM-01 |
 | Pasan 15 días de la baja | El borrado definitivo no ocurre (cron sin programar) | — | 🟠 | **Decidido (DEC-010):** la cuenta se borra; sus postulaciones se conservan como "Estudiante dado de baja" (DEC-009) |
 
 ## Conclusión

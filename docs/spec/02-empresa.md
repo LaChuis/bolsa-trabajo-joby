@@ -4,72 +4,120 @@ Onboarding, verificación por la escuela, estados de la empresa y qué puede hac
 
 ## Resumen
 
-- La **máquina de estados está bien implementada** y coincide con el acuerdo previo D-05.
-- Solo una empresa `APROBADA` puede publicar vacantes y decidir candidatos; se valida en el servidor.
-- El problema es **lo que pasa alrededor** cuando una empresa deja de estar aprobada: sus postulantes
-  quedan sin respuesta (HZ-27), sigue viendo CVs y escribiendo por chat (HZ-28), y sus vacantes pueden
-  seguir visibles (HZ-29, HZ-30).
+- **Verificado el 2026-10-20** (lectura del código de `develop` @ `8760b4c` por tres revisiones independientes
+  y comprobación propia de los puntos clave; no se ejecutó la app).
+- Para el servidor solo hay dos casos: **APROBADA** o **no aprobada**. Los otros cinco estados tienen los
+  mismos permisos; entre ellos solo cambia lo que hace la acción del admin y si la empresa puede editar.
+- Cuando una empresa deja de estar aprobada, sus postulantes quedan sin respuesta (HZ-27), la empresa sigue
+  viendo CVs y escribiendo por chat (HZ-28) y su perfil público sigue diciendo "Empresa Verificada" (HZ-46).
+- **Decisiones (2026-10-20):** las 11 preguntas del dominio están respondidas (DEC-015 a DEC-023, DEC-026,
+  DEC-027). Se retira además el sistema de plazas (DEC-024, DEC-025).
 
 ## 1. Cómo funciona hoy
 
 ### 1.1 Onboarding — `src/actions/perfilEmpresa.ts`, `src/app/empresa/perfil-empresa/editar/paso-1..3`
-1. Se registra (ver `01-cuentas.md`) y nace en `SIN_ENVIAR`.
-2. Completa el perfil en 3 pasos. El avance se calcula en `src/lib/perfilEmpresa.ts`:
+1. Se registra (ver `01-cuentas.md`) y nace en `SIN_ENVIAR`. Solo se capturan nombre comercial, contacto y
+   RFC opcional (`src/actions/registroEmpresa.ts:156-166`).
+2. Completa el perfil en 3 pasos:
+   - **Paso 1:** razón social, RFC, estado, municipio y CSF en PDF. La pantalla no deja guardar sin CSF;
+     el servidor no lo exige (`FormPaso1Empresa.tsx:55-63`).
+   - **Paso 2:** nombre, apellidos y cargo del contacto, teléfono opcional y casilla "Confirmo que estoy
+     autorizado por la empresa…" (`FormPaso2Empresa.tsx:14-32,148-158`).
+   - **Paso 3:** descripción, sitio web, LinkedIn, Facebook, logo, banner y hasta 5 fotos.
+3. El avance se calcula en `src/lib/perfilEmpresa.ts:49-105`:
 
-| Requisito | Peso |
+| Requisito | Peso | Nota |
+|---|---|---|
+| Base (cuenta creada) | 5 % | |
+| Razón social + RFC | 10 % | |
+| Estado y municipio | 10 % | ⚠️ Se cumple solo por los valores por defecto de la base (HZ-51); una empresa nueva arranca en 15 % |
+| Contacto autorizado (casilla) | 10 % | Se da por cumplido si está APROBADA |
+| Descripción | 25 % | |
+| Logo | 15 % | |
+| Al menos 1 foto | 15 % | |
+| CSF lista | 10 % | VALIDADA, o PENDIENTE con archivo, o empresa APROBADA |
+
+4. El botón **"Enviar Solicitud"** (o "Reenviar Solicitud" en REQUIERE_CAMBIOS) solo aparece al 100 %
+   (`src/components/SidebarEmpresa.tsx:168-187`). El servidor exige CSF lista (`perfilEmpresa.ts:489-498`) y
+   100 % (`:499-503`). Pasa a `PENDIENTE` sin historial ni aviso a los admins (P-NOT-04).
+5. **Aprobar exige menos que enviar:** RFC, razón social, estado, municipio, contacto autorizado y CSF
+   VALIDADA (`src/actions/adminEmpresas.ts:87-98`). Descripción, logo y fotos no cuentan. La ayuda pública
+   ("¿Qué necesito para validar mi empresa?", `PublicHelpCenter.tsx:42-43`) y D-04 coinciden con aprobar,
+   no con enviar.
+
+### 1.2 Lo que ve la empresa en su panel (`/empresa/inicio`)
+
+| Estado | Aviso |
 |---|---|
-| Base (cuenta creada) | 5 % |
-| Razón social + RFC | 10 % |
-| Estado y municipio | 10 % |
-| Contacto autorizado (declaración) | 10 % |
-| Descripción | 25 % |
-| Logo | 15 % |
-| Fotos de la empresa | 15 % |
-| CSF adjunta | 10 % |
+| SIN_ENVIAR | "Completa tu Perfil" / "¡Tu perfil está al 100%!" con barra y faltantes |
+| PENDIENTE | "Solicitud en Revisión… Revisión en proceso" (también tras una reactivación, sin decirle que falta la CSF) |
+| REQUIERE_CAMBIOS | "Se requieren correcciones", con barra, faltantes y la línea de tiempo de comunicaciones |
+| APROBADA | Modal "¡Cuenta Verificada!" una vez por navegador; perfil de solo lectura ("contacta a la administración") |
+| RECHAZADA | "Solicitud Rechazada… comunícate con la administración", con el motivo; sin enlace de contacto |
+| SUSPENDIDA | "Cuenta Suspendida Temporalmente — Se han detectado infracciones recientes… Tus vacantes no son visibles", con el motivo |
 
-3. **Enviar a revisión exige el 100 %** (`perfilEmpresa.ts:501-503`) y la CSF adjunta. ❓ El acuerdo
-   D-04 dice que logo, descripción y fotos son datos públicos, no de verificación (P-EMP-01).
-4. Al enviar pasa a `PENDIENTE`. ⚠️ No se avisa a los admins (P-NOT-04).
+### 1.3 Verificación por el admin — `src/actions/adminEmpresas.ts`, `RevisionWizardClient.tsx`
+Matriz en `src/lib/transicionesEmpresa.ts:9-19`. Todas las acciones bloquean la fila de la empresa y
+comparan `updatedAt` (`adminEmpresas.ts:24,36-39`). Los correos de cambio de estado van a la cola
+(`OutboxEvento`, `ESTATUS_EMPRESA`) y solo salen si corre el cron (HZ-02); no hay avisos en la app.
 
-### 1.2 Verificación por el admin — `src/actions/adminEmpresas.ts`
-La matriz de `src/lib/transicionesEmpresa.ts:9-19`:
+| Origen | Destino | Botón | Efectos hoy |
+|---|---|---|---|
+| `SIN_ENVIAR` / `REQUIERE_CAMBIOS` | `PENDIENTE` | Empresa: "Enviar/Reenviar Solicitud" | Solo cambia el estado |
+| `PENDIENTE` | `APROBADA` | "Aprobar" | Correo por cola. ⚠️ Sin historial ni registro de qué admin aprobó (HZ-36) |
+| `PENDIENTE` | `REQUIERE_CAMBIOS` | "Prevenir / Regresar" | Historial + correo. Borra la CSF **solo si no estaba revisada** |
+| `PENDIENTE` | `RECHAZADA` | "Rechazar" (modal "Rechazo Definitivo") | Historial + correo. Borra la CSF solo si no estaba revisada. No toca vacantes |
+| `APROBADA` | `REQUIERE_CAMBIOS` | "Solicitar nuevos cambios" | Historial + correo; invalida la CSF. ⚠️ **No pausa vacantes** (HZ-29) |
+| `APROBADA` | `SUSPENDIDA` | "Suspender" (detalle o tabla) | Vacantes `ABIERTA` no concluidas → `PAUSADA`. Postulaciones, reservas, cierres en curso y chat intactos. Historial + correo solo a la empresa |
+| `RECHAZADA` / `SUSPENDIDA` | `PENDIENTE` | "Activar de Nuevo" | Historial + correo; borra la CSF y su revisión; no revisa el perfil; no reabre vacantes |
 
-| Origen | Destino | Actor | Requisito | Efectos |
-|---|---|---|---|---|
-| `SIN_ENVIAR` / `REQUIERE_CAMBIOS` | `PENDIENTE` | Empresa | Perfil 100 % + CSF | Solo cambia el estado |
-| `PENDIENTE` | `APROBADA` | Admin | CSF validada + datos legales + contacto autorizado | Correo por cola (HZ-02). ⚠️ No registra qué admin aprobó (HZ-36) |
-| `PENDIENTE` | `REQUIERE_CAMBIOS` | Admin | Motivo | Borra la CSF; historial; correo |
-| `PENDIENTE` | `RECHAZADA` | Admin | Motivo | Borra la CSF; historial; correo |
-| `APROBADA` | `REQUIERE_CAMBIOS` | Admin | Motivo | Invalida la CSF. ⚠️ **No pausa vacantes** (HZ-29) |
-| `APROBADA` | `SUSPENDIDA` | Admin | Motivo | Vacantes `ABIERTA` → `PAUSADA`. Postulaciones, reservas y chat intactos. Correo solo a la empresa |
-| `RECHAZADA` / `SUSPENDIDA` | `PENDIENTE` | Admin | Motivo | Exige nueva CSF. No reabre vacantes |
+- **Revisión de la CSF** ("Datos coinciden y CSF tiene máximo 3 meses" / "Registrar discrepancia",
+  `adminEmpresas.ts:119-161`): borra el PDF y guarda resultado, fecha y revisor. Con discrepancia **no**
+  guarda el motivo, no cambia el estado ni avisa a la empresa (HZ-35).
+- **Botones que fallan:** en SIN_ENVIAR y REQUIERE_CAMBIOS la pantalla ofrece "Prevenir / Regresar" y
+  "Rechazar" y el servidor los rechaza (HZ-34).
+- **Una empresa rechazada puede tener vacantes abiertas** si antes estuvo aprobada (APROBADA → correcciones →
+  PENDIENTE → RECHAZADA): sus postulantes quedan sin respuesta.
+- El admin no ve las vacantes, candidatos ni el perfil público de la empresa desde su panel, y la lista no
+  tiene pestaña "Sin enviar" (HZ-44).
 
-❌ No existen: suspender o rechazar desde `REQUIERE_CAMBIOS` o `SIN_ENVIAR` (HZ-34), eliminar o
-desactivar la empresa.
-
-El dictamen de la CSF (`revisarConstanciaFiscal`) no cambia el estado ni avisa a la empresa (HZ-35).
-
-### 1.3 Qué puede hacer la empresa en cada estado
+### 1.4 Qué puede hacer la empresa en cada estado (hoy)
 
 | Acción | SIN_ENVIAR | PENDIENTE | REQUIERE_CAMBIOS | APROBADA | RECHAZADA | SUSPENDIDA |
 |---|---|---|---|---|---|---|
 | Iniciar sesión y ver su panel | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Editar su perfil | ✅ | ✅ | ✅ | ❌ (ni el logo) | ❌ | ❌ |
+| Editar su perfil | ✅ | ✅ ⚠️ | ✅ | ❌ (ni el logo) | ❌ | ❌ |
+| Cambiar nombre comercial o correo | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ (nadie puede, HZ-52) |
 | Crear, reabrir o extender vacantes | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ |
-| Editar texto de vacantes existentes | ✅ ⚠️ | ✅ ⚠️ | ✅ ⚠️ | ✅ | ✅ ⚠️ | ✅ ⚠️ |
-| Ver candidatos y CVs | ✅ ⚠️ | ✅ ⚠️ | ✅ ⚠️ | ✅ | ✅ ⚠️ | ✅ ⚠️ |
-| Decidir candidatos / concluir selección | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ |
-| Cerrar recepción de una vacante | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Escribir en conversaciones existentes | ✅ ⚠️ | ✅ ⚠️ | ✅ ⚠️ | ✅ | ✅ ⚠️ | ✅ ⚠️ |
-| Perfil público visible | ✅ ⚠️ | ✅ ⚠️ | ✅ ⚠️ | ✅ | ✅ ⚠️ | ✅ ⚠️ |
+| Editar o eliminar vacantes (sin historial) | ✅ ⚠️ | ✅ ⚠️ | ✅ ⚠️ | ✅ | ✅ ⚠️ | ✅ ⚠️ |
+| Pausar o cerrar recepción | ✅ ⚠️ | ✅ ⚠️ | ✅ ⚠️ | ✅ | ✅ ⚠️ | ✅ ⚠️ |
+| Ver candidatos, expedientes y CVs | ✅ ⚠️ | ✅ ⚠️ | ✅ ⚠️ | ✅ | ✅ ⚠️ | ✅ ⚠️ |
+| Marcar VISTA / EN_REVISION, aceptar, rechazar, concluir | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ |
+| Escribir en conversaciones existentes y descargar documentos | ✅ ⚠️ | ✅ ⚠️ | ✅ ⚠️ | ✅ | ✅ ⚠️ | ✅ ⚠️ |
+| Enviar invitaciones de chat nuevas | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ |
+| Publicar en comunidad / acreditar experiencias | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ |
+| Comentar y dar "me gusta" en comunidad | ✅ ⚠️ | ✅ ⚠️ | ✅ ⚠️ | ✅ | ✅ ⚠️ | ✅ ⚠️ |
+| Perfil público visible con "Empresa Verificada" | ✅ ⚠️ | ✅ ⚠️ | ✅ ⚠️ | ✅ | ✅ ⚠️ | ✅ ⚠️ |
 
-⚠️ = probablemente no debería poder (HZ-28, HZ-30, HZ-42). ❓ P-EMP-03, P-EMP-06.
+⚠️ = no debería poder según las decisiones de este dominio (HZ-28, HZ-46, HZ-60; DEC-016, DEC-019, DEC-026,
+DEC-027).
+
+### 1.5 Dónde aparece una empresa y sus vacantes
+
+| Superficie | ¿Filtra empresa aprobada? |
+|---|---|
+| `/vacantes`, `/inicio`, `/tv`, `/api/vacantes`, cifras de la portada | ✅ Sí (y vacante ABIERTA y vigente) |
+| Recomendaciones del estudiante | ❌ No (ni fecha, HZ-50) |
+| Perfil público y su vacante destacada (`/e/…`, `/v/…`, QR) | ❌ No (HZ-30, HZ-46, HZ-47) |
+| Muro de comunidad (publicaciones, comentarios) | ❌ No |
+| Postular | ✅ Sí, en el servidor (`src/lib/vacanteEstatus.ts:23-29`) |
 
 ## 2. Reglas
 
 ### RN-EMP-01 · Solo una empresa aprobada puede publicar vacantes y decidir candidatos
 Decisión: 🟡 Por ratificar · Código: ✅ Cumple
-Evidencia: `vacantes.ts:158-160`, `postulaciones.ts:451,545`
+Evidencia: `src/actions/vacantes.ts:160-164`, `src/actions/postulaciones.ts:451,545`. Excepción decidida: en
+REQUIERE_CAMBIOS después de haber estado aprobada puede marcar EN_REVISION y rechazar (DEC-019).
 
 ### RN-EMP-02 · El registro de empresa acepta correos de cualquier dominio
 Decisión: 🟢 Aprobada (DEC-005) · Código: ❌ No cumple (HZ-01)
@@ -83,19 +131,31 @@ Decisión: 🟢 Aprobada (DEC-015) · Código: ❌ No cumple (hoy exige el 100 %
 - Aprobar ya exige exactamente estos datos (`src/actions/adminEmpresas.ts:87-98`).
 
 ### RN-EMP-04 · Las transiciones de estado siguen la matriz acordada
-Decisión: 🟡 Por ratificar (D-05) · ❓ estados faltantes (P-ADM-02) · Código: ✅ Cumple
+Decisión: 🟢 Aprobada (DEC-016, DEC-019, DEC-020, DEC-022, DEC-023, DEC-026) · ❓ otros orígenes (P-ADM-02) · Código: ❌ No cumple (la matriz de hoy es la de §1.3)
+
+| Origen | Destino | Actor | Regla |
+|---|---|---|---|
+| `SIN_ENVIAR` / `REQUIERE_CAMBIOS` | `PENDIENTE` | Empresa | Datos de verificación completos (RN-EMP-03) |
+| `PENDIENTE` | `APROBADA` | Admin | CSF validada; queda registrado quién aprobó |
+| `PENDIENTE` | `REQUIERE_CAMBIOS` | Admin, o automático al registrar una discrepancia de CSF | Motivo visible (RN-EMP-18) |
+| `PENDIENTE` | `RECHAZADA` | Admin | Motivo; definitivo salvo reapertura (RN-EMP-19) |
+| `APROBADA` | `REQUIERE_CAMBIOS` | Admin | Pausa vacantes; puede ver, marcar EN_REVISION, rechazar y chatear (RN-EMP-07, RN-EMP-08) |
+| `APROBADA` / `REQUIERE_CAMBIOS` | `SUSPENDIDA` | Admin | Congela 30 días (RN-EMP-09) |
+| `SUSPENDIDA` | `APROBADA` | Admin | Levanta la suspensión; todo continúa (RN-EMP-10) |
+| `RECHAZADA` | `REQUIERE_CAMBIOS` | Admin | Reabre; nueva CSF (RN-EMP-10) |
+
+En PENDIENTE la empresa no edita (RN-EMP-13). Ninguna reactivación deja a la empresa en PENDIENTE.
 
 ### RN-EMP-05 · Todo rechazo, solicitud de cambios, suspensión o reactivación lleva motivo visible para la empresa
-Decisión: 🟡 Por ratificar (D-05) · Código: ✅ Cumple
+Decisión: 🟡 Por ratificar (D-05) · Código: 🟠 Parcial (la reactivación borra el motivo y la empresa no lo ve en la app; el servidor no valida el asunto de la corrección)
 
 ### RN-EMP-06 · La empresa recibe aviso de cada cambio de estado
-Decisión: 🟡 Por ratificar · Código: ❌ No cumple (solo correo por cola, HZ-02; sin aviso en la app)
+Decisión: 🟡 Por ratificar · ❓ canal (P-NOT-01) · Código: ❌ No cumple (solo correo por cola, HZ-02; en la app solo el modal "¡Cuenta Verificada!" al aprobar)
 
 ### RN-EMP-07 · Una empresa no aprobada no ve datos de candidatos ni les escribe
 Decisión: 🟢 Aprobada (correcciones: DEC-019 · suspendida: DEC-026) · Código: ❌ No cumple (HZ-28)
-- **En REQUIERE_CAMBIOS después de haber estado aprobada:** puede ver a sus candidatos y rechazarlos;
-  no puede aceptar ni elegir. ❓ Detalles: si puede pasar a EN_REVISION y si puede seguir escribiendo
-  por chat.
+- **En REQUIERE_CAMBIOS después de haber estado aprobada:** puede ver a sus candidatos, marcarlos EN_REVISION,
+  rechazarlos y escribirles por chat; no puede aceptar ni elegir.
 - **SUSPENDIDA:** no ve CVs ni expedientes; el chat queda de solo lectura para ambos; no comenta ni da
   "me gusta" en comunidad.
 - **Sin haber sido aprobada** (SIN_ENVIAR, PENDIENTE, RECHAZADA sin historial): no tiene candidatos.
@@ -154,6 +214,17 @@ Decisión: 🟢 Aprobada (DEC-016) · Código: ❌ No cumple (la empresa puede e
 - **Entonces** no puede editar su perfil ni reemplazar la CSF
 - **Si** necesita corregir algo, el admin la regresa a REQUIERE_CAMBIOS
 
+### RN-EMP-14 · El perfil público de una empresa solo se muestra si está aprobada
+Decisión: 🟢 Aprobada (DEC-027) · Código: ❌ No cumple (HZ-30, HZ-46, HZ-47, HZ-48)
+- **Dado** una empresa que no está APROBADA
+- **Cuando** alguien abre su perfil público (directo, por `/e/…`, `/v/…` o QR)
+- **Entonces** ve "Esta empresa no está disponible por ahora", salvo la propia empresa y los admins, que
+  ven una vista previa
+- "Empresa Verificada" y "Validada" solo aparecen si la empresa está aprobada
+- La vacante destacada muestra "Postular" solo si está ABIERTA; si no, "Esta vacante ya no recibe
+  postulaciones" (también para empresas aprobadas)
+- Abrir el perfil no escribe en la base de datos
+
 ### RN-EMP-15 · Para publicar vacantes la empresa debe tener logo y descripción
 Decisión: 🟢 Aprobada (DEC-015; no se pueden quitar después, DEC-017) · Código: ⬜ No existe (crear vacante solo exige APROBADA, `src/actions/vacantes.ts:160-164`)
 - **Dado** una empresa aprobada sin logo o sin descripción
@@ -194,13 +265,11 @@ Decisión: 🟢 Aprobada (DEC-023) · Código: ❌ No cumple (rechazar no toca v
 - La empresa rechazada no puede reenviar su solicitud; su panel enlaza al Centro de ayuda
 - El modal del admin no dice "veredicto final" sin aclarar que la escuela puede reabrirla
 
-### RN-EMP-14 · El perfil público de una empresa solo se muestra si está aprobada
-Decisión: ❓ Abierta (P-EMP-06) · Código: ❌ No cumple (HZ-30)
-
 ## 3. Preguntas abiertas de este dominio
 
-P-EMP-01 a P-EMP-09 en [`preguntas-abiertas.md`](preguntas-abiertas.md#empresa).
+P-EMP-01 a P-EMP-11 en [`preguntas-abiertas.md`](preguntas-abiertas.md#empresa), todas respondidas.
 
 ## 4. Hallazgos relacionados
 
-HZ-01, HZ-27, HZ-28, HZ-29, HZ-30, HZ-34, HZ-35, HZ-36, HZ-42 en [`hallazgos.md`](hallazgos.md).
+HZ-01, HZ-27, HZ-28, HZ-29, HZ-30, HZ-34, HZ-35, HZ-36, HZ-42, HZ-44, HZ-46 a HZ-55, HZ-58 a HZ-60 en
+[`hallazgos.md`](hallazgos.md).

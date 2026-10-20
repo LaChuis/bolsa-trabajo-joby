@@ -59,6 +59,21 @@ candidato a ticket en Jira (proyecto **KAN**).
 | HZ-43 | 🟡 Medio | 3-4 | POS | El estudiante no puede retirarse pasados 5 minutos | P-POS-02 | — |
 | HZ-44 | 🟡 Medio | 3-4 | ADM | La escuela no puede administrar estudiantes ni vacantes | P-ADM-01 | — |
 | HZ-45 | ⚪ Bajo | 2 | GEN | El límite de frecuencia vive en la memoria del servidor y no funciona en Vercel | P-GEN-02 | — |
+| HZ-46 | 🟠 Alto | 0 | EMP | El perfil público dice "Empresa Verificada" en cualquier estado | ✅ DEC-027 | — |
+| HZ-47 | 🟡 Medio | 0 | EMP/VAC | La vacante de un enlace o QR se muestra en cualquier estado con "Postular" | ✅ DEC-027 | — |
+| HZ-48 | ⚪ Bajo | 0 | EMP | Abrir el perfil público crea un perfil de comunidad activo | ✅ DEC-027 | — |
+| HZ-49 | 🟡 Medio | 3-4 | GEN | Las direcciones públicas se pueden recorrer (ID reversible o numérico) | ✅ DEC-027 (mitiga) | — |
+| HZ-50 | 🟡 Medio | 0 | VAC | Las recomendaciones muestran vacantes de empresas no aprobadas y vencidas | — | — |
+| HZ-51 | ⚪ Bajo | 3-4 | EMP | La ubicación cuenta como capturada por valores por defecto | ✅ DEC-015 | — |
+| HZ-52 | 🟡 Medio | 3-4 | EMP/CTA | Nadie puede cambiar el nombre comercial ni el correo de una cuenta | ✅ DEC-018 | — |
+| HZ-53 | 🟡 Medio | 3-4 | EMP | La CSF no se borra si nunca se envía, su revisión se sobrescribe y no se registra quién la descarga | ✅ DEC-021 | — |
+| HZ-54 | ⚪ Bajo | 3-4 | EMP/ADM | Textos de pantalla que contradicen el comportamiento | ✅ DEC-023, DEC-026 | — |
+| HZ-55 | ⚪ Bajo | 0 | ADM | El modal "Pedir nuevos cambios" no se cierra al confirmar | — | — |
+| HZ-56 | ⚪ Bajo | 0 | GEN | `/test-slide` es una página pública en producción | — | — |
+| HZ-57 | ⚪ Bajo | 0 | ADM | Las acciones del admin refrescan una ruta que no existe | — | — |
+| HZ-58 | 🟡 Medio | 0 | POS | La lista de candidatos manda el CV completo de cada postulante al navegador | — | — |
+| HZ-59 | 🟡 Medio | 2 | GEN | Las estadías se acreditan solas aunque la empresa esté suspendida | P-GEN-02 · DEC-026 | — |
+| HZ-60 | ⚪ Bajo | 2 | GEN | Una empresa no aprobada puede comentar y dar "me gusta" en comunidad | P-GEN-02 · DEC-026 | — |
 
 ---
 
@@ -89,6 +104,12 @@ candidato a ticket en Jira (proyecto **KAN**).
   `verifiedAt`, `scheduledDeletionAt`, `numPosiciones`, `procesoConcluidoAt` o `editableHasta` no
   aparecen en ninguna. El `README.md` indica usar `prisma db push`. Existe un SQL manual suelto
   (`prisma/migrations/manual_estatus_vacante.sql`).
+- **Ampliación (2026-10-20):** en total 26 modelos no tienen `CREATE TABLE` (además de los anteriores:
+  `ExperienciaEstudiante`, `TestimonioEmpresa`, `SolicitudContacto`, `Conversacion`, `Mensaje`,
+  `ComentarioPublicacion`, `Subscription`, `AIUsageLog`, entre otros); `Notificacion`, `Conversacion` y
+  `ComentarioPublicacion` reciben `ALTER` sin haberse creado; `Empresa.banner_url` no tiene migración; y
+  `Publicacion.empresaId` es `NOT NULL` en la migración pero opcional en el esquema. No hay usuarios en
+  producción (2026-10-20), lo que facilita generar una migración base.
 - **Impacto:** no se puede recrear la base desde cero ni saber si producción coincide con el código.
 - **Ticket:** `[HZ-03] Generar una migración base (baseline) contra la base de producción y dejar de usar db push`
 
@@ -219,6 +240,61 @@ candidato a ticket en Jira (proyecto **KAN**).
 
 ---
 
+### HZ-46 · El perfil público dice "Empresa Verificada" en cualquier estado
+- **Severidad:** 🟠 Alto · **Verificado**
+- **Evidencia:** el texto está fijo en `src/app/perfil-publico-empresa/[id]/page.tsx:430-432`; las
+  publicaciones de la empresa en su perfil fuerzan `estatus_verificacion: "APROBADA"` (`:316`) y por eso
+  muestran "Validada". Una cuenta recién creada, incluso sin verificar su correo, ya tiene ese perfil.
+- **Impacto:** cualquiera puede presentarse como empresa verificada por la UT (nombre y logo sin revisar).
+- **Ticket:** `[HZ-46] Mostrar "Empresa Verificada" y "Validada" solo para empresas aprobadas`
+
+### HZ-47 · La vacante de un enlace o QR se muestra en cualquier estado con "Postular"
+- **Severidad:** 🟡 Medio · **Verificado**
+- **Evidencia:** si la vacante del enlace no está entre las abiertas, se busca sin filtrar estado
+  (`perfil-publico-empresa/[id]/page.tsx:150-174`) y se muestra el botón "Postular" (`:551-564`), que
+  luego falla en el servidor. Pasa también con empresas aprobadas. La lista de vacantes de la empresa se
+  calcula (`:176`) pero nunca se muestra.
+- **Ticket:** `[HZ-47] La vacante destacada indica si ya no recibe postulaciones`
+
+### HZ-48 · Abrir el perfil público crea un perfil de comunidad activo
+- **Severidad:** ⚪ Bajo · **Verificado**
+- **Evidencia:** `perfil-publico-empresa/[id]/page.tsx:233-245` crea `PerfilComunidad` con
+  `presenciaSocialActiva` y `mostrarEnInternet` en `true` al recibir una visita, en cualquier estado.
+  Contradice `src/actions/comunidad/helpers.ts:33-41`.
+- **Ticket:** `[HZ-48] El perfil público no escribe en la base de datos`
+
+### HZ-50 · Las recomendaciones muestran vacantes de empresas no aprobadas y vencidas
+- **Severidad:** 🟡 Medio · **Verificado**
+- **Evidencia:** `src/actions/vacantes/recomendaciones.ts:51-52` solo filtra `estatus: "ABIERTA"`; no
+  exige empresa aprobada ni fecha vigente, a diferencia de `/vacantes` e `/inicio`.
+- **Ticket:** `[HZ-50] Las recomendaciones usan el mismo filtro de visibilidad que el catálogo`
+
+### HZ-55 · El modal "Pedir nuevos cambios" no se cierra al confirmar
+- **Severidad:** ⚪ Bajo · **Verificado**
+- **Evidencia:** `src/app/admin/(dashboard)/empresas/[id]/RevisionWizardClient.tsx:138-147` no cierra el
+  modal tras el éxito.
+- **Ticket:** `[HZ-55] Cerrar el modal de cambios tras confirmar`
+
+### HZ-56 · `/test-slide` es una página pública en producción
+- **Severidad:** ⚪ Bajo · **Verificado**
+- **Evidencia:** `src/app/test-slide/page.tsx` consulta vacantes sin sesión ni protección.
+- **Ticket:** `[HZ-56] Quitar o proteger la página de prueba /test-slide`
+
+### HZ-57 · Las acciones del admin refrescan una ruta que no existe
+- **Severidad:** ⚪ Bajo · **Verificado** (impacto bajo: las páginas son dinámicas)
+- **Evidencia:** `revalidatePath("/admin/dashboard")` en `src/actions/adminEmpresas.ts:112,202,248` y
+  otras; el panel está en `/admin`.
+- **Ticket:** `[HZ-57] Refrescar las rutas reales del panel admin`
+
+### HZ-58 · La lista de candidatos manda el CV completo de cada postulante al navegador
+- **Severidad:** 🟡 Medio · **Verificado**
+- **Evidencia:** `src/app/empresa/(dashboard)/candidatos/[vacanteHashId]/page.tsx:40-41` selecciona
+  `cv_url_snapshot` y `perfil_snapshot` completos y los pasa a un componente cliente
+  (`TablaCandidatosClient.tsx:1`), aunque la tabla no los muestra.
+- **Impacto:** páginas pesadas y datos personales de más en el navegador. Es el equivalente, del lado de
+  la empresa, de HZ-04.
+- **Ticket:** `[HZ-58] La lista de candidatos solo envía los campos que muestra`
+
 ## Etapa 2 · Congelar extras
 
 ### HZ-22 · El panel del estudiante depende de comunidad y chat
@@ -264,6 +340,19 @@ candidato a ticket en Jira (proyecto **KAN**).
   contadores en la base de datos.
 - **Ticket:** `[HZ-45] Guardar los límites de frecuencia en la base de datos`
 
+### HZ-59 · Las estadías se acreditan solas aunque la empresa esté suspendida
+- **Severidad:** 🟡 Medio · **Verificado**
+- **Evidencia:** `src/actions/experiencias/acreditaciones.ts:155-170` pasa una experiencia a
+  `ACREDITACION_AUTOMATICA` tras 3 recordatorios o 45 días, sin revisar el estado de la empresa; los
+  recordatorios tampoco lo revisan (`:226-290`).
+- **Ticket:** `[HZ-59] Detener recordatorios y acreditación automática con la empresa suspendida`
+
+### HZ-60 · Una empresa no aprobada puede comentar y dar "me gusta" en comunidad
+- **Severidad:** ⚪ Bajo · **Verificado**
+- **Evidencia:** `src/actions/comunidad/comentarios.ts` no revisa el estado de la empresa; publicar sí lo
+  exige (`src/actions/comunidad/publicaciones.ts:32`).
+- **Ticket:** `[HZ-60] Comentar y reaccionar exigen empresa aprobada`
+
 ## Etapas 3-4 · Requieren decisión
 
 Los tickets de estos hallazgos se redactan **después** de responder su pregunta.
@@ -288,8 +377,10 @@ Los tickets de estos hallazgos se redactan **después** de responder su pregunta
 
 ### HZ-30 · Perfil público de empresa visible en cualquier estado
 - **Severidad:** 🟠 Alto · **Verificado**
-- **Evidencia:** `/perfil-publico-empresa/[id]`, `/e/[id]` y `/v/[id]` no filtran por estado;
-  muestran la vacante destacada con "Postular".
+- **Evidencia:** la consulta de `src/app/perfil-publico-empresa/[id]/page.tsx:93-126` no filtra por
+  estado de la empresa. `/e/[id]` y `/v/[id]` solo redirigen a esa página con `?vacante=`
+  (`src/app/e/[id]/page.tsx:8-17`, `src/app/v/[id]/page.tsx:23-38`), que es el formato de los QR. Ver
+  también HZ-46 a HZ-49.
 
 ### HZ-31 · La baja del estudiante borra sus postulaciones
 - **Severidad:** 🟠 Alto · **Verificado**
@@ -310,8 +401,11 @@ Los tickets de estos hallazgos se redactan **después** de responder su pregunta
 
 ### HZ-34 · El admin no puede suspender ni rechazar desde REQUIERE_CAMBIOS o SIN_ENVIAR
 - **Severidad:** 🟡 Medio · **Verificado**
-- **Evidencia:** `src/lib/transicionesEmpresa.ts:9-19`; la pantalla ofrece los botones y el servidor
-  falla (`RevisionWizardClient.tsx:399-430`).
+- **Evidencia:** `src/lib/transicionesEmpresa.ts:9-19`. En SIN_ENVIAR y REQUIERE_CAMBIOS la pantalla
+  ofrece "Prevenir / Regresar" y "Rechazar" y el servidor responde "No puedes realizar esta transición…"
+  (`RevisionWizardClient.tsx:399-423`, `src/actions/adminEmpresas.ts:34`). "Suspender" solo se ofrece en
+  APROBADA, así que no falla; tampoco se puede suspender desde PENDIENTE ni rechazar desde APROBADA o
+  SUSPENDIDA. DEC-026 pide poder suspender desde REQUIERE_CAMBIOS.
 
 ### HZ-35 · Revisión de CSF frágil y sin aviso
 - **Severidad:** 🟡 Medio · **Verificado en código**
@@ -362,3 +456,44 @@ Los tickets de estos hallazgos se redactan **después** de responder su pregunta
 - **Severidad:** 🟡 Medio · **Verificado**
 - **Evidencia:** solo existen rutas admin de empresas, configuración y moderación; "Vacantes
   activas" enlaza a `#` (`admin/(dashboard)/page.tsx:74`).
+
+### HZ-49 · Las direcciones públicas se pueden recorrer
+- **Severidad:** 🟡 Medio · **Verificado**
+- **Evidencia:** `src/lib/hash.ts:8-22` ofusca el ID con una sal fija y reversible, y `decodeId` acepta
+  también números directos (`:61-66`). Se pueden recorrer `/perfil-publico-empresa/1..N`.
+- **Impacto:** hoy revela todas las empresas, incluidas rechazadas y sin enviar. Con DEC-027 solo
+  quedarían visibles las aprobadas.
+
+### HZ-51 · La ubicación cuenta como capturada por valores por defecto
+- **Severidad:** ⚪ Bajo · **Verificado**
+- **Evidencia:** `Empresa.estado` y `municipio` tienen valores por defecto ("Quintana Roo", "Othón P.
+  Blanco", `prisma/schema.prisma:242-243`); el registro no los asigna, así que una empresa nueva ya suma
+  el 10 % de ubicación (`src/lib/perfilEmpresa.ts:61-66`) y arranca en 15 %.
+
+### HZ-52 · Nadie puede cambiar el nombre comercial ni el correo de una cuenta
+- **Severidad:** 🟡 Medio · **Verificado**
+- **Evidencia:** `nombre_comercial` solo se escribe al registrarse (`src/actions/registroEmpresa.ts:71,158`);
+  ninguna acción actualiza `User.correo`; la empresa no tiene pantalla de configuración.
+- **Impacto:** si el reclutador deja la empresa, conserva el acceso a los CVs y la empresa no puede
+  abrir otra cuenta (RFC único).
+
+### HZ-53 · La CSF no se borra si nunca se envía, su revisión se sobrescribe y no se registra quién la descarga
+- **Severidad:** 🟡 Medio · **Verificado**
+- **Evidencia:** solo se borra al revisar, rechazar, pedir correcciones, reactivar o cambiar RFC/razón
+  social (`src/actions/adminEmpresas.ts:142-151,174-182,220-229,269-278,380-389`); una CSF subida en
+  SIN_ENVIAR o REQUIERE_CAMBIOS sin enviar se queda indefinidamente. El resultado y el revisor se
+  sobrescriben en cada ciclo. La ruta de descarga
+  (`src/app/api/admin/empresas/[id]/constancia-fiscal/route.ts`) no registra quién descarga.
+- **Impacto:** el aviso de privacidad promete otra cosa (`src/app/aviso-de-privacidad/page.tsx:118`).
+
+### HZ-54 · Textos de pantalla que contradicen el comportamiento
+- **Severidad:** ⚪ Bajo · **Verificado**
+- **Evidencia:**
+  - "Esta empresa perderá su acceso público…" al suspender (`RevisionWizardClient.tsx:570`): sigue
+    entrando y su perfil sigue visible.
+  - "Rechazo Definitivo… veredicto final" (`:535-537`): el admin puede reactivarla.
+  - "Cuenta Suspendida Temporalmente" (`empresa/(dashboard)/inicio/page.tsx:210`): no existe un plazo.
+  - "Tu cuenta corporativa está siendo revisada…" para cualquier estado no aprobado
+    (`src/components/empresa/VacantesClient.tsx:115`), incluida la suspensión.
+  - "Penalizadas sin acceso" en el panel admin (`admin/(dashboard)/page.tsx:54`): sí tienen acceso.
+- **Ticket:** ajustar los textos al implementar DEC-023 y DEC-026.

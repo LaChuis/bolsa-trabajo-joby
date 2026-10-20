@@ -6,7 +6,8 @@
 > **Base del análisis:** código de `develop` en `3b8c1da` (2026-10-20), idéntico a `main`.
 > **Estado:** primera versión. Describe el comportamiento actual y deja marcadas con ❓ las
 > decisiones pendientes para responderlas en sesiones posteriores.
-> **Sesiones de decisión:** Cuentas ✅ (2026-10-20, DEC-004 a DEC-014).
+> **Sesiones de decisión:** Cuentas ✅ (2026-10-20, DEC-004 a DEC-014) · Empresa ✅ (2026-10-20,
+> DEC-015 a DEC-027, incluido el retiro del sistema de plazas).
 
 ## Por qué existe
 

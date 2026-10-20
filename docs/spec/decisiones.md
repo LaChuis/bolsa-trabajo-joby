@@ -241,6 +241,8 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
   del admin. Al reaprobarla, la empresa reabre sus vacantes a mano.
 - **Motivo:** patrón de modo restringido: ver sí, comprometer plazas no; rechazar cierra procesos y
   evita que el estudiante quede esperando.
+- **Detalle (2026-10-20):** en REQUIERE_CAMBIOS también puede marcar candidatos como EN_REVISION y
+  escribir por chat (no comprometen nada).
 - **Requiere:** guardar que la empresa ya había sido aprobada (hoy aprobar no deja registro, HZ-36).
 - **Alternativas descartadas:** solo ver; operar normal; dejar las vacantes abiertas (hoy).
 - **Reglas afectadas:** RN-EMP-07, RN-EMP-08, RN-EMP-17. Corrige HZ-29.
@@ -355,6 +357,25 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 - **Motivo:** suspender y desactivar tienen sentidos distintos; ningún estudiante espera más de 30 días.
 - **Alternativas descartadas:** cerrar todo de inmediato; que el admin elija cada vez.
 - **Reglas afectadas:** RN-EMP-07, RN-EMP-08, RN-EMP-09, RN-EMP-17, RN-ADM-04. Corrige HZ-27 y HZ-28.
+
+### DEC-027 · El perfil público solo se muestra si la empresa está aprobada
+- **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Vigente
+- **Pregunta:** P-EMP-06
+- **Decisión:** `/perfil-publico-empresa/[id]` (y los enlaces `/e/…`, `/v/…` que llevan a él) solo muestra
+  el perfil si la empresa está APROBADA. En cualquier otro estado muestra una página "Esta empresa no
+  está disponible por ahora" (no el 404 genérico). La propia empresa y los admins lo ven como vista
+  previa. Además, en cualquier caso:
+  1. la insignia "Empresa Verificada" (y "Validada" en sus publicaciones) solo aparece si la empresa
+     está aprobada;
+  2. la vacante destacada por enlace o QR muestra "Postular" solo si está abierta; si no, "Esta vacante
+     ya no recibe postulaciones";
+  3. abrir el perfil deja de crear registros en la base.
+- **Motivo:** hoy cualquier cuenta, incluso sin correo verificado, tiene un perfil con "Empresa
+  Verificada" y un QR para compartir; con A, recorrer IDs solo revela empresas aprobadas.
+- **Alternativas descartadas:** visible con aviso; como hoy.
+- **Pendiente:** ocultar o desactivar los enlaces internos (muro, tarjetas de logro) a empresas no
+  aprobadas.
+- **Reglas afectadas:** RN-EMP-14. Corrige HZ-30 y los hallazgos de perfil público (HZ-46 a HZ-48).
 
 ## Acuerdos heredados por ratificar
 

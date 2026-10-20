@@ -145,7 +145,7 @@ Decisión: 🟢 Aprobada (DEC-024) · Código: ❌ Hoy crea una reserva que el e
 Decisión: 🟡 Por ratificar · Código: ❌ No cumple (la empresa no ve reservas declinadas o vencidas, HZ-33; se resuelve al retirar las plazas, DEC-024)
 
 ### RN-POS-10 · Toda postulación termina con una respuesta para el estudiante
-Decisión: ❓ Abierta (P-VAC-02, P-ADM-03) · Código: ❌ No cumple (HZ-27)
+Decisión: 🟢 en estados de la empresa (DEC-019, DEC-023, DEC-026) · ❓ vacantes vencidas o abandonadas (P-VAC-02) · Código: ❌ No cumple (HZ-27)
 Ningún evento (pausa, vencimiento, cierre, suspensión de la empresa) deja una postulación "en
 proceso" sin plazo.
 

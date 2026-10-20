@@ -12,7 +12,7 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
 
 ## Resumen
 
-**Progreso:** 23 de 53 respondidas · Cuentas ✅ · Empresa en curso (sesión del 2026-10-20).
+**Progreso:** 24 de 53 respondidas · Cuentas ✅ · Empresa ✅ (sesión del 2026-10-20).
 
 | ID | Pregunta | Prioridad |
 |---|---|---|
@@ -35,7 +35,7 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
 | P-EMP-03 | ✅ Efectos de suspender una empresa | 🔴 |
 | P-EMP-04 | ✅ Devolver una aprobada a correcciones | 🟠 |
 | P-EMP-05 | ✅ Reactivación de empresas | ⚪ |
-| P-EMP-06 | Perfil público de empresas no aprobadas | 🟠 |
+| P-EMP-06 | ✅ Perfil público de empresas no aprobadas | 🟠 |
 | P-EMP-07 | ✅ Edición durante la revisión | ⚪ |
 | P-EMP-08 | ✅ CSF que no coincide | ⚪ |
 | P-EMP-09 | ✅ Mantener la CSF como requisito | 🟠 |
@@ -248,7 +248,7 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
 - **Opciones:** A) 404 si no está aprobada · B) visible con aviso.
 - **Recomendación:** A.
 - **Afecta:** RN-EMP-14.
-- **Respuesta:** ❓
+- **Respuesta:** ✅ 2026-10-20 · **A**: solo se muestra si está APROBADA; en otro estado, página "Esta empresa no está disponible por ahora" (no el 404 genérico); la propia empresa y el admin la ven como vista previa. Además: la insignia "Empresa Verificada" deja de ser fija, la vacante del enlace/QR solo muestra "Postular" si está abierta y abrir el perfil deja de escribir en la base (DEC-027).
 
 ### P-EMP-07 · ¿La empresa puede editar mientras está en revisión? ⚪
 - **Hoy:** sí, incluso reemplazar la CSF; el admin podría aprobar algo distinto a lo que revisó
