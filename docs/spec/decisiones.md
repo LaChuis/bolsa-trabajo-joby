@@ -177,7 +177,7 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 - **Reglas afectadas:** `01-cuentas.md` §2.2, RN-CTA-10, RN-CTA-11, RN-CTA-19.
 
 ### DEC-015 · Requisitos para enviar la solicitud y para publicar
-- **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Vigente
+- **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Reemplazada por DEC-028
 - **Pregunta:** P-EMP-01
 - **Decisión:** para enviar la solicitud de revisión se exigen solo los datos de verificación: razón
   social, RFC, estado y municipio elegidos por la empresa (no los valores por defecto), contacto
@@ -380,6 +380,26 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 - **Pendiente:** ocultar o desactivar los enlaces internos (muro, tarjetas de logro) a empresas no
   aprobadas.
 - **Reglas afectadas:** RN-EMP-14. Corrige HZ-30 y los hallazgos de perfil público (HZ-46 a HZ-48).
+
+### DEC-028 · Perfil completo para enviar y para aprobar (como hoy, afinado)
+- **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Vigente (reemplaza DEC-015)
+- **Pregunta:** P-EMP-01 (revisada)
+- **Decisión:** se mantiene lo que hoy exige enviar la solicitud: datos de verificación (razón social,
+  RFC, estado, municipio, contacto autorizado, CSF) más logo, descripción y al menos una foto. Se afina:
+  - la ubicación debe elegirla la empresa (hoy cuenta por los valores por defecto, HZ-51);
+  - aprobar también exige el perfil completo (hoy solo revisa los datos legales y la CSF);
+  - la ayuda pública ("¿Qué necesito para validar mi empresa?") enumera todos los requisitos.
+  Como en PENDIENTE no se edita (DEC-016) y logo y descripción no se pueden quitar (DEC-017), el perfil
+  que el admin aprueba es el que ven los estudiantes.
+- **Motivo:** el admin revisa el perfil completo en una sola vuelta; logo, descripción y fotos no
+  prueban que la empresa exista, pero son una señal más (que la descripción corresponda a la actividad de
+  la CSF, que las fotos muestren un lugar real). La verificación real sigue siendo la CSF.
+- **Se aparta de D-04**, que consideraba esos datos solo públicos; pendiente de confirmar con
+  Vinculación (P-GEN-04).
+- **Alternativas descartadas:** solo datos de verificación para aprobar (DEC-015); lista de comprobación
+  contra empresas fantasma (CSF validada con su QR en el SAT, RFC fuera de la lista 69-B, contacto
+  confirmado): no por ahora.
+- **Reglas afectadas:** RN-EMP-03, RN-EMP-15 (retirada).
 
 ## Acuerdos heredados por ratificar
 

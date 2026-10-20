@@ -10,8 +10,8 @@ Onboarding, verificación por la escuela, estados de la empresa y qué puede hac
   mismos permisos; entre ellos solo cambia lo que hace la acción del admin y si la empresa puede editar.
 - Cuando una empresa deja de estar aprobada, sus postulantes quedan sin respuesta (HZ-27), la empresa sigue
   viendo CVs y escribiendo por chat (HZ-28) y su perfil público sigue diciendo "Empresa Verificada" (HZ-46).
-- **Decisiones (2026-10-20):** las 11 preguntas del dominio están respondidas (DEC-015 a DEC-023, DEC-026,
-  DEC-027). Se retira además el sistema de plazas (DEC-024, DEC-025).
+- **Decisiones (2026-10-20):** las 11 preguntas del dominio están respondidas (DEC-016 a DEC-023, DEC-026 a
+  DEC-028; DEC-015 quedó reemplazada por DEC-028). Se retira además el sistema de plazas (DEC-024, DEC-025).
 
 ## 1. Cómo funciona hoy
 
@@ -122,13 +122,13 @@ REQUIERE_CAMBIOS después de haber estado aprobada puede marcar EN_REVISION y re
 ### RN-EMP-02 · El registro de empresa acepta correos de cualquier dominio
 Decisión: 🟢 Aprobada (DEC-005) · Código: ❌ No cumple (HZ-01)
 
-### RN-EMP-03 · Para enviar a revisión se exigen solo los datos de verificación
-Decisión: 🟢 Aprobada (DEC-015) · Código: ❌ No cumple (hoy exige el 100 %, con logo, descripción y fotos)
-- Datos de verificación (D-04): razón social, RFC, estado y municipio **elegidos por la empresa**,
-  contacto autorizado y CSF.
-- Hoy la ubicación cuenta como capturada por los valores por defecto de la base ("Quintana Roo",
-  "Othón P. Blanco"); debe exigirse que la empresa la elija.
-- Aprobar ya exige exactamente estos datos (`src/actions/adminEmpresas.ts:87-98`).
+### RN-EMP-03 · Para enviar a revisión y para aprobar se exige el perfil completo
+Decisión: 🟢 Aprobada (DEC-028) · Código: 🟠 Parcial (enviar ya exige el 100 %; aprobar no lo revisa; la ubicación cuenta por defecto, HZ-51)
+- Datos de verificación: razón social, RFC, estado y municipio **elegidos por la empresa**, contacto
+  autorizado y CSF.
+- Datos públicos: logo, descripción y al menos una foto.
+- Aprobar exige lo mismo (hoy `src/actions/adminEmpresas.ts:87-98` solo revisa los datos legales y la CSF).
+- La ayuda pública (`src/components/PublicHelpCenter.tsx:42-43`) enumera todos los requisitos.
 
 ### RN-EMP-04 · Las transiciones de estado siguen la matriz acordada
 Decisión: 🟢 Aprobada (DEC-016, DEC-019, DEC-020, DEC-022, DEC-023, DEC-026) · ❓ otros orígenes (P-ADM-02) · Código: ❌ No cumple (la matriz de hoy es la de §1.3)
@@ -230,10 +230,7 @@ Decisión: 🟢 Aprobada (DEC-027) · Código: ❌ No cumple (HZ-30, HZ-46, HZ-4
 - Abrir el perfil no escribe en la base de datos
 
 ### RN-EMP-15 · Para publicar vacantes la empresa debe tener logo y descripción
-Decisión: 🟢 Aprobada (DEC-015; no se pueden quitar después, DEC-017) · Código: ⬜ No existe (crear vacante solo exige APROBADA, `src/actions/vacantes.ts:160-164`)
-- **Dado** una empresa aprobada sin logo o sin descripción
-- **Cuando** intenta publicar una vacante
-- **Entonces** se le pide completarlos primero
+Decisión: ⚫ Retirada (DEC-028: ya se exigen para aprobar; DEC-017: no se pueden quitar después) · Código: —
 
 ### RN-EMP-16 · El correo de la cuenta lo cambia la empresa con verificación; el nombre comercial, solo el admin
 Decisión: 🟢 Aprobada (DEC-018) · Código: ⬜ No existe (nadie puede cambiar correo ni nombre comercial)

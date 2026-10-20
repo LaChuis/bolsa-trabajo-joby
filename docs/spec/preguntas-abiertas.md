@@ -204,7 +204,7 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
   CSF) · B) todo como hoy.
 - **Recomendación:** A; logo y descripción se piden antes de publicar la primera vacante ❓.
 - **Afecta:** RN-EMP-03.
-- **Respuesta:** ✅ 2026-10-20 · **A2**: para enviar se exigen razón social, RFC, ubicación elegida por la empresa (no la que trae por defecto), contacto autorizado y CSF. Logo y descripción son obligatorios antes de publicar la primera vacante; las fotos son opcionales. Qué pasa si después quita el logo o la descripción se resuelve en P-EMP-02 (DEC-015).
+- **Respuesta:** ✅ 2026-10-20 · **Perfil completo, como hoy, afinado** (DEC-028, reemplaza DEC-015): para enviar y para aprobar se exigen los datos de verificación más logo, descripción y al menos una foto; la ubicación debe elegirla la empresa; aprobar también revisa el perfil completo; se corrige la ayuda pública. No se agrega por ahora una lista de comprobación contra empresas fantasma.
 
 ### P-EMP-02 · ¿Una empresa aprobada puede editar su perfil? 🟠
 - **Hoy:** no puede editar nada, ni el logo. Solo el admin puede devolverla a correcciones, lo que
