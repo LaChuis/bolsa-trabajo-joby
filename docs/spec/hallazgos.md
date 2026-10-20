@@ -58,6 +58,7 @@ candidato a ticket en Jira (proyecto **KAN**).
 | HZ-42 | ⚪ Bajo | 3-4 | VAC | Editar una vacante no exige empresa aprobada | P-VAC-03 | — |
 | HZ-43 | 🟡 Medio | 3-4 | POS | El estudiante no puede retirarse pasados 5 minutos | P-POS-02 | — |
 | HZ-44 | 🟡 Medio | 3-4 | ADM | La escuela no puede administrar estudiantes ni vacantes | P-ADM-01 | — |
+| HZ-45 | ⚪ Bajo | 2 | GEN | El límite de frecuencia vive en la memoria del servidor y no funciona en Vercel | P-GEN-02 | — |
 
 ---
 
@@ -253,6 +254,15 @@ candidato a ticket en Jira (proyecto **KAN**).
 - **Ticket:** según P-ADM-05.
 
 ---
+
+### HZ-45 · El límite de frecuencia vive en la memoria del servidor
+- **Severidad:** ⚪ Bajo · **Verificado en código** (el efecto en Vercel es el esperado; no se probó)
+- **Evidencia:** `src/lib/rateLimit.ts` guarda los contadores en un `Map` en memoria. En Vercel cada
+  instancia tiene su propia memoria y se reinicia, así que el límite no se aplica de forma fiable.
+  Hoy solo lo usa comunidad.
+- **Impacto:** no sirve como base para el límite de login (RN-CTA-18), que debe guardar sus
+  contadores en la base de datos.
+- **Ticket:** `[HZ-45] Guardar los límites de frecuencia en la base de datos`
 
 ## Etapas 3-4 · Requieren decisión
 

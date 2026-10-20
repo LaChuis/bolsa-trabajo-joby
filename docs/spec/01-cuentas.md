@@ -13,7 +13,7 @@ cuentas para los tres roles.
 - No existe la baja de empresa ni de admin.
 
 **Decisiones (2026-10-20):** las 10 preguntas de este dominio están respondidas (DEC-004 a DEC-014).
-Las reglas pasaron a 🟢; quedan tres detalles con ❓: RN-CTA-05, RN-CTA-18 y §2.2.
+Las reglas pasaron a 🟢; no quedan detalles pendientes.
 
 ## 1. Cómo funciona hoy
 
@@ -92,12 +92,12 @@ estado: el registro deja de existir.
 |---|---|---|---|
 | `PENDIENTE` | Se registra | No; lo manda a verificar | `ACTIVA` (escribe el código) · borrada a los 7 días (RN-CTA-05) |
 | `ACTIVA` | Verifica su correo, reactiva o la escuela la reactiva | Sí | `BAJA_SOLICITADA` · `DESACTIVADA` |
-| `BAJA_SOLICITADA` | El estudiante se da de baja | Solo para reactivar (15 días) | `ACTIVA` · borrada el día 15 (RN-CTA-19) · `DESACTIVADA` ❓ |
+| `BAJA_SOLICITADA` | El estudiante se da de baja | Solo para reactivar (15 días) | `ACTIVA` · borrada el día 15 (RN-CTA-19) · `DESACTIVADA` (cancela el borrado) |
 | `DESACTIVADA` | La escuela la desactiva con motivo | No | `ACTIVA` (la escuela la reactiva) |
 
 Junto a la columna se guardan las fechas de cada cambio y, en la desactivación, quién y por qué
-(RN-ADM-07). ❓ Si la escuela desactiva una cuenta que estaba en `BAJA_SOLICITADA`, ¿se detiene el
-borrado del día 15? Propuesta: sí, la desactivación manda y el borrado se cancela.
+(RN-ADM-07). Si la escuela desactiva una cuenta que estaba en `BAJA_SOLICITADA`, la desactivación
+manda: el borrado del día 15 se cancela y la escuela decide después (DEC-011).
 
 ## 3. Reglas
 
@@ -125,7 +125,7 @@ Decisión: 🟢 Aprobada (DEC-007) · Código: 🟠 Parcial (sin límite de inte
 ### RN-CTA-05 · Los registros sin verificar se eliminan a los 7 días
 Decisión: 🟢 Aprobada (DEC-006) · Código: ⬜ No existe (HZ-38; requiere la tarea diaria, HZ-02)
 - **Dado** una cuenta de estudiante o empresa que no verificó su correo
-- **Cuando** pasan 7 días ❓ (¿desde el registro o desde el último código enviado? Propuesta: el último código)
+- **Cuando** pasan 7 días desde el último código enviado
 - **Entonces** la cuenta y sus datos se eliminan, y el correo y la matrícula quedan libres
 
 ### RN-CTA-06 · Un registro pendiente no puede ser modificado ni borrado por otra persona
@@ -200,9 +200,17 @@ Decisión: 🟢 Aprobada (DEC-007) · Código: ❌ No cumple (la sesión no se p
 - **Cuando** cambia o restablece su contraseña
 - **Entonces** ambas sesiones dejan de servir y debe volver a entrar
 
-### RN-CTA-18 · El login se bloquea 15 minutos tras 10 intentos fallidos en 15 minutos
-Decisión: 🟢 Aprobada (DEC-007) · ❓ por cuenta o por cuenta + IP (propuesta: cuenta + IP) · Código: ⬜ No existe (HZ-11)
-El mensaje de error no debe revelar si el correo existe.
+### RN-CTA-18 · El login limita los intentos fallidos en dos niveles
+Decisión: 🟢 Aprobada (DEC-007) · Código: ⬜ No existe (HZ-11)
+- **Nivel 1, cuenta + conexión (IP):** 10 intentos fallidos en 15 minutos desde la misma conexión
+  hacen esperar 15 minutos para intentar esa cuenta desde esa conexión.
+- **Nivel 2, cuenta desde cualquier conexión:** 30 intentos fallidos en 1 hora bloquean la cuenta
+  1 hora y se envía un correo al dueño ("alguien intentó entrar; si no fuiste tú, cambia tu
+  contraseña"). Restablecer la contraseña quita el bloqueo, así nadie puede dejar fuera al dueño a
+  propósito.
+- No se bloquea una conexión completa: en el campus muchos alumnos comparten la misma IP.
+- El mensaje de error no revela si el correo existe.
+- Los contadores se guardan en la base de datos, no en memoria (HZ-45).
 
 ### RN-CTA-19 · La baja del estudiante se puede revertir durante 15 días; después es definitiva
 Decisión: 🟢 Aprobada (DEC-010) · Código: 🟠 Parcial (la reactivación funciona; el borrado no ocurre, HZ-02, HZ-37)

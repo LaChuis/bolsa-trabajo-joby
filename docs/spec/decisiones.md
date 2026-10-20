@@ -63,8 +63,8 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 - **Decisión:** una cuenta que no verificó su correo se elimina 7 días después.
 - **Motivo:** no guardar datos personales de quien no terminó el registro.
 - **Alternativas descartadas:** 30 días; no eliminar nunca.
-- **Pendiente:** ❓ si el plazo se cuenta desde el último código enviado (propuesta: sí). Requiere
-  la tarea automática diaria (HZ-02).
+- **Detalle (2026-10-20):** el plazo se cuenta desde el último código enviado. Requiere la tarea
+  automática diaria (HZ-02).
 - **Reglas afectadas:** RN-CTA-05. Corrige HZ-38.
 
 ### DEC-007 · Política de sesión e intentos
@@ -76,8 +76,10 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 - **Motivo:** impedir que se adivinen códigos o contraseñas y poder sacar a quien tenga una sesión
   robada u olvidada.
 - **Alternativas descartadas:** sesión de 24 horas (obliga a entrar a diario); dejarlo como hoy.
-- **Pendiente:** ❓ si el bloqueo de login es por cuenta o por cuenta + dirección IP (propuesta:
-  cuenta + IP, para que un tercero no pueda bloquear a otra persona).
+- **Detalle (2026-10-20):** el bloqueo de login tiene dos niveles, según la práctica de NIST y OWASP:
+  cuenta + conexión (10 fallos en 15 min → espera de 15 min) y cuenta desde cualquier conexión
+  (30 fallos en 1 hora → bloqueo de 1 hora y correo al dueño; restablecer la contraseña lo quita). No
+  se bloquea una conexión completa porque en el campus muchos alumnos comparten la misma IP.
 - **Reglas afectadas:** RN-CTA-04, RN-CTA-14, RN-CTA-17, RN-CTA-18. Corrige HZ-06, HZ-11 y la parte
   de sesiones de HZ-32.
 
@@ -125,6 +127,8 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
   procesos sin respuesta.
 - **Alternativas descartadas:** solo bloquear el login (deja postulaciones y vacantes en el limbo); no
   desactivar en el MVP.
+- **Detalle (2026-10-20):** si la cuenta estaba dada de baja, la desactivación manda y el borrado del
+  día 15 se cancela.
 - **Pendiente:** cómo se responde a los postulantes de una empresa desactivada (P-EMP-03) y desde qué
   pantalla lo hace la escuela (P-ADM-01).
 - **Reglas afectadas:** RN-CTA-10, RN-CTA-11, RN-ADM-05. Corrige HZ-32.
