@@ -65,7 +65,7 @@ Decisión: ❓ Abierta (P-ADM-02) · Código: ❌ No cumple (HZ-34)
 Decisión: ❓ Abierta (P-ADM-03, P-EMP-03) · Código: ⬜ No existe (HZ-27)
 
 ### RN-ADM-05 · La escuela puede desactivar cuentas de estudiantes y empresas
-Decisión: ❓ Abierta (P-ADM-01, P-CTA-04) · Código: ⬜ No existe (HZ-32)
+Decisión: 🟢 Aprobada (DEC-011; qué significa en RN-CTA-11) · ❓ desde qué pantalla (P-ADM-01) · Código: ⬜ No existe (HZ-32)
 
 ### RN-ADM-06 · La escuela puede despublicar una vacante
 Decisión: ❓ Abierta (P-ADM-01) · Código: ⬜ No existe (HZ-44)

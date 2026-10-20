@@ -94,7 +94,7 @@ empresa (HZ-04). ⚠️ La paginación puede dejar pestañas vacías (HZ-15).
 ## 2. Reglas
 
 ### RN-POS-01 · Cualquier estudiante verificado puede postular, sin importar su estatus académico (D-03)
-Decisión: 🟡 Por ratificar (D-03) · ❓ P-POS-03 · Código: ❌ No cumple (bloquea `INACTIVO`, HZ-40)
+Decisión: 🟢 Aprobada en cuanto al estatus (DEC-013: se elimina `INACTIVO`) · ❓ perfil mínimo (P-POS-03) · Código: ❌ No cumple (bloquea `INACTIVO`, HZ-40)
 
 ### RN-POS-02 · Para postular se exige un perfil mínimo definido
 Decisión: ❓ Abierta (P-POS-03) · Código: 🟠 Exige 100 % con foto y experiencia/proyecto; la experiencia nueva no cuenta (HZ-09)

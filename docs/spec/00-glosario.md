@@ -19,10 +19,11 @@ Donde el significado no está claro se marca ❓.
 |---|---|
 | **Cuenta verificada** | El correo se confirmó con el código OTP (`User.verifiedAt` con fecha) |
 | **Registro pendiente** | Cuenta creada sin verificar el correo (`verifiedAt` vacío) |
-| **Cuenta suspendida (estudiante)** | El estudiante pidió darse de baja: tiene `deletedAt` y una fecha de borrado definitivo a 15 días (`scheduledDeletionAt`). Puede reactivarla antes |
-| **Cuenta inactiva** | `User.activo = false`. ❓ Hoy **nada** pone este valor; no existe la desactivación por la escuela (P-CTA-04) |
-| **Estatus académico** | `ACTIVO`, `EGRESADO` o `INACTIVO`. El registro solo ofrece los dos primeros |
-| **Matrícula** | Identificador escolar de 10 dígitos; único por estudiante |
+| **Cuenta dada de baja (estudiante)** | El estudiante pidió darse de baja: tiene `deletedAt` y una fecha de borrado definitivo a 15 días (`scheduledDeletionAt`). Puede reactivarla antes; el día 15 se borra (DEC-010). En pantalla se llama "Suspender mi cuenta" |
+| **Cuenta desactivada** | La escuela le quitó el acceso (DEC-011). Hoy se representaría con `User.activo = false`, pero **nada** pone ese valor. No confundir con el estatus académico |
+| **Estado de la cuenta** | Aprobado (DEC-014), aún no existe en el código: una columna `estadoCuenta` con `PENDIENTE`, `ACTIVA`, `BAJA_SOLICITADA` o `DESACTIVADA`. Ver `01-cuentas.md` §2.2 |
+| **Estatus académico** | Situación escolar: `ACTIVO` (estudiando) o `EGRESADO`. `INACTIVO` existe en la base pero nadie llega a él; se elimina (DEC-013). Lo actualiza el estudiante |
+| **Matrícula** | Identificador escolar de 10 dígitos; único por estudiante. No se coteja con un padrón. Solo la escuela la corrige (DEC-013) |
 | **CSF** | Constancia de Situación Fiscal (PDF) que la empresa sube para verificarse |
 
 ## Empresa — estado de verificación (`EstatusEmpresa`)

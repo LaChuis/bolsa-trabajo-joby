@@ -7,23 +7,24 @@ candidato a ticket en Jira (proyecto **KAN**).
 - **Sospecha:** depende de algo fuera del repositorio o no se probó.
 - **Etapa:** según el plan del [`README.md`](README.md). Los de **Etapa 0** no requieren decisiones
   de negocio y se pueden tomar ya.
+- **Decisión:** la pregunta que lo bloquea, o `✅ DEC-…` si ya se decidió.
 - **Jira:** clave del ticket cuando se cree.
 
 ## Resumen
 
 | ID | Sev. | Etapa | Dominio | Hallazgo | Decisión | Jira |
 |---|---|---|---|---|---|---|
-| HZ-01 | 🔴 Crítico | 0 | CTA/EMP | Las empresas no pueden registrarse con su correo | P-CTA-02 (solo confirmar) | — |
+| HZ-01 | 🔴 Crítico | 0 | CTA/EMP | Las empresas no pueden registrarse con su correo | ✅ DEC-005 | — |
 | HZ-02 | 🔴 Crítico | 0 | NOT | Ningún cron está programado | P-NOT-02 | — |
 | HZ-03 | 🔴 Crítico | 0 | GEN | Las migraciones no reflejan la base de datos | — | — |
 | HZ-04 | 🟠 Alto | 0 | POS | El estudiante recibe notas internas y datos privados de la empresa | — | — |
 | HZ-05 | 🟠 Alto | 0 | CTA | Secretos con valor de respaldo en el código | — | — |
-| HZ-06 | 🟠 Alto | 0 | CTA | El código de verificación no limita intentos | P-CTA-07 | — |
+| HZ-06 | 🟠 Alto | 0 | CTA | El código de verificación no limita intentos | ✅ DEC-007 | — |
 | HZ-07 | 🟠 Alto | 0 | CTA | Un tercero puede sobrescribir o borrar un registro pendiente | — | — |
 | HZ-08 | 🟠 Alto | 0 | CTA | Redirección abierta después del login | — | — |
 | HZ-09 | 🟠 Alto | 0 | POS | La experiencia agregada en `/perfil` no cuenta para poder postular | P-POS-03 | — |
 | HZ-10 | 🟡 Medio | 0 | CTA | El servidor no valida los datos del registro | — | — |
-| HZ-11 | 🟡 Medio | 0 | CTA | Login y reactivación sin límite de intentos; se puede saber qué correos existen | P-CTA-07 | — |
+| HZ-11 | 🟡 Medio | 0 | CTA | Login y reactivación sin límite de intentos; se puede saber qué correos existen | ✅ DEC-007 | — |
 | HZ-12 | 🟡 Medio | 0 | VAC | El vencimiento de vacantes es perezoso y hay desfase de zona horaria | P-GEN-03 | — |
 | HZ-13 | 🟡 Medio | 0 | POS | El servidor exige mensaje al decidir; el formulario no | P-POS-04 | — |
 | HZ-14 | 🟡 Medio | 0 | CTA | Bucle de redirecciones con la cookie de registro pendiente | — | — |
@@ -43,17 +44,17 @@ candidato a ticket en Jira (proyecto **KAN**).
 | HZ-28 | 🟠 Alto | 3-4 | EMP | Empresa suspendida o rechazada sigue viendo CVs y escribiendo por chat | P-EMP-03 | — |
 | HZ-29 | 🟠 Alto | 3-4 | EMP | Devolver una empresa aprobada a correcciones no pausa sus vacantes | P-EMP-04 | — |
 | HZ-30 | 🟠 Alto | 3-4 | EMP | Perfil público de empresa visible en cualquier estado | P-EMP-06 | — |
-| HZ-31 | 🟠 Alto | 3-4 | CTA | La baja del estudiante borra sus postulaciones | P-CTA-05 | — |
-| HZ-32 | 🟠 Alto | 3-4 | CTA/ADM | No hay desactivación de cuentas ni corte de sesiones | P-CTA-04, P-CTA-07 | — |
+| HZ-31 | 🟠 Alto | 3-4 | CTA | La baja del estudiante borra sus postulaciones | ✅ DEC-009 | — |
+| HZ-32 | 🟠 Alto | 3-4 | CTA/ADM | No hay desactivación de cuentas ni corte de sesiones | ✅ DEC-007, DEC-011 · pantalla: P-ADM-01 | — |
 | HZ-33 | 🟠 Alto | 3-4 | POS | La reserva de plaza es opaca para ambos lados | P-POS-01 | — |
 | HZ-34 | 🟡 Medio | 3-4 | ADM | El admin no puede suspender ni rechazar desde REQUIERE_CAMBIOS o SIN_ENVIAR | P-ADM-02 | — |
 | HZ-35 | 🟡 Medio | 3-4 | EMP | Revisión de CSF frágil y sin aviso | P-EMP-07, P-EMP-08 | — |
 | HZ-36 | 🟡 Medio | 3-4 | ADM | Auditoría administrativa incompleta | P-ADM-06 | — |
-| HZ-37 | 🟡 Medio | 3-4 | CTA | El borrado de cuentas probablemente falla por relaciones | P-CTA-05, P-CTA-06 | — |
-| HZ-38 | 🟡 Medio | 3-4 | CTA | Los registros sin verificar nunca se eliminan | P-CTA-03 | — |
-| HZ-39 | 🟡 Medio | 3-4 | CTA | El retorno a la vacante tras registrarse (D-01) funciona a medias | P-CTA-09 | — |
-| HZ-40 | ⚪ Bajo | 3-4 | POS | Los requisitos para postular contradicen D-03 | P-POS-03 | — |
-| HZ-41 | ⚪ Bajo | 3-4 | CTA | El perfil público de un estudiante dado de baja sigue visible | P-CTA-05 | — |
+| HZ-37 | 🟡 Medio | 3-4 | CTA | El borrado de cuentas probablemente falla por relaciones | ✅ DEC-009, DEC-010, DEC-012 | — |
+| HZ-38 | 🟡 Medio | 3-4 | CTA | Los registros sin verificar nunca se eliminan | ✅ DEC-006 | — |
+| HZ-39 | 🟡 Medio | 3-4 | CTA | El retorno a la vacante tras registrarse (D-01) funciona a medias | ✅ DEC-008 | — |
+| HZ-40 | ⚪ Bajo | 3-4 | POS | Los requisitos para postular contradicen D-03 | ✅ DEC-013 (estatus) · perfil: P-POS-03 | — |
+| HZ-41 | ⚪ Bajo | 3-4 | CTA | El perfil público de un estudiante dado de baja sigue visible | ✅ DEC-009 | — |
 | HZ-42 | ⚪ Bajo | 3-4 | VAC | Editar una vacante no exige empresa aprobada | P-VAC-03 | — |
 | HZ-43 | 🟡 Medio | 3-4 | POS | El estudiante no puede retirarse pasados 5 minutos | P-POS-02 | — |
 | HZ-44 | 🟡 Medio | 3-4 | ADM | La escuela no puede administrar estudiantes ni vacantes | P-ADM-01 | — |

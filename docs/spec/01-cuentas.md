@@ -12,6 +12,9 @@ cuentas para los tres roles.
 - Darse de baja como estudiante **borra sus postulaciones** (HZ-31).
 - No existe la baja de empresa ni de admin.
 
+**Decisiones (2026-10-20):** las 10 preguntas de este dominio están respondidas (DEC-004 a DEC-014).
+Las reglas pasaron a 🟢; quedan tres detalles con ❓: RN-CTA-05, RN-CTA-18 y §2.2.
+
 ## 1. Cómo funciona hoy
 
 ### 1.1 Registro de estudiante — `src/actions/registro.ts`, `src/app/registro/page.tsx`
@@ -67,6 +70,8 @@ El borrado definitivo lo haría `/api/cron/cleanup-users`, pero **ningún cron e
 
 ## 2. Estados de una cuenta
 
+### 2.1 Hoy
+
 | Estado | Cómo se llega | Puede iniciar sesión | Qué puede hacer |
 |---|---|---|---|
 | Registro pendiente | Se registró y no verificó | Lo manda a verificar | Reenviar código. ⚠️ Un tercero puede sobrescribir o borrar el registro (HZ-07) |
@@ -75,28 +80,53 @@ El borrado definitivo lo haría `/api/cron/cleanup-users`, pero **ningún cron e
 | Borrado | Cron a los 15 días | — | ⚠️ No ocurre hoy (HZ-02) |
 | `activo = false` | ⬜ Nada lo asigna | ⚠️ Sí entra | Comportamiento inconsistente por pantalla (HZ-32) |
 
+Hoy no existe una columna de estado: se deduce de `verifiedAt`, `deletedAt`, `scheduledDeletionAt` y
+`activo` combinados.
+
+### 2.2 Aprobado (DEC-014)
+
+Una sola columna `estadoCuenta` en `User`; cada cuenta está en un solo estado. "Borrada" no es un
+estado: el registro deja de existir.
+
+| `estadoCuenta` | Cómo se llega | ¿Puede entrar? | Siguiente estado posible |
+|---|---|---|---|
+| `PENDIENTE` | Se registra | No; lo manda a verificar | `ACTIVA` (escribe el código) · borrada a los 7 días (RN-CTA-05) |
+| `ACTIVA` | Verifica su correo, reactiva o la escuela la reactiva | Sí | `BAJA_SOLICITADA` · `DESACTIVADA` |
+| `BAJA_SOLICITADA` | El estudiante se da de baja | Solo para reactivar (15 días) | `ACTIVA` · borrada el día 15 (RN-CTA-19) · `DESACTIVADA` ❓ |
+| `DESACTIVADA` | La escuela la desactiva con motivo | No | `ACTIVA` (la escuela la reactiva) |
+
+Junto a la columna se guardan las fechas de cada cambio y, en la desactivación, quién y por qué
+(RN-ADM-07). ❓ Si la escuela desactiva una cuenta que estaba en `BAJA_SOLICITADA`, ¿se detiene el
+borrado del día 15? Propuesta: sí, la desactivación manda y el borrado se cancela.
+
 ## 3. Reglas
 
-### RN-CTA-01 · Solo correos institucionales pueden crear cuentas de estudiante
-Decisión: 🟡 Por ratificar (D-02) · Código: ✅ Cumple
-- **Dado** un registro de estudiante con correo que no termina en `@utchetumal.edu.mx`
+### RN-CTA-01 · Estudiantes y egresados solo se registran con correo institucional
+Decisión: 🟢 Aprobada (DEC-004) · Código: ✅ Cumple
+- **Dado** un registro de estudiante o egresado con correo que no termina en `@utchetumal.edu.mx`
 - **Entonces** se rechaza con un mensaje claro
 Evidencia: `src/lib/correoInstitucional.ts`, `registro.ts:49-53`
 
 ### RN-CTA-02 · Las empresas se registran con cualquier correo válido
-Decisión: ❓ Abierta (P-CTA-02) · Código: ❌ No cumple (HZ-01)
-- **Dado** una empresa con correo `rh@acme.com`
+Decisión: 🟢 Aprobada (DEC-005) · Código: ❌ No cumple (HZ-01)
+- **Dado** una empresa con correo `rh@acme.com` o `negocio@gmail.com`
 - **Cuando** completa el paso 1 del registro
 - **Entonces** puede continuar y recibe su código de verificación
 
 ### RN-CTA-03 · Toda cuenta debe verificar su correo antes de usar la plataforma
 Decisión: 🟡 Por ratificar · Código: ✅ Cumple (login redirige a verificar)
 
-### RN-CTA-04 · El código de verificación vence a los 15 minutos y tiene límite de intentos
-Decisión: 🟡 Por ratificar (vigencia) · ❓ intentos (P-CTA-07) · Código: 🟠 Parcial (sin límite de intentos fallidos, HZ-06)
+### RN-CTA-04 · El código de verificación vence a los 15 minutos y admite 5 intentos fallidos
+Decisión: 🟢 Aprobada (DEC-007) · Código: 🟠 Parcial (sin límite de intentos fallidos, HZ-06)
+- **Dado** un código de verificación vigente
+- **Cuando** se escribe mal 5 veces
+- **Entonces** el código deja de servir y hay que pedir uno nuevo (con la espera de reenvío vigente)
 
-### RN-CTA-05 · Los registros sin verificar se eliminan después de un plazo
-Decisión: ❓ Abierta (P-CTA-03) · Código: ⬜ No existe (HZ-38)
+### RN-CTA-05 · Los registros sin verificar se eliminan a los 7 días
+Decisión: 🟢 Aprobada (DEC-006) · Código: ⬜ No existe (HZ-38; requiere la tarea diaria, HZ-02)
+- **Dado** una cuenta de estudiante o empresa que no verificó su correo
+- **Cuando** pasan 7 días ❓ (¿desde el registro o desde el último código enviado? Propuesta: el último código)
+- **Entonces** la cuenta y sus datos se eliminan, y el correo y la matrícula quedan libres
 
 ### RN-CTA-06 · Un registro pendiente no puede ser modificado ni borrado por otra persona
 Decisión: 🟡 Por ratificar · Código: ❌ No cumple (HZ-07)
@@ -113,28 +143,93 @@ Un correo de empresa no entra por el acceso de estudiante y viceversa; el admin 
 Decisión: 🟡 Por ratificar · Código: ❌ No cumple (HZ-08)
 
 ### RN-CTA-10 · Una cuenta desactivada o suspendida pierde el acceso de inmediato
-Decisión: ❓ Abierta (P-CTA-04, P-CTA-07) · Código: ❌ No cumple (HZ-32)
-Incluye las sesiones ya abiertas en otros dispositivos.
+Decisión: 🟢 Aprobada (DEC-007, DEC-011) · Código: ❌ No cumple (HZ-32)
+Incluye las sesiones ya abiertas en otros dispositivos: la siguiente acción que intente la manda al
+login con un mensaje claro.
 
-### RN-CTA-11 · La escuela puede desactivar cuentas
-Decisión: ❓ Abierta (P-CTA-04, P-ADM-01) · Código: ⬜ No existe
+### RN-CTA-11 · La escuela puede desactivar y reactivar cuentas de estudiantes y empresas
+Decisión: 🟢 Aprobada (DEC-011) · ❓ desde qué pantalla (P-ADM-01) · Código: ⬜ No existe (HZ-32)
+- **Dado** una cuenta activa de estudiante o empresa
+- **Cuando** la escuela la desactiva con un motivo
+- **Entonces** no puede iniciar sesión, sus sesiones abiertas dejan de servir y su perfil deja de
+  verse
+- **Y si** es estudiante, sus postulaciones en proceso pasan a CANCELADA y, si tenía plaza, se libera
+  con aviso a la empresa (igual que RN-CTA-12)
+- **Y si** es empresa, sus vacantes se cierran y sus postulantes reciben respuesta ❓ (cómo: P-EMP-03)
+- **Cuando** la escuela la reactiva
+- **Entonces** puede volver a entrar; lo cancelado o cerrado sigue así
+Ver también RN-ADM-05.
 
 ### RN-CTA-12 · La baja del estudiante no borra el historial de postulaciones de las empresas
-Decisión: ❓ Abierta (P-CTA-05) · Código: ❌ No cumple (HZ-31)
+Decisión: 🟢 Aprobada (DEC-009) · Código: ❌ No cumple (borra todas sus postulaciones, HZ-31)
+- **Dado** un estudiante con postulaciones en proceso y terminadas
+- **Cuando** se da de baja
+- **Entonces** las que estaban en proceso pasan a CANCELADA con el motivo "el estudiante se dio de
+  baja", las terminadas se conservan y la empresa sigue viéndolas
+- **Y si** tenía una plaza confirmada o reservada, se libera y se avisa a la empresa (como hoy)
+- **Y cuando** la cuenta se borra definitivamente (RN-CTA-19), sus postulaciones se conservan sin
+  datos personales y se muestran como "Estudiante dado de baja"
+El texto de `/configuracion` y el correo de baja deben describir este comportamiento (hoy dicen que
+se eliminan las postulaciones activas).
 
-### RN-CTA-13 · La empresa puede darse de baja sin dejar a sus postulantes sin respuesta
-Decisión: ❓ Abierta (P-CTA-06) · Código: ⬜ No existe
+### RN-CTA-13 · En el MVP la empresa no se da de baja sola: lo pide a la escuela
+Decisión: 🟢 Aprobada (DEC-012) · Código: ✅ Cumple (no existe la baja de empresa)
+La escuela la desactiva (RN-CTA-11). Nadie debe borrar una empresa directamente en la base: el borrado
+arrastra vacantes y postulaciones (HZ-37).
 
 ### RN-CTA-14 · Recuperar la contraseña usa un enlace de un solo uso que vence a los 15 minutos
-Decisión: 🟡 Por ratificar · Código: ✅ Cumple
-❓ ¿Debe cerrar las demás sesiones? (P-CTA-07)
+Decisión: 🟡 Por ratificar (enlace) · 🟢 cierre de sesiones (DEC-007) · Código: 🟠 Parcial (el enlace cumple; no cierra las demás sesiones)
+Al restablecer la contraseña se cierran todas las sesiones abiertas (ver RN-CTA-17).
 
 ### RN-CTA-15 · Los secretos de la aplicación son obligatorios en producción
 Decisión: 🟡 Por ratificar · Código: ❌ No cumple (HZ-05)
 Sin `SESSION_SECRET`, `ENCRYPTION_KEY` o `POSTULAR_INTENT_SECRET` la aplicación no debe arrancar.
 
-### RN-CTA-16 · La intención de postularse sobrevive al login, registro y verificación (D-01)
-Decisión: 🟡 Por ratificar (D-01) · ❓ orden perfil/vacante (P-CTA-09) · Código: 🟠 Parcial (HZ-39)
+### RN-CTA-16 · La intención de postularse sobrevive al login, registro, verificación y perfil
+Decisión: 🟢 Aprobada (DEC-008) · Código: 🟠 Parcial (HZ-39)
+- **Dado** un visitante que presionó "Postular" en una vacante y eligió registrarse
+- **Cuando** verifica su cuenta
+- **Entonces** va a completar su perfil con un aviso que nombra la vacante
+- **Y cuando** su perfil cumple el mínimo para postular (P-POS-03)
+- **Entonces** la app lo regresa a esa vacante
+Un usuario que ya tenía cuenta e inicia sesión vuelve directo a la vacante (como hoy).
+
+### RN-CTA-17 · La sesión dura 7 días y cambiar la contraseña la cierra en todos los dispositivos
+Decisión: 🟢 Aprobada (DEC-007) · Código: ❌ No cumple (la sesión no se puede revocar, HZ-32)
+- **Dado** un usuario con sesiones abiertas en dos dispositivos
+- **Cuando** cambia o restablece su contraseña
+- **Entonces** ambas sesiones dejan de servir y debe volver a entrar
+
+### RN-CTA-18 · El login se bloquea 15 minutos tras 10 intentos fallidos en 15 minutos
+Decisión: 🟢 Aprobada (DEC-007) · ❓ por cuenta o por cuenta + IP (propuesta: cuenta + IP) · Código: ⬜ No existe (HZ-11)
+El mensaje de error no debe revelar si el correo existe.
+
+### RN-CTA-19 · La baja del estudiante se puede revertir durante 15 días; después es definitiva
+Decisión: 🟢 Aprobada (DEC-010) · Código: 🟠 Parcial (la reactivación funciona; el borrado no ocurre, HZ-02, HZ-37)
+- **Dado** un estudiante que se dio de baja
+- **Cuando** inicia sesión antes de 15 días
+- **Entonces** puede reactivar su cuenta (sus postulaciones canceladas siguen canceladas)
+- **Cuando** pasan 15 días
+- **Entonces** la cuenta, su perfil, CV y fotos se borran; para volver debe registrarse de nuevo
+
+### RN-CTA-20 · Solo la escuela corrige la matrícula; el registro pide confirmarla
+Decisión: 🟢 Aprobada (DEC-013) · ❓ pantalla de la escuela (P-ADM-01) · Código: 🟠 Parcial (bloqueada para el estudiante; nadie puede corregirla; el registro no pide confirmación)
+- **Dado** un estudiante en `/configuracion`
+- **Entonces** ve su matrícula bloqueada ("Dato institucional bloqueado por seguridad")
+- **Dado** una matrícula mal capturada o usurpada
+- **Cuando** la escuela la corrige con un motivo
+- **Entonces** queda registrado quién la cambió (RN-ADM-07)
+- **Dado** un estudiante en el paso 2 del registro
+- **Cuando** escribe su matrícula
+- **Entonces** se le pide confirmarla antes de crear la cuenta
+
+### RN-CTA-21 · El estudiante actualiza su estatus académico y su cuatrimestre
+Decisión: 🟢 Aprobada (DEC-013) · Código: ⬜ No existe (hoy solo se capturan en el registro)
+- Los valores posibles son `ACTIVO` (con cuatrimestre) y `EGRESADO`. `INACTIVO` se elimina.
+- **Dado** un estudiante `ACTIVO`
+- **Cuando** en Configuración cambia su estatus a `EGRESADO`
+- **Entonces** se guarda y deja de pedirse el cuatrimestre
+- El estatus no bloquea postulaciones (RN-POS-01).
 
 ## 4. Preguntas abiertas de este dominio
 

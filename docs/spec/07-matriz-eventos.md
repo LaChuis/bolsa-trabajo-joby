@@ -9,7 +9,7 @@ Columnas:
 - **Estado:** ✅ resuelto · 🟠 confuso o incompleto · 🔴 la postulación queda sin respuesta o el
   comportamiento no está definido.
 - **Propuesta:** recomendación para decidir; ❓ con la pregunta que la resuelve. **No es una regla
-  aprobada.**
+  aprobada**, salvo cuando dice **Decidido (DEC-…)**.
 
 ## Eventos de la empresa
 
@@ -20,8 +20,8 @@ Columnas:
 | Admin **pide cambios** a una empresa aprobada | Vacantes siguen visibles con botón "Postular" que falla; la empresa no puede decidir; sigue viendo CVs | No | 🔴 | Pausar vacantes; ¿puede seguir evaluando? ❓ P-EMP-04 |
 | Admin **suspende** | Vacantes abiertas → pausadas; postulaciones abiertas **nadie las puede resolver**; reservas confirmables; la empresa sigue viendo CVs y escribiendo por chat | No | 🔴 | Bloquear CVs y chat; el admin cierra los procesos con mensaje neutro y aviso ❓ P-EMP-03, P-ADM-03 |
 | Admin **reactiva** | Vuelve a PENDIENTE con nueva CSF; vacantes siguen pausadas | No | 🟠 | ❓ P-EMP-05 |
-| Empresa **se da de baja** | ⬜ No existe. Un borrado manual eliminaría en cascada vacantes y postulaciones | — | 🔴 | Desactivar y conservar historial; cerrar procesos con aviso ❓ P-CTA-06 |
-| Admin **desactiva** la empresa | ⬜ No existe | — | 🔴 | ❓ P-CTA-04, P-ADM-01 |
+| Empresa **se da de baja** | ⬜ No existe. Un borrado manual eliminaría en cascada vacantes y postulaciones | — | 🔴 | **Decidido (DEC-012):** no hay baja en el MVP; la empresa lo pide a la escuela, que la desactiva |
+| Admin **desactiva** la empresa | ⬜ No existe | — | 🔴 | **Decidido (DEC-011):** no entra, sesiones cortadas, perfil oculto, vacantes cerradas y postulantes con respuesta ❓ cómo: P-EMP-03 · pantalla: P-ADM-01 |
 
 ## Eventos de la vacante
 
@@ -52,10 +52,10 @@ Columnas:
 
 | Evento | Hoy | Aviso | Estado | Propuesta |
 |---|---|---|---|---|
-| Estudiante **se da de baja** | **Sus postulaciones se borran**; plazas liberadas; la empresa recibe aviso | La empresa sí | 🟠 | Cancelar y conservar historial ❓ P-CTA-05 |
-| Estudiante **reactiva** su cuenta | Las postulaciones borradas no vuelven | — | 🟠 | ❓ P-CTA-05 |
-| Admin **suspende** al estudiante | ⬜ No existe | — | 🔴 | ❓ P-CTA-04, P-ADM-01 |
-| Pasan 15 días de la baja | El borrado definitivo no ocurre (cron sin programar) | — | 🟠 | ❓ P-CTA-10 |
+| Estudiante **se da de baja** | **Todas sus postulaciones se borran**; plazas liberadas | La empresa solo si tenía plaza | 🟠 | **Decidido (DEC-009):** las que estaban en proceso pasan a CANCELADA ("el estudiante se dio de baja") y se conservan; plaza liberada con aviso |
+| Estudiante **reactiva** su cuenta | Las postulaciones borradas no vuelven | — | 🟠 | **Decidido (DEC-009):** puede reactivar durante 15 días; las canceladas siguen canceladas |
+| Admin **desactiva** al estudiante | ⬜ No existe | — | 🔴 | **Decidido (DEC-011):** no entra, sesiones cortadas, perfil oculto; postulaciones en proceso a CANCELADA y plaza liberada con aviso · pantalla: P-ADM-01 |
+| Pasan 15 días de la baja | El borrado definitivo no ocurre (cron sin programar) | — | 🟠 | **Decidido (DEC-010):** la cuenta se borra; sus postulaciones se conservan como "Estudiante dado de baja" (DEC-009) |
 
 ## Conclusión
 

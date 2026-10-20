@@ -8,8 +8,11 @@ Decisiones de negocio pendientes. Cada una explica qué pasa hoy, las opciones y
 registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢 Aprobada.
 
 **Prioridad:** 🔴 bloquea el MVP · 🟠 importante para el MVP · ⚪ puede esperar.
+**✅** = respondida (la decisión está en [`decisiones.md`](decisiones.md)).
 
 ## Resumen
+
+**Progreso:** 10 de 51 respondidas · Cuentas ✅ (sesión del 2026-10-20).
 
 | ID | Pregunta | Prioridad |
 |---|---|---|
@@ -17,16 +20,16 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
 | P-GEN-02 | Qué features extra se congelan | 🔴 |
 | P-GEN-03 | Zona horaria y fecha límite | 🟠 |
 | P-GEN-04 | Quién valida las reglas con la escuela | 🟠 |
-| P-CTA-01 | Egresados y correo institucional | ⚪ |
-| P-CTA-02 | Dominio del correo de empresas | 🔴 |
-| P-CTA-03 | Purga de registros sin verificar | 🟠 |
-| P-CTA-04 | Desactivación de cuentas por la escuela | 🔴 |
-| P-CTA-05 | Baja del estudiante y sus postulaciones | 🔴 |
-| P-CTA-06 | Baja de la empresa | 🟠 |
-| P-CTA-07 | Política de sesión e intentos | 🟠 |
-| P-CTA-08 | Matrícula y estatus académico | ⚪ |
-| P-CTA-09 | Retorno tras verificar (D-01) | ⚪ |
-| P-CTA-10 | Reactivación después del plazo | ⚪ |
+| P-CTA-01 | ✅ Egresados y correo institucional | ⚪ |
+| P-CTA-02 | ✅ Dominio del correo de empresas | 🔴 |
+| P-CTA-03 | ✅ Purga de registros sin verificar | 🟠 |
+| P-CTA-04 | ✅ Desactivación de cuentas por la escuela | 🔴 |
+| P-CTA-05 | ✅ Baja del estudiante y sus postulaciones | 🔴 |
+| P-CTA-06 | ✅ Baja de la empresa | 🟠 |
+| P-CTA-07 | ✅ Política de sesión e intentos | 🟠 |
+| P-CTA-08 | ✅ Matrícula y estatus académico | ⚪ |
+| P-CTA-09 | ✅ Retorno tras verificar (D-01) | ⚪ |
+| P-CTA-10 | ✅ Reactivación después del plazo | ⚪ |
 | P-EMP-01 | Requisitos para enviar a revisión | 🟠 |
 | P-EMP-02 | Edición de una empresa aprobada | 🟠 |
 | P-EMP-03 | Efectos de suspender una empresa | 🔴 |
@@ -115,7 +118,7 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
 - **Opciones:** A) mantener · B) permitir correo personal para egresados validado por la escuela.
 - **Recomendación:** A para el MVP.
 - **Afecta:** RN-CTA-01.
-- **Respuesta:** ❓
+- **Respuesta:** ✅ 2026-10-20 · **A) mantener**: estudiantes y egresados se registran con `@utchetumal.edu.mx`. Pendiente: confirmar con Vinculación si la UT desactiva los correos de egresados (DEC-004).
 
 ### P-CTA-02 · ¿Con qué correo se registran las empresas? 🔴
 - **Hoy:** el formulario exige `@utchetumal.edu.mx` por un cambio del 27-sep (HZ-01); antes aceptaba
@@ -123,14 +126,14 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
 - **Opciones:** A) cualquier dominio, incluido Gmail · B) solo dominios corporativos.
 - **Recomendación:** A; la verificación real la da la CSF.
 - **Afecta:** RN-CTA-02, RN-EMP-02.
-- **Respuesta:** ❓
+- **Respuesta:** ✅ 2026-10-20 · **A) cualquier dominio**, incluidos Gmail y Hotmail; la CSF es la que acredita a la empresa (DEC-005).
 
 ### P-CTA-03 · ¿Se eliminan los registros que nunca verificaron su correo? 🟠
 - **Hoy:** nunca se eliminan; ocupan el correo y la matrícula (HZ-38).
 - **Opciones:** A) eliminar a los 7 días · B) a los 30 días · C) nunca.
 - **Recomendación:** A.
 - **Afecta:** RN-CTA-05.
-- **Respuesta:** ❓
+- **Respuesta:** ✅ 2026-10-20 · **A) eliminar a los 7 días** (DEC-006). ❓ Detalle: si pidió un código nuevo antes del día 7, ¿el plazo se cuenta desde el último código? Propuesta: sí.
 
 ### P-CTA-04 · ¿La escuela puede desactivar cuentas? ¿Qué significa? 🔴
 - **Hoy:** no puede. Existe `User.activo` pero nada lo usa; las sesiones abiertas duran 7 días y no se
@@ -139,7 +142,7 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
   cierran con aviso · B) solo bloquear el login.
 - **Recomendación:** A, para estudiantes y empresas.
 - **Afecta:** RN-CTA-10, RN-CTA-11, RN-ADM-05.
-- **Respuesta:** ❓
+- **Respuesta:** ✅ 2026-10-20 · **A, para estudiantes y empresas**: no puede entrar, sus sesiones se cortan al instante, su perfil se oculta y sus procesos se cierran con aviso; la escuela puede reactivarla y lo cancelado sigue cancelado. El detalle para empresas se decide en P-EMP-03 y desde dónde lo hace la escuela en P-ADM-01 (DEC-011).
 
 ### P-CTA-05 · Cuando un estudiante se da de baja, ¿qué pasa con sus postulaciones? 🔴
 - **Hoy:** se **borran**; la empresa pierde el registro. Si reactiva, no vuelven (HZ-31).
@@ -147,7 +150,7 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
   anonimizan · C) se borran (hoy).
 - **Recomendación:** A. ❓ Y si tenía una plaza ocupada, ¿qué ve la empresa?
 - **Afecta:** RN-CTA-12.
-- **Respuesta:** ❓
+- **Respuesta:** ✅ 2026-10-20 · **A, con anonimización al final**: las postulaciones en proceso pasan a CANCELADA ("el estudiante se dio de baja") y se conservan; si tenía plaza, se libera y se avisa a la empresa (como hoy); al borrado definitivo (día 15) se conservan sin datos personales ("Estudiante dado de baja") (DEC-009).
 
 ### P-CTA-06 · ¿La empresa puede darse de baja? 🟠
 - **Hoy:** no existe. Un borrado manual eliminaría vacantes y postulaciones en cascada.
@@ -155,7 +158,7 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
   conservado · B) no se permite; solo la escuela desactiva.
 - **Recomendación:** B para el MVP, A después.
 - **Afecta:** RN-CTA-13.
-- **Respuesta:** ❓
+- **Respuesta:** ✅ 2026-10-20 · **B en el MVP**: la empresa no tiene botón de baja; lo pide a la escuela y la escuela la desactiva (DEC-011). El botón se evalúa después del MVP (DEC-012).
 
 ### P-CTA-07 · ¿Cuál es la política de sesión e intentos? 🟠
 - **Hoy:** sesión de 7 días, sin límite de intentos de login ni de código, cambiar la contraseña no
@@ -164,7 +167,7 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
   15 minutos; cambiar o restablecer la contraseña cierra todas las sesiones.
 - **Recomendación:** la propuesta.
 - **Afecta:** RN-CTA-04, RN-CTA-10, RN-CTA-14.
-- **Respuesta:** ❓
+- **Respuesta:** ✅ 2026-10-20 · **la propuesta completa**: sesión de 7 días; 5 intentos por código; 10 intentos fallidos de login en 15 minutos bloquean 15 minutos; cambiar o restablecer la contraseña cierra todas las sesiones (DEC-007).
 
 ### P-CTA-08 · ¿Cómo se manejan matrícula y estatus académico? ⚪
 - **Hoy:** matrícula de 10 dígitos, única, sin cotejar con un padrón. Nadie actualiza
@@ -174,19 +177,19 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
 - **Recomendación:** el admin corrige matrículas (P-ADM-01); el estudiante actualiza su estatus;
   eliminar `INACTIVO`.
 - **Afecta:** RN-POS-01.
-- **Respuesta:** ❓
+- **Respuesta:** ✅ 2026-10-20 · **Matrícula:** bloqueada para el estudiante; solo la escuela la corrige desde su panel (P-ADM-01) y el registro pide confirmarla. **Estatus y cuatrimestre:** los actualiza el estudiante en Configuración. **`INACTIVO`:** se elimina (DEC-013).
 
 ### P-CTA-09 · Después de verificar la cuenta, ¿perfil o vacante primero? ⚪
 - **Hoy:** tras verificar vuelve a la vacante; si el perfil está incompleto, el aviso lo manda a
   `/perfil` sin forma de regresar a la vacante (HZ-39). D-01 decía: primero perfil, luego vacante.
 - **Recomendación:** perfil primero y luego retorno automático a la vacante.
 - **Afecta:** RN-CTA-16.
-- **Respuesta:** ❓
+- **Respuesta:** ✅ 2026-10-20 · **perfil primero**: tras verificar va a completar su perfil con un aviso de la vacante y al terminar regresa sola a ella (DEC-008).
 
 ### P-CTA-10 · ¿Se puede reactivar una cuenta después del plazo de 15 días? ⚪
 - **Hoy:** sí, mientras el borrado no haya ocurrido (y hoy no ocurre, HZ-02).
 - **Recomendación:** no; el plazo es definitivo.
-- **Respuesta:** ❓
+- **Respuesta:** ✅ 2026-10-20 · **No**: el día 15 la cuenta se borra definitivamente; para volver debe registrarse de nuevo (DEC-010).
 
 ---
 

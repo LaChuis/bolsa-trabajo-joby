@@ -72,7 +72,7 @@ Decisión: 🟡 Por ratificar · Código: ✅ Cumple
 Evidencia: `vacantes.ts:158-160`, `postulaciones.ts:451,545`
 
 ### RN-EMP-02 · El registro de empresa acepta correos de cualquier dominio
-Decisión: ❓ Abierta (P-CTA-02) · Código: ❌ No cumple (HZ-01)
+Decisión: 🟢 Aprobada (DEC-005) · Código: ❌ No cumple (HZ-01)
 
 ### RN-EMP-03 · Para enviar a revisión se exigen los datos de verificación
 Decisión: ❓ Abierta (P-EMP-01) · Código: 🟠 Hoy exige además logo, descripción y fotos
