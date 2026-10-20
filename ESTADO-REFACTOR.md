@@ -2,21 +2,23 @@
 
 > Documento de traspaso / contexto. Resume **qué se hizo**, **qué falta** y el **estado de
 > sincronización con `origin`**. Pensado para retomar el trabajo desde otra laptop tras un
-> `git clone` limpio. Última actualización: **2026-10-06**.
+> `git clone` limpio. Última actualización: **2026-10-20**.
 
 ---
 
-## ⏸️ PAUSA (2026-10-06)
+## ⏸️ PAUSA (2026-10-06, extendida el 2026-10-20)
 
-El refactor de **Fase 2 queda pausado a propósito** para priorizar features del MVP.
+El refactor de **Fase 2 queda pausado a propósito hasta que el producto esté completo**. La
+prioridad es terminar las tareas principales y que el producto funcione con el mínimo de bugs.
 
 - **Hecho y mergeado en `develop`:** God file #1 (`FormularioVacante`), #2 (`FormConfiguracion`,
   incluida la extracción de `SeccionDatosPersonales`) y #3 (`src/actions/perfil` → módulos por
   dominio con barrel). `develop` está 100% sincronizada con `origin`.
 - **Pendiente (al reanudar):** el **trío CV** (`MagicCVBuilder`, `PlantillaCV`, `ImportarCVModal`).
-- **Motivo de la pausa:** la rama de feature `feat/2-4` (grande, +36k líneas) **reescribe el trío
-  CV**; refactorizarlo ahora provocaría conflictos masivos. Se reanudará **re-analizando sobre el
-  código ya fusionado** cuando `feat/2-4` aterrice en `develop`.
+- **Motivo de la pausa:** originalmente, la rama de feature `feat/2-4` (grande, +36k líneas)
+  **reescribía el trío CV** y refactorizarlo provocaba conflictos masivos. `feat/2-4` ya aterrizó
+  (vía `main`, sincronizada a `develop` el 2026-10-20), pero la pausa se **extiende hasta completar
+  el producto**. Al reanudar, **re-analizar sobre el código ya fusionado**.
 - **Deuda técnica real** (`TECH_DEBT.md`: TD-INFRA-01/02): atacarla de forma **oportunista** cuando
   una feature la toque, no como track aparte.
 
