@@ -40,13 +40,13 @@ candidato a ticket en Jira (proyecto **KAN**).
 | HZ-24 | 🟡 Medio | 2 | GEN | El chat en tiempo real no funciona entre instancias de Vercel | P-GEN-02 | — |
 | HZ-25 | 🟡 Medio | 2 | GEN | App móvil no lista para producción y API duplicada expuesta | P-GEN-02 | — |
 | HZ-26 | 🟡 Medio | 2 | ADM | Acciones de moderación sin efecto | P-ADM-05 | — |
-| HZ-27 | 🔴 Crítico | 3-4 | POS/EMP | Postulaciones que nunca reciben respuesta | P-VAC-01, P-VAC-02, P-EMP-03, P-ADM-03 | — |
-| HZ-28 | 🟠 Alto | 3-4 | EMP | Empresa suspendida o rechazada sigue viendo CVs y escribiendo por chat | P-EMP-03 | — |
+| HZ-27 | 🔴 Crítico | 3-4 | POS/EMP | Postulaciones que nunca reciben respuesta | P-VAC-01, P-VAC-02 · ✅ DEC-019, DEC-023, DEC-026 | — |
+| HZ-28 | 🟠 Alto | 3-4 | EMP | Empresa suspendida o rechazada sigue viendo CVs y escribiendo por chat | ✅ DEC-019, DEC-026 | — |
 | HZ-29 | 🟠 Alto | 3-4 | EMP | Devolver una empresa aprobada a correcciones no pausa sus vacantes | P-EMP-04 | — |
 | HZ-30 | 🟠 Alto | 3-4 | EMP | Perfil público de empresa visible en cualquier estado | P-EMP-06 | — |
 | HZ-31 | 🟠 Alto | 3-4 | CTA | La baja del estudiante borra sus postulaciones | ✅ DEC-009 | — |
 | HZ-32 | 🟠 Alto | 3-4 | CTA/ADM | No hay desactivación de cuentas ni corte de sesiones | ✅ DEC-007, DEC-011 · pantalla: P-ADM-01 | — |
-| HZ-33 | 🟠 Alto | 3-4 | POS | La reserva de plaza es opaca para ambos lados | P-POS-01 | — |
+| HZ-33 | 🟠 Alto | 3-4 | POS | La reserva de plaza es opaca para ambos lados | ✅ DEC-024 (se retira) | — |
 | HZ-34 | 🟡 Medio | 3-4 | ADM | El admin no puede suspender ni rechazar desde REQUIERE_CAMBIOS o SIN_ENVIAR | P-ADM-02 | — |
 | HZ-35 | 🟡 Medio | 3-4 | EMP | Revisión de CSF frágil y sin aviso | P-EMP-07, P-EMP-08 | — |
 | HZ-36 | 🟡 Medio | 3-4 | ADM | Auditoría administrativa incompleta | P-ADM-06 | — |

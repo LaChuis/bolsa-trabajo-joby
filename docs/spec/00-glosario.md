@@ -45,7 +45,7 @@ Donde el significado no está claro se marca ❓.
 | `PAUSADA` | No recibe postulaciones nuevas; las existentes se pueden seguir evaluando |
 | `VENCIDA` | Pasó su fecha límite. ❓ Solo se marca cuando la empresa abre su panel (HZ-12) |
 | `CERRADA` | "Recepción cerrada": no recibe postulaciones nuevas; las existentes siguen evaluables. Irreversible |
-| **Proceso concluido** | `procesoConcluidoAt` con fecha: la selección terminó. Causa: `CANCELADA_EMPRESA` (la empresa concluyó) o `CUPO_CUBIERTO` (se llenaron las plazas) |
+| **Proceso concluido** | `procesoConcluidoAt` con fecha: la selección terminó. Causa: `CANCELADA_EMPRESA` (la empresa concluyó) o `CUPO_CUBIERTO` (se llenaron las plazas; se retira, DEC-024) |
 | **Plazas** (`numPosiciones`) | Cuántas personas busca la vacante (1–99) |
 | **Fecha límite** | Último día para postularse. Mínimo: mañana |
 
@@ -58,7 +58,7 @@ Donde el significado no está claro se marca ❓.
 | `ENVIADA` | El estudiante aplicó | No |
 | `VISTA` | La empresa abrió el expediente (automático) | No |
 | `EN_REVISION` | La empresa la marcó en revisión | No |
-| `ACEPTADA` | La empresa seleccionó al estudiante. ❓ **No significa plaza ocupada**: crea una reserva que el estudiante debe confirmar (P-POS-01) | Sí |
+| `ACEPTADA` | La empresa seleccionó al estudiante ("Seleccionada"). Es el estado final dentro de Joby; la contratación se coordina fuera de la app (DEC-024). Hoy todavía crea una reserva de plaza | Sí |
 | `RECHAZADA` | La empresa lo descartó, o el cierre automático lo rechazó | Sí |
 | `CANCELADA` | El estudiante la retiró (solo dentro de los 5 min de gracia) | Sí |
 
@@ -79,7 +79,7 @@ Donde el significado no está claro se marca ❓.
 | `DECLINADA` | El estudiante rechazó la oferta (la postulación sigue en `ACEPTADA`) |
 | `VENCIDA` | El estudiante no respondió a tiempo (la postulación sigue en `ACEPTADA`) |
 
-❓ Todo este bloque depende de P-POS-01 (¿"aceptada" = plaza ocupada?).
+⚫ **Se retira (DEC-024).** Se conserva aquí como documentación de lo que existe hoy en el código.
 
 ## Notificaciones y procesos
 

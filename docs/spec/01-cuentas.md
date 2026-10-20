@@ -153,9 +153,10 @@ Decisión: 🟢 Aprobada (DEC-011) · ❓ desde qué pantalla (P-ADM-01) · Cód
 - **Cuando** la escuela la desactiva con un motivo
 - **Entonces** no puede iniciar sesión, sus sesiones abiertas dejan de servir y su perfil deja de
   verse
-- **Y si** es estudiante, sus postulaciones en proceso pasan a CANCELADA y, si tenía plaza, se libera
-  con aviso a la empresa (igual que RN-CTA-12)
-- **Y si** es empresa, sus vacantes se cierran y sus postulantes reciben respuesta ❓ (cómo: P-EMP-03)
+- **Y si** es estudiante, sus postulaciones en proceso pasan a CANCELADA y, si estaba seleccionado,
+  se avisa a la empresa (DEC-024: ya no hay plazas)
+- **Y si** es empresa, sus vacantes se cierran y sus postulantes en proceso pasan a RECHAZADA con
+  mensaje neutro y aviso, de inmediato; si estaba suspendida, la desactivación manda (RN-EMP-09, DEC-026)
 - **Cuando** la escuela la reactiva
 - **Entonces** puede volver a entrar; lo cancelado o cerrado sigue así
 Ver también RN-ADM-05.
@@ -166,7 +167,8 @@ Decisión: 🟢 Aprobada (DEC-009) · Código: ❌ No cumple (borra todas sus po
 - **Cuando** se da de baja
 - **Entonces** las que estaban en proceso pasan a CANCELADA con el motivo "el estudiante se dio de
   baja", las terminadas se conservan y la empresa sigue viéndolas
-- **Y si** tenía una plaza confirmada o reservada, se libera y se avisa a la empresa (como hoy)
+- **Y si** tenía postulaciones en "Seleccionada", se conservan y se avisa a la empresa (DEC-024: ya
+  no hay plazas que liberar)
 - **Y cuando** la cuenta se borra definitivamente (RN-CTA-19), sus postulaciones se conservan sin
   datos personales y se muestran como "Estudiante dado de baja"
 El texto de `/configuracion` y el correo de baja deben describir este comportamiento (hoy dicen que

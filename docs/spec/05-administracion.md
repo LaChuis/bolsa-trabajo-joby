@@ -62,7 +62,9 @@ Decisión: 🟡 Por ratificar (D-09) · ❓ P-ADM-04 · Código: 🟠 Parcial (H
 Decisión: ❓ Abierta (P-ADM-02) · Código: ❌ No cumple (HZ-34)
 
 ### RN-ADM-04 · Al suspender una empresa, sus postulaciones abiertas se resuelven según una regla definida
-Decisión: ❓ Abierta (P-ADM-03, P-EMP-03) · Código: ⬜ No existe (HZ-27)
+Decisión: 🟢 Aprobada (DEC-026; regla completa en RN-EMP-09) · Código: ⬜ No existe (HZ-27)
+Quedan congeladas con aviso; si la suspensión no se levanta en 30 días, el sistema las cierra con
+mensaje neutro. El admin no tiene que resolverlas a mano.
 
 ### RN-ADM-05 · La escuela puede desactivar cuentas de estudiantes y empresas
 Decisión: 🟢 Aprobada (DEC-011; qué significa en RN-CTA-11) · ❓ desde qué pantalla (P-ADM-01) · Código: ⬜ No existe (HZ-32)

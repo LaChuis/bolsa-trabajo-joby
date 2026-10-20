@@ -70,7 +70,23 @@ stateDiagram-v2
 - Cada decisión (en revisión, aceptada, rechazada) crea un evento de historial, una notificación en
   la app para el estudiante y un correo en la cola (HZ-02). Pasar a `VISTA` solo registra el evento.
 
-### 1.4 Reserva de plaza — `src/lib/postulaciones/seleccionarCandidato.ts`, `responderOfertaPlaza.ts`
+### 1.4 Reserva de plaza ⚫ Se retira (DEC-024) — `src/lib/postulaciones/seleccionarCandidato.ts`, `responderOfertaPlaza.ts`
+> Funcionalidad introducida en `9aae903` (2026-09-22). Se documenta tal como existe para referencia;
+> el PM decidió retirarla: "Seleccionada" es el final dentro de Joby y la contratación se coordina
+> fuera de la app. El código se deja de usar, no se borra (DEC-001).
+
+Cómo funciona hoy (verificado 2026-10-20):
+- La vacante tiene un número de plazas (1–99, `vacanteForm.ts:40`), que el estudiante ve como "N plazas
+  disponibles" (`ModalDetalleVacante.tsx:106`).
+- Una reserva vigente cuenta contra el cupo: si las reservas vigentes más las confirmadas llegan al
+  total, la empresa no puede aceptar a nadie más ("Capacidad agotada", `seleccionarCandidato.ts:146-153`;
+  `transaccion.ts:76-81`).
+- La vacante **sigue abierta** mientras haya reservas; solo se cierra sola cuando las **confirmadas**
+  llegan al total (`responderOfertaPlaza.ts:122-130`), y entonces el sistema rechaza al resto.
+- Declinar o dejar vencer la reserva **libera la plaza** y avisa a la empresa; la postulación sigue
+  `ACEPTADA` ("Seleccionada").
+- Una vacante con postulaciones no se puede eliminar, solo cerrar (`vacantes.ts:452-466`).
+
 Al pasar a `ACEPTADA`:
 1. Se crea una **reserva** (`RESERVADA`) que vence en **3 días**.
 2. Se crean perfiles de comunidad del estudiante y la empresa (la empresa con perfil público) y una
@@ -114,11 +130,19 @@ Decisión: 🟡 Por ratificar · Código: ✅ Cumple
 ### RN-POS-07 · ACEPTADA, RECHAZADA y CANCELADA son estados finales
 Decisión: 🟡 Por ratificar (regla "D09" de `ANALISIS_FLUJO_POSTULACION_CHAT_VACANTES.md`) · Código: ✅ Cumple
 
-### RN-POS-08 · "Aceptada" significa plaza ocupada
-Decisión: ❓ Abierta (P-POS-01) · Código: ❌ Hoy crea una reserva que el estudiante debe confirmar
+### RN-POS-08 · "Seleccionada" (ACEPTADA) es el estado final dentro de Joby
+Decisión: 🟢 Aprobada (DEC-024) · Código: ❌ Hoy crea una reserva que el estudiante debe confirmar
+- **Dado** una postulación en proceso
+- **Cuando** la empresa la acepta
+- **Entonces** queda ACEPTADA ("Seleccionada") sin reserva, confirmación ni vencimiento, y el estudiante
+  recibe aviso
+- La contratación se coordina fuera de la app (correo o teléfono)
+- Mientras la empresa no concluya la selección, puede seleccionar a más candidatos
+- **Cuando** la empresa presiona "Concluir selección"
+- **Entonces** la vacante se cierra y los pendientes pasan a RECHAZADA ("No seleccionada") con aviso
 
 ### RN-POS-09 · Ambos lados ven el mismo estado final de la postulación
-Decisión: 🟡 Por ratificar · Código: ❌ No cumple (la empresa no ve reservas declinadas o vencidas, HZ-33)
+Decisión: 🟡 Por ratificar · Código: ❌ No cumple (la empresa no ve reservas declinadas o vencidas, HZ-33; se resuelve al retirar las plazas, DEC-024)
 
 ### RN-POS-10 · Toda postulación termina con una respuesta para el estudiante
 Decisión: ❓ Abierta (P-VAC-02, P-ADM-03) · Código: ❌ No cumple (HZ-27)

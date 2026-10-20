@@ -93,7 +93,7 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 - **Reglas afectadas:** RN-CTA-16. Corrige HZ-39.
 
 ### DEC-009 · La baja del estudiante cancela y conserva sus postulaciones; al borrado se anonimizan
-- **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Vigente
+- **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Vigente (ajustada por DEC-024: sin plazas, "si tenía plaza" pasa a "si estaba seleccionado, se avisa a la empresa")
 - **Pregunta:** P-CTA-05
 - **Decisión:** al darse de baja, sus postulaciones en proceso pasan a CANCELADA con el motivo "el
   estudiante se dio de baja" y la empresa conserva el historial. Si tenía una plaza, se libera y se
@@ -116,7 +116,7 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
   falle por relaciones (HZ-37).
 
 ### DEC-011 · La escuela puede desactivar cuentas, y desactivar es completo
-- **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Vigente
+- **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Vigente (ajustada por DEC-024: sin plazas; precisada para empresas por DEC-026)
 - **Pregunta:** P-CTA-04
 - **Decisión:** la escuela puede desactivar cuentas de estudiantes y empresas. Una cuenta desactivada
   no puede entrar, sus sesiones se cortan al instante, su perfil deja de verse y sus procesos se
@@ -157,8 +157,8 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
   estudiante sabe cuándo se graduó.
 - **Alternativas descartadas:** que el estudiante edite su matrícula; que nadie la corrija (hoy);
   que solo la escuela actualice el estatus; mantener `INACTIVO`.
-- **Pendiente:** la pantalla de la escuela para corregir matrículas (P-ADM-01). Antes de quitar
-  `INACTIVO` de la base, revisar que ninguna cuenta lo tenga.
+- **Pendiente:** la pantalla de la escuela para corregir matrículas (P-ADM-01). No hay usuarios
+  en producción (2026-10-20), así que quitar `INACTIVO` no requiere migrar datos.
 - **Reglas afectadas:** RN-CTA-20, RN-CTA-21, RN-POS-01 (estatus). Corrige HZ-40 en cuanto al estatus.
 
 ### DEC-014 · El estado de la cuenta se guarda en una sola columna
@@ -170,10 +170,191 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
   lee igual que el spec y cada transición se prueba con su regla. La desactivación (DEC-011) y el
   corte de sesiones (DEC-007) ya obligan a tocar los mismos archivos (~25).
 - **Alternativas descartadas:** seguir con campos sueltos y usar `activo` para la desactivación.
-- **Riesgo y mitigación:** toca el login y requiere una migración con datos reales. Se hace en un
+- **Riesgo y mitigación:** toca el login y requiere una migración (no hay usuarios en producción al
+  2026-10-20, así que no hay datos reales que convertir). Se hace en un
   solo ticket junto con HZ-32, se prueba primero en una base de pruebas, con tests por regla y
   recorriendo a mano los estados antes de pasar a `main`.
 - **Reglas afectadas:** `01-cuentas.md` §2.2, RN-CTA-10, RN-CTA-11, RN-CTA-19.
+
+### DEC-015 · Requisitos para enviar la solicitud y para publicar
+- **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Vigente
+- **Pregunta:** P-EMP-01
+- **Decisión:** para enviar la solicitud de revisión se exigen solo los datos de verificación: razón
+  social, RFC, estado y municipio elegidos por la empresa (no los valores por defecto), contacto
+  autorizado y CSF. Logo y descripción son obligatorios antes de publicar la primera vacante. Las
+  fotos son opcionales.
+- **Motivo:** agiliza la aprobación y coincide con D-04, con la ayuda pública y con lo que ya exige
+  aprobar; el estudiante siempre ve quién es la empresa antes de postularse.
+- **Alternativas descartadas:** solo datos de verificación sin exigir logo ni descripción; 100 % como
+  hoy.
+- **Pendiente:** qué pasa si después quita el logo o la descripción (P-EMP-02).
+- **Reglas afectadas:** RN-EMP-03, RN-EMP-15.
+
+### DEC-016 · La empresa no edita su perfil mientras está en revisión
+- **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Vigente
+- **Pregunta:** P-EMP-07
+- **Decisión:** en PENDIENTE la empresa no puede editar su perfil ni reemplazar la CSF. Si necesita
+  cambiar algo, el admin la regresa a REQUIERE_CAMBIOS.
+- **Motivo:** el admin aprueba exactamente lo que revisó; elimina el caso en que se valida una CSF
+  reemplazada que el admin no abrió.
+- **Consecuencia:** la reactivación de una empresa no puede dejarla en PENDIENTE, porque ahí no podría
+  subir la nueva CSF (ver P-EMP-05).
+- **Alternativas descartadas:** editar la saca de revisión; dejarlo como hoy.
+- **Reglas afectadas:** RN-EMP-13, RN-EMP-10.
+
+### DEC-017 · La empresa aprobada edita sus datos públicos; logo y descripción no se quitan
+- **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Vigente
+- **Pregunta:** P-EMP-02
+- **Decisión:** una empresa APROBADA puede editar descripción, logo, banner, fotos, sitio web, redes y
+  teléfono sin volver a revisión. Logo y descripción se pueden reemplazar, pero no quitar (no puede
+  guardar la descripción vacía ni eliminar el logo). Los datos de verificación (razón social, RFC,
+  estado, municipio, contacto autorizado) solo cambian regresando a REQUIERE_CAMBIOS (P-EMP-04).
+- **Motivo:** sin edición, una empresa aprobada sin logo nunca podría publicar (DEC-015); impedir quitar
+  logo y descripción evita que quede incompleta después de aprobada.
+- **Alternativas descartadas:** permitir quitarlos y bloquear vacantes nuevas; todo bloqueado (hoy).
+- **Reglas afectadas:** RN-EMP-11, RN-EMP-15.
+
+### DEC-018 · Cambio de responsable (correo) y de nombre comercial de la empresa
+- **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Vigente
+- **Pregunta:** P-EMP-10
+- **Decisión:**
+  - **Cambio planeado:** la empresa cambia el correo de su cuenta desde su panel con su contraseña
+    actual, un código enviado al correo nuevo y un aviso al correo anterior. La persona nueva vuelve a
+    declarar que está autorizada. Queda en el historial y el admin lo ve.
+  - **Acceso perdido:** el admin cambia el correo después de confirmar con la empresa por otro medio.
+  - **Nombre comercial:** solo lo cambia el admin.
+  - Al cambiar el correo se cierran las sesiones de la persona anterior (DEC-007) y se redirigen o
+    cancelan los correos pendientes y los enlaces de recuperación del correo anterior.
+- **Motivo:** solo-admin alarga el riesgo (la persona que se fue conserva el acceso mientras espera) y
+  crea un cuello de botella; el autoservicio con contraseña, código y aviso es la práctica común. El
+  nombre comercial se presta a suplantación.
+- **Alternativas descartadas:** solo el admin; solo la empresa; nadie (hoy).
+- **Reglas afectadas:** RN-EMP-16.
+
+### DEC-019 · Regresar a correcciones a una empresa aprobada pausa sus vacantes; puede ver y rechazar
+- **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Vigente
+- **Pregunta:** P-EMP-04
+- **Decisión:** al pasar de APROBADA a REQUIERE_CAMBIOS, sus vacantes ABIERTA pasan a PAUSADA. La
+  empresa puede ver a sus candidatos y rechazarlos, pero no aceptar ni elegir candidatos. El
+  estudiante ve en su postulación un mensaje neutro ("La empresa está actualizando su información con
+  la UT. Por ahora la vacante no recibe postulaciones; tu postulación sigue activa"), nunca el motivo
+  del admin. Al reaprobarla, la empresa reabre sus vacantes a mano.
+- **Motivo:** patrón de modo restringido: ver sí, comprometer plazas no; rechazar cierra procesos y
+  evita que el estudiante quede esperando.
+- **Requiere:** guardar que la empresa ya había sido aprobada (hoy aprobar no deja registro, HZ-36).
+- **Alternativas descartadas:** solo ver; operar normal; dejar las vacantes abiertas (hoy).
+- **Reglas afectadas:** RN-EMP-07, RN-EMP-08, RN-EMP-17. Corrige HZ-29.
+
+### DEC-020 · Una CSF que no coincide regresa la empresa a correcciones en un solo paso
+- **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Vigente
+- **Pregunta:** P-EMP-08
+- **Decisión:** al registrar una discrepancia, el admin escribe qué no coincide (obligatorio); la empresa
+  pasa automáticamente a REQUIERE_CAMBIOS, ve el motivo y recibe aviso.
+- **Motivo:** con la edición bloqueada en revisión (DEC-016), un segundo paso olvidado dejaría a la
+  empresa atorada sin saberlo; además queda escrito qué faltó.
+- **Alternativas descartadas:** dos pasos obligatorios en pantalla.
+- **Reglas afectadas:** RN-EMP-18. Corrige HZ-35 (parte del dictamen).
+
+### DEC-021 · La CSF se mantiene como requisito y se cumple lo que promete el aviso de privacidad
+- **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Vigente
+- **Pregunta:** P-EMP-09 (ratifica D-04)
+- **Decisión:** la CSF sigue siendo obligatoria para verificar a la empresa. Además:
+  - las CSF subidas que nunca se enviaron a revisión se borran a los 30 días;
+  - cada revisión queda en un historial (quién, cuándo, resultado, sin el archivo) que no se
+    sobrescribe;
+  - se registra qué admin descarga cada CSF;
+  - Vinculación valida el aviso de privacidad y los términos.
+  - No se pide renovarla periódicamente en el MVP; solo cuando el admin la pide o cambian RFC o razón
+    social.
+- **Motivo:** la CSF es la verificación real de la empresa (DEC-005); hoy el sistema no cumple lo que
+  el aviso de privacidad promete (retención sin plazo, resultado sobrescrito).
+- **Alternativas descartadas:** mantenerla como hoy; dejar de pedirla; renovación anual.
+- **Reglas afectadas:** RN-EMP-12. Corrige HZ-36 (parte de la CSF).
+
+### DEC-022 · Levantar una suspensión regresa a APROBADA; reabrir un rechazo, a correcciones
+- **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Vigente
+- **Pregunta:** P-EMP-05
+- **Decisión:** al levantar una suspensión, la empresa vuelve directo a APROBADA sin pedir otra CSF y sus
+  procesos congelados continúan. Al reabrir un rechazo, vuelve a REQUIERE_CAMBIOS: ve el motivo, sube
+  una CSF nueva y reenvía su solicitud. Ninguna reactivación la deja en PENDIENTE (DEC-016). Las
+  vacantes pausadas las reabre la empresa a mano.
+- **Motivo:** la suspensión es temporal y su verificación seguía vigente (suspender no borra una CSF
+  validada); si hay dudas sobre los datos, el admin usa "Solicitar nuevos cambios".
+- **Alternativas descartadas:** ambas a REQUIERE_CAMBIOS con nueva CSF; volver a PENDIENTE (hoy).
+- **Reglas afectadas:** RN-EMP-10.
+
+### DEC-023 · El rechazo es definitivo salvo que la escuela lo reabra
+- **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Vigente
+- **Pregunta:** P-EMP-11
+- **Decisión:** una empresa rechazada no puede reenviar su solicitud; solo la escuela la reabre (DEC-022).
+  El modal deja de decir "veredicto final" sin matices, el panel de la empresa rechazada enlaza al
+  Centro de ayuda y, si la empresa tenía candidatos en proceso, se cierran con un mensaje neutro y aviso
+  al estudiante.
+- **Motivo:** evita reintentos sin control y no deja candidatos sin respuesta.
+- **Alternativas descartadas:** permitir volver a solicitar tras N días.
+- **Reglas afectadas:** RN-EMP-19.
+
+### DEC-024 · Se retira el sistema de plazas: "Seleccionada" es el final dentro de Joby
+- **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Vigente (documentada; implementación pendiente)
+- **Pregunta:** P-POS-01
+- **Decisión:** se retira la reserva de plazas (RESERVADA → CONFIRMADA / DECLINADA / VENCIDA, 3 días
+  para confirmar). Cuando la empresa acepta a un candidato, la postulación queda **ACEPTADA
+  ("Seleccionada")** como estado final dentro de Joby; la empresa contacta al estudiante por correo o
+  teléfono para la contratación. Cuando termina, "Concluir selección" cierra la vacante y los demás
+  pendientes pasan a RECHAZADA ("No seleccionada") con aviso. Si el seleccionado se arrepiente, se
+  resuelve fuera de la app; mientras no concluya, la empresa puede seleccionar a otro.
+- **Motivo:** las bolsas de trabajo y plataformas universitarias siguen la postulación hasta
+  seleccionado/no seleccionado y dejan la oferta y la contratación fuera; confirmar/declinar ofertas es
+  propio de sistemas internos de RH (ATS). El flujo actual es opaco para ambos lados (HZ-33), la app
+  móvil no lo soporta y agrega estados, vencimientos y tareas automáticas al núcleo.
+- **Ajusta:** DEC-009 y DEC-011 ("si tenía plaza, se libera" → "si estaba seleccionado, se avisa a la
+  empresa"); elimina el conflicto de reservas en la suspensión (DEC-026).
+- **Implementación:** por ahora solo se documenta. El refactor está pausado (DEC-001): el código se deja
+  de usar, no se borra. No hay usuarios en producción (2026-10-20), así que no hay datos que migrar.
+  La funcionalidad retirada queda descrita en `04-postulacion.md` §1.4.
+- **Origen:** introducida en el commit `9aae903` (2026-09-22) junto con el chat consentido.
+- **Alternativas descartadas:** mantener las plazas mostrándolas a ambos lados.
+- **Reglas afectadas:** RN-POS-08, RN-POS-09, RN-VAC-10, RN-CTA-11, RN-CTA-12. Resuelve HZ-33.
+
+### DEC-025 · Se quita el número de plazas de la vacante
+- **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Vigente
+- **Pregunta:** P-VAC-05
+- **Decisión:** la vacante ya no indica cuántas plazas busca (hoy 1–99) y no se cierra sola por cupo.
+  La empresa cierra con "Concluir selección". Si necesita indicar varias plazas, lo escribe en la
+  descripción.
+- **Motivo:** sin el sistema de plazas (DEC-024) el número no controla nada.
+- **Alternativas descartadas:** número informativo con recordatorio; cierre automático al seleccionar N.
+- **Reglas afectadas:** RN-VAC-10 (retirada).
+
+### DEC-026 · Suspender a una empresa congela sus procesos por 30 días
+- **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Vigente
+- **Pregunta:** P-EMP-03 (resuelve también P-ADM-03)
+- **Decisión:** suspender es **temporal** (desactivar es lo definitivo, DEC-011):
+  - sus vacantes ABIERTA pasan a PAUSADA;
+  - la empresa puede entrar y ver su aviso y el motivo, pero no ve CVs ni expedientes, no edita
+    vacantes y el chat queda de solo lectura para ambos lados;
+  - **todos** sus candidatos en proceso (ENVIADA, VISTA, EN_REVISION), de cualquier vacante (abierta,
+    pausada, vencida o con la recepción cerrada), quedan congelados; el estudiante ve un aviso neutro
+    ("La empresa no está disponible por ahora. Si no se resuelve en 30 días, tu postulación se cerrará
+    y te avisaremos");
+  - si la suspensión se levanta antes de 30 días, todo continúa (DEC-022); si no, esas postulaciones
+    pasan a RECHAZADA con un mensaje neutro y aviso al estudiante.
+- **Conflictos resueltos:**
+  1. Si además se desactiva la cuenta, la desactivación manda: se cierra todo y se cancela el plazo.
+  2. Se puede suspender también a una empresa en REQUIERE_CAMBIOS (todavía tiene candidatos); el resto
+     de estados de origen se define en P-ADM-02.
+  3. El congelamiento y el cierre aplican a todos sus candidatos en proceso, no solo a los de vacantes
+     abiertas.
+  4. Si la empresa ya había presionado "Concluir selección", ese cierre termina (es su decisión previa
+     y da respuesta a los estudiantes).
+  5. (Reservas de plaza: ya no aplica, DEC-024.)
+  6. El chat queda de solo lectura para ambos.
+  7. La empresa no puede comentar ni dar "me gusta" en comunidad.
+  8. Cada suspensión cuenta su propio plazo de 30 días; hay que guardar su fecha de inicio.
+- **Requiere:** la tarea automática diaria (HZ-02).
+- **Motivo:** suspender y desactivar tienen sentidos distintos; ningún estudiante espera más de 30 días.
+- **Alternativas descartadas:** cerrar todo de inmediato; que el admin elija cada vez.
+- **Reglas afectadas:** RN-EMP-07, RN-EMP-08, RN-EMP-09, RN-EMP-17, RN-ADM-04. Corrige HZ-27 y HZ-28.
 
 ## Acuerdos heredados por ratificar
 

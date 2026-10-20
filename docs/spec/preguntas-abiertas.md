@@ -12,7 +12,7 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
 
 ## Resumen
 
-**Progreso:** 10 de 51 respondidas · Cuentas ✅ (sesión del 2026-10-20).
+**Progreso:** 23 de 53 respondidas · Cuentas ✅ · Empresa en curso (sesión del 2026-10-20).
 
 | ID | Pregunta | Prioridad |
 |---|---|---|
@@ -30,22 +30,24 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
 | P-CTA-08 | ✅ Matrícula y estatus académico | ⚪ |
 | P-CTA-09 | ✅ Retorno tras verificar (D-01) | ⚪ |
 | P-CTA-10 | ✅ Reactivación después del plazo | ⚪ |
-| P-EMP-01 | Requisitos para enviar a revisión | 🟠 |
-| P-EMP-02 | Edición de una empresa aprobada | 🟠 |
-| P-EMP-03 | Efectos de suspender una empresa | 🔴 |
-| P-EMP-04 | Devolver una aprobada a correcciones | 🟠 |
-| P-EMP-05 | Reactivación de empresas | ⚪ |
+| P-EMP-01 | ✅ Requisitos para enviar a revisión | 🟠 |
+| P-EMP-02 | ✅ Edición de una empresa aprobada | 🟠 |
+| P-EMP-03 | ✅ Efectos de suspender una empresa | 🔴 |
+| P-EMP-04 | ✅ Devolver una aprobada a correcciones | 🟠 |
+| P-EMP-05 | ✅ Reactivación de empresas | ⚪ |
 | P-EMP-06 | Perfil público de empresas no aprobadas | 🟠 |
-| P-EMP-07 | Edición durante la revisión | ⚪ |
-| P-EMP-08 | CSF que no coincide | ⚪ |
-| P-EMP-09 | Mantener la CSF como requisito | 🟠 |
+| P-EMP-07 | ✅ Edición durante la revisión | ⚪ |
+| P-EMP-08 | ✅ CSF que no coincide | ⚪ |
+| P-EMP-09 | ✅ Mantener la CSF como requisito | 🟠 |
+| P-EMP-10 | ✅ Cambio de responsable y de nombre comercial | 🟠 |
+| P-EMP-11 | ✅ ¿El rechazo es definitivo? | ⚪ |
 | P-VAC-01 | Una o dos acciones de cierre | 🔴 |
 | P-VAC-02 | Postulaciones pendientes en vacantes vencidas o cerradas | 🔴 |
 | P-VAC-03 | Editar una vacante con postulantes | ⚪ |
 | P-VAC-04 | Eliminar vacantes | ⚪ |
-| P-VAC-05 | Plazas y cierre automático por cupo | 🟠 |
+| P-VAC-05 | ✅ Plazas y cierre automático por cupo | 🟠 |
 | P-VAC-06 | Catálogo público sin cuenta | ⚪ |
-| P-POS-01 | ¿"Aceptada" = plaza ocupada? | 🔴 |
+| P-POS-01 | ✅ ¿"Aceptada" = plaza ocupada? | 🔴 |
 | P-POS-02 | Ventana de gracia y retiro | 🔴 |
 | P-POS-03 | Perfil mínimo para postular | 🔴 |
 | P-POS-04 | Mensaje al decidir | 🟠 |
@@ -57,7 +59,7 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
 | P-POS-10 | Aviso de estadía | ⚪ |
 | P-ADM-01 | Qué administra la escuela en el MVP | 🔴 |
 | P-ADM-02 | Suspender o rechazar desde cualquier estado | 🟠 |
-| P-ADM-03 | Postulaciones de una empresa suspendida | 🔴 |
+| P-ADM-03 | ✅ Postulaciones de una empresa suspendida | 🔴 |
 | P-ADM-04 | Roles de admin y alta de admins | ⚪ |
 | P-ADM-05 | Moderación de comunidad en el MVP | ⚪ |
 | P-ADM-06 | Qué se audita | ⚪ |
@@ -202,7 +204,7 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
   CSF) · B) todo como hoy.
 - **Recomendación:** A; logo y descripción se piden antes de publicar la primera vacante ❓.
 - **Afecta:** RN-EMP-03.
-- **Respuesta:** ❓
+- **Respuesta:** ✅ 2026-10-20 · **A2**: para enviar se exigen razón social, RFC, ubicación elegida por la empresa (no la que trae por defecto), contacto autorizado y CSF. Logo y descripción son obligatorios antes de publicar la primera vacante; las fotos son opcionales. Qué pasa si después quita el logo o la descripción se resuelve en P-EMP-02 (DEC-015).
 
 ### P-EMP-02 · ¿Una empresa aprobada puede editar su perfil? 🟠
 - **Hoy:** no puede editar nada, ni el logo. Solo el admin puede devolverla a correcciones, lo que
@@ -211,7 +213,7 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
   regresa a revisión · B) todo bloqueado (hoy).
 - **Recomendación:** A.
 - **Afecta:** RN-EMP-11.
-- **Respuesta:** ❓
+- **Respuesta:** ✅ 2026-10-20 · **A**: la empresa aprobada edita sus datos públicos (descripción, logo, banner, fotos, sitio web, redes y teléfono); logo y descripción se pueden reemplazar pero no quitar. Los datos de verificación (razón social, RFC, ubicación, contacto autorizado) solo cambian regresando a REQUIERE_CAMBIOS (DEC-017).
 
 ### P-EMP-03 · ¿Qué pasa al suspender una empresa? 🔴
 - **Hoy:** se pausan sus vacantes abiertas. Sus postulaciones quedan abiertas sin que nadie pueda
@@ -225,21 +227,21 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
   - C) El admin decide caso por caso.
 - **Recomendación:** A. ❓ ¿Y las reservas sin confirmar?
 - **Afecta:** RN-EMP-07, RN-EMP-08, RN-EMP-09, RN-ADM-04.
-- **Respuesta:** ❓
+- **Respuesta:** ✅ 2026-10-20 · **Congelar con plazo de 30 días** (DEC-026): vacantes pausadas; la empresa no ve CVs, no usa chat ni edita vacantes; sus candidatos en proceso (de cualquier vacante) quedan congelados con aviso neutro; si en 30 días no se levanta la suspensión, pasan a RECHAZADA con mensaje neutro y aviso. Conflictos resueltos: la desactivación manda; se puede suspender desde REQUIERE_CAMBIOS; un "Concluir selección" previo termina; chat de solo lectura para ambos; sin comentarios ni "me gusta" en comunidad; cada suspensión cuenta su propio plazo.
 
 ### P-EMP-04 · Al devolver una empresa aprobada a correcciones, ¿qué pasa con sus vacantes? 🟠
 - **Hoy:** siguen visibles con un botón "Postular" que falla; la empresa no puede decidir (HZ-29).
 - **Opciones:** A) se pausan y puede seguir evaluando · B) se pausan y no puede evaluar.
 - **Recomendación:** A.
 - **Afecta:** RN-EMP-08.
-- **Respuesta:** ❓
+- **Respuesta:** ✅ 2026-10-20 · **Pausar + ver y rechazar**: sus vacantes abiertas se pausan; la empresa puede ver y rechazar a sus candidatos, pero no aceptar ni elegir; el estudiante ve un mensaje neutro ("La empresa está actualizando su información con la UT… tu postulación sigue activa"), nunca el motivo del admin; al reaprobarla, la empresa reabre sus vacantes a mano (DEC-019).
 
 ### P-EMP-05 · Al reactivar una empresa, ¿a qué estado vuelve? ⚪
 - **Hoy:** a PENDIENTE y debe subir otra CSF. Las vacantes no se reabren.
 - **Opciones:** A) mantener · B) directo a APROBADA si fue una suspensión temporal.
 - **Recomendación:** A.
 - **Afecta:** RN-EMP-10.
-- **Respuesta:** ❓
+- **Respuesta:** ✅ 2026-10-20 · **Según el caso**: una empresa suspendida vuelve directo a APROBADA sin nueva CSF y sus procesos congelados continúan; una rechazada vuelve a REQUIERE_CAMBIOS, ve el motivo, sube nueva CSF y reenvía. Ya no se reactiva a PENDIENTE (DEC-016). Las vacantes pausadas las reabre la empresa a mano (DEC-022).
 
 ### P-EMP-06 · ¿Se muestra el perfil público de una empresa no aprobada? 🟠
 - **Hoy:** sí, en cualquier estado, con su vacante destacada y botón "Postular" (HZ-30).
@@ -253,19 +255,46 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
   (HZ-35).
 - **Recomendación:** bloquear la edición en PENDIENTE.
 - **Afecta:** RN-EMP-13.
-- **Respuesta:** ❓
+- **Respuesta:** ✅ 2026-10-20 · **A**: la empresa no edita mientras está en revisión; si necesita cambiar algo, el admin la regresa a REQUIERE_CAMBIOS. En consecuencia, la reactivación ya no puede dejarla en PENDIENTE (no podría subir la CSF): ver P-EMP-05 (DEC-016).
 
 ### P-EMP-08 · Si la CSF no coincide, ¿qué pasa? ⚪
 - **Hoy:** el dictamen se guarda, pero la empresa sigue viendo "Revisión en proceso" y no recibe aviso
   (HZ-35).
 - **Recomendación:** pasar automáticamente a REQUIERE_CAMBIOS con motivo.
-- **Respuesta:** ❓
+- **Respuesta:** ✅ 2026-10-20 · **Un solo paso**: al registrar la discrepancia el admin escribe qué no coincide (obligatorio); la empresa pasa sola a REQUIERE_CAMBIOS, ve el motivo y recibe aviso (DEC-020).
 
 ### P-EMP-09 · ¿Se mantiene la CSF como requisito? 🟠
 - **Hoy:** obligatoria, se guarda en la base temporalmente y se borra al dictaminar (D-04).
 - **Recomendación:** mantener. ❓ Confirmar con Vinculación y el aviso de privacidad.
 - **Afecta:** RN-EMP-12.
-- **Respuesta:** ❓
+- **Respuesta:** ✅ 2026-10-20 · **Se mantiene y se cumplen las promesas del aviso**: las CSF nunca enviadas se borran a los 30 días; se guarda un historial de revisiones (quién, cuándo, resultado, sin el archivo) que no se sobrescribe; se registra qué admin descarga cada CSF; Vinculación valida el aviso de privacidad. No se pide renovarla periódicamente en el MVP (DEC-021).
+
+### P-EMP-10 · ¿Quién cambia el correo (responsable) y el nombre comercial de la empresa? 🟠
+- **Hoy:** nadie. El nombre comercial solo se escribe al registrarse (`src/actions/registroEmpresa.ts:71,158`);
+  ninguna acción cambia `User.correo`; la empresa no tiene pantalla de configuración (solo recupera su
+  contraseña). Si el reclutador se va, conserva el acceso a los CVs y la empresa no puede abrir otra
+  cuenta (el RFC es único).
+- **Depende del correo:** el login, los correos pendientes en la cola (`OutboxEvento.destinatarioEmail`)
+  y los enlaces de recuperación (`PasswordResetToken.email`). Vacantes, candidatos y chat cuelgan de la
+  empresa, no del correo.
+- **Opciones:** A) mixto · B) solo el admin · C) solo la empresa.
+- **Recomendación:** A.
+- **Afecta:** RN-EMP-16.
+- **Respuesta:** ✅ 2026-10-20 · **Mixto**: cambio planeado lo hace la empresa (contraseña + código al
+  correo nuevo + aviso al correo viejo + la persona nueva declara que está autorizada); acceso perdido lo
+  resuelve el admin tras confirmar con la empresa; el nombre comercial solo lo cambia el admin (DEC-018).
+
+### P-EMP-11 · ¿El rechazo de una empresa es definitivo? ⚪
+- **Hoy:** el modal dice "Rechazo Definitivo… veredicto final" (`RevisionWizardClient.tsx:535-537`), pero el
+  admin puede reactivarla. La empresa no puede reenviar ni abrir otra cuenta (RFC único) y su panel no
+  enlaza a ningún canal de contacto. Una empresa que estuvo aprobada y se rechaza después puede tener
+  candidatos esperando.
+- **Opciones:** A) definitivo salvo que la escuela lo reabra · B) puede volver a solicitar tras N días.
+- **Recomendación:** A.
+- **Afecta:** RN-EMP-19.
+- **Respuesta:** ✅ 2026-10-20 · **A**: definitivo salvo que la escuela lo reabra; se corrige el texto del
+  modal; el panel de la empresa enlaza al Centro de ayuda; si tenía candidatos, se cierran con mensaje
+  neutro y aviso (DEC-023).
 
 ---
 
@@ -305,7 +334,7 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
 - **Hoy:** cada vacante tiene 1–99 plazas; se cierra sola cuando las *confirmadas* llegan al total.
 - **Recomendación:** mantener, contando aceptadas si P-POS-01 = A.
 - **Afecta:** RN-VAC-10.
-- **Respuesta:** ❓
+- **Respuesta:** ✅ 2026-10-20 · **Se quita el número de plazas** de la vacante y el cierre automático por cupo; la empresa cierra con "Concluir selección" (DEC-025).
 
 ### P-VAC-06 · ¿Las vacantes se ven sin cuenta? ⚪
 - **Hoy:** sí (D-01).
@@ -325,7 +354,7 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
   confirmación, mostrándola bien a ambos lados.
 - **Recomendación:** A para el MVP.
 - **Afecta:** RN-POS-08, RN-POS-09, RN-VAC-10.
-- **Respuesta:** ❓
+- **Respuesta:** ✅ 2026-10-20 · **Se retira el sistema de plazas** (reservar/confirmar/declinar/vencer). "Seleccionada" es el estado final dentro de Joby; la empresa contacta al estudiante fuera de la app; al terminar, "Concluir selección" cierra la vacante y avisa a los demás. Por ahora solo se documenta (DEC-024).
 
 ### P-POS-02 · ¿Se mantiene la ventana de gracia de 5 minutos? ¿Cuándo puede retirarse el estudiante? 🔴
 - **Hoy:** durante 5 minutos edita o cancela y la empresa no ve la postulación; después no puede
@@ -418,7 +447,7 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
   manualmente.
 - **Recomendación:** A.
 - **Afecta:** RN-ADM-04.
-- **Respuesta:** ❓
+- **Respuesta:** ✅ 2026-10-20 · Resuelta por DEC-026: quedan congeladas con aviso y, si la suspensión no se levanta en 30 días, el sistema las cierra con mensaje neutro.
 
 ### P-ADM-04 · ¿Cómo se crean los admins y qué ve cada rol? ⚪
 - **Hoy:** solo por script con contraseña por defecto; un ADMIN normal ve la lista de admins (HZ-19).

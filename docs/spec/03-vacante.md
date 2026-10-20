@@ -29,9 +29,9 @@ límite** (mínimo mañana).
 | `ABIERTA`/`PAUSADA`/`VENCIDA` → `ABIERTA` (extender) | Empresa aprobada | No `CERRADA` ni concluida | — |
 | → `CERRADA` ("Cerrar recepción") | Empresa (cualquier estado) | — | Ninguno; siguen evaluables. **Irreversible** |
 | → `CERRADA` + concluida ("Concluir selección") | Empresa aprobada | — | Crea un trabajo que rechaza a los pendientes **vía cron** (HZ-02) |
-| → `CERRADA` + concluida (`CUPO_CUBIERTO`) | Automático | Las plazas confirmadas llegan al total | Igual que concluir |
+| → `CERRADA` + concluida (`CUPO_CUBIERTO`) | Automático | Las plazas confirmadas llegan al total | Igual que concluir. ⚫ Se retira (DEC-024, DEC-025) |
 | `ABIERTA` → `PAUSADA` | Admin al suspender la empresa | — | Ninguno |
-| `CERRADA` por cupo → reabierta | Automático | Un estudiante confirmado se da de baja | Cancela el trabajo de cierre |
+| `CERRADA` por cupo → reabierta | Automático | Un estudiante confirmado se da de baja | Cancela el trabajo de cierre. ⚫ Se retira (DEC-024) |
 
 ### 1.3 Visibilidad para estudiantes — `src/lib/vacanteEstatus.ts:23-29`
 Una vacante es visible y acepta postulaciones si está `ABIERTA`, la empresa está `APROBADA` y la
@@ -82,7 +82,9 @@ Decisión: 🟡 Por ratificar (Fase 3) · ❓ P-VAC-04 · Código: ✅ Cumple
 Decisión: 🟡 Por ratificar (snapshot, D-06) · ❓ qué campos y si se avisa (P-VAC-03) · Código: 🟠 Parcial (no exige empresa aprobada, HZ-42)
 
 ### RN-VAC-10 · Cuando se cubren todas las plazas, la vacante se cierra sola
-Decisión: ❓ Abierta (P-VAC-05, depende de P-POS-01) · Código: 🟠 Cuenta solo plazas *confirmadas* y el resto depende del cron
+Decisión: ⚫ Retirada (DEC-024, DEC-025) · Código: 🟠 Hoy existe; se deja de usar
+La vacante ya no tiene número de plazas ni se cierra por cupo; la empresa cierra con "Concluir
+selección".
 
 ## 3. Preguntas abiertas de este dominio
 
