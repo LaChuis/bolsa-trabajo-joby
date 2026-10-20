@@ -1,0 +1,481 @@
+# Preguntas abiertas
+
+Decisiones de negocio pendientes. Cada una explica qué pasa hoy, las opciones y una recomendación.
+**La recomendación no es una decisión**: el PM elige y escribe su respuesta en el campo
+**Respuesta**.
+
+**Cómo responder:** escribe la opción elegida (o una nueva) en **Respuesta**, con fecha. Después se
+registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢 Aprobada.
+
+**Prioridad:** 🔴 bloquea el MVP · 🟠 importante para el MVP · ⚪ puede esperar.
+
+## Resumen
+
+| ID | Pregunta | Prioridad |
+|---|---|---|
+| P-GEN-01 | Estructura de tickets en Jira | ⚪ |
+| P-GEN-02 | Qué features extra se congelan | 🔴 |
+| P-GEN-03 | Zona horaria y fecha límite | 🟠 |
+| P-GEN-04 | Quién valida las reglas con la escuela | 🟠 |
+| P-CTA-01 | Egresados y correo institucional | ⚪ |
+| P-CTA-02 | Dominio del correo de empresas | 🔴 |
+| P-CTA-03 | Purga de registros sin verificar | 🟠 |
+| P-CTA-04 | Desactivación de cuentas por la escuela | 🔴 |
+| P-CTA-05 | Baja del estudiante y sus postulaciones | 🔴 |
+| P-CTA-06 | Baja de la empresa | 🟠 |
+| P-CTA-07 | Política de sesión e intentos | 🟠 |
+| P-CTA-08 | Matrícula y estatus académico | ⚪ |
+| P-CTA-09 | Retorno tras verificar (D-01) | ⚪ |
+| P-CTA-10 | Reactivación después del plazo | ⚪ |
+| P-EMP-01 | Requisitos para enviar a revisión | 🟠 |
+| P-EMP-02 | Edición de una empresa aprobada | 🟠 |
+| P-EMP-03 | Efectos de suspender una empresa | 🔴 |
+| P-EMP-04 | Devolver una aprobada a correcciones | 🟠 |
+| P-EMP-05 | Reactivación de empresas | ⚪ |
+| P-EMP-06 | Perfil público de empresas no aprobadas | 🟠 |
+| P-EMP-07 | Edición durante la revisión | ⚪ |
+| P-EMP-08 | CSF que no coincide | ⚪ |
+| P-EMP-09 | Mantener la CSF como requisito | 🟠 |
+| P-VAC-01 | Una o dos acciones de cierre | 🔴 |
+| P-VAC-02 | Postulaciones pendientes en vacantes vencidas o cerradas | 🔴 |
+| P-VAC-03 | Editar una vacante con postulantes | ⚪ |
+| P-VAC-04 | Eliminar vacantes | ⚪ |
+| P-VAC-05 | Plazas y cierre automático por cupo | 🟠 |
+| P-VAC-06 | Catálogo público sin cuenta | ⚪ |
+| P-POS-01 | ¿"Aceptada" = plaza ocupada? | 🔴 |
+| P-POS-02 | Ventana de gracia y retiro | 🔴 |
+| P-POS-03 | Perfil mínimo para postular | 🔴 |
+| P-POS-04 | Mensaje al decidir | 🟠 |
+| P-POS-05 | Estados intermedios visibles | ⚪ |
+| P-POS-06 | Ocultar postulaciones a los 30 días | ⚪ |
+| P-POS-07 | Chat al aceptar | 🟠 |
+| P-POS-08 | Snapshot del perfil y CV | ⚪ |
+| P-POS-09 | Límite de postulaciones simultáneas | ⚪ |
+| P-POS-10 | Aviso de estadía | ⚪ |
+| P-ADM-01 | Qué administra la escuela en el MVP | 🔴 |
+| P-ADM-02 | Suspender o rechazar desde cualquier estado | 🟠 |
+| P-ADM-03 | Postulaciones de una empresa suspendida | 🔴 |
+| P-ADM-04 | Roles de admin y alta de admins | ⚪ |
+| P-ADM-05 | Moderación de comunidad en el MVP | ⚪ |
+| P-ADM-06 | Qué se audita | ⚪ |
+| P-ADM-07 | Compromiso de tiempo de revisión | ⚪ |
+| P-NOT-01 | Qué va por correo y qué en la app | 🟠 |
+| P-NOT-02 | Cron o envío inmediato | 🔴 |
+| P-NOT-03 | Avisar al estudiante de pausas, cierres y suspensiones | 🟠 |
+| P-NOT-04 | Avisar a admins de empresas pendientes | ⚪ |
+| P-NOT-05 | Preferencias de correo del estudiante | ⚪ |
+
+---
+
+## General
+
+### P-GEN-01 · ¿Cómo se organizan los tickets en Jira? ⚪
+- **Hoy:** proyecto **KAN** con 25 tareas sueltas, sin épicas ni etiquetas.
+- **Opciones:** A) una épica por etapa del plan · B) épicas por etapa + etiquetas `dominio-*` ·
+  C) épicas por dominio.
+- **Recomendación:** B, con el ID de regla o hallazgo al inicio del título.
+- **Afecta:** proceso.
+- **Respuesta:** ❓
+
+### P-GEN-02 · ¿Qué features extra se congelan para el MVP? 🔴
+- **Hoy:** están activas y acopladas al núcleo: comunidad, chat con documentos, experiencias
+  acreditadas e insignias, testimonios, app móvil (`/m`, `/api/v1`), reloj, CV con IA, suscripciones.
+  El panel del estudiante y la acción de aceptar dependen de comunidad y chat (HZ-22, HZ-23).
+- **Opciones:** A) congelar todo lo que no sea núcleo · B) congelar todo salvo CV con IA ·
+  C) decidir feature por feature.
+- **Recomendación:** A, ocultándolas con feature flags (sin borrar código). Reactivarlas una por una
+  después del MVP.
+- **Afecta:** RN-POS-13 · HZ-22 a HZ-26.
+- **Respuesta:** ❓
+
+### P-GEN-03 · ¿Cuál es la zona horaria oficial y la fecha límite incluye el día completo? 🟠
+- **Hoy:** el catálogo oculta la vacante antes de terminar el día en Chetumal si el servidor está en
+  UTC; la acción de postular acepta todo el día (HZ-12).
+- **Opciones:** A) `America/Cancun`, día completo incluido · B) UTC.
+- **Recomendación:** A.
+- **Afecta:** RN-VAC-04.
+- **Respuesta:** ❓
+
+### P-GEN-04 · ¿Quién valida las reglas con la escuela? 🟠
+- **Hoy:** los acuerdos previos dicen "requieren confirmación de Vinculación/UT Chetumal" pero se
+  marcaron "confirmados por quien solicita la mejora".
+- **Opciones:** A) el PM decide y Vinculación revisa al final · B) Vinculación aprueba cada dominio.
+- **Recomendación:** A para avanzar; validar con Vinculación los temas institucionales (egresados,
+  CSF, estadías).
+- **Afecta:** todas las reglas 🟡.
+- **Respuesta:** ❓
+
+---
+
+## Cuentas
+
+### P-CTA-01 · ¿Los egresados usan el mismo correo institucional? ⚪
+- **Hoy:** sí (acuerdo D-02). Un egresado sin acceso a su correo no puede registrarse ni recuperar
+  la contraseña.
+- **Opciones:** A) mantener · B) permitir correo personal para egresados validado por la escuela.
+- **Recomendación:** A para el MVP.
+- **Afecta:** RN-CTA-01.
+- **Respuesta:** ❓
+
+### P-CTA-02 · ¿Con qué correo se registran las empresas? 🔴
+- **Hoy:** el formulario exige `@utchetumal.edu.mx` por un cambio del 27-sep (HZ-01); antes aceptaba
+  cualquiera.
+- **Opciones:** A) cualquier dominio, incluido Gmail · B) solo dominios corporativos.
+- **Recomendación:** A; la verificación real la da la CSF.
+- **Afecta:** RN-CTA-02, RN-EMP-02.
+- **Respuesta:** ❓
+
+### P-CTA-03 · ¿Se eliminan los registros que nunca verificaron su correo? 🟠
+- **Hoy:** nunca se eliminan; ocupan el correo y la matrícula (HZ-38).
+- **Opciones:** A) eliminar a los 7 días · B) a los 30 días · C) nunca.
+- **Recomendación:** A.
+- **Afecta:** RN-CTA-05.
+- **Respuesta:** ❓
+
+### P-CTA-04 · ¿La escuela puede desactivar cuentas? ¿Qué significa? 🔴
+- **Hoy:** no puede. Existe `User.activo` pero nada lo usa; las sesiones abiertas duran 7 días y no se
+  pueden cortar (HZ-32).
+- **Opciones:** A) desactivar = no puede entrar, sesiones cortadas, perfil oculto, sus procesos se
+  cierran con aviso · B) solo bloquear el login.
+- **Recomendación:** A, para estudiantes y empresas.
+- **Afecta:** RN-CTA-10, RN-CTA-11, RN-ADM-05.
+- **Respuesta:** ❓
+
+### P-CTA-05 · Cuando un estudiante se da de baja, ¿qué pasa con sus postulaciones? 🔴
+- **Hoy:** se **borran**; la empresa pierde el registro. Si reactiva, no vuelven (HZ-31).
+- **Opciones:** A) se cancelan (CANCELADA, "el estudiante se retiró") y se conservan · B) se
+  anonimizan · C) se borran (hoy).
+- **Recomendación:** A. ❓ Y si tenía una plaza ocupada, ¿qué ve la empresa?
+- **Afecta:** RN-CTA-12.
+- **Respuesta:** ❓
+
+### P-CTA-06 · ¿La empresa puede darse de baja? 🟠
+- **Hoy:** no existe. Un borrado manual eliminaría vacantes y postulaciones en cascada.
+- **Opciones:** A) baja = desactivación: vacantes cerradas, postulantes notificados, historial
+  conservado · B) no se permite; solo la escuela desactiva.
+- **Recomendación:** B para el MVP, A después.
+- **Afecta:** RN-CTA-13.
+- **Respuesta:** ❓
+
+### P-CTA-07 · ¿Cuál es la política de sesión e intentos? 🟠
+- **Hoy:** sesión de 7 días, sin límite de intentos de login ni de código, cambiar la contraseña no
+  cierra otras sesiones (HZ-06, HZ-11, HZ-32).
+- **Opciones / propuesta:** sesión de 7 días; 5 intentos de código por OTP; 10 intentos de login por
+  15 minutos; cambiar o restablecer la contraseña cierra todas las sesiones.
+- **Recomendación:** la propuesta.
+- **Afecta:** RN-CTA-04, RN-CTA-10, RN-CTA-14.
+- **Respuesta:** ❓
+
+### P-CTA-08 · ¿Cómo se manejan matrícula y estatus académico? ⚪
+- **Hoy:** matrícula de 10 dígitos, única, sin cotejar con un padrón. Nadie actualiza
+  `ACTIVO → EGRESADO`. `INACTIVO` existe en la base pero no en el registro.
+- **Preguntas:** ¿quién corrige una matrícula usurpada? ¿El estudiante cambia su estatus solo?
+  ¿Se elimina `INACTIVO`?
+- **Recomendación:** el admin corrige matrículas (P-ADM-01); el estudiante actualiza su estatus;
+  eliminar `INACTIVO`.
+- **Afecta:** RN-POS-01.
+- **Respuesta:** ❓
+
+### P-CTA-09 · Después de verificar la cuenta, ¿perfil o vacante primero? ⚪
+- **Hoy:** tras verificar vuelve a la vacante; si el perfil está incompleto, el aviso lo manda a
+  `/perfil` sin forma de regresar a la vacante (HZ-39). D-01 decía: primero perfil, luego vacante.
+- **Recomendación:** perfil primero y luego retorno automático a la vacante.
+- **Afecta:** RN-CTA-16.
+- **Respuesta:** ❓
+
+### P-CTA-10 · ¿Se puede reactivar una cuenta después del plazo de 15 días? ⚪
+- **Hoy:** sí, mientras el borrado no haya ocurrido (y hoy no ocurre, HZ-02).
+- **Recomendación:** no; el plazo es definitivo.
+- **Respuesta:** ❓
+
+---
+
+## Empresa
+
+### P-EMP-01 · ¿Qué se exige para enviar el expediente a revisión? 🟠
+- **Hoy:** perfil al 100 %, que incluye descripción, logo y fotos, además de los datos legales y la
+  CSF.
+- **Opciones:** A) solo datos de verificación (razón social, RFC, ubicación, contacto autorizado,
+  CSF) · B) todo como hoy.
+- **Recomendación:** A; logo y descripción se piden antes de publicar la primera vacante ❓.
+- **Afecta:** RN-EMP-03.
+- **Respuesta:** ❓
+
+### P-EMP-02 · ¿Una empresa aprobada puede editar su perfil? 🟠
+- **Hoy:** no puede editar nada, ni el logo. Solo el admin puede devolverla a correcciones, lo que
+  congela sus procesos.
+- **Opciones:** A) edita libremente los datos públicos; cambiar RFC, razón social o contacto la
+  regresa a revisión · B) todo bloqueado (hoy).
+- **Recomendación:** A.
+- **Afecta:** RN-EMP-11.
+- **Respuesta:** ❓
+
+### P-EMP-03 · ¿Qué pasa al suspender una empresa? 🔴
+- **Hoy:** se pausan sus vacantes abiertas. Sus postulaciones quedan abiertas sin que nadie pueda
+  resolverlas; las reservas siguen confirmables; sigue viendo CVs y usando el chat; los estudiantes no
+  reciben aviso (HZ-27, HZ-28).
+- **Opciones:**
+  - A) Se cierran sus vacantes y las postulaciones pendientes pasan a RECHAZADA con un mensaje
+    neutro ("la empresa ya no está disponible"); se bloquean CVs y chat; las plazas confirmadas se
+    conservan.
+  - B) Se congela todo con aviso al estudiante; si se reactiva, continúa.
+  - C) El admin decide caso por caso.
+- **Recomendación:** A. ❓ ¿Y las reservas sin confirmar?
+- **Afecta:** RN-EMP-07, RN-EMP-08, RN-EMP-09, RN-ADM-04.
+- **Respuesta:** ❓
+
+### P-EMP-04 · Al devolver una empresa aprobada a correcciones, ¿qué pasa con sus vacantes? 🟠
+- **Hoy:** siguen visibles con un botón "Postular" que falla; la empresa no puede decidir (HZ-29).
+- **Opciones:** A) se pausan y puede seguir evaluando · B) se pausan y no puede evaluar.
+- **Recomendación:** A.
+- **Afecta:** RN-EMP-08.
+- **Respuesta:** ❓
+
+### P-EMP-05 · Al reactivar una empresa, ¿a qué estado vuelve? ⚪
+- **Hoy:** a PENDIENTE y debe subir otra CSF. Las vacantes no se reabren.
+- **Opciones:** A) mantener · B) directo a APROBADA si fue una suspensión temporal.
+- **Recomendación:** A.
+- **Afecta:** RN-EMP-10.
+- **Respuesta:** ❓
+
+### P-EMP-06 · ¿Se muestra el perfil público de una empresa no aprobada? 🟠
+- **Hoy:** sí, en cualquier estado, con su vacante destacada y botón "Postular" (HZ-30).
+- **Opciones:** A) 404 si no está aprobada · B) visible con aviso.
+- **Recomendación:** A.
+- **Afecta:** RN-EMP-14.
+- **Respuesta:** ❓
+
+### P-EMP-07 · ¿La empresa puede editar mientras está en revisión? ⚪
+- **Hoy:** sí, incluso reemplazar la CSF; el admin podría aprobar algo distinto a lo que revisó
+  (HZ-35).
+- **Recomendación:** bloquear la edición en PENDIENTE.
+- **Afecta:** RN-EMP-13.
+- **Respuesta:** ❓
+
+### P-EMP-08 · Si la CSF no coincide, ¿qué pasa? ⚪
+- **Hoy:** el dictamen se guarda, pero la empresa sigue viendo "Revisión en proceso" y no recibe aviso
+  (HZ-35).
+- **Recomendación:** pasar automáticamente a REQUIERE_CAMBIOS con motivo.
+- **Respuesta:** ❓
+
+### P-EMP-09 · ¿Se mantiene la CSF como requisito? 🟠
+- **Hoy:** obligatoria, se guarda en la base temporalmente y se borra al dictaminar (D-04).
+- **Recomendación:** mantener. ❓ Confirmar con Vinculación y el aviso de privacidad.
+- **Afecta:** RN-EMP-12.
+- **Respuesta:** ❓
+
+---
+
+## Vacante
+
+### P-VAC-01 · ¿Una o dos acciones para cerrar una vacante? 🔴
+- **Hoy:** "Cerrar recepción" (deja las postulaciones abiertas, irreversible) y "Concluir selección"
+  (rechaza a los pendientes vía cron).
+- **Opciones:** A) una sola acción "Cerrar vacante" que rechaza a los pendientes con aviso, en el
+  momento · B) mantener las dos, explicándolas mejor.
+- **Recomendación:** A.
+- **Afecta:** RN-VAC-06.
+- **Respuesta:** ❓
+
+### P-VAC-02 · ¿Qué pasa con las postulaciones pendientes de una vacante vencida o abandonada? 🔴
+- **Hoy:** quedan "en proceso" para siempre (HZ-27).
+- **Opciones:** A) cierre automático N días después de la fecha límite, con rechazo neutro ·
+  B) recordatorios a la empresa y cierre manual.
+- **Recomendación:** A con N = 30 ❓, y recordatorio a la empresa a los 15 días.
+- **Afecta:** RN-VAC-07, RN-POS-10.
+- **Respuesta:** ❓
+
+### P-VAC-03 · ¿Qué se puede editar en una vacante con postulantes? ⚪
+- **Hoy:** todo menos el tipo de contrato y las plazas por debajo de las ocupadas; no se avisa.
+- **Recomendación:** mantener; exigir empresa aprobada (HZ-42); avisar si cambian sueldo, modalidad o
+  ubicación ❓.
+- **Afecta:** RN-VAC-09.
+- **Respuesta:** ❓
+
+### P-VAC-04 · ¿Se pueden eliminar vacantes? ⚪
+- **Hoy:** solo sin historial; con historial, solo cerrar.
+- **Recomendación:** mantener.
+- **Afecta:** RN-VAC-08.
+- **Respuesta:** ❓
+
+### P-VAC-05 · ¿Se mantienen las plazas y el cierre automático por cupo? 🟠
+- **Hoy:** cada vacante tiene 1–99 plazas; se cierra sola cuando las *confirmadas* llegan al total.
+- **Recomendación:** mantener, contando aceptadas si P-POS-01 = A.
+- **Afecta:** RN-VAC-10.
+- **Respuesta:** ❓
+
+### P-VAC-06 · ¿Las vacantes se ven sin cuenta? ⚪
+- **Hoy:** sí (D-01).
+- **Recomendación:** mantener.
+- **Afecta:** RN-VAC-03.
+- **Respuesta:** ❓
+
+---
+
+## Postulación
+
+### P-POS-01 · ¿"Aceptada" significa plaza ocupada? 🔴
+- **Hoy:** aceptar crea una reserva de 3 días que el estudiante debe confirmar. Si no responde, vence
+  sin aviso; si declina, la postulación sigue "Seleccionada"; la empresa no ve nada de esto en su
+  tabla (HZ-33).
+- **Opciones:** A) aceptada = plaza ocupada; el estudiante puede renunciar después · B) mantener la
+  confirmación, mostrándola bien a ambos lados.
+- **Recomendación:** A para el MVP.
+- **Afecta:** RN-POS-08, RN-POS-09, RN-VAC-10.
+- **Respuesta:** ❓
+
+### P-POS-02 · ¿Se mantiene la ventana de gracia de 5 minutos? ¿Cuándo puede retirarse el estudiante? 🔴
+- **Hoy:** durante 5 minutos edita o cancela y la empresa no ve la postulación; después no puede
+  retirarse ni volver a postular (HZ-43).
+- **Opciones:** A) sin gracia; puede retirarse mientras no esté resuelta; no puede volver a postular ·
+  B) mantener la gracia y además permitir retirarse · C) mantener como hoy.
+- **Recomendación:** A.
+- **Afecta:** RN-POS-03, RN-POS-04.
+- **Respuesta:** ❓
+
+### P-POS-03 · ¿Qué perfil mínimo se exige para postular? 🔴
+- **Hoy:** 100 %, incluyendo foto y experiencia o proyecto (la experiencia nueva no cuenta, HZ-09), y
+  se bloquea a `INACTIVO` (contradice D-03, HZ-40).
+- **Opciones:** A) datos básicos + CV · B) datos básicos + CV + habilidades · C) 100 % (hoy).
+- **Recomendación:** B, sin foto obligatoria y sin bloqueo por estatus.
+- **Afecta:** RN-POS-01, RN-POS-02.
+- **Respuesta:** ❓
+
+### P-POS-04 · ¿Es obligatorio el mensaje al estudiante cuando la empresa decide? 🟠
+- **Hoy:** el servidor lo exige en todos los cambios; el formulario no lo marca (HZ-13).
+- **Opciones:** A) opcional, con mensaje predeterminado para rechazo · B) obligatorio solo al
+  rechazar · C) obligatorio siempre.
+- **Recomendación:** A.
+- **Afecta:** RN-POS-11.
+- **Respuesta:** ❓
+
+### P-POS-05 · ¿El estudiante ve los estados intermedios (VISTA, EN_REVISION)? ⚪
+- **Hoy:** sí.
+- **Recomendación:** mantener; ayudan a reducir la incertidumbre.
+- **Respuesta:** ❓
+
+### P-POS-06 · ¿Se ocultan las postulaciones terminadas a los 30 días? ⚪
+- **Hoy:** sí para el estudiante en web (D-06); no en la app móvil ni para la empresa.
+- **Recomendación:** mantener solo para el estudiante, con opción de ver el historial.
+- **Afecta:** RN-POS-14.
+- **Respuesta:** ❓
+
+### P-POS-07 · Al aceptar, ¿se abre un chat? 🟠
+- **Hoy:** se crea una invitación de chat y perfiles de comunidad automáticamente (HZ-23).
+- **Opciones:** A) sin chat en el MVP; la empresa contacta por correo o teléfono · B) mantener la
+  invitación.
+- **Recomendación:** A si P-GEN-02 congela el chat.
+- **Afecta:** RN-POS-13.
+- **Respuesta:** ❓
+
+### P-POS-08 · ¿Se mantiene el snapshot del perfil y el CV? ⚪
+- **Hoy:** sí; el CV completo se copia en cada postulación (HZ-16).
+- **Recomendación:** mantener el snapshot; guardar el CV como archivo, no copiado en la base.
+- **Afecta:** RN-POS-05.
+- **Respuesta:** ❓
+
+### P-POS-09 · ¿Hay límite de postulaciones simultáneas por estudiante? ⚪
+- **Hoy:** no.
+- **Recomendación:** sin límite en el MVP.
+- **Respuesta:** ❓
+
+### P-POS-10 · ¿Se mantiene el aviso de estadía antes de postular? ⚪
+- **Hoy:** sí (D-03): avisa que los trámites se hacen en Vinculación Académica.
+- **Recomendación:** mantener.
+- **Respuesta:** ❓
+
+---
+
+## Administración
+
+### P-ADM-01 · ¿Qué administra la escuela en el MVP? 🔴
+- **Hoy:** solo empresas.
+- **Opciones (marcar las que entran):**
+  - [ ] Ver y buscar estudiantes
+  - [ ] Desactivar o reactivar estudiantes
+  - [ ] Corregir matrícula o estatus
+  - [ ] Ver todas las vacantes
+  - [ ] Despublicar una vacante
+  - [ ] Ver postulaciones de una empresa y cerrarlas
+  - [ ] Desactivar empresas
+- **Recomendación:** desactivar estudiantes y empresas, despublicar vacantes y cerrar los procesos de
+  una empresa suspendida.
+- **Afecta:** RN-ADM-04 a RN-ADM-06, RN-CTA-11.
+- **Respuesta:** ❓
+
+### P-ADM-02 · ¿El admin puede suspender o rechazar desde cualquier estado? 🟠
+- **Hoy:** no desde REQUIERE_CAMBIOS ni SIN_ENVIAR; la pantalla ofrece el botón y falla (HZ-34).
+- **Recomendación:** sí.
+- **Afecta:** RN-ADM-03.
+- **Respuesta:** ❓
+
+### P-ADM-03 · ¿Quién resuelve las postulaciones de una empresa suspendida? 🔴
+- **Hoy:** nadie (HZ-27).
+- **Opciones:** A) se resuelven automáticamente al suspender (ver P-EMP-03) · B) el admin las cierra
+  manualmente.
+- **Recomendación:** A.
+- **Afecta:** RN-ADM-04.
+- **Respuesta:** ❓
+
+### P-ADM-04 · ¿Cómo se crean los admins y qué ve cada rol? ⚪
+- **Hoy:** solo por script con contraseña por defecto; un ADMIN normal ve la lista de admins (HZ-19).
+- **Recomendación:** el superadmin crea admins desde el panel; quitar la contraseña por defecto.
+- **Afecta:** RN-ADM-02.
+- **Respuesta:** ❓
+
+### P-ADM-05 · ¿La moderación de comunidad entra en el MVP? ⚪
+- **Hoy:** existe pero no aparece en el menú y varias acciones no tienen efecto (HZ-26).
+- **Recomendación:** depende de P-GEN-02; si la comunidad se congela, la moderación también.
+- **Respuesta:** ❓
+
+### P-ADM-06 · ¿Qué debe quedar registrado de cada decisión administrativa? ⚪
+- **Hoy:** historial con motivo, salvo la aprobación, que no registra al admin (HZ-36).
+- **Recomendación:** quién, cuándo, acción y motivo para toda acción.
+- **Afecta:** RN-ADM-07.
+- **Respuesta:** ❓
+
+### P-ADM-07 · ¿Se promete un tiempo de revisión a las empresas? ⚪
+- **Hoy:** la FAQ dice 24–48 horas hábiles; nada lo controla.
+- **Recomendación:** no prometer plazo hasta medirlo.
+- **Respuesta:** ❓
+
+---
+
+## Notificaciones
+
+### P-NOT-01 · ¿Qué eventos se avisan por correo y cuáles solo en la app? 🟠
+- **Hoy:** ver la tabla de [`06-notificaciones.md`](06-notificaciones.md).
+- **Recomendación:** en la app, todos; por correo: cuenta, empresa aprobada/rechazada/suspendida,
+  postulación aceptada o rechazada, nueva postulación (a la empresa, ¿resumen diario?) ❓.
+- **Afecta:** RN-NOT-03.
+- **Respuesta:** ❓
+
+### P-NOT-02 · ¿Correos por cron o inmediatos? 🔴
+- **Hoy:** cola + cron que nadie ejecuta (HZ-02). En el plan gratuito de Vercel los crons corren como
+  máximo una vez al día.
+- **Opciones:** A) enviar al momento después de guardar, con la cola solo para reintentos · B) cron
+  frecuente (requiere plan de pago o servicio externo).
+- **Recomendación:** A; y ningún efecto de negocio en el cron (RN-NOT-01).
+- **Afecta:** RN-NOT-01.
+- **Respuesta:** ❓
+
+### P-NOT-03 · ¿Se avisa al estudiante de pausas, cierres, vencimientos y suspensiones? 🟠
+- **Hoy:** no.
+- **Recomendación:** avisar solo cuando su postulación cambia de estado (cierre o rechazo), no en
+  pausas.
+- **Afecta:** RN-NOT-04.
+- **Respuesta:** ❓
+
+### P-NOT-04 · ¿Se avisa a los admins cuando una empresa envía su expediente? ⚪
+- **Hoy:** no.
+- **Recomendación:** sí, en la app.
+- **Afecta:** RN-ADM-08, RN-NOT-05.
+- **Respuesta:** ❓
+
+### P-NOT-05 · ¿El estudiante puede desactivar correos? ⚪
+- **Hoy:** existe el consentimiento `aceptaNotificacionesEmpleo` en el registro; su uso no se
+  verificó.
+- **Recomendación:** los correos de su postulación siempre se envían; los de oportunidades,
+  opcionales.
+- **Afecta:** RN-NOT-07.
+- **Respuesta:** ❓

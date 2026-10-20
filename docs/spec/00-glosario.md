@@ -1,0 +1,96 @@
+# 00 · Glosario
+
+Términos del dominio tal como se usan en el código (`prisma/schema.prisma`) y su significado actual.
+Donde el significado no está claro se marca ❓.
+
+## Actores
+
+| Término | Significado | En el código |
+|---|---|---|
+| **Estudiante** | Alumno activo o egresado de la UT Chetumal con correo `@utchetumal.edu.mx` | `RolUsuario.ESTUDIANTE`, modelo `Estudiante` |
+| **Empresa** | Organización que publica vacantes. La representa una persona de contacto autorizada | `RolUsuario.EMPRESA`, modelo `Empresa` |
+| **Administrador (admin)** | Personal de la escuela (Vinculación) que verifica empresas y modera | `RolUsuario.ADMIN`, modelo `Admin` |
+| **Superadmin** | Admin con permisos extra (configuración, gestión de admins) | `Admin.esSuperAdmin` (`src/lib/permisosAdmin.ts`) |
+| **Visitante** | Persona sin sesión; puede ver vacantes públicas | — |
+
+## Cuenta
+
+| Término | Significado actual |
+|---|---|
+| **Cuenta verificada** | El correo se confirmó con el código OTP (`User.verifiedAt` con fecha) |
+| **Registro pendiente** | Cuenta creada sin verificar el correo (`verifiedAt` vacío) |
+| **Cuenta suspendida (estudiante)** | El estudiante pidió darse de baja: tiene `deletedAt` y una fecha de borrado definitivo a 15 días (`scheduledDeletionAt`). Puede reactivarla antes |
+| **Cuenta inactiva** | `User.activo = false`. ❓ Hoy **nada** pone este valor; no existe la desactivación por la escuela (P-CTA-04) |
+| **Estatus académico** | `ACTIVO`, `EGRESADO` o `INACTIVO`. El registro solo ofrece los dos primeros |
+| **Matrícula** | Identificador escolar de 10 dígitos; único por estudiante |
+| **CSF** | Constancia de Situación Fiscal (PDF) que la empresa sube para verificarse |
+
+## Empresa — estado de verificación (`EstatusEmpresa`)
+
+| Estado | Significado actual |
+|---|---|
+| `SIN_ENVIAR` | Recién registrada; perfil incompleto o no enviado a revisión |
+| `PENDIENTE` | Envió su expediente; espera revisión del admin |
+| `REQUIERE_CAMBIOS` | El admin pidió correcciones; la empresa debe corregir y reenviar |
+| `APROBADA` | Verificada; puede publicar vacantes y decidir candidatos |
+| `RECHAZADA` | El admin rechazó su solicitud |
+| `SUSPENDIDA` | Estaba aprobada y el admin la suspendió (incumplimiento) |
+
+## Vacante (`EstatusVacante`)
+
+| Estado / campo | Significado actual |
+|---|---|
+| `ABIERTA` | Recibe postulaciones (si la empresa está aprobada y no venció la fecha límite) |
+| `PAUSADA` | No recibe postulaciones nuevas; las existentes se pueden seguir evaluando |
+| `VENCIDA` | Pasó su fecha límite. ❓ Solo se marca cuando la empresa abre su panel (HZ-12) |
+| `CERRADA` | "Recepción cerrada": no recibe postulaciones nuevas; las existentes siguen evaluables. Irreversible |
+| **Proceso concluido** | `procesoConcluidoAt` con fecha: la selección terminó. Causa: `CANCELADA_EMPRESA` (la empresa concluyó) o `CUPO_CUBIERTO` (se llenaron las plazas) |
+| **Plazas** (`numPosiciones`) | Cuántas personas busca la vacante (1–99) |
+| **Fecha límite** | Último día para postularse. Mínimo: mañana |
+
+❓ "Cerrar recepción" y "Concluir selección" son dos acciones distintas (P-VAC-01).
+
+## Postulación (`EstatusPostulacion`)
+
+| Estado | Significado actual | ¿Final? |
+|---|---|---|
+| `ENVIADA` | El estudiante aplicó | No |
+| `VISTA` | La empresa abrió el expediente (automático) | No |
+| `EN_REVISION` | La empresa la marcó en revisión | No |
+| `ACEPTADA` | La empresa seleccionó al estudiante. ❓ **No significa plaza ocupada**: crea una reserva que el estudiante debe confirmar (P-POS-01) | Sí |
+| `RECHAZADA` | La empresa lo descartó, o el cierre automático lo rechazó | Sí |
+| `CANCELADA` | El estudiante la retiró (solo dentro de los 5 min de gracia) | Sí |
+
+| Término | Significado actual |
+|---|---|
+| **Ventana de gracia** | 5 minutos después de postular en los que el estudiante puede editar o cancelar, y la empresa todavía no ve la postulación (`editableHasta`). ❓ P-POS-02 |
+| **Snapshot** | Copia del perfil, CV y condiciones de la vacante en el momento de postular. La empresa ve el snapshot, no el perfil actual |
+| **Mensaje público** | Texto que la empresa envía al estudiante al cambiar el estado (máx. 1000 caracteres) |
+| **Nota interna** | Texto que la empresa guarda solo para sí. ⚠️ Hoy le llega al navegador del estudiante (HZ-04) |
+| **Oculta a 30 días** | Las postulaciones `RECHAZADA` y `CANCELADA` dejan de mostrarse al estudiante 30 días después de resolverse |
+
+## Asignación de plaza (`EstatusAsignacionPlaza`)
+
+| Estado | Significado actual |
+|---|---|
+| `RESERVADA` | La empresa aceptó al estudiante; la plaza se le guarda 3 días para que confirme |
+| `CONFIRMADA` | El estudiante confirmó; ocupa la plaza |
+| `DECLINADA` | El estudiante rechazó la oferta (la postulación sigue en `ACEPTADA`) |
+| `VENCIDA` | El estudiante no respondió a tiempo (la postulación sigue en `ACEPTADA`) |
+
+❓ Todo este bloque depende de P-POS-01 (¿"aceptada" = plaza ocupada?).
+
+## Notificaciones y procesos
+
+| Término | Significado actual |
+|---|---|
+| **Notificación (in-app)** | Aviso dentro de la plataforma (campana). Modelo `Notificacion` |
+| **Outbox / cola de correos** | Tabla `OutboxEvento` donde se encolan correos para enviarse después |
+| **Cron** | Proceso automático programado. `/api/cron/process-outbox` envía la cola, cierra vacantes por lotes y vence reservas; `/api/cron/cleanup-users` borra cuentas programadas. ⚠️ Hoy **nada los ejecuta** (HZ-02) |
+| **Trabajo de cierre** | `TrabajoCierre`: tarea que rechaza por lotes a los pendientes de una vacante concluida. Depende del cron |
+
+## Fuera del núcleo (extras)
+
+Comunidad (publicaciones, comentarios, seguimientos, conexiones, grupos por carrera), chat con
+documentos, experiencias acreditadas e insignias, testimonios de empresa, app móvil (`/m`,
+`/api/v1`), reloj/smartwatch, CV con IA, suscripciones. ❓ P-GEN-02: cuáles se congelan para el MVP.

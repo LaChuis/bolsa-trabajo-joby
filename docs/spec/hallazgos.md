@@ -1,0 +1,353 @@
+# Hallazgos
+
+Problemas encontrados en el análisis del 2026-10-20 sobre `develop` @ `3b8c1da`. Cada uno es
+candidato a ticket en Jira (proyecto **KAN**).
+
+- **Verificado:** comprobado leyendo el código (y en HZ-01, ejecutándolo).
+- **Sospecha:** depende de algo fuera del repositorio o no se probó.
+- **Etapa:** según el plan del [`README.md`](README.md). Los de **Etapa 0** no requieren decisiones
+  de negocio y se pueden tomar ya.
+- **Jira:** clave del ticket cuando se cree.
+
+## Resumen
+
+| ID | Sev. | Etapa | Dominio | Hallazgo | Decisión | Jira |
+|---|---|---|---|---|---|---|
+| HZ-01 | 🔴 Crítico | 0 | CTA/EMP | Las empresas no pueden registrarse con su correo | P-CTA-02 (solo confirmar) | — |
+| HZ-02 | 🔴 Crítico | 0 | NOT | Ningún cron está programado | P-NOT-02 | — |
+| HZ-03 | 🔴 Crítico | 0 | GEN | Las migraciones no reflejan la base de datos | — | — |
+| HZ-04 | 🟠 Alto | 0 | POS | El estudiante recibe notas internas y datos privados de la empresa | — | — |
+| HZ-05 | 🟠 Alto | 0 | CTA | Secretos con valor de respaldo en el código | — | — |
+| HZ-06 | 🟠 Alto | 0 | CTA | El código de verificación no limita intentos | P-CTA-07 | — |
+| HZ-07 | 🟠 Alto | 0 | CTA | Un tercero puede sobrescribir o borrar un registro pendiente | — | — |
+| HZ-08 | 🟠 Alto | 0 | CTA | Redirección abierta después del login | — | — |
+| HZ-09 | 🟠 Alto | 0 | POS | La experiencia agregada en `/perfil` no cuenta para poder postular | P-POS-03 | — |
+| HZ-10 | 🟡 Medio | 0 | CTA | El servidor no valida los datos del registro | — | — |
+| HZ-11 | 🟡 Medio | 0 | CTA | Login y reactivación sin límite de intentos; se puede saber qué correos existen | P-CTA-07 | — |
+| HZ-12 | 🟡 Medio | 0 | VAC | El vencimiento de vacantes es perezoso y hay desfase de zona horaria | P-GEN-03 | — |
+| HZ-13 | 🟡 Medio | 0 | POS | El servidor exige mensaje al decidir; el formulario no | P-POS-04 | — |
+| HZ-14 | 🟡 Medio | 0 | CTA | Bucle de redirecciones con la cookie de registro pendiente | — | — |
+| HZ-15 | 🟡 Medio | 0 | POS | La paginación de "Mis postulaciones" deja pestañas vacías | — | — |
+| HZ-16 | 🟡 Medio | 0 | POS | El CV se copia completo en cada postulación y viaja al navegador | P-POS-08 | — |
+| HZ-17 | ⚪ Bajo | 0 | GEN | Rutas de prueba públicas y archivos sin uso versionados | — | — |
+| HZ-18 | ⚪ Bajo | 0 | ADM | Detalles del panel admin (ruta inexistente, pestaña inválida, sin paginación) | — | — |
+| HZ-19 | ⚪ Bajo | 0 | ADM | Permisos de superadmin incompletos y contraseña por defecto del admin | P-ADM-04 | — |
+| HZ-20 | ⚪ Bajo | 0 | CTA | La contraseña queda en `sessionStorage` durante el registro | — | — |
+| HZ-21 | ⚪ Bajo | 0 | CTA | Configuración valida la matrícula pero no la guarda | — | — |
+| HZ-22 | 🟠 Alto | 2 | GEN | El panel del estudiante depende de comunidad y chat | P-GEN-02 | — |
+| HZ-23 | 🟠 Alto | 2 | POS | Aceptar a un candidato crea perfiles de comunidad y una invitación de chat | P-POS-07 | — |
+| HZ-24 | 🟡 Medio | 2 | GEN | El chat en tiempo real no funciona entre instancias de Vercel | P-GEN-02 | — |
+| HZ-25 | 🟡 Medio | 2 | GEN | App móvil no lista para producción y API duplicada expuesta | P-GEN-02 | — |
+| HZ-26 | 🟡 Medio | 2 | ADM | Acciones de moderación sin efecto | P-ADM-05 | — |
+| HZ-27 | 🔴 Crítico | 3-4 | POS/EMP | Postulaciones que nunca reciben respuesta | P-VAC-01, P-VAC-02, P-EMP-03, P-ADM-03 | — |
+| HZ-28 | 🟠 Alto | 3-4 | EMP | Empresa suspendida o rechazada sigue viendo CVs y escribiendo por chat | P-EMP-03 | — |
+| HZ-29 | 🟠 Alto | 3-4 | EMP | Devolver una empresa aprobada a correcciones no pausa sus vacantes | P-EMP-04 | — |
+| HZ-30 | 🟠 Alto | 3-4 | EMP | Perfil público de empresa visible en cualquier estado | P-EMP-06 | — |
+| HZ-31 | 🟠 Alto | 3-4 | CTA | La baja del estudiante borra sus postulaciones | P-CTA-05 | — |
+| HZ-32 | 🟠 Alto | 3-4 | CTA/ADM | No hay desactivación de cuentas ni corte de sesiones | P-CTA-04, P-CTA-07 | — |
+| HZ-33 | 🟠 Alto | 3-4 | POS | La reserva de plaza es opaca para ambos lados | P-POS-01 | — |
+| HZ-34 | 🟡 Medio | 3-4 | ADM | El admin no puede suspender ni rechazar desde REQUIERE_CAMBIOS o SIN_ENVIAR | P-ADM-02 | — |
+| HZ-35 | 🟡 Medio | 3-4 | EMP | Revisión de CSF frágil y sin aviso | P-EMP-07, P-EMP-08 | — |
+| HZ-36 | 🟡 Medio | 3-4 | ADM | Auditoría administrativa incompleta | P-ADM-06 | — |
+| HZ-37 | 🟡 Medio | 3-4 | CTA | El borrado de cuentas probablemente falla por relaciones | P-CTA-05, P-CTA-06 | — |
+| HZ-38 | 🟡 Medio | 3-4 | CTA | Los registros sin verificar nunca se eliminan | P-CTA-03 | — |
+| HZ-39 | 🟡 Medio | 3-4 | CTA | El retorno a la vacante tras registrarse (D-01) funciona a medias | P-CTA-09 | — |
+| HZ-40 | ⚪ Bajo | 3-4 | POS | Los requisitos para postular contradicen D-03 | P-POS-03 | — |
+| HZ-41 | ⚪ Bajo | 3-4 | CTA | El perfil público de un estudiante dado de baja sigue visible | P-CTA-05 | — |
+| HZ-42 | ⚪ Bajo | 3-4 | VAC | Editar una vacante no exige empresa aprobada | P-VAC-03 | — |
+| HZ-43 | 🟡 Medio | 3-4 | POS | El estudiante no puede retirarse pasados 5 minutos | P-POS-02 | — |
+| HZ-44 | 🟡 Medio | 3-4 | ADM | La escuela no puede administrar estudiantes ni vacantes | P-ADM-01 | — |
+
+---
+
+## Etapa 0 · Estabilizar (sin decisiones de negocio)
+
+### HZ-01 · Las empresas no pueden registrarse con su correo
+- **Severidad:** 🔴 Crítico · **Verificado (ejecutado)**
+- **Evidencia:** `src/app/registro/page.tsx:205` llama a `verificarCorreoDisponibleRegistro`, que desde
+  el commit `59604ad` (2026-09-27) valida `@utchetumal.edu.mx` (`src/actions/registro.ts:244-247`).
+  Con `rh@acme.com`, `contacto@hotelxcaret.com.mx` y `empresa@gmail.com` responde
+  `"Debes usar tu correo institucional"`. Está en producción desde ~2026-10-07.
+- **Impacto:** ninguna empresa nueva puede registrarse desde la web.
+- **Ticket:** `[HZ-01] El registro de empresa vuelve a aceptar correos de cualquier dominio`
+
+### HZ-02 · Ningún cron está programado
+- **Severidad:** 🔴 Crítico · **Verificado** (en el repositorio; ❓ confirmar que no hay un programador externo)
+- **Evidencia:** no existe `vercel.json` en todo el historial, ni CI. Solo `/api/cron/process-outbox`
+  invoca la cola, los cierres por lotes y el vencimiento de reservas.
+- **Impacto:** no salen los correos del flujo; la empresa no recibe aviso de postulación nueva
+  (`outboxProcessor.ts:82-98`); "concluir selección" y "cupo cubierto" nunca rechazan a los pendientes;
+  las cuentas dadas de baja nunca se borran.
+- **Ticket:** `[HZ-02] Programar los crons o sacar del cron los efectos de negocio` (depende de P-NOT-02)
+
+### HZ-03 · Las migraciones no reflejan la base de datos
+- **Severidad:** 🔴 Crítico · **Verificado**
+- **Evidencia:** ninguna migración crea `Postulacion`, `PostulacionEvento`, `Notificacion`,
+  `OutboxEvento`, `AsignacionPlaza`, `TrabajoCierre` ni `PasswordResetToken`; columnas como
+  `verifiedAt`, `scheduledDeletionAt`, `numPosiciones`, `procesoConcluidoAt` o `editableHasta` no
+  aparecen en ninguna. El `README.md` indica usar `prisma db push`. Existe un SQL manual suelto
+  (`prisma/migrations/manual_estatus_vacante.sql`).
+- **Impacto:** no se puede recrear la base desde cero ni saber si producción coincide con el código.
+- **Ticket:** `[HZ-03] Generar una migración base (baseline) contra la base de producción y dejar de usar db push`
+
+### HZ-04 · El estudiante recibe notas internas y datos privados de la empresa
+- **Severidad:** 🟠 Alto · **Verificado**
+- **Evidencia:** `src/app/(dashboard)/mis-postulaciones/page.tsx:61-73` incluye `empresa: true` y los
+  eventos completos (con `notaInterna`) y los pasa sin filtrar a `PostulacionCard` (`"use client"`).
+- **Impacto:** el navegador del estudiante recibe RFC, teléfono, motivo de suspensión de la empresa y
+  las notas que la empresa escribió "solo para ella".
+- **Ticket:** `[HZ-04] Mis postulaciones envía al cliente solo los campos necesarios`
+
+### HZ-05 · Secretos con valor de respaldo en el código
+- **Severidad:** 🟠 Alto · **Verificado** (❓ confirmar las variables en Vercel)
+- **Evidencia:** `src/lib/session.ts:5`, `src/lib/utils/encryption.ts:4`,
+  `src/lib/intentPostulacion.ts:4-7`.
+- **Impacto:** si falta `SESSION_SECRET` en producción, cualquiera puede fabricar una sesión, incluida
+  la de un admin.
+- **Ticket:** `[HZ-05] La aplicación falla al arrancar si faltan secretos obligatorios`
+
+### HZ-06 · El código de verificación no limita intentos
+- **Severidad:** 🟠 Alto · **Verificado**
+- **Evidencia:** `src/actions/auth.ts:135-160` y `src/app/api/v1/auth/verify-otp/route.ts` no cuentan
+  fallos; iniciar sesión con el código vencido reinicia el contador de reenvíos (`auth.ts:64-74`).
+- **Impacto:** se puede adivinar el código de 6 dígitos y saltarse la verificación del correo
+  institucional.
+- **Ticket:** `[HZ-06] Limitar intentos fallidos del código de verificación`
+
+### HZ-07 · Un tercero puede sobrescribir o borrar un registro pendiente
+- **Severidad:** 🟠 Alto · **Verificado**
+- **Evidencia:** `registro.ts:73-101` y `registroEmpresa.ts:53-80` actualizan la contraseña de un
+  registro sin verificar; `registro.ts:56-65` borra el registro indicado en `correoAnterior` sin
+  autenticación; `auth.ts:354-384` permite borrar registros pendientes.
+- **Impacto:** cuando la víctima verifica su correo, la cuenta queda con la contraseña del atacante.
+- **Ticket:** `[HZ-07] Proteger los registros pendientes contra modificaciones de terceros`
+
+### HZ-08 · Redirección abierta después del login
+- **Severidad:** 🟠 Alto · **Verificado**
+- **Evidencia:** `src/app/login/page.tsx:53,79` hace `router.push(redirect)` sin validar; igual en
+  `OTPClient.tsx:156`.
+- **Impacto:** un enlace de login puede llevar a un sitio falso justo después de autenticarse.
+- **Ticket:** `[HZ-08] Aceptar solo rutas internas en el parámetro redirect`
+
+### HZ-09 · La experiencia agregada en `/perfil` no cuenta para poder postular
+- **Severidad:** 🟠 Alto · **Verificado en código** (efecto en pantalla no probado)
+- **Evidencia:** `src/lib/perfilEstudiante.ts:65` cuenta `experiencias` (modelo anterior) o
+  `proyectos`. `/perfil` edita el modelo nuevo (`SeccionExperiencias` → `actions/experiencias/gestion`);
+  el editor del modelo anterior (`ListaExperiencias`) ya no se usa.
+- **Impacto:** un estudiante que agrega experiencia y no tiene proyectos se queda en 90 % y no puede
+  postular, salvo que ya hubiera llegado al 100 % antes.
+- **Ticket:** `[HZ-09] Contar la experiencia del modelo actual en el avance del perfil` (alcance según P-POS-03)
+
+### HZ-10 · El servidor no valida los datos del registro
+- **Severidad:** 🟡 Medio · **Verificado**
+- **Evidencia:** `registro.ts:32-53` solo valida términos y correo; `registroEmpresa.ts` no usa zod ni
+  normaliza el correo; el login no normaliza mayúsculas (`auth.ts:23`).
+- **Impacto:** se aceptan contraseñas de 1 carácter, matrículas inválidas o estatus `INACTIVO`; un
+  correo con mayúsculas falla al iniciar sesión.
+- **Ticket:** `[HZ-10] Validar con zod en servidor el registro de estudiante y empresa`
+
+### HZ-11 · Login y reactivación sin límite de intentos; enumeración de cuentas
+- **Severidad:** 🟡 Medio · **Verificado**
+- **Evidencia:** `auth.ts:31-39` revisa el rol antes que la contraseña; `auth.ts:306` (reactivar) y
+  `recovery.ts:49-53` delatan si un correo existe; `src/lib/rateLimit.ts` solo se usa en comunidad.
+- **Ticket:** `[HZ-11] Limitar intentos de login y unificar mensajes de error`
+
+### HZ-12 · Vencimiento perezoso y desfase de zona horaria
+- **Severidad:** 🟡 Medio · **Verificado** (el desfase depende de la zona del servidor)
+- **Evidencia:** `sincronizarVacantesVencidas` solo se llama desde
+  `src/app/empresa/(dashboard)/vacantes/page.tsx:40`; el catálogo compara `fecha_limite >= now`
+  (`inicio/page.tsx:77`, `api/vacantes/route.ts:54`) y postular usa el día completo
+  (`vacanteEstatus.ts:16-21`).
+- **Ticket:** `[HZ-12] Calcular el vencimiento de vacantes con una sola regla de fecha` (depende de P-GEN-03)
+
+### HZ-13 · El servidor exige mensaje al decidir; el formulario no
+- **Severidad:** 🟡 Medio · **Verificado**
+- **Evidencia:** `postulaciones.ts:549` exige mensaje; `ModalCambiarEstatusCandidato.tsx:81` envía
+  `undefined` si está vacío.
+- **Impacto:** la empresa ve un error al rechazar sin escribir mensaje.
+- **Ticket:** `[HZ-13] Alinear formulario y servidor sobre el mensaje al candidato` (regla según P-POS-04)
+
+### HZ-14 · Bucle de redirecciones con la cookie de registro pendiente
+- **Severidad:** 🟡 Medio · **Verificado en código**
+- **Evidencia:** `src/middleware.ts:9-31` con `verificar-correo/page.tsx:43-45`.
+- **Impacto:** si la cookie apunta a un correo ya verificado o inexistente, `/`, `/login` y `/registro`
+  rebotan durante 15 minutos.
+- **Ticket:** `[HZ-14] Limpiar la cookie de registro pendiente cuando ya no aplica`
+
+### HZ-15 · La paginación de "Mis postulaciones" deja pestañas vacías
+- **Severidad:** 🟡 Medio · **Verificado en código**
+- **Evidencia:** `mis-postulaciones/page.tsx:56-108` toma 21 registros y filtra después en memoria.
+- **Ticket:** `[HZ-15] Filtrar y paginar Mis postulaciones en la consulta`
+
+### HZ-16 · El CV se copia completo en cada postulación y viaja al navegador
+- **Severidad:** 🟡 Medio · **Sospecha de impacto** (no medido)
+- **Evidencia:** `cv_url_snapshot` guarda el CV en base64 (hasta 5 MB) y se envía a componentes
+  cliente en la tabla de candidatos y en "Mis postulaciones".
+- **Ticket:** `[HZ-16] Servir el CV de la postulación por enlace, no incrustado` (según P-POS-08)
+
+### HZ-17 · Rutas de prueba públicas y archivos sin uso
+- **Severidad:** ⚪ Bajo · **Verificado**
+- **Evidencia:** `/test-slide` y `/tv` son públicas; versionados sin uso: `scripts/check-500.js`,
+  `scratch/test_parser.js`, `scratch/test_worker.js`, `dummy.pdf`, `empresa.sql` (vacío),
+  `opencode.json`, `skills-lock.json`.
+- **Ticket:** `[HZ-17] Retirar rutas de prueba y archivos sin uso`
+
+### HZ-18 · Detalles del panel admin
+- **Severidad:** ⚪ Bajo · **Verificado**
+- **Evidencia:** `revalidatePath("/admin/dashboard")` apunta a una ruta inexistente; una pestaña
+  inválida en `/admin/empresas` provoca un error; la lista no se pagina
+  (`admin/(dashboard)/empresas/page.tsx:18-33`).
+- **Ticket:** `[HZ-18] Corregir revalidación, pestañas y paginación del panel admin`
+
+### HZ-19 · Permisos de superadmin incompletos y contraseña por defecto
+- **Severidad:** ⚪ Bajo · **Verificado**
+- **Evidencia:** `/admin/configuracion` no usa `puedeAcceder`; `src/scripts/seed-admin.ts:8` usa
+  `AdminUtch2026` si no se define `ADMIN_PASSWORD`.
+- **Ticket:** `[HZ-19] Aplicar permisos de superadmin en configuración y quitar la contraseña por defecto`
+
+### HZ-20 · La contraseña queda en `sessionStorage` durante el registro
+- **Severidad:** ⚪ Bajo · **Verificado**
+- **Evidencia:** `src/app/registro/page.tsx:274,309`.
+- **Ticket:** `[HZ-20] No guardar la contraseña en el almacenamiento del navegador`
+
+### HZ-21 · Configuración valida la matrícula pero no la guarda
+- **Severidad:** ⚪ Bajo · **Verificado**
+- **Evidencia:** `src/actions/perfil/cuenta.ts:24-52` frente a `:83-88`.
+- **Ticket:** `[HZ-21] Guardar o quitar la matrícula del formulario de configuración`
+
+---
+
+## Etapa 2 · Congelar extras
+
+### HZ-22 · El panel del estudiante depende de comunidad y chat
+- **Severidad:** 🟠 Alto · **Verificado**
+- **Evidencia:** `src/app/(dashboard)/layout.tsx:23-26,56` consulta conversaciones y solicitudes de
+  chat y crea un perfil de comunidad en cada carga; `DashboardShell.tsx:78` monta el chat flotante.
+- **Impacto:** si falla alguna tabla de comunidad o chat, cae todo el panel, incluido "Mis
+  postulaciones".
+- **Ticket:** `[HZ-22] Desacoplar el layout del estudiante de comunidad y chat`
+
+### HZ-23 · Aceptar a un candidato crea perfiles de comunidad y una invitación de chat
+- **Severidad:** 🟠 Alto · **Verificado**
+- **Evidencia:** `src/lib/postulaciones/seleccionarCandidato.ts:254-298` (perfil público de la empresa
+  con `mostrarEnInternet: true`, sin su consentimiento).
+- **Ticket:** `[HZ-23] Aceptar un candidato sin depender de chat ni comunidad`
+
+### HZ-24 · El chat en tiempo real no funciona entre instancias de Vercel
+- **Severidad:** 🟡 Medio · **Verificado en código**
+- **Evidencia:** `src/lib/chatPubSub.ts` usa memoria del proceso; `FloatingMessagingDock.tsx:156-193`
+  abre una conexión y consulta cada 20 s en cada página.
+- **Ticket:** parte de la épica de congelar extras.
+
+### HZ-25 · App móvil no lista para producción y API duplicada expuesta
+- **Severidad:** 🟡 Medio · **Verificado**
+- **Evidencia:** `capacitor.config.json` apunta a `http://localhost:3000`; `/m/*` y `/api/v1/*` están
+  desplegadas; `api/v1/auth/login` reimplementa el login; la API no expone reservas.
+- **Ticket:** parte de la épica de congelar extras.
+
+### HZ-26 · Acciones de moderación sin efecto
+- **Severidad:** 🟡 Medio · **Verificado en código**
+- **Evidencia:** `src/actions/comunidad/moderacion.ts:343-355` solo registra `SUSPENDER_PERFIL`,
+  `RESTRINGIR_PUBLICACIONES` y `ADVERTENCIA`; el módulo no aparece en el menú admin.
+- **Ticket:** según P-ADM-05.
+
+---
+
+## Etapas 3-4 · Requieren decisión
+
+Los tickets de estos hallazgos se redactan **después** de responder su pregunta.
+
+### HZ-27 · Postulaciones que nunca reciben respuesta
+- **Severidad:** 🔴 Crítico · **Verificado**
+- **Evidencia:** si la empresa no está aprobada no puede decidir ni concluir (`postulaciones.ts:451,545`,
+  `vacantes.ts:401`); el admin no tiene acciones sobre vacantes; pausar, vencer y cerrar recepción no
+  resuelven nada; concluir depende del cron (HZ-02).
+- **Impacto:** el estudiante ve "en proceso" indefinidamente. Ver [`07-matriz-eventos.md`](07-matriz-eventos.md).
+
+### HZ-28 · Empresa suspendida o rechazada sigue viendo CVs y escribiendo por chat
+- **Severidad:** 🟠 Alto · **Verificado**
+- **Evidencia:** la página de candidatos (`candidatos/[vacanteHashId]/page.tsx:17-19`), el snapshot y
+  `enviarMensajeAction` (`chat/mensajes.ts:22-90`) no revisan el estado de la empresa. El panel admin
+  dice "Penalizadas sin acceso" (`admin/(dashboard)/page.tsx:54`).
+
+### HZ-29 · Devolver una empresa aprobada a correcciones no pausa sus vacantes
+- **Severidad:** 🟠 Alto · **Verificado**
+- **Evidencia:** `adminEmpresas.ts:255-303` no toca vacantes; siguen en recomendaciones
+  (`vacantes/recomendaciones.ts:51-52`), perfil público y comunidad con un botón "Postular" que falla.
+
+### HZ-30 · Perfil público de empresa visible en cualquier estado
+- **Severidad:** 🟠 Alto · **Verificado**
+- **Evidencia:** `/perfil-publico-empresa/[id]`, `/e/[id]` y `/v/[id]` no filtran por estado;
+  muestran la vacante destacada con "Postular".
+
+### HZ-31 · La baja del estudiante borra sus postulaciones
+- **Severidad:** 🟠 Alto · **Verificado**
+- **Evidencia:** `src/actions/perfil/cuenta.ts:231` (`postulacion.deleteMany`).
+
+### HZ-32 · No hay desactivación de cuentas ni corte de sesiones
+- **Severidad:** 🟠 Alto · **Verificado**
+- **Evidencia:** nada asigna `User.activo = false`; el login no lo revisa; la sesión dura 7 días y no
+  se puede revocar; `(dashboard)/layout.tsx`, `admin/(dashboard)/layout.tsx` y `perfil/_shared.ts`
+  solo leen la cookie.
+
+### HZ-33 · La reserva de plaza es opaca para ambos lados
+- **Severidad:** 🟠 Alto · **Verificado**
+- **Evidencia:** declinar o vencer deja la postulación en `ACEPTADA` (`responderOfertaPlaza.ts:79-81`);
+  la tabla de candidatos no lee `AsignacionPlaza`; la declinación se registra como evento
+  `RECHAZADA` con estado `ACEPTADA` (`responderOfertaPlaza.ts:89-94`); la API móvil no permite
+  responder.
+
+### HZ-34 · El admin no puede suspender ni rechazar desde REQUIERE_CAMBIOS o SIN_ENVIAR
+- **Severidad:** 🟡 Medio · **Verificado**
+- **Evidencia:** `src/lib/transicionesEmpresa.ts:9-19`; la pantalla ofrece los botones y el servidor
+  falla (`RevisionWizardClient.tsx:399-430`).
+
+### HZ-35 · Revisión de CSF frágil y sin aviso
+- **Severidad:** 🟡 Medio · **Verificado en código**
+- **Evidencia:** `revisarConstanciaFiscal` no recibe la versión revisada (la empresa puede cambiar la
+  CSF mientras tanto); un dictamen negativo no cambia el estado ni avisa; tras reactivar, la empresa
+  queda en PENDIENTE sin CSF y sin indicación.
+
+### HZ-36 · Auditoría administrativa incompleta
+- **Severidad:** 🟡 Medio · **Verificado**
+- **Evidencia:** aprobar no crea historial ni registra al admin; reactivar o devolver a correcciones
+  borra quién dictaminó la CSF (`adminEmpresas.ts:269-278,380-389`).
+
+### HZ-37 · El borrado de cuentas probablemente falla por relaciones
+- **Severidad:** 🟡 Medio · **Sospecha** (análisis del esquema, no probado contra una base)
+- **Evidencia:** relaciones `Restrict` en `SolicitudContacto`, `Mensaje`, `Reporte` y
+  `PermisoDocumento`; aceptar a un candidato siempre crea una `SolicitudContacto`; `cleanup-users`
+  aborta el lote al primer error.
+
+### HZ-38 · Los registros sin verificar nunca se eliminan
+- **Severidad:** 🟡 Medio · **Verificado**
+- **Evidencia:** `cleanup-users` solo borra cuentas con `scheduledDeletionAt`.
+
+### HZ-39 · El retorno a la vacante tras registrarse funciona a medias
+- **Severidad:** 🟡 Medio · **Verificado en código**
+- **Evidencia:** tras verificar se va a la vacante, no al perfil (`OTPClient.tsx:156`); el aviso de
+  perfil incompleto lleva a `/perfil` sin retorno (`ProfileWarningModal.tsx:66`).
+
+### HZ-40 · Los requisitos para postular contradicen D-03
+- **Severidad:** ⚪ Bajo · **Verificado**
+- **Evidencia:** `postulaciones.ts:42` bloquea `INACTIVO`; D-03 dice no bloquear por estatus.
+
+### HZ-41 · El perfil público de un estudiante dado de baja sigue visible
+- **Severidad:** ⚪ Bajo · **Verificado en código**
+- **Evidencia:** `src/app/p/[id]/page.tsx:37-57` no filtra `deletedAt`; el correo de baja dice que ya
+  no es visible.
+
+### HZ-42 · Editar una vacante no exige empresa aprobada
+- **Severidad:** ⚪ Bajo · **Verificado en código**
+- **Evidencia:** `src/actions/vacantes.ts:205-271`.
+
+### HZ-43 · El estudiante no puede retirarse pasados 5 minutos
+- **Severidad:** 🟡 Medio · **Verificado**
+- **Evidencia:** `postulaciones.ts:285-300` solo cancela en `ENVIADA` dentro de la gracia; para una
+  postulación rechazada el mensaje dice "La empresa ya está revisando tu postulación"
+  (`postulaciones.ts:93-95`).
+
+### HZ-44 · La escuela no puede administrar estudiantes ni vacantes
+- **Severidad:** 🟡 Medio · **Verificado**
+- **Evidencia:** solo existen rutas admin de empresas, configuración y moderación; "Vacantes
+  activas" enlaza a `#` (`admin/(dashboard)/page.tsx:74`).
