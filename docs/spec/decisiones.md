@@ -403,19 +403,24 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 
 ## Acuerdos heredados por ratificar
 
-Acuerdos registrados en `LINEA_BASE_UX.md` como "Confirmado por quien solicita la mejora". El PM debe
-confirmarlos, modificarlos o retirarlos. Mientras tanto, las reglas que se basan en ellos están en
-🟡 Por ratificar.
+Acuerdos registrados por el equipo antes de este spec, en `LINEA_BASE_UX.md` y `LINEA_BASE_EMPRESA.md`
+("Confirmado por quien solicita la mejora"), más el diseño de cupos de
+`ANALISIS_FLUJO_POSTULACION_CHAT_VACANTES.md`. El PM los confirma, modifica o retira en las sesiones de
+decisión; mientras tanto, las reglas que se basan en ellos están en 🟡 Por ratificar.
 
-| Acuerdo | Resumen | Reglas | Pregunta para ratificar |
-|---|---|---|---|
-| D-01 | Catálogo público; sesión para postular; conservar la intención de postular durante registro y verificación | RN-VAC-03, RN-CTA-16 | Retorno ✅ ratificado (DEC-008) · catálogo público: P-VAC-06 |
-| D-02 | Estudiantes y egresados usan el correo `@utchetumal.edu.mx` y matrícula | RN-CTA-01 | ✅ Ratificado (DEC-004) |
-| D-03 | Cualquier estudiante verificado puede postular, sin bloqueo por estatus; aviso de trámites en estadías | RN-POS-01 | Sin bloqueo por estatus ✅ (DEC-013) · perfil mínimo: P-POS-03 · aviso: P-POS-10 |
-| D-04 | Verificación de empresas con CSF privada y temporal; razón social, RFC, ubicación, contacto autorizado | RN-EMP-03, RN-EMP-12 | P-EMP-01, P-EMP-09 |
-| D-05 | Matriz de estados de la empresa; edición solo en SIN_ENVIAR, PENDIENTE y REQUIERE_CAMBIOS | RN-EMP-04, RN-EMP-11 | P-EMP-02, P-ADM-02 |
-| D-06 | Gracia de 5 min; mensajes de 1000 caracteres; ocultar terminadas a 30 días; snapshot de CV y perfil | RN-POS-04, RN-POS-05, RN-POS-14 | P-POS-02, P-POS-06, P-POS-08 |
-| D-07 | Solo cifras verificables en portada; testimonios diferidos | — | ⚪ Fuera del núcleo |
-| D-08 | Formulario de ayuda conectado a notificaciones de admin | — | ⚪ Fuera del núcleo |
-| D-09 | Roles ADMIN y SUPERADMIN con matriz de permisos | RN-ADM-02 | P-ADM-04 |
-| Fase 3 | PAUSADA y VENCIDA solo bloquean postulaciones nuevas; "cerrar recepción" y "concluir selección" separados; reservas confirmables tras concluir o suspender | RN-VAC-05, RN-VAC-06 | P-VAC-01, P-EMP-03, P-POS-01 |
+Resultado: ✅ ratificado · ✏️ modificado · ⚫ retirado · ❓ pendiente.
+
+| Acuerdo | Qué decía | Resultado |
+|---|---|---|
+| D-01 | Catálogo público; sesión para postular; tras verificar, perfil y luego regreso a la vacante | ✅ Retorno ratificado (DEC-008; el código no lo cumplía) · ❓ catálogo público: P-VAC-06 |
+| D-02 | Estudiantes y egresados con correo `@utchetumal.edu.mx` y matrícula | ✅ Ratificado (DEC-004) |
+| D-03 | Sin bloqueo por estatus académico; aviso de trámites en estadías | ✅ Sin bloqueo por estatus (DEC-013; se elimina `INACTIVO`) · ❓ perfil mínimo: P-POS-03 · ❓ aviso: P-POS-10 |
+| D-04 | Verificación con razón social, RFC, ubicación, contacto autorizado y CSF; logo, descripción y fotos son "información pública, no de verificación"; CSF privada y temporal | ✏️ **Modificado:** logo, descripción y una foto pasan a ser requisito para enviar y aprobar (DEC-028) · ✅ CSF ratificada y ampliada con retención y bitácora (DEC-021) |
+| D-05 | Matriz de estados; editar en SIN_ENVIAR, PENDIENTE y REQUIERE_CAMBIOS; APROBADA bloqueada; reactivar → PENDIENTE | ✏️ **Modificado:** no se edita en PENDIENTE (DEC-016); la aprobada edita sus datos públicos (DEC-017); regresar a correcciones pausa vacantes y permite ver y rechazar (DEC-019); reactivar → APROBADA (suspendida) o REQUIERE_CAMBIOS (rechazada) (DEC-022); se puede suspender desde REQUIERE_CAMBIOS (DEC-026) · ❓ otros orígenes: P-ADM-02 |
+| D-06 | Gracia de 5 min; mensajes de 1000 caracteres; ocultar terminadas a 30 días; snapshot | ❓ P-POS-02, P-POS-06, P-POS-08 |
+| D-07 | Solo cifras verificables en portada; testimonios diferidos | ⚪ Fuera del núcleo |
+| D-08 | Formulario de ayuda conectado a notificaciones de admin | ⚪ Fuera del núcleo |
+| D-09 | Roles ADMIN y SUPERADMIN | ❓ P-ADM-04 |
+| Fase 3 (2026-10-05) | PAUSADA y VENCIDA solo bloquean postulaciones nuevas; "Cerrar recepción" y "Concluir selección" separados; reservas confirmables hasta su plazo tras concluir o suspender; suspender no altera vacantes cerradas o vencidas | ✏️ **Mayormente reemplazado:** se retiran las reservas (DEC-024); la suspensión congela todos los procesos y los cierra a los 30 días (DEC-026) · ❓ una o dos acciones de cierre: P-VAC-01 |
+| Diseño de cupos (análisis del equipo; commit `9aae903`, 2026-09-22) | Número de plazas por vacante, cierre automático al cubrirlas, chat abierto al aceptar | ⚫ **Retirado:** plazas y cierre por cupo (DEC-024, DEC-025) · ❓ chat al aceptar: P-POS-07 |
+| Baja del estudiante (implementada sin acuerdo; la pantalla lo decía explícitamente) | Borrar sus postulaciones al suspender su cuenta | ✏️ **Modificado:** se cancelan y conservan; se anonimizan al borrado (DEC-009) |
