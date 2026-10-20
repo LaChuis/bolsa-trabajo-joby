@@ -47,9 +47,17 @@ working in an area. Index:
 | `lint.md` | ESLint (next), npm, `next build` type gate |
 | `tests.md` | Testing policy (no tooling yet) |
 | `git.md` | Conventional Commits, `main` + Vercel deploy |
+| `spec.md` | Business rules in `docs/spec/`: rule IDs, open questions, traceability, Jira |
 | `html-prototype.md`, `fidelity.md` | Converting `scratch/*.html` mockups to React |
 
 Start at `.claude/docs/rules/README.md` for the full index.
+
+## Business rules (spec)
+
+**`docs/spec/`** is the source of truth for *what* Joby must do (registration, companies, vacancies,
+applications, admin, notifications). Start at `docs/spec/README.md`. Rules have IDs (`RN-…`); pending
+decisions (`P-…`, marked ❓) must not be decided by the implementer — ask the user. Findings ready for
+tickets are in `docs/spec/hallazgos.md`. Tickets live in Jira, project **KAN**. See `spec.md`.
 
 ## Workflow commands & templates
 
