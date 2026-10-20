@@ -354,6 +354,10 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
   7. La empresa no puede comentar ni dar "me gusta" en comunidad.
   8. Cada suspensión cuenta su propio plazo de 30 días; hay que guardar su fecha de inicio.
 - **Requiere:** la tarea automática diaria (HZ-02).
+- **Aclaración (2026-10-20):** la suspensión no vence sola; dura hasta que el admin la levanta con
+  "Activar de Nuevo" o desactiva la cuenta. Los 30 días solo cierran los procesos de los estudiantes. Si
+  se levanta después del día 30, la empresa vuelve a APROBADA, pero las postulaciones ya cerradas siguen
+  cerradas.
 - **Motivo:** suspender y desactivar tienen sentidos distintos; ningún estudiante espera más de 30 días.
 - **Alternativas descartadas:** cerrar todo de inmediato; que el admin elija cada vez.
 - **Reglas afectadas:** RN-EMP-07, RN-EMP-08, RN-EMP-09, RN-EMP-17, RN-ADM-04. Corrige HZ-27 y HZ-28.

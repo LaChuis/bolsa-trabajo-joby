@@ -187,6 +187,10 @@ Decisión: 🟢 Aprobada (DEC-022) · Código: ❌ No cumple (hoy ambas vuelven 
 - **Cuando** el admin la reabre con un motivo
 - **Entonces** pasa a REQUIERE_CAMBIOS, ve el motivo en su panel y debe subir una CSF nueva
 - En ningún caso se reabren vacantes solas; la empresa las reabre a mano.
+- Se hace con el botón "Activar de Nuevo" del detalle de la empresa, que ya existe para RECHAZADA y
+  SUSPENDIDA (`RevisionWizardClient.tsx:368-374`); hoy manda a PENDIENTE.
+- La suspensión no vence sola. Si se levanta después de los 30 días (RN-EMP-09), la empresa vuelve a
+  APROBADA, pero las postulaciones ya cerradas siguen cerradas.
 
 ### RN-EMP-11 · Una empresa aprobada puede editar sus datos públicos sin volver a revisión
 Decisión: 🟢 Aprobada (DEC-017) · Código: ❌ Hoy todo bloqueado (D-05)
