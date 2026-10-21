@@ -455,7 +455,7 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 - **Pregunta:** P-VAC-02
 - **Decisión:** cuando pasa la fecha límite de una vacante (abierta o pausada) y la empresa no decidió:
   - a los 15 días y 3 días antes del cierre, la empresa recibe un recordatorio ("Tienes N candidatos
-    sin respuesta en «vacante»"); el canal se define en P-NOT-01;
+    sin respuesta en «vacante»"); por correo (DEC-053);
   - al día 30, las postulaciones que sigan ENVIADA, VISTA o EN_REVISION pasan a RECHAZADA ("No
     seleccionada") con un mensaje **de Joby**, no de la empresa: "La convocatoria terminó sin una
     respuesta de la empresa. Te invitamos a seguir postulando", y el estudiante recibe aviso;
@@ -782,6 +782,102 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 - **Alternativas descartadas:** publicar "hasta 5 días hábiles"; no prometer ni medir (hoy).
 - **Reglas afectadas:** RN-ADM-10.
 
+### DEC-052 · Los correos salen al momento; una tarea diaria hace lo programado
+- **Fecha:** 2026-10-21 · **Decidió:** PM · **Estado:** Vigente
+- **Pregunta:** P-NOT-02
+- **Decisión:**
+  - Cada correo se manda justo después de la acción que lo causa (con `after()` de Next.js), sin hacer
+    esperar al usuario. Si falla, queda en la cola (`OutboxEvento`) y la tarea diaria lo reintenta.
+  - Una **tarea diaria** (Vercel Cron, una vez al día) hace lo que ninguna acción de una persona
+    dispara: purga de registros sin verificar (DEC-006), borrado de cuentas dadas de baja (DEC-010),
+    borrado de CSF nunca enviadas (DEC-021), cierre de procesos de empresas suspendidas (DEC-026),
+    vacantes vencidas con sus recordatorios y su cierre (DEC-031), el resumen diario a las empresas
+    (DEC-053) y los reintentos. Cada corrida procesa todo lo pendiente, no 25 elementos.
+  - Nada que el usuario espera ver al momento depende de la tarea: los avisos en la app y los cierres
+    que hace una persona ("Cerrar vacante", retirar una vacante) ocurren en la misma operación.
+  - Las postulaciones que estaban en su ventana de gracia cuando se cerró la vacante (DEC-033, DEC-046)
+    se resuelven en la siguiente corrida diaria.
+- **Motivo:** el plan gratuito de Vercel solo permite tareas diarias (con hora aproximada dentro de la
+  hora indicada); con el diseño de hoy, una corrida diaria mandaría 25 correos al día y los avisos
+  llegarían hasta un día tarde. `after()` ya existe en la versión de Next.js de Joby.
+- **Alternativas descartadas:** cola con tarea frecuente (requiere Vercel Pro o un programador
+  externo); cola con tarea diaria (hoy).
+- **Pendiente:** la hora de la corrida depende de la zona horaria (P-GEN-03).
+- **Reglas afectadas:** RN-NOT-01, RN-NOT-02, RN-NOT-09. Corrige HZ-02.
+
+### DEC-053 · Qué va por correo y qué solo en la app
+- **Fecha:** 2026-10-21 · **Decidió:** PM · **Estado:** Vigente
+- **Pregunta:** P-NOT-01
+- **Decisión:**
+  - **Estudiante:**
+    - su cuenta (código, recuperación, cambios de seguridad, baja, reactivación): correo, como hoy;
+    - "Seleccionada" y "No seleccionada", por cualquier causa: campana y correo;
+    - "En revisión": solo campana.
+  - **Empresa:** se agrega una campana a su panel, donde ve todos sus avisos.
+    - Postulaciones nuevas: campana al terminar la gracia y **un correo al día** con el total, solo si
+      hubo (lo manda la tarea diaria).
+    - Por correo: los cambios de su cuenta (aprobada, correcciones, rechazada, suspendida, reactivada,
+      desactivada), la vacante retirada por la escuela (DEC-046) y los recordatorios de candidatos sin
+      respuesta (DEC-031).
+  - **Chat:** como hoy, un correo por mensaje si el destinatario no lo leyó en el último minuto (si el
+    chat sigue en el MVP, P-GEN-02).
+  - **Admins:** DEC-055 y DEC-056.
+- **Motivo:** el estudiante recibe por correo lo que cambia su situación; la empresa no recibe un
+  correo por cada postulación, lo que cuida la cuota de Resend (plan gratuito: 100 al día y 3,000 al
+  mes, compartidos con los códigos de registro).
+- **Riesgo aceptado:** los correos de chat no tienen límite y pueden agotar la cuota diaria (HZ-70).
+- **Alternativas descartadas:** todo cambio de estado por correo; ningún correo del flujo; un correo
+  por postulación a la empresa; postulaciones nuevas sin correo; un correo de chat por conversación al
+  día; sin correos de chat.
+- **Reglas afectadas:** RN-NOT-02, RN-NOT-03, RN-NOT-06, RN-NOT-08, RN-NOT-11, RN-EMP-06. Corrige HZ-72
+  (empresa).
+
+### DEC-054 · Pausas, vencimientos, correcciones y suspensiones solo se ven en la postulación
+- **Fecha:** 2026-10-21 · **Decidió:** PM · **Estado:** Vigente
+- **Pregunta:** P-NOT-03
+- **Decisión:** cuando la vacante se pausa o vence, o la empresa queda en correcciones (DEC-019) o
+  suspendida (DEC-026), el estudiante lo ve como etiqueta o mensaje neutro en su postulación, sin aviso
+  en la campana ni correo. Recibe aviso (campana y correo) cuando su postulación se cierra (DEC-053).
+- **Motivo:** el estudiante no tiene nada que hacer en esos casos; avisarle solo genera ruido y
+  preguntas a la escuela.
+- **Alternativas descartadas:** aviso en la campana en correcciones y suspensión; campana y correo para
+  todo.
+- **Reglas afectadas:** RN-NOT-04, RN-VAC-05.
+
+### DEC-055 · Cada solicitud de empresa avisa por correo a todos los admins
+- **Fecha:** 2026-10-21 · **Decidió:** PM · **Estado:** Vigente
+- **Pregunta:** P-NOT-04
+- **Decisión:** cuando una empresa envía o reenvía su solicitud, todos los admins reciben un correo en
+  ese momento y un aviso en una campana nueva del panel admin.
+- **Motivo:** la escuela se entera sin tener que entrar al panel; las solicitudes son pocas.
+- **Alternativas descartadas:** campana y un correo diario solo si hay pendientes; solo campana.
+- **Reglas afectadas:** RN-NOT-05, RN-NOT-08, RN-ADM-08. Corrige HZ-72 (admin).
+
+### DEC-056 · Las consultas del Centro de ayuda llegan a una bandeja del panel admin
+- **Fecha:** 2026-10-21 · **Decidió:** PM · **Estado:** Vigente
+- **Pregunta:** — (hallazgo HZ-68; acuerdo D-08)
+- **Decisión:** las consultas aparecen en una bandeja del panel admin con el correo de quien escribió,
+  para responderle desde el correo, y se pueden marcar como atendidas. Igual que las solicitudes de
+  empresa (DEC-055), cada consulta manda un correo a todos los admins y un aviso a su campana.
+- **Motivo:** el formulario promete "Recibirás respuesta al correo que indiques" y hoy nadie lo lee;
+  DEC-023 manda ahí a las empresas rechazadas.
+- **Alternativas descartadas:** solo correo a una dirección de Vinculación; ambas; solo campana y
+  bandeja sin correo.
+- **Reglas afectadas:** RN-NOT-10. Corrige HZ-68.
+
+### DEC-057 · Se quitan los interruptores de alertas hasta que existan
+- **Fecha:** 2026-10-21 · **Decidió:** PM · **Estado:** Vigente
+- **Pregunta:** P-NOT-05
+- **Decisión:** se quitan del registro los interruptores "Alertas inteligentes de vacantes afines"
+  (estudiante) y "Avisos sobre candidatos altamente calificados" (empresa), que vienen activados y no
+  hacen nada. Con Vinculación se quita también la promesa del aviso de privacidad. En el MVP no hay
+  preferencias de correo: los de cuenta y los de la postulación siempre se envían. El código de alertas
+  queda sin usar hasta que se decida activarlas.
+- **Motivo:** no prometer algo que no existe; un interruptor activado por defecto y sin forma de
+  cambiarlo no es una preferencia real.
+- **Alternativas descartadas:** activar las alertas con opción para desactivarlas; dejarlo como está.
+- **Reglas afectadas:** RN-NOT-07. Corrige HZ-73.
+
 ## Acuerdos heredados por ratificar
 
 Acuerdos registrados por el equipo antes de este spec, en `LINEA_BASE_UX.md` y `LINEA_BASE_EMPRESA.md`
@@ -800,7 +896,7 @@ Resultado: ✅ ratificado · ✏️ modificado · ⚫ retirado · ❓ pendiente.
 | D-05 | Matriz de estados; editar en SIN_ENVIAR, PENDIENTE y REQUIERE_CAMBIOS; APROBADA bloqueada; reactivar → PENDIENTE | ✏️ **Modificado:** no se edita en PENDIENTE (DEC-016); la aprobada edita sus datos públicos (DEC-017); reactivar → APROBADA (suspendida) o REQUIERE_CAMBIOS (rechazada) (DEC-022); se puede suspender desde REQUIERE_CAMBIOS (DEC-026) · ✅ orígenes de rechazar y suspender definidos (DEC-047) |
 | D-06 | Gracia de 5 min; mensajes de 1000 caracteres; ocultar terminadas a 30 días; snapshot | ✅ gracia ratificada (DEC-038) · ✅ 1000 caracteres (DEC-040) · ✏️ **Modificado:** a los 30 días salen de "Todas" pero siguen en su pestaña (DEC-041) · ✅ snapshot ratificado, con el CV guardado una sola vez (DEC-042) |
 | D-07 | Solo cifras verificables en portada; testimonios diferidos | ⚪ Fuera del núcleo |
-| D-08 | Formulario de ayuda conectado a notificaciones de admin | ⚪ Fuera del núcleo · hoy las consultas no le llegan a nadie (HZ-68) |
+| D-08 | Formulario de ayuda conectado a notificaciones de admin | ✏️ **Modificado:** las consultas llegan a una bandeja del panel admin, con campana y correo a los admins (DEC-056); hoy no le llegan a nadie (HZ-68) |
 | D-09 | Roles ADMIN y SUPERADMIN | ✅ Ratificado; el superadmin crea y desactiva admins desde el panel (DEC-048) |
 | Fase 3 (2026-10-05) | Solo la empresa aprobada evalúa candidatos y concluye la selección; PAUSADA y VENCIDA solo bloquean postulaciones nuevas; "Cerrar recepción" y "Concluir selección" separados; reservas confirmables hasta su plazo tras concluir o suspender; suspender no altera vacantes cerradas o vencidas | ✏️ **Mayormente reemplazado:** se retiran las reservas (DEC-024); la suspensión congela todos los procesos y los cierra a los 30 días (DEC-026); en correcciones la empresa marca EN_REVISION, rechaza y concluye, pero no selecciona (DEC-019), y tras reenviar solo ve (DEC-029); se retira "Cerrar recepción" y "Concluir selección" pasa a ser "Cerrar vacante", que resuelve a los pendientes en el momento (DEC-033) · ✅ PAUSADA y VENCIDA siguen bloqueando solo postulaciones nuevas, con cierre de pendientes a 30 días de la fecha límite (DEC-031) |
 | Diseño de cupos (análisis del equipo; commit `9aae903`, 2026-09-22) | Número de plazas por vacante, cierre automático al cubrirlas, chat abierto al aceptar | ⚫ **Retirado:** plazas y cierre por cupo (DEC-024, DEC-025) y chat automático al seleccionar; la empresa ve correo y teléfono (DEC-037) |

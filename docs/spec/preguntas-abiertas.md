@@ -12,7 +12,7 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
 
 ## Resumen
 
-**Progreso:** 44 de 53 respondidas · Cuentas ✅ · Empresa ✅ · Vacante ✅ · Postulación ✅ (2026-10-20) · Administración ✅ (2026-10-21).
+**Progreso:** 49 de 53 respondidas · Cuentas ✅ · Empresa ✅ · Vacante ✅ · Postulación ✅ (2026-10-20) · Administración ✅ · Notificaciones ✅ (2026-10-21).
 
 | ID | Pregunta | Prioridad |
 |---|---|---|
@@ -64,11 +64,11 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
 | P-ADM-05 | ✅ Moderación de comunidad en el MVP | ⚪ |
 | P-ADM-06 | ✅ Qué se audita | ⚪ |
 | P-ADM-07 | ✅ Compromiso de tiempo de revisión | ⚪ |
-| P-NOT-01 | Qué va por correo y qué en la app | 🟠 |
-| P-NOT-02 | Cron o envío inmediato | 🔴 |
-| P-NOT-03 | Avisar al estudiante de pausas, cierres y suspensiones | 🟠 |
-| P-NOT-04 | Avisar a admins de empresas pendientes | ⚪ |
-| P-NOT-05 | Preferencias de correo del estudiante | ⚪ |
+| P-NOT-01 | ✅ Qué va por correo y qué en la app | 🟠 |
+| P-NOT-02 | ✅ Cron o envío inmediato | 🔴 |
+| P-NOT-03 | ✅ Avisar al estudiante de pausas, cierres y suspensiones | 🟠 |
+| P-NOT-04 | ✅ Avisar a admins de empresas pendientes | ⚪ |
+| P-NOT-05 | ✅ Preferencias de correo del estudiante | ⚪ |
 
 ---
 
@@ -508,7 +508,9 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
 - **Recomendación:** en la app, todos; por correo: cuenta, empresa aprobada/rechazada/suspendida,
   postulación aceptada o rechazada, nueva postulación (a la empresa, ¿resumen diario?) ❓.
 - **Afecta:** RN-NOT-03.
-- **Respuesta:** ❓
+- **Respuesta:** ✅ 2026-10-21 · Estudiante: "Seleccionada" y "No seleccionada" por correo y campana; "En
+  revisión" solo campana. Empresa: campana nueva, resumen diario de postulaciones nuevas, y por correo
+  los cambios de su cuenta, la vacante retirada y los recordatorios. Chat: como hoy (DEC-053).
 
 ### P-NOT-02 · ¿Correos por cron o inmediatos? 🔴
 - **Hoy:** cola + cron que nadie ejecuta (HZ-02). En el plan gratuito de Vercel los crons corren como
@@ -517,25 +519,30 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
   frecuente (requiere plan de pago o servicio externo).
 - **Recomendación:** A; y ningún efecto de negocio en el cron (RN-NOT-01).
 - **Afecta:** RN-NOT-01.
-- **Respuesta:** ❓
+- **Respuesta:** ✅ 2026-10-21 · A: correos al momento con `after()`, la cola solo para reintentos, y una
+  tarea diaria (Vercel Cron) para cierres, borrados, recordatorios y el resumen a empresas (DEC-052).
 
 ### P-NOT-03 · ¿Se avisa al estudiante de pausas, cierres, vencimientos y suspensiones? 🟠
 - **Hoy:** no.
 - **Recomendación:** avisar solo cuando su postulación cambia de estado (cierre o rechazo), no en
   pausas.
 - **Afecta:** RN-NOT-04.
-- **Respuesta:** ❓
+- **Respuesta:** ✅ 2026-10-21 · Solo etiqueta en su postulación; aviso únicamente cuando se cierra
+  (DEC-054).
 
 ### P-NOT-04 · ¿Se avisa a los admins cuando una empresa envía su expediente? ⚪
 - **Hoy:** no.
 - **Recomendación:** sí, en la app.
 - **Afecta:** RN-ADM-08, RN-NOT-05.
-- **Respuesta:** ❓
+- **Respuesta:** ✅ 2026-10-21 · Correo a todos los admins por cada solicitud, más campana en el panel
+  (DEC-055). Las consultas del Centro de ayuda avisan igual y llegan a una bandeja (DEC-056).
 
 ### P-NOT-05 · ¿El estudiante puede desactivar correos? ⚪
-- **Hoy:** existe el consentimiento `aceptaNotificacionesEmpleo` en el registro; su uso no se
-  verificó.
+- **Hoy:** existe el consentimiento `aceptaNotificacionesEmpleo` en el registro, activado por defecto;
+  no se puede cambiar después y solo lo lee código que nunca se ejecuta (HZ-73).
 - **Recomendación:** los correos de su postulación siempre se envían; los de oportunidades,
   opcionales.
 - **Afecta:** RN-NOT-07.
-- **Respuesta:** ❓
+- **Respuesta:** ✅ 2026-10-21 · Se quitan los interruptores de alertas (vienen activados y no hacen
+  nada); sin preferencias en el MVP: los correos de cuenta y de la postulación siempre se envían
+  (DEC-057).

@@ -15,7 +15,7 @@ candidato a ticket en Jira (proyecto **KAN**).
 | ID | Sev. | Etapa | Dominio | Hallazgo | Decisión | Jira |
 |---|---|---|---|---|---|---|
 | HZ-01 | 🔴 Crítico | 0 | CTA/EMP | Las empresas no pueden registrarse con su correo | ✅ DEC-005 | — |
-| HZ-02 | 🔴 Crítico | 0 | NOT | Ningún cron está programado | P-NOT-02 | — |
+| HZ-02 | 🔴 Crítico | 0 | NOT | Ningún cron está programado | ✅ DEC-052 | — |
 | HZ-03 | 🔴 Crítico | 0 | GEN | Las migraciones no reflejan la base de datos | — | — |
 | HZ-04 | 🟠 Alto | 0 | POS | El estudiante recibe notas internas y datos privados de la empresa | — | — |
 | HZ-05 | 🟠 Alto | 0 | CTA | Secretos con valor de respaldo en el código | — | — |
@@ -81,8 +81,12 @@ candidato a ticket en Jira (proyecto **KAN**).
 | HZ-65 | 🟠 Alto | 0 | CTA | El borrado definitivo de un estudiante con chat o invitaciones fallaría | — | — |
 | HZ-66 | ⚪ Bajo | 0 | POS | Tras cancelar dentro de la gracia, la vacante muestra "Solicitud Enviada con Éxito" | ✅ DEC-038 | — |
 | HZ-67 | ⚪ Bajo | 0 | POS | "Mensaje de la empresa" muestra textos del sistema y del estudiante | ✅ DEC-031 | — |
-| HZ-68 | 🟠 Alto | 0 | ADM/NOT | Las consultas del Centro de ayuda no le llegan a nadie | — (canal: P-NOT-01) | — |
+| HZ-68 | 🟠 Alto | 0 | ADM/NOT | Las consultas del Centro de ayuda no le llegan a nadie | ✅ DEC-056 | — |
 | HZ-69 | ⚪ Bajo | 2 | GEN | Controles de comunidad que no hacen lo que dicen | DEC-049 · P-GEN-02 | — |
+| HZ-70 | 🟠 Alto | 0 | NOT | Cada mensaje de chat manda un correo, sin límite | DEC-053 (riesgo aceptado) · P-GEN-02 | — |
+| HZ-71 | 🟠 Alto | 0 | NOT | Los correos insertan textos de usuarios sin escapar HTML | — | — |
+| HZ-72 | 🟡 Medio | 3-4 | NOT | La empresa y el admin no tienen campana | ✅ DEC-053, DEC-055 | — |
+| HZ-73 | ⚪ Bajo | 3-4 | NOT | Interruptor de alertas activado por defecto que no hace nada | ✅ DEC-057 | — |
 
 ---
 
@@ -104,7 +108,14 @@ candidato a ticket en Jira (proyecto **KAN**).
 - **Impacto:** no salen los correos del flujo; la empresa no recibe aviso de postulación nueva
   (`outboxProcessor.ts:82-98`); "concluir selección" y "cupo cubierto" nunca rechazan a los pendientes;
   las cuentas dadas de baja nunca se borran.
-- **Ticket:** `[HZ-02] Programar los crons o sacar del cron los efectos de negocio` (depende de P-NOT-02)
+- **Más detalles (2026-10-21):** `process-outbox` corre en paralelo tres trabajos con tope de 25 cada
+  uno (correos, postulaciones de una sola vacante y reservas; `process-outbox/route.ts:17-21`,
+  `procesarCierreVacante.ts:246`); con una corrida diaria saldrían 25 correos al día. `cleanup-users`
+  procesa todo, pero el primer error corta el lote (`cleanup-users/route.ts:34-64`). Ningún código
+  envía un correo de la cola justo después de encolarlo.
+- **Decisión:** DEC-052: correos al momento con `after()` y la cola solo para reintentos; una tarea
+  diaria (Vercel Cron) para lo programado (RN-NOT-09).
+- **Ticket:** `[HZ-02] Enviar los correos al momento y programar la tarea diaria`
 
 ### HZ-03 · Las migraciones no reflejan la base de datos
 - **Severidad:** 🔴 Crítico · **Verificado**
@@ -371,8 +382,30 @@ candidato a ticket en Jira (proyecto **KAN**).
   `/notificaciones` exige perfil de estudiante: a un admin le muestra "Error cargando perfil"
   (`src/app/(dashboard)/layout.tsx:22-31`).
 - **Impacto:** nadie lee las consultas. DEC-023 manda ahí a las empresas rechazadas.
-- **Ticket:** `[HZ-68] Que la escuela pueda leer y responder las consultas del Centro de ayuda` (el
-  canal se define en P-NOT-01).
+- **Decisión:** DEC-056: bandeja en el panel admin, con correo y campana a todos los admins.
+- **Ticket:** `[HZ-68] Bandeja de consultas del Centro de ayuda en el panel admin`
+
+### HZ-70 · Cada mensaje de chat manda un correo, sin límite
+- **Severidad:** 🟠 Alto · **Verificado en código** (el efecto en la cuota depende del plan de Resend,
+  no verificado)
+- **Evidencia:** `src/actions/chat/mensajes.ts:215-249` manda un correo directo por cada mensaje si el
+  destinatario no leyó la conversación en los últimos 60 segundos; no agrupa ni limita, y se lanza sin
+  esperar el resultado (`:203`).
+- **Impacto:** el plan gratuito de Resend permite 100 correos al día compartidos con los códigos de
+  registro y recuperación; una conversación activa puede agotarlos y dejar a nuevos usuarios sin poder
+  verificar su cuenta.
+- **Decisión:** DEC-053 mantiene el comportamiento (riesgo aceptado); se revisa si el chat sigue en el
+  MVP (P-GEN-02).
+
+### HZ-71 · Los correos insertan textos de usuarios sin escapar HTML
+- **Severidad:** 🟠 Alto · **Verificado en código** (no se probó un envío)
+- **Evidencia:** `sendEmail` inserta `title`, `message` y `buttonText` directo en el HTML
+  (`src/lib/mail.ts:59-67`). Llegan ahí textos escritos por usuarios: el mensaje de la empresa al
+  estudiante, su nombre comercial y el título de la vacante (`src/actions/postulaciones.ts:687-692`) y
+  el texto de un mensaje de chat (`src/actions/chat/mensajes.ts:238`).
+- **Impacto:** una empresa o un usuario puede meter enlaces o formato engañoso en un correo que sale
+  con el remitente de Joby (riesgo de *phishing*).
+- **Ticket:** `[HZ-71] Escapar los textos de usuario en las plantillas de correo`
 
 ## Etapa 2 · Congelar extras
 
@@ -621,6 +654,9 @@ Los tickets de estos hallazgos se redactan **después** de responder su pregunta
   - "Penalizadas sin acceso" en el panel admin (`admin/(dashboard)/page.tsx:54`): sí tienen acceso.
   - "Los alumnos de los últimos cuatrimestres aplican…" (`src/app/acerca-de/AcercaDeClient.tsx:160`):
     cualquier estudiante puede postular (D-03, DEC-044).
+  - El correo de cambio de estado sin mensaje dice "…ahora se encuentra en estado: EN_REVISION", con el
+    nombre interno del estado (`src/actions/postulaciones.ts:690-692`). DEC-040 define los textos
+    predeterminados.
 - **Ticket:** ajustar los textos al implementar DEC-023, DEC-026 y DEC-044.
 
 ### HZ-62 · El estudiante ve la vacante actual, no las condiciones con las que postuló
@@ -645,3 +681,21 @@ Los tickets de estos hallazgos se redactan **después** de responder su pregunta
 - **Impacto:** "Seleccionada" significa continuar fuera de Joby (DEC-030), pero sin chat la empresa no
   tiene cómo contactar al estudiante.
 - **Decisión:** DEC-037: al seleccionar, la empresa ve el correo y un teléfono opcional.
+
+### HZ-72 · La empresa y el admin no tienen campana
+- **Severidad:** 🟡 Medio · **Verificado en código**
+- **Evidencia:** solo el panel del estudiante tiene campana (`DashboardShell.tsx:41-71`);
+  `DashboardShellEmpresa.tsx` y `DashboardShellAdmin.tsx` no la incluyen, y `/notificaciones` exige
+  perfil de estudiante (`src/app/(dashboard)/layout.tsx:29-31`). Los avisos que se crean para ellos
+  (plaza confirmada o declinada, recordatorio de acreditación, consultas de soporte, postulación nueva)
+  se guardan y nadie los ve.
+- **Decisión:** DEC-053 (empresa) y DEC-055 (admin): ambos tienen campana.
+
+### HZ-73 · Interruptor de alertas activado por defecto que no hace nada
+- **Severidad:** ⚪ Bajo · **Verificado en código**
+- **Evidencia:** el registro muestra "Alertas inteligentes de vacantes afines" (estudiante) y "Avisos
+  sobre candidatos altamente calificados" (empresa) ya activados (`src/app/registro/page.tsx:131,141`);
+  ninguna pantalla permite cambiarlo; solo lo lee `despacharNotificacionesNuevaVacante`
+  (`src/lib/empleos/matchingNotificaciones.ts:68-150`), que nadie llama y cuyo enlace `/vacantes/{id}`
+  no existe. El aviso de privacidad promete esas alertas (`aviso-de-privacidad/page.tsx:160`).
+- **Decisión:** DEC-057: se quitan los interruptores y, con Vinculación, la promesa del aviso.

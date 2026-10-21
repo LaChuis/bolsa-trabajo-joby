@@ -86,8 +86,10 @@ Donde el significado no está claro se marca ❓.
 | Término | Significado actual |
 |---|---|
 | **Notificación (in-app)** | Aviso dentro de la plataforma (campana). Modelo `Notificacion` |
-| **Outbox / cola de correos** | Tabla `OutboxEvento` donde se encolan correos para enviarse después |
+| **Outbox / cola de correos** | Tabla `OutboxEvento` donde se encolan correos para enviarse después. Decidido (DEC-052): los correos salen al momento y la cola queda para reintentos |
 | **Cron** | Proceso automático programado. `/api/cron/process-outbox` envía la cola, cierra vacantes por lotes y vence reservas; `/api/cron/cleanup-users` borra cuentas programadas. ⚠️ Hoy **nada los ejecuta** (HZ-02) |
+| **Tarea diaria** | Decidida (DEC-052): un proceso que corre una vez al día y hace lo que ninguna persona dispara (borrados, cierres a 30 días, recordatorios, resumen a empresas, reintentos). Ver RN-NOT-09 |
+| **Campana** | Lista de avisos dentro de la app, con contador de no leídos. Hoy solo la tiene el estudiante; se agrega a empresa y admin (DEC-053, DEC-055) |
 | **Trabajo de cierre** | `TrabajoCierre`: tarea que rechaza por lotes a los pendientes de una vacante concluida. Depende del cron |
 | **Bitácora** | Registro de cada acción administrativa y automática (quién, cuándo, qué, motivo). Decidida (DEC-050); hoy solo existe en parte (`HistorialComunicacion`, `ReporteEvento`, `PostulacionEvento`) |
 

@@ -39,7 +39,7 @@ Onboarding, verificación por la escuela, estados de la empresa y qué puede hac
 
 4. El botón **"Enviar Solicitud"** (o "Reenviar Solicitud" en REQUIERE_CAMBIOS) solo aparece al 100 %
    (`src/components/SidebarEmpresa.tsx:168-187`). El servidor exige CSF lista (`perfilEmpresa.ts:489-498`) y
-   100 % (`:499-503`). Pasa a `PENDIENTE` sin historial ni aviso a los admins (P-NOT-04).
+   100 % (`:499-503`). Pasa a `PENDIENTE` sin historial ni aviso a los admins (decidido: correo y campana a todos los admins, DEC-055).
 5. **Aprobar exige menos que enviar:** RFC, razón social, estado, municipio, contacto autorizado y CSF
    VALIDADA (`src/actions/adminEmpresas.ts:87-98`). Descripción, logo y fotos no cuentan. La ayuda pública
    ("¿Qué necesito para validar mi empresa?", `PublicHelpCenter.tsx:42-43`) y D-04 coinciden con aprobar,
@@ -153,7 +153,7 @@ Desactivar (DEC-011, DEC-047). La pantalla solo muestra los botones válidos (RN
 Decisión: 🟡 Por ratificar (D-05) · Código: 🟠 Parcial (la reactivación borra el motivo y la empresa no lo ve en la app; el servidor no valida el asunto de la corrección)
 
 ### RN-EMP-06 · La empresa recibe aviso de cada cambio de estado
-Decisión: 🟡 Por ratificar · ❓ canal (P-NOT-01) · Código: ❌ No cumple (solo correo por cola, HZ-02; en la app solo el modal "¡Cuenta Verificada!" al aprobar)
+Decisión: 🟢 Aprobada (DEC-053: correo al momento y campana en su panel) · Código: ❌ No cumple (solo correo por cola, HZ-02; en la app solo el modal "¡Cuenta Verificada!" al aprobar; la empresa no tiene campana, HZ-72)
 
 ### RN-EMP-07 · Lo que una empresa no aprobada hace con sus candidatos depende de su estado
 Decisión: 🟢 Aprobada (correcciones: DEC-019 · pendiente: DEC-029 · suspendida: DEC-026 · rechazada: DEC-023) · Código: ❌ No cumple (hoy, en cualquier estado no aprobado, ve todo y no decide nada, HZ-28)

@@ -27,7 +27,7 @@ Columnas:
 
 | Evento | Hoy | Aviso | Estado | Propuesta |
 |---|---|---|---|---|
-| Empresa **pausa** | Postulaciones siguen evaluables | No | 🟠 | **Decidido (DEC-033):** se mantiene como la forma de dejar de recibir y seguir evaluando · ¿avisar? ❓ P-NOT-03 |
+| Empresa **pausa** | Postulaciones siguen evaluables | No | 🟠 | **Decidido (DEC-033):** se mantiene como la forma de dejar de recibir y seguir evaluando · sin aviso; el estudiante ve la etiqueta en su postulación (DEC-054) |
 | **Vence** la fecha límite | Postulaciones siguen "en proceso"; VENCIDA solo se marca si la empresa abre su panel; la fecha límite no tiene máximo | No | 🔴 | **Decidido (DEC-031, DEC-032):** recordatorios a la empresa a los 15 días y 3 días antes; al día 30, RECHAZADA con mensaje de Joby y aviso; fecha límite máxima de 90 días |
 | Empresa **cierra recepción** | Postulaciones siguen "en proceso"; irreversible | No | ⚫ | **Decidido (DEC-033):** se retira; para dejar de recibir y seguir evaluando se usa "Pausar" |
 | Empresa **concluye selección** | Pendientes → RECHAZADA **solo si corre el cron** (no corre) | Solo si corre el cron | 🔴 | **Decidido (DEC-033):** pasa a llamarse "Cerrar vacante" y resuelve a los pendientes en la misma operación, con aviso |
@@ -40,7 +40,7 @@ Columnas:
 
 | Evento | Hoy | Aviso | Estado | Propuesta |
 |---|---|---|---|---|
-| Estudiante **postula** | La empresa la ve a los 5 min; el aviso a la empresa depende del cron | Confirmación en pantalla | 🟠 | **Decidido (DEC-038):** se mantienen los 5 minutos de gracia · envío del aviso: ❓ P-NOT-02 |
+| Estudiante **postula** | La empresa la ve a los 5 min; el aviso a la empresa depende del cron | Confirmación en pantalla | 🟠 | **Decidido (DEC-038):** se mantienen los 5 minutos de gracia · la empresa ve el aviso en su campana al terminar la gracia y recibe un resumen diario por correo (DEC-053) |
 | Estudiante **se retira** | Solo dentro de 5 min | — | ✅ | **Decidido (DEC-038):** se mantiene: solo dentro de 5 min |
 | Empresa **abre el expediente** | Pasa a VISTA | Visible en su historial | ✅ | **Decidido (DEC-030):** el estudiante sigue viendo "Vista" |
 | Empresa **acepta** | Reserva de 3 días + invitación de chat + experiencia laboral (HZ-61); aviso "¡Felicidades! Has sido seleccionado/a" | En la app | 🟠 | **Decidido (DEC-024, DEC-030):** "Seleccionada" es el final y significa que la empresa quiere continuar; aviso genérico "La empresa quiere continuar contigo y te contactará" + mensaje obligatorio de la empresa; no crea experiencia laboral; la empresa ve correo y teléfono, sin chat automático (DEC-037) |

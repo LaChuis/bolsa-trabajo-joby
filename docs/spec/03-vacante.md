@@ -121,7 +121,7 @@ Decisión: 🟢 Aprobada (D-01, DEC-036) · Código: 🟠 Públicas y con sesió
 Decisión: ❓ Abierta (P-GEN-03) · Código: 🟠 Parcial (vencimiento perezoso y desfase de zona horaria, HZ-12)
 
 ### RN-VAC-05 · Pausar detiene las postulaciones nuevas sin afectar las existentes
-Decisión: 🟢 Aprobada (DEC-033) · ❓ aviso al estudiante (P-NOT-03) · Código: ✅ Cumple
+Decisión: 🟢 Aprobada (DEC-033; sin aviso al estudiante, solo la etiqueta en su postulación, DEC-054) · Código: ✅ Cumple
 Es la forma de dejar de recibir postulaciones y seguir evaluando; se puede reabrir. Una vacante
 pausada también vence en su fecha límite (RN-VAC-07).
 

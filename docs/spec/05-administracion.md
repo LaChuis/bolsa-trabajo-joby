@@ -78,7 +78,7 @@ No hay tarjeta de empresas SIN_ENVIAR.
 | Ver todas las vacantes o retirar una | ❌ Solo suspender a la empresa completa pausa sus vacantes | DEC-046 |
 | Ver o cerrar postulaciones | ❌ | No se necesita (DEC-045) |
 | Crear o desactivar admins | ❌ Solo por script | DEC-048 |
-| Enterarse de que una empresa envió su solicitud | ❌ Solo el contador del Dashboard | ❓ P-NOT-04 |
+| Enterarse de que una empresa envió su solicitud | ❌ Solo el contador del Dashboard | DEC-055 |
 
 ### 1.5 Moderación de comunidad (documentada como está, DEC-049)
 
@@ -190,7 +190,8 @@ Decisión: 🟢 Aprobada (DEC-050) · Código: 🟠 Parcial (HZ-36)
 - Solo la ven los admins.
 
 ### RN-ADM-08 · Los admins se enteran de las empresas pendientes de revisión
-Decisión: ❓ Abierta (P-NOT-04) · Código: 🟠 Solo como conteo en el panel; sin aviso
+Decisión: 🟢 Aprobada (DEC-055; regla completa en RN-NOT-05) · Código: 🟠 Solo como conteo en el panel; sin aviso
+Cada solicitud manda un correo a todos los admins y un aviso a la campana del panel.
 
 ### RN-ADM-09 · La escuela busca estudiantes, corrige su matrícula y desactiva su cuenta
 Decisión: 🟢 Aprobada (DEC-045) · Código: ⬜ No existe (HZ-44)
@@ -206,7 +207,7 @@ Decisión: 🟢 Aprobada (DEC-051) · Código: ⬜ No existe (no se guarda la fe
 ## 3. Preguntas abiertas de este dominio
 
 P-ADM-01 a P-ADM-07 en [`preguntas-abiertas.md`](preguntas-abiertas.md#administración): todas
-respondidas (2026-10-20 y 2026-10-21). Queda P-NOT-04 (aviso a los admins).
+respondidas (2026-10-20 y 2026-10-21). El aviso a los admins se decidió en P-NOT-04 (DEC-055).
 
 ## 4. Hallazgos relacionados
 

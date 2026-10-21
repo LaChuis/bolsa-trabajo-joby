@@ -4,12 +4,17 @@ Avisos dentro de la app, correos y tareas programadas (cron).
 
 ## Resumen
 
-- Hay **dos canales**: notificación en la app (inmediata, dentro de la misma operación) y correo.
-- Los correos de **cuenta** (código de verificación, recuperación, baja) se envían directo y funcionan.
-- Los correos del **flujo** (postulación, decisión, estado de la empresa, plaza) van a una cola que
-  procesa un cron. **Ningún cron está programado**, así que esos correos no salen (HZ-02).
-- Tres efectos de negocio también dependen del cron: avisar a la empresa de una postulación nueva,
-  rechazar a los pendientes al concluir una selección y vencer reservas.
+- Hay **dos canales**: aviso en la app (la campana) y correo (Resend).
+- Los correos de **cuenta** (código de verificación, recuperación, baja) y los de **chat** se envían
+  directo y funcionan.
+- Los correos del **flujo** (postulación, decisión, estado de la empresa) van a una cola que procesa un
+  cron. **Ningún cron está programado**, así que esos correos no salen (HZ-02).
+- Solo el estudiante tiene campana; los avisos para la empresa y el admin se guardan y nadie los ve
+  (HZ-72).
+- **Decidido (2026-10-21):** los correos salen al momento y una tarea diaria hace lo programado
+  (DEC-052); qué va por correo (DEC-053); los eventos intermedios solo se ven en la postulación
+  (DEC-054); cada solicitud de empresa y cada consulta de soporte avisan a los admins (DEC-055,
+  DEC-056); se quitan los interruptores de alertas (DEC-057).
 
 ## 1. Cómo funciona hoy
 
@@ -17,67 +22,137 @@ Avisos dentro de la app, correos y tareas programadas (cron).
 
 | Canal | Mecanismo | ¿Funciona hoy? |
 |---|---|---|
-| Correo directo | `sendEmail` / Resend, al momento | ✅ Si `RESEND_API_KEY` está configurada |
-| Notificación en la app | Tabla `Notificacion`, creada dentro de la transacción | ✅ |
+| Correo directo | `sendEmail` (`src/lib/mail.ts:16-101`), al momento, fuera de transacciones | ✅ Si `RESEND_API_KEY` está configurada (sin ella, Resend falla al cargar el módulo) |
+| Aviso en la app | Tabla `Notificacion` (`prisma/schema.prisma:435-452`), creada en la misma operación | ✅ Solo el estudiante tiene dónde verlo |
 | Correo por cola | Tabla `OutboxEvento` → `/api/cron/process-outbox` | ❌ Nada ejecuta el cron (HZ-02) |
 
-### 1.2 Mapa de avisos del flujo principal
+- Remitente: `Joby <no-reply@jobychetumal.online>` (`mail.ts:37`); el registro de empresa usa otro
+  cliente y otra plantilla (`registroEmpresa.ts:11,181-244`).
+- La plantilla inserta título y mensaje sin escapar HTML (`mail.ts:59-67`, HZ-71). No hay versión en
+  texto plano ni enlace para darse de baja.
+- No pude verificar qué planes de Vercel y Resend usa Joby. Plan gratuito de Resend: 100 correos al día
+  y 3,000 al mes, compartidos por todos los correos.
+
+### 1.2 Dónde ve cada rol sus avisos
+
+| Rol | Hoy |
+|---|---|
+| Estudiante | Campana con contador (últimos 10, consulta cada 30 s, `CampanaNotificaciones.tsx`) y página `/notificaciones` (20 por página; sus filtros solo cubren comunidad) |
+| Empresa | ❌ Sin campana ni página (`DashboardShellEmpresa.tsx`); `/notificaciones` le muestra "Error cargando perfil" (HZ-72) |
+| Admin | ❌ Igual (HZ-68, HZ-72) |
+| App móvil | ❌ Sin campana; push "Próximamente" |
+
+Los avisos nunca se borran, salvo al borrar al usuario.
+
+### 1.3 Mapa de avisos
 
 | Evento | Destinatario | En la app | Correo |
 |---|---|---|---|
 | Registro / reenvío de código | Quien se registra | — | Directo ✅ |
 | Recuperar contraseña | Usuario | — | Directo ✅ |
-| Estudiante se da de baja | Empresas donde postuló | ✅ | Cola ❌ |
+| Cambio de contraseña, nombre o carrera; baja; reactivación | Estudiante | — | Directo ✅ |
+| Estudiante se da de baja con plaza | Empresa | Sí, sin campana | Cola ❌ |
 | Empresa envía a revisión | Admins | ⬜ | ⬜ |
-| Admin aprueba, rechaza, pide cambios, suspende, reactiva | Empresa | ⬜ (solo historial en su panel) | Cola ❌ |
+| Admin aprueba, rechaza, pide cambios, suspende, reactiva | Empresa | ⬜ (rechazo, cambios, suspensión y reactivación quedan en su historial; aprobar no) | Cola ❌ |
 | Estudiante postula | Empresa | **Solo al procesar la cola** ❌ | Cola ❌ |
-| Empresa pone en revisión, acepta o rechaza | Estudiante | ✅ | Cola ❌ |
-| Empresa acepta (oferta de plaza) | Estudiante | ✅ | Cola ❌ |
-| Estudiante confirma o declina la plaza | Empresa | ✅ | Cola ❌ |
-| Reserva vence | Empresa | Solo si corre el cron o el estudiante intenta responder tarde ❌ | Cola ❌ |
-| Concluir selección / cupo cubierto | Estudiantes no seleccionados | Solo si corre el cron ❌ | Cola ❌ |
+| Empresa abre el expediente | Estudiante | ⬜ (solo cambia el estado) | ⬜ |
+| Empresa pone en revisión, selecciona o rechaza | Estudiante | ✅ | Cola ❌ (sin mensaje, muestra el estado interno, p. ej. "EN_REVISION") |
+| Estudiante confirma o declina la plaza | Empresa | Sí, sin campana | Cola ❌ |
+| Reserva vence | Empresa | Solo con el cron | Cola ❌ |
+| Concluir selección / cupo cubierto | Estudiantes no seleccionados | Solo con el cron ❌ | Cola ❌ |
 | Vacante pausada, vencida o con recepción cerrada | Postulantes | ⬜ | ⬜ |
 | Empresa suspendida o devuelta a correcciones | Sus postulantes | ⬜ | ⬜ |
+| Mensaje de chat | Otro participante | Solo aviso en tiempo real | Directo, **uno por mensaje** si no lo leyó en el último minuto (`chat/mensajes.ts:203-249`, HZ-70) |
+| Comunidad (reacción, comentario, respuesta, compartido, seguimiento) | Autor | ✅ (empresa sin campana) | ⬜ |
+| Experiencias (recordatorio de acreditación, insignia) | Empresa / estudiante | ✅ | Cola ❌ |
+| Consulta del Centro de ayuda | Admins | Se crea, sin campana (HZ-68) | ⬜ |
+| Vacante nueva afín | Estudiante | Código sin usar (HZ-73) | Código sin usar |
 
-### 1.3 Procesos automáticos (cron)
+### 1.4 Procesos automáticos (cron)
 
 | Ruta | Qué hace | Protegida con | ¿Programada? |
 |---|---|---|---|
-| `/api/cron/process-outbox` | Envía la cola de correos, crea la notificación de "postulación nueva", procesa los cierres por lotes (25 por corrida) y vence reservas | `Authorization: Bearer CRON_SECRET` | ❌ No hay `vercel.json` ni otro programador (HZ-02) |
-| `/api/cron/cleanup-users` | Borra las cuentas cuya baja venció | `Authorization: Bearer CRON_SECRET` | ❌ |
+| `/api/cron/process-outbox` | En paralelo: envía hasta 25 correos de la cola (crea ahí el aviso de "postulación nueva"), cierra hasta 25 postulaciones de **una** vacante y vence hasta 25 reservas | `GET` con `Authorization: Bearer CRON_SECRET` | ❌ No hay `vercel.json`, CI ni otro programador en el repositorio (HZ-02) |
+| `/api/cron/cleanup-users` | Borra todas las cuentas cuya baja venció, una por una; el primer error corta el lote | Igual | ❌ |
+
+- La cola reintenta a los 3, 9 y 27 minutos y al cuarto fallo marca `ERROR`
+  (`outboxProcessor.ts:142-156`).
+- Procesos que hoy dependen de una acción de usuario: marcar vacantes vencidas (solo al abrir la
+  empresa su lista, HZ-12), vencer una reserva (si el estudiante responde tarde), borrar registros sin
+  verificar (al volver a registrarse, HZ-38) y vencer invitaciones de chat (al intentar aceptarlas).
+- No hay manejo de zona horaria: todo depende de la del servidor (P-GEN-03).
 
 ❓ Puede existir un programador externo fuera del repositorio; hay que confirmarlo con el equipo.
 
+### 1.5 Preferencias
+
+`User.aceptaNotificacionesEmpleo` (`schema.prisma:130`) se fija solo al registrarse, con los
+interruptores "Alertas inteligentes de vacantes afines" (estudiante) y "Avisos sobre candidatos
+altamente calificados" (empresa), que vienen activados (`registro/page.tsx:131,141`). Ninguna pantalla
+lo cambia después y solo lo lee código que nunca se ejecuta (`matchingNotificaciones.ts:87`, HZ-73).
+
 ## 2. Reglas
 
-### RN-NOT-01 · Ningún efecto de negocio depende de un proceso programado
-Decisión: ❓ Abierta (P-NOT-02) · Código: ❌ No cumple (HZ-02)
-Resolver postulaciones, ocupar plazas o avisar a la empresa debe ocurrir en la misma operación que
-lo causa. El cron solo puede encargarse de reintentar correos o tareas de limpieza.
+### RN-NOT-01 · Nada que el usuario espera al momento depende de la tarea diaria
+Decisión: 🟢 Aprobada (DEC-052) · Código: ❌ No cumple (HZ-02)
+- Los correos se envían justo después de la acción; si fallan, la tarea diaria los reintenta.
+- Los avisos en la app y los cierres que hace una persona ocurren en la misma operación.
 
 ### RN-NOT-02 · Los avisos dentro de la app se crean en el momento del evento
-Decisión: 🟡 Por ratificar · Código: 🟠 Parcial (la de "postulación nueva" depende de la cola)
+Decisión: 🟢 Aprobada (DEC-052, DEC-053) · Código: 🟠 Parcial (la de "postulación nueva" depende de la cola)
+El aviso de una postulación nueva aparece al terminar la ventana de gracia (DEC-038).
 
-### RN-NOT-03 · Los eventos importantes también se envían por correo
-Decisión: ❓ Abierta (P-NOT-01) · Código: 🟠 Implementado vía cola, sin ejecutarse (HZ-02)
+### RN-NOT-03 · Qué avisos van por correo
+Decisión: 🟢 Aprobada (DEC-053) · Código: 🟠 Implementado vía cola, sin ejecutarse (HZ-02)
 
-### RN-NOT-04 · El estudiante recibe aviso de cualquier cambio que afecte su postulación
-Decisión: ❓ Abierta (P-NOT-03) · Código: 🟠 Solo cuando la empresa decide; no en pausas, cierres, vencimientos ni suspensiones
+| Destinatario | Por correo | Solo en la campana |
+|---|---|---|
+| Estudiante | Cuenta; "Seleccionada"; "No seleccionada" por cualquier causa | "En revisión" |
+| Empresa | Cambios de su cuenta; vacante retirada por la escuela; recordatorios de candidatos sin respuesta; resumen diario de postulaciones nuevas (solo si hubo) | Todo lo demás |
+| Admins | Cada solicitud de empresa y cada consulta del Centro de ayuda (DEC-055, DEC-056) | — |
 
-### RN-NOT-05 · Los admins reciben aviso cuando una empresa envía su expediente
-Decisión: ❓ Abierta (P-NOT-04) · Código: ⬜ No existe
+### RN-NOT-04 · El estudiante recibe aviso cuando su postulación se cierra; lo demás se ve en la postulación
+Decisión: 🟢 Aprobada (DEC-054) · Código: 🟠 Solo cuando la empresa decide
+Pausa, vencimiento, correcciones y suspensión se muestran como etiqueta o mensaje neutro en su
+postulación, sin aviso.
+
+### RN-NOT-05 · Cada solicitud de empresa avisa por correo a todos los admins
+Decisión: 🟢 Aprobada (DEC-055) · Código: ⬜ No existe
+Se envía al enviar o reenviar la solicitud, junto con un aviso en la campana del panel admin.
 
 ### RN-NOT-06 · Los correos de cuenta (verificación, recuperación) se envían al momento
-Decisión: 🟡 Por ratificar · Código: ✅ Cumple
+Decisión: 🟢 Aprobada (DEC-053) · Código: ✅ Cumple
 
-### RN-NOT-07 · El estudiante decide si recibe correos de oportunidades
-Decisión: ❓ Abierta (P-NOT-05) · Código: 🟠 Existe el consentimiento `aceptaNotificacionesEmpleo`; su uso no se verificó
+### RN-NOT-07 · En el MVP no hay preferencias de correo ni interruptores de alertas
+Decisión: 🟢 Aprobada (DEC-057) · Código: ❌ No cumple (los interruptores siguen en el registro, HZ-73)
+Los correos de cuenta y de la postulación siempre se envían.
+
+### RN-NOT-08 · La empresa y el admin tienen campana en su panel
+Decisión: 🟢 Aprobada (DEC-053, DEC-055) · Código: ⬜ No existe (HZ-72)
+
+### RN-NOT-09 · Una tarea diaria hace lo que ninguna persona dispara
+Decisión: 🟢 Aprobada (DEC-052) · Código: ❌ No cumple (HZ-02)
+- Corre una vez al día y procesa todo lo pendiente.
+- Hace: purga de registros sin verificar (DEC-006), borrado de cuentas dadas de baja (DEC-010), borrado
+  de CSF nunca enviadas (DEC-021), cierre de procesos de empresas suspendidas (DEC-026), vacantes
+  vencidas con recordatorios y cierre (DEC-031), resumen diario a las empresas (DEC-053), postulaciones
+  en gracia de vacantes ya cerradas (DEC-052) y reintento de correos fallidos.
+- La hora depende de la zona horaria (P-GEN-03).
+
+### RN-NOT-10 · Las consultas del Centro de ayuda llegan a una bandeja del panel admin
+Decisión: 🟢 Aprobada (DEC-056) · Código: ❌ No cumple (HZ-68)
+Con el correo de quien escribió, para responderle; se pueden marcar como atendidas. Cada consulta
+avisa por correo y en la campana a todos los admins.
+
+### RN-NOT-11 · Cada mensaje de chat no leído en el último minuto manda un correo
+Decisión: 🟢 Aprobada (DEC-053; si el chat sigue en el MVP, P-GEN-02) · Código: ✅ Cumple
+Riesgo aceptado: no tiene límite y puede agotar la cuota diaria de correos (HZ-70).
 
 ## 3. Preguntas abiertas de este dominio
 
-P-NOT-01 a P-NOT-05 en [`preguntas-abiertas.md`](preguntas-abiertas.md#notificaciones).
+P-NOT-01 a P-NOT-05 en [`preguntas-abiertas.md`](preguntas-abiertas.md#notificaciones): todas
+respondidas (2026-10-21).
 
 ## 4. Hallazgos relacionados
 
-HZ-02 y HZ-68 (las consultas del Centro de ayuda llegan como aviso a los admins, que no tienen dónde
-verlo) en [`hallazgos.md`](hallazgos.md).
+HZ-02, HZ-12, HZ-38, HZ-68, HZ-70, HZ-71, HZ-72 y HZ-73 en [`hallazgos.md`](hallazgos.md).
