@@ -243,9 +243,14 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
   evita que el estudiante quede esperando.
 - **Detalle (2026-10-20):** en REQUIERE_CAMBIOS también puede marcar candidatos como EN_REVISION y
   escribir por chat (no comprometen nada).
+- **Detalle (2026-10-20, ampliado):** también puede usar "Concluir selección" (rechaza en bloque, con
+  aviso, a los que siguen en proceso). Se ratifica que no puede seleccionar: "Seleccionada" es
+  definitiva y el estudiante quedaría elegido por una empresa que la escuela podría rechazar. Mientras
+  tanto sigue el proceso por chat y selecciona cuando la reaprueben. Si reenvía su solicitud, aplica
+  DEC-029.
 - **Requiere:** guardar que la empresa ya había sido aprobada (hoy aprobar no deja registro, HZ-36).
 - **Alternativas descartadas:** solo ver; operar normal; dejar las vacantes abiertas (hoy).
-- **Reglas afectadas:** RN-EMP-07, RN-EMP-08, RN-EMP-17. Corrige HZ-29.
+- **Reglas afectadas:** RN-EMP-01, RN-EMP-07, RN-EMP-08, RN-EMP-17, RN-POS-06. Corrige HZ-29.
 
 ### DEC-020 · Una CSF que no coincide regresa la empresa a correcciones en un solo paso
 - **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Vigente
@@ -401,6 +406,48 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
   confirmado): no por ahora.
 - **Reglas afectadas:** RN-EMP-03, RN-EMP-15 (retirada).
 
+### DEC-029 · Una empresa que estuvo aprobada y reenvió sus correcciones solo ve a sus candidatos
+- **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Vigente
+- **Pregunta:** surgió al revisar DEC-019 (el tramo PENDIENTE no estaba cubierto).
+- **Decisión:** si una empresa estuvo aprobada, la regresaron a correcciones y ya reenvió su solicitud
+  (PENDIENTE), mientras la escuela la revisa puede ver a sus candidatos, sus expedientes y CVs, pero no
+  cambia estados, no rechaza, no concluye ni escribe por chat. Sus vacantes siguen pausadas (DEC-019)
+  y el estudiante sigue viendo el aviso neutro de correcciones. Si la aprueban, recupera todo; si la
+  regresan a correcciones, vuelve a DEC-019; si la rechazan, sus candidatos se cierran (DEC-023).
+- **Motivo:** la revisión de la escuela es corta; la empresa no pierde la información de sus
+  candidatos, pero no avanza procesos mientras la escuela revisa.
+- **Alternativas descartadas:** lo mismo que en correcciones (ver, EN_REVISION, rechazar y chat);
+  nada, como en la suspensión.
+- **Requiere:** saber que la empresa ya había sido aprobada (HZ-36), igual que DEC-019.
+- **Reglas afectadas:** RN-EMP-01, RN-EMP-07, RN-POS-06.
+
+### DEC-030 · "Seleccionada" significa que la empresa quiere continuar con el estudiante fuera de Joby
+- **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Vigente
+- **Pregunta:** P-POS-05 y parte de P-POS-04; surgió al revisar procesos con varias etapas
+  (entrevistas, pruebas).
+- **Decisión:**
+  - Se mantienen los estados que el estudiante ve hoy (Enviada, Vista, En revisión, Seleccionada, No
+    seleccionada). No se agregan estados para entrevistas ni pruebas.
+  - "Seleccionada" (ACEPTADA) significa que la empresa quiere continuar con el estudiante. Entrevistas,
+    pruebas, oferta y contratación pasan fuera de Joby (DEC-024); si al final no lo contrata, nada
+    cambia en Joby.
+  - Joby muestra un texto genérico: "La empresa quiere continuar contigo y te contactará para los
+    siguientes pasos" (hoy: "¡Felicidades! Has sido seleccionado/a", `postulaciones.ts:649`).
+  - Al seleccionar, el mensaje de la empresa al estudiante es obligatorio y el formulario lo marca así;
+    ahí la empresa explica si es entrevista u oferta.
+  - El modal de la empresa advierte: "Selecciona a quien quieras contactar para seguir el proceso fuera
+    de Joby. Es definitivo."
+  - Seleccionar ya no crea una experiencia laboral en el perfil del estudiante (hoy la crea, HZ-61).
+    Cómo se registra una experiencia real se decide con HZ-59 y P-GEN-02.
+- **Motivo:** Joby conecta y registra el resultado; no administra la contratación. Evita que el
+  estudiante crea que ya tiene el puesto cuando faltan etapas. Es el patrón de plataformas
+  universitarias como Handshake (un estado final y contacto directo con la empresa); Indeed separa
+  entrevistas, oferta y contratación en estados distintos, que aquí agregarían trabajo.
+- **Alternativas descartadas:** un estado nuevo "Entrevista"; "En proceso" con actualizaciones sin
+  cambiar de estado; dos textos fijos que la empresa elige ("Continuar el proceso" / "Ofrecer el
+  puesto"), que no es un patrón usado y agrega un dato nuevo, avisos y cambios en la app móvil.
+- **Reglas afectadas:** RN-POS-08, RN-POS-11. Crea HZ-61.
+
 ## Acuerdos heredados por ratificar
 
 Acuerdos registrados por el equipo antes de este spec, en `LINEA_BASE_UX.md` y `LINEA_BASE_EMPRESA.md`
@@ -416,11 +463,11 @@ Resultado: ✅ ratificado · ✏️ modificado · ⚫ retirado · ❓ pendiente.
 | D-02 | Estudiantes y egresados con correo `@utchetumal.edu.mx` y matrícula | ✅ Ratificado (DEC-004) |
 | D-03 | Sin bloqueo por estatus académico; aviso de trámites en estadías | ✅ Sin bloqueo por estatus (DEC-013; se elimina `INACTIVO`) · ❓ perfil mínimo: P-POS-03 · ❓ aviso: P-POS-10 |
 | D-04 | Verificación con razón social, RFC, ubicación, contacto autorizado y CSF; logo, descripción y fotos son "información pública, no de verificación"; CSF privada y temporal | ✏️ **Modificado:** logo, descripción y una foto pasan a ser requisito para enviar y aprobar (DEC-028) · ✅ CSF ratificada y ampliada con retención y bitácora (DEC-021) |
-| D-05 | Matriz de estados; editar en SIN_ENVIAR, PENDIENTE y REQUIERE_CAMBIOS; APROBADA bloqueada; reactivar → PENDIENTE | ✏️ **Modificado:** no se edita en PENDIENTE (DEC-016); la aprobada edita sus datos públicos (DEC-017); regresar a correcciones pausa vacantes y permite ver y rechazar (DEC-019); reactivar → APROBADA (suspendida) o REQUIERE_CAMBIOS (rechazada) (DEC-022); se puede suspender desde REQUIERE_CAMBIOS (DEC-026) · ❓ otros orígenes: P-ADM-02 |
+| D-05 | Matriz de estados; editar en SIN_ENVIAR, PENDIENTE y REQUIERE_CAMBIOS; APROBADA bloqueada; reactivar → PENDIENTE | ✏️ **Modificado:** no se edita en PENDIENTE (DEC-016); la aprobada edita sus datos públicos (DEC-017); reactivar → APROBADA (suspendida) o REQUIERE_CAMBIOS (rechazada) (DEC-022); se puede suspender desde REQUIERE_CAMBIOS (DEC-026) · ❓ otros orígenes: P-ADM-02 |
 | D-06 | Gracia de 5 min; mensajes de 1000 caracteres; ocultar terminadas a 30 días; snapshot | ❓ P-POS-02, P-POS-06, P-POS-08 |
 | D-07 | Solo cifras verificables en portada; testimonios diferidos | ⚪ Fuera del núcleo |
 | D-08 | Formulario de ayuda conectado a notificaciones de admin | ⚪ Fuera del núcleo |
 | D-09 | Roles ADMIN y SUPERADMIN | ❓ P-ADM-04 |
-| Fase 3 (2026-10-05) | PAUSADA y VENCIDA solo bloquean postulaciones nuevas; "Cerrar recepción" y "Concluir selección" separados; reservas confirmables hasta su plazo tras concluir o suspender; suspender no altera vacantes cerradas o vencidas | ✏️ **Mayormente reemplazado:** se retiran las reservas (DEC-024); la suspensión congela todos los procesos y los cierra a los 30 días (DEC-026) · ❓ una o dos acciones de cierre: P-VAC-01 |
+| Fase 3 (2026-10-05) | Solo la empresa aprobada evalúa candidatos y concluye la selección; PAUSADA y VENCIDA solo bloquean postulaciones nuevas; "Cerrar recepción" y "Concluir selección" separados; reservas confirmables hasta su plazo tras concluir o suspender; suspender no altera vacantes cerradas o vencidas | ✏️ **Mayormente reemplazado:** se retiran las reservas (DEC-024); la suspensión congela todos los procesos y los cierra a los 30 días (DEC-026); en correcciones la empresa marca EN_REVISION, rechaza y concluye, pero no selecciona (DEC-019), y tras reenviar solo ve (DEC-029) · ❓ una o dos acciones de cierre: P-VAC-01 |
 | Diseño de cupos (análisis del equipo; commit `9aae903`, 2026-09-22) | Número de plazas por vacante, cierre automático al cubrirlas, chat abierto al aceptar | ⚫ **Retirado:** plazas y cierre por cupo (DEC-024, DEC-025) · ❓ chat al aceptar: P-POS-07 |
 | Baja del estudiante (implementada sin acuerdo; la pantalla lo decía explícitamente) | Borrar sus postulaciones al suspender su cuenta | ✏️ **Modificado:** se cancelan y conservan; se anonimizan al borrado (DEC-009) |

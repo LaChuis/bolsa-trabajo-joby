@@ -124,19 +124,30 @@ Decisión: ❓ Abierta (P-POS-02) · Código: ❌ No cumple (solo 5 min, HZ-43)
 ### RN-POS-05 · La empresa ve la postulación tal como se envió (snapshot)
 Decisión: 🟡 Por ratificar (D-06) · ❓ P-POS-08 · Código: ✅ Cumple
 
-### RN-POS-06 · Solo una empresa aprobada cambia el estado de una postulación
-Decisión: 🟡 Por ratificar · Código: ✅ Cumple
+### RN-POS-06 · Solo una empresa aprobada selecciona; en correcciones también marca EN_REVISION, rechaza y concluye
+Decisión: 🟢 Aprobada (DEC-019, DEC-029) · Código: 🟠 Hoy solo la empresa aprobada cambia estados; en correcciones no puede rechazar ni concluir
+- Seleccionar exige APROBADA.
+- En REQUIERE_CAMBIOS, después de haber estado aprobada: EN_REVISION, rechazar y "Concluir selección".
+- En PENDIENTE tras reenviar sus correcciones: solo ve (DEC-029).
+- Detalle por estado de la empresa en RN-EMP-07.
 
 ### RN-POS-07 · ACEPTADA, RECHAZADA y CANCELADA son estados finales
 Decisión: 🟡 Por ratificar (regla "D09" de `ANALISIS_FLUJO_POSTULACION_CHAT_VACANTES.md`) · Código: ✅ Cumple
 
-### RN-POS-08 · "Seleccionada" (ACEPTADA) es el estado final dentro de Joby
-Decisión: 🟢 Aprobada (DEC-024) · Código: ❌ Hoy crea una reserva que el estudiante debe confirmar
+### RN-POS-08 · "Seleccionada" (ACEPTADA) es el estado final dentro de Joby: la empresa quiere continuar con el estudiante
+Decisión: 🟢 Aprobada (DEC-024, DEC-030) · Código: ❌ Hoy crea una reserva que el estudiante debe confirmar, avisa "¡Felicidades! Has sido seleccionado/a" y crea una experiencia laboral (HZ-61)
 - **Dado** una postulación en proceso
-- **Cuando** la empresa la acepta
-- **Entonces** queda ACEPTADA ("Seleccionada") sin reserva, confirmación ni vencimiento, y el estudiante
-  recibe aviso
-- La contratación se coordina fuera de la app (correo o teléfono)
+- **Cuando** la empresa la selecciona escribiendo su mensaje al estudiante (obligatorio)
+- **Entonces** queda ACEPTADA ("Seleccionada") sin reserva, confirmación ni vencimiento
+- **Y** el estudiante recibe el aviso "La empresa quiere continuar contigo y te contactará para los
+  siguientes pasos" junto con el mensaje de la empresa (entrevista, pruebas u oferta)
+- Entrevistas, pruebas, oferta y contratación se coordinan fuera de la app; si al final no lo contrata,
+  nada cambia en Joby
+- El modal de la empresa advierte: "Selecciona a quien quieras contactar para seguir el proceso fuera de
+  Joby. Es definitivo."
+- Seleccionar no crea una experiencia laboral en el perfil del estudiante
+- Los estados visibles para el estudiante siguen siendo Enviada, Vista, En revisión, Seleccionada y No
+  seleccionada (P-POS-05)
 - Mientras la empresa no concluya la selección, puede seleccionar a más candidatos
 - **Cuando** la empresa presiona "Concluir selección"
 - **Entonces** la vacante se cierra y los pendientes pasan a RECHAZADA ("No seleccionada") con aviso
@@ -149,8 +160,8 @@ Decisión: 🟢 en estados de la empresa (DEC-019, DEC-023, DEC-026) · ❓ vaca
 Ningún evento (pausa, vencimiento, cierre, suspensión de la empresa) deja una postulación "en
 proceso" sin plazo.
 
-### RN-POS-11 · El mensaje al estudiante al decidir es <obligatorio | opcional>
-Decisión: ❓ Abierta (P-POS-04) · Código: 🟠 El servidor lo exige; el formulario no (HZ-13)
+### RN-POS-11 · El mensaje al estudiante es obligatorio al seleccionar; en los demás cambios, <obligatorio | opcional>
+Decisión: 🟢 al seleccionar (DEC-030) · ❓ EN_REVISION y rechazo (P-POS-04) · Código: 🟠 El servidor lo exige en todos los cambios; el formulario no (HZ-13)
 
 ### RN-POS-12 · El estudiante nunca ve las notas internas ni datos privados de la empresa
 Decisión: 🟡 Por ratificar · Código: ❌ No cumple (HZ-04)
@@ -167,4 +178,4 @@ P-POS-01 a P-POS-10 en [`preguntas-abiertas.md`](preguntas-abiertas.md#postulaci
 
 ## 4. Hallazgos relacionados
 
-HZ-04, HZ-09, HZ-13, HZ-15, HZ-16, HZ-23, HZ-27, HZ-33, HZ-40, HZ-43 en [`hallazgos.md`](hallazgos.md).
+HZ-04, HZ-09, HZ-13, HZ-15, HZ-16, HZ-23, HZ-27, HZ-33, HZ-40, HZ-43, HZ-61 en [`hallazgos.md`](hallazgos.md).

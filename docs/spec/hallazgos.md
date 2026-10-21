@@ -26,7 +26,7 @@ candidato a ticket en Jira (proyecto **KAN**).
 | HZ-10 | 🟡 Medio | 0 | CTA | El servidor no valida los datos del registro | — | — |
 | HZ-11 | 🟡 Medio | 0 | CTA | Login y reactivación sin límite de intentos; se puede saber qué correos existen | ✅ DEC-007 | — |
 | HZ-12 | 🟡 Medio | 0 | VAC | El vencimiento de vacantes es perezoso y hay desfase de zona horaria | P-GEN-03 | — |
-| HZ-13 | 🟡 Medio | 0 | POS | El servidor exige mensaje al decidir; el formulario no | P-POS-04 | — |
+| HZ-13 | 🟡 Medio | 0 | POS | El servidor exige mensaje al decidir; el formulario no | ✅ DEC-030 al seleccionar · P-POS-04 | — |
 | HZ-14 | 🟡 Medio | 0 | CTA | Bucle de redirecciones con la cookie de registro pendiente | — | — |
 | HZ-15 | 🟡 Medio | 0 | POS | La paginación de "Mis postulaciones" deja pestañas vacías | — | — |
 | HZ-16 | 🟡 Medio | 0 | POS | El CV se copia completo en cada postulación y viaja al navegador | P-POS-08 | — |
@@ -74,6 +74,7 @@ candidato a ticket en Jira (proyecto **KAN**).
 | HZ-58 | 🟡 Medio | 0 | POS | La lista de candidatos manda el CV completo de cada postulante al navegador | — | — |
 | HZ-59 | 🟡 Medio | 2 | GEN | Las estadías se acreditan solas aunque la empresa esté suspendida | P-GEN-02 · DEC-026 | — |
 | HZ-60 | ⚪ Bajo | 2 | GEN | Una empresa no aprobada puede comentar y dar "me gusta" en comunidad | P-GEN-02 · DEC-026 | — |
+| HZ-61 | 🟡 Medio | 2 | POS | Seleccionar a un candidato le crea una experiencia laboral "actual" en su perfil | ✅ DEC-030 · P-GEN-02 | — |
 
 ---
 
@@ -352,6 +353,17 @@ candidato a ticket en Jira (proyecto **KAN**).
 - **Evidencia:** `src/actions/comunidad/comentarios.ts` no revisa el estado de la empresa; publicar sí lo
   exige (`src/actions/comunidad/publicaciones.ts:32`).
 - **Ticket:** `[HZ-60] Comentar y reaccionar exigen empresa aprobada`
+
+### HZ-61 · Seleccionar a un candidato le crea una experiencia laboral "actual" en su perfil
+- **Severidad:** 🟡 Medio · **Verificado**
+- **Evidencia:** al abrir la empresa su menú "Acreditaciones" (`/empresa/experiencias`),
+  `src/actions/experiencias/confirmacion.ts:213-258` crea, por cada postulación ACEPTADA, una
+  `ExperienciaEstudiante` ("empleo formal" o "estadía", `esActual: true`, desde la fecha de selección)
+  pendiente de confirmar. Es una escritura que ocurre al leer la página. El estudiante la ve en `/perfil`
+  (`acreditaciones.ts:50-110`) y, tras 3 recordatorios sin respuesta, se acredita sola (HZ-59).
+- **Impacto:** "Seleccionada" significa que la empresa quiere continuar con el estudiante, no que lo
+  contrató (DEC-030); un seleccionado al que no contrataron acaba con una experiencia en esa empresa.
+- **Ticket:** `[HZ-61] Dejar de crear experiencias laborales al seleccionar candidatos`
 
 ## Etapas 3-4 · Requieren decisión
 

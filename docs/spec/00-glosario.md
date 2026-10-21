@@ -58,7 +58,7 @@ Donde el significado no está claro se marca ❓.
 | `ENVIADA` | El estudiante aplicó | No |
 | `VISTA` | La empresa abrió el expediente (automático) | No |
 | `EN_REVISION` | La empresa la marcó en revisión | No |
-| `ACEPTADA` | La empresa seleccionó al estudiante ("Seleccionada"). Es el estado final dentro de Joby; la contratación se coordina fuera de la app (DEC-024). Hoy todavía crea una reserva de plaza | Sí |
+| `ACEPTADA` | La empresa seleccionó al estudiante ("Seleccionada"): quiere continuar con él. Es el estado final dentro de Joby; entrevistas, oferta y contratación se coordinan fuera de la app y no significa que ya lo contrataron (DEC-024, DEC-030). Hoy todavía crea una reserva de plaza y una experiencia laboral (HZ-61) | Sí |
 | `RECHAZADA` | La empresa lo descartó, o el cierre automático lo rechazó | Sí |
 | `CANCELADA` | El estudiante la retiró (solo dentro de los 5 min de gracia) | Sí |
 

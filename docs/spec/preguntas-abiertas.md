@@ -12,7 +12,7 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
 
 ## Resumen
 
-**Progreso:** 24 de 53 respondidas · Cuentas ✅ · Empresa ✅ (sesión del 2026-10-20).
+**Progreso:** 25 de 53 respondidas (más P-POS-04 en parte) · Cuentas ✅ · Empresa ✅ (sesión del 2026-10-20).
 
 | ID | Pregunta | Prioridad |
 |---|---|---|
@@ -50,8 +50,8 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
 | P-POS-01 | ✅ ¿"Aceptada" = plaza ocupada? | 🔴 |
 | P-POS-02 | Ventana de gracia y retiro | 🔴 |
 | P-POS-03 | Perfil mínimo para postular | 🔴 |
-| P-POS-04 | Mensaje al decidir | 🟠 |
-| P-POS-05 | Estados intermedios visibles | ⚪ |
+| P-POS-04 | Mensaje al decidir (al seleccionar ✅) | 🟠 |
+| P-POS-05 | ✅ Estados intermedios visibles | ⚪ |
 | P-POS-06 | Ocultar postulaciones a los 30 días | ⚪ |
 | P-POS-07 | Chat al aceptar | 🟠 |
 | P-POS-08 | Snapshot del perfil y CV | ⚪ |
@@ -379,12 +379,15 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
   rechazar · C) obligatorio siempre.
 - **Recomendación:** A.
 - **Afecta:** RN-POS-11.
-- **Respuesta:** ❓
+- **Respuesta:** 🟡 En parte (2026-10-20): **obligatorio al seleccionar**, porque ahí la empresa explica
+  si es entrevista u oferta (DEC-030). ❓ EN_REVISION y rechazo siguen abiertos.
 
-### P-POS-05 · ¿El estudiante ve los estados intermedios (VISTA, EN_REVISION)? ⚪
+### P-POS-05 · ¿El estudiante ve los estados intermedios (VISTA, EN_REVISION)? ⚪ ✅
 - **Hoy:** sí.
 - **Recomendación:** mantener; ayudan a reducir la incertidumbre.
-- **Respuesta:** ❓
+- **Respuesta:** ✅ Se mantienen Enviada, Vista, En revisión, Seleccionada y No seleccionada, sin
+  estados nuevos para entrevistas o pruebas; "Seleccionada" significa que la empresa quiere continuar
+  con el estudiante fuera de Joby (DEC-030).
 
 ### P-POS-06 · ¿Se ocultan las postulaciones terminadas a los 30 días? ⚪
 - **Hoy:** sí para el estudiante en web (D-06); no en la app móvil ni para la empresa.

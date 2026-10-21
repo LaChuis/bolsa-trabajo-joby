@@ -117,7 +117,8 @@ DEC-027).
 ### RN-EMP-01 · Solo una empresa aprobada puede publicar vacantes y decidir candidatos
 Decisión: 🟡 Por ratificar · Código: ✅ Cumple
 Evidencia: `src/actions/vacantes.ts:160-164`, `src/actions/postulaciones.ts:451,545`. Excepción decidida: en
-REQUIERE_CAMBIOS después de haber estado aprobada puede marcar EN_REVISION y rechazar (DEC-019).
+REQUIERE_CAMBIOS después de haber estado aprobada puede marcar EN_REVISION, rechazar y concluir la
+selección, pero no seleccionar (DEC-019); si reenvía su solicitud (PENDIENTE), solo ve (DEC-029).
 
 ### RN-EMP-02 · El registro de empresa acepta correos de cualquier dominio
 Decisión: 🟢 Aprobada (DEC-005) · Código: ❌ No cumple (HZ-01)
@@ -139,7 +140,7 @@ Decisión: 🟢 Aprobada (DEC-016, DEC-019, DEC-020, DEC-022, DEC-023, DEC-026) 
 | `PENDIENTE` | `APROBADA` | Admin | CSF validada; queda registrado quién aprobó |
 | `PENDIENTE` | `REQUIERE_CAMBIOS` | Admin, o automático al registrar una discrepancia de CSF | Motivo visible (RN-EMP-18) |
 | `PENDIENTE` | `RECHAZADA` | Admin | Motivo; definitivo salvo reapertura (RN-EMP-19) |
-| `APROBADA` | `REQUIERE_CAMBIOS` | Admin | Pausa vacantes; puede ver, marcar EN_REVISION, rechazar y chatear (RN-EMP-07, RN-EMP-08) |
+| `APROBADA` | `REQUIERE_CAMBIOS` | Admin | Pausa vacantes; puede ver, marcar EN_REVISION, rechazar, concluir y chatear, no seleccionar (RN-EMP-07, RN-EMP-08) |
 | `APROBADA` / `REQUIERE_CAMBIOS` | `SUSPENDIDA` | Admin | Congela 30 días (RN-EMP-09) |
 | `SUSPENDIDA` | `APROBADA` | Admin | Levanta la suspensión; todo continúa (RN-EMP-10) |
 | `RECHAZADA` | `REQUIERE_CAMBIOS` | Admin | Reabre; nueva CSF (RN-EMP-10) |
@@ -152,13 +153,22 @@ Decisión: 🟡 Por ratificar (D-05) · Código: 🟠 Parcial (la reactivación 
 ### RN-EMP-06 · La empresa recibe aviso de cada cambio de estado
 Decisión: 🟡 Por ratificar · ❓ canal (P-NOT-01) · Código: ❌ No cumple (solo correo por cola, HZ-02; en la app solo el modal "¡Cuenta Verificada!" al aprobar)
 
-### RN-EMP-07 · Una empresa no aprobada no ve datos de candidatos ni les escribe
-Decisión: 🟢 Aprobada (correcciones: DEC-019 · suspendida: DEC-026) · Código: ❌ No cumple (HZ-28)
-- **En REQUIERE_CAMBIOS después de haber estado aprobada:** puede ver a sus candidatos, marcarlos EN_REVISION,
-  rechazarlos y escribirles por chat; no puede aceptar ni elegir.
-- **SUSPENDIDA:** no ve CVs ni expedientes; el chat queda de solo lectura para ambos; no comenta ni da
-  "me gusta" en comunidad.
-- **Sin haber sido aprobada** (SIN_ENVIAR, PENDIENTE, RECHAZADA sin historial): no tiene candidatos.
+### RN-EMP-07 · Lo que una empresa no aprobada hace con sus candidatos depende de su estado
+Decisión: 🟢 Aprobada (correcciones: DEC-019 · pendiente: DEC-029 · suspendida: DEC-026 · rechazada: DEC-023) · Código: ❌ No cumple (hoy, en cualquier estado no aprobado, ve todo y no decide nada, HZ-28)
+
+Solo tiene candidatos si alguna vez estuvo aprobada: crear o reabrir vacantes exige APROBADA
+(`vacantes.ts:160`, `:295`) y ningún estado regresa a SIN_ENVIAR (`transicionesEmpresa.ts:9-19`).
+
+| Estado | Ver candidatos, expedientes y CVs | EN_REVISION | Rechazar | Concluir selección | Seleccionar | Escribir por chat |
+|---|---|---|---|---|---|---|
+| APROBADA | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| REQUIERE_CAMBIOS (estuvo aprobada) | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ |
+| PENDIENTE (reenvió tras correcciones) | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| SUSPENDIDA | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ (solo lectura para ambos) |
+| RECHAZADA | Sus candidatos en proceso se cierran con mensaje neutro (DEC-023) | | | | | |
+
+- **SUSPENDIDA:** además, no comenta ni da "me gusta" en comunidad.
+- **Sin haber sido aprobada** (SIN_ENVIAR, PENDIENTE o RECHAZADA sin historial): no tiene candidatos.
 
 ### RN-EMP-08 · Cuando una empresa deja de estar aprobada, sus vacantes dejan de recibir postulaciones y de mostrarse
 Decisión: 🟢 Aprobada (correcciones: DEC-019 · suspendida: DEC-026) · Código: 🟠 Parcial (suspender pausa; correcciones no, HZ-29; la vacante destacada por enlace o QR se sigue mostrando, HZ-30)

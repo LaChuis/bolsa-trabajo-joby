@@ -7,7 +7,8 @@
 > **Estado:** primera versión. Describe el comportamiento actual y deja marcadas con ❓ las
 > decisiones pendientes para responderlas en sesiones posteriores.
 > **Sesiones de decisión:** Cuentas ✅ (2026-10-20, DEC-004 a DEC-014) · Empresa ✅ (2026-10-20,
-> DEC-015 a DEC-028, incluido el retiro del sistema de plazas).
+> DEC-015 a DEC-029, incluido el retiro del sistema de plazas) · Postulación: significado de
+> "Seleccionada" (DEC-030).
 
 ## Por qué existe
 
