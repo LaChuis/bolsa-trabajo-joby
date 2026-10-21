@@ -130,7 +130,8 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 - **Detalle (2026-10-20):** si la cuenta estaba dada de baja, la desactivación manda y el borrado del
   día 15 se cancela.
 - **Pendiente:** cómo se responde a los postulantes de una empresa desactivada (P-EMP-03) y desde qué
-  pantalla lo hace la escuela (P-ADM-01).
+  pantalla lo hace la escuela (P-ADM-01). **Resuelto (2026-10-21):** la sección de Estudiantes y la
+  ficha de la empresa del panel (DEC-045).
 - **Reglas afectadas:** RN-CTA-10, RN-CTA-11, RN-ADM-05. Corrige HZ-32.
 
 ### DEC-012 · En el MVP la empresa no puede darse de baja sola
@@ -157,8 +158,9 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
   estudiante sabe cuándo se graduó.
 - **Alternativas descartadas:** que el estudiante edite su matrícula; que nadie la corrija (hoy);
   que solo la escuela actualice el estatus; mantener `INACTIVO`.
-- **Pendiente:** la pantalla de la escuela para corregir matrículas (P-ADM-01). No hay usuarios
-  en producción (2026-10-20), así que quitar `INACTIVO` no requiere migrar datos.
+- **Pendiente:** la pantalla de la escuela para corregir matrículas (P-ADM-01). **Resuelto
+  (2026-10-21):** la sección de Estudiantes del panel (DEC-045). No hay usuarios en producción
+  (2026-10-20), así que quitar `INACTIVO` no requiere migrar datos.
 - **Reglas afectadas:** RN-CTA-20, RN-CTA-21, RN-POS-01 (estatus). Corrige HZ-40 en cuanto al estatus.
 
 ### DEC-014 · El estado de la cuenta se guarda en una sola columna
@@ -653,6 +655,133 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 - **Alternativas descartadas:** quitar el aviso.
 - **Reglas afectadas:** RN-POS-16.
 
+### DEC-045 · La escuela administra estudiantes y empresas desde su panel; no ve postulaciones
+- **Fecha:** 2026-10-21 · **Decidió:** PM · **Estado:** Vigente
+- **Pregunta:** P-ADM-01 (estudiantes, empresas y postulaciones)
+- **Decisión:**
+  - **Estudiantes** (sección nueva): buscar por nombre, matrícula o correo; ver su ficha (datos de
+    cuenta, estatus académico y estado de la cuenta); corregir la matrícula con motivo (DEC-013);
+    desactivar y reactivar (DEC-011). No ve sus postulaciones.
+  - **Empresas** (la ficha actual): se agregan desactivar y reactivar (DEC-011, DEC-012), cambiar el
+    correo de una empresa que perdió el acceso y el nombre comercial (DEC-018), y la lista de sus
+    vacantes (DEC-046).
+  - **Postulaciones:** la escuela no las ve ni las cierra a mano. Todos los cierres son automáticos:
+    desactivación (DEC-011), suspensión (DEC-026), vencimiento (DEC-031), "Cerrar vacante" (DEC-033) y
+    retiro de una vacante por la escuela (DEC-046).
+- **Motivo:** es lo mínimo que exigen decisiones ya tomadas (DEC-011, DEC-012, DEC-013, DEC-018); ver
+  las postulaciones de un estudiante se puede agregar después.
+- **Alternativas descartadas:** la ficha del estudiante con sus postulaciones (solo lectura); no tener
+  sección de estudiantes (obligaba a corregir en la base de datos y a replantear DEC-011 y DEC-013).
+- **Reglas afectadas:** RN-ADM-05, RN-ADM-09, RN-CTA-11, RN-CTA-20, RN-EMP-16. Corrige HZ-44 (parte de
+  estudiantes) y resuelve la pantalla pendiente de DEC-011 y DEC-013.
+
+### DEC-046 · La escuela ve todas las vacantes y puede retirar una
+- **Fecha:** 2026-10-21 · **Decidió:** PM · **Estado:** Vigente
+- **Pregunta:** P-ADM-01 (vacantes)
+- **Decisión:**
+  - Lista de todas las vacantes con filtro por empresa y estado; la ficha de la empresa muestra sus
+    vacantes. La tarjeta "Vacantes Activas" del Dashboard lleva a esa lista y cuenta lo mismo que ve
+    el estudiante.
+  - **Retirar vacante:** el admin escribe el motivo (obligatorio). La vacante queda CERRADA y, en la
+    misma operación, sus candidatos en proceso (ENVIADA, VISTA, EN_REVISION) pasan a RECHAZADA con el
+    mensaje "La vacante ya no está disponible. Te invitamos a seguir postulando" y aviso al
+    estudiante; los seleccionados no cambian. La empresa recibe aviso con el motivo y no puede
+    reabrirla. Las postulaciones que estén en su ventana de gracia se resuelven al terminarla, como en
+    "Cerrar vacante" (DEC-033).
+  - Las vacantes se siguen publicando sin revisión previa de la escuela.
+- **Motivo:** quita una vacante problemática sin suspender a toda la empresa ni dejar candidatos
+  esperando, y reutiliza el cierre de DEC-033. Handshake aprueba cada vacante antes de publicarla, pero
+  eso agrega trabajo diario a Vinculación y hace esperar a las empresas.
+- **Alternativas descartadas:** aprobar cada vacante antes de publicarla; solo ver; nada (hoy);
+  bloquear la vacante hasta que la empresa la corrija y la escuela la revise de nuevo.
+- **Requiere:** guardar que la vacante la retiró la escuela y su motivo, para mostrárselo a la empresa
+  e impedir que la reabra.
+- **Reglas afectadas:** RN-ADM-06, RN-VAC-12. Corrige HZ-44 (parte de vacantes).
+
+### DEC-047 · El admin rechaza solo en revisión y suspende a empresas aprobadas o en correcciones
+- **Fecha:** 2026-10-21 · **Decidió:** PM · **Estado:** Vigente
+- **Pregunta:** P-ADM-02 (cierra el ❓ de D-05 sobre otros orígenes)
+- **Decisión:**
+  - **Rechazar:** solo desde PENDIENTE (como hoy).
+  - **Suspender:** desde APROBADA y desde REQUIERE_CAMBIOS (DEC-026). En correcciones, solo si la
+    empresa ya había sido aprobada: levantar una suspensión la regresa a APROBADA (DEC-022), así que
+    suspender a una que nunca fue aprobada la dejaría aprobada sin revisión.
+  - **Pedir correcciones:** desde PENDIENTE y APROBADA (como hoy).
+  - **Para todo lo demás** (una empresa sin enviar, una en correcciones que nunca corrige, sacar
+    definitivamente a una aprobada): Desactivar (DEC-011).
+  - La pantalla solo muestra los botones que el servidor acepta en cada estado: se quitan "Prevenir /
+    Regresar" y "Rechazar" en SIN_ENVIAR y REQUIERE_CAMBIOS.
+  - Una empresa en PENDIENTE que ya había sido aprobada (DEC-029) no se suspende directo: si hace falta
+    congelar a sus candidatos, el admin la regresa a correcciones y después la suspende.
+- **Motivo:** cambia lo mínimo; Desactivar ya cubre sacar a una empresa desde cualquier estado.
+- **Alternativas descartadas:** rechazar también en correcciones y suspender también en revisión;
+  ambos botones desde cualquier estado.
+- **Requiere:** guardar que la empresa ya había sido aprobada (DEC-019, DEC-050).
+- **Reglas afectadas:** RN-ADM-03, RN-EMP-04. Corrige HZ-34.
+
+### DEC-048 · El superadmin crea y desactiva a los admins desde el panel
+- **Fecha:** 2026-10-21 · **Decidió:** PM · **Estado:** Vigente
+- **Pregunta:** P-ADM-04 (ratifica D-09)
+- **Decisión:**
+  - Hay dos roles: ADMIN y SUPERADMIN (D-09).
+  - El superadmin crea admins desde "Personal y Config": correo `@utchetumal.edu.mx`, nombre y si es
+    superadmin. El sistema le envía a la persona un enlace para crear su contraseña.
+  - No hay contraseñas por defecto: se quitan de `src/scripts/seed-admin.ts` y `prisma/seed.ts`. El
+    script solo queda para crear el primer superadmin.
+  - El superadmin puede desactivar a un admin: pierde el acceso y sus sesiones, y su historial se
+    conserva. No se puede desactivar al último superadmin.
+  - Un admin normal no entra a "Personal y Config" ni ve la lista de admins.
+- **Motivo:** el personal de Vinculación cambia; hoy no hay forma de quitarle el acceso a quien se va,
+  y todos los admins se crean como superadmin con una contraseña conocida.
+- **Alternativas descartadas:** seguir creándolos por script sin contraseña fija; roles con permisos
+  finos (como Handshake).
+- **Reglas afectadas:** RN-ADM-02. Corrige HZ-19.
+
+### DEC-049 · La moderación de comunidad se documenta como está y se resuelve después
+- **Fecha:** 2026-10-21 · **Decidió:** PM · **Estado:** Vigente
+- **Pregunta:** P-ADM-05
+- **Decisión:** por ahora no se cambia. Su estado actual queda documentado
+  ([`05-administracion.md`](05-administracion.md) §1.5, HZ-26 y HZ-69) y se retoma más adelante,
+  junto con lo que se decida de la comunidad (P-GEN-02).
+- **Motivo:** el PM prefiere arreglarla después.
+- **Riesgo aceptado:** mientras tanto la comunidad sigue abierta para estudiantes y empresas, el admin
+  no se entera de los reportes y solo "Ocultar contenido" tiene efecto.
+- **Alternativas consideradas:** moderación mínima atada a P-GEN-02; moderación completa; sacarla del
+  MVP.
+- **Reglas afectadas:** ninguna.
+
+### DEC-050 · Toda acción administrativa queda en una bitácora
+- **Fecha:** 2026-10-21 · **Decidió:** PM · **Estado:** Vigente
+- **Pregunta:** P-ADM-06
+- **Decisión:**
+  - Cada acción de un admin (sobre empresas, estudiantes, vacantes, admins y moderación) guarda quién,
+    cuándo, qué acción, sobre quién o qué, el motivo y el estado antes y después.
+  - También se registran el envío de la solicitud de la empresa y las acciones automáticas, como
+    "Sistema" (hoy los cambios automáticos de una postulación aparecen como "ADMIN" sin nombre).
+  - Incluye lo ya decidido: quién aprobó (DEC-019), las revisiones y descargas de la CSF (DEC-021) y el
+    cambio de responsable (DEC-018).
+  - Los registros no se editan ni se borran, y se conservan aunque la cuenta se borre, sin datos
+    personales.
+  - Solo la ven los admins. La empresa sigue viendo el motivo, no el nombre del admin.
+- **Motivo:** la guía de registros de OWASP pide registrar todas las acciones de administradores y de
+  gestión de usuarios (cuándo, quién, qué); hoy la aprobación y las descargas de la CSF no dejan rastro.
+- **Alternativas descartadas:** completar solo el historial de empresas; dejarlo como hoy.
+- **Reglas afectadas:** RN-ADM-07, RN-EMP-12. Corrige HZ-36.
+
+### DEC-051 · No se promete un plazo de revisión; se mide la espera
+- **Fecha:** 2026-10-21 · **Decidió:** PM · **Estado:** Vigente
+- **Pregunta:** P-ADM-07
+- **Decisión:** no se promete un plazo. Se guarda la fecha en que la empresa envía su solicitud: la
+  empresa ve "Enviada el <fecha>" en su panel y el admin ve cuántos días lleva cada solicitud, con la
+  lista ordenada de la más antigua a la más reciente. Con datos reales se decide si se publica un
+  plazo.
+- **Motivo:** no hay datos para comprometer un plazo; según Handshake, la mayoría de las escuelas
+  decide en 1 a 5 días hábiles.
+- **Nota:** la app ya no promete "24–48 horas hábiles"; la frase se quitó el 2026-09-27 (commit
+  `59604ad`).
+- **Alternativas descartadas:** publicar "hasta 5 días hábiles"; no prometer ni medir (hoy).
+- **Reglas afectadas:** RN-ADM-10.
+
 ## Acuerdos heredados por ratificar
 
 Acuerdos registrados por el equipo antes de este spec, en `LINEA_BASE_UX.md` y `LINEA_BASE_EMPRESA.md`
@@ -668,11 +797,11 @@ Resultado: ✅ ratificado · ✏️ modificado · ⚫ retirado · ❓ pendiente.
 | D-02 | Estudiantes y egresados con correo `@utchetumal.edu.mx` y matrícula | ✅ Ratificado (DEC-004) |
 | D-03 | Sin bloqueo por estatus académico; aviso de trámites en estadías | ✅ Sin bloqueo por estatus (DEC-013; se elimina `INACTIVO`) · ✅ aviso ratificado (DEC-044) · perfil mínimo definido: ubicación, biografía, una habilidad y CV (DEC-039) |
 | D-04 | Verificación con razón social, RFC, ubicación, contacto autorizado y CSF; logo, descripción y fotos son "información pública, no de verificación"; CSF privada y temporal | ✏️ **Modificado:** logo, descripción y una foto pasan a ser requisito para enviar y aprobar (DEC-028) · ✅ CSF ratificada y ampliada con retención y bitácora (DEC-021) |
-| D-05 | Matriz de estados; editar en SIN_ENVIAR, PENDIENTE y REQUIERE_CAMBIOS; APROBADA bloqueada; reactivar → PENDIENTE | ✏️ **Modificado:** no se edita en PENDIENTE (DEC-016); la aprobada edita sus datos públicos (DEC-017); reactivar → APROBADA (suspendida) o REQUIERE_CAMBIOS (rechazada) (DEC-022); se puede suspender desde REQUIERE_CAMBIOS (DEC-026) · ❓ otros orígenes: P-ADM-02 |
+| D-05 | Matriz de estados; editar en SIN_ENVIAR, PENDIENTE y REQUIERE_CAMBIOS; APROBADA bloqueada; reactivar → PENDIENTE | ✏️ **Modificado:** no se edita en PENDIENTE (DEC-016); la aprobada edita sus datos públicos (DEC-017); reactivar → APROBADA (suspendida) o REQUIERE_CAMBIOS (rechazada) (DEC-022); se puede suspender desde REQUIERE_CAMBIOS (DEC-026) · ✅ orígenes de rechazar y suspender definidos (DEC-047) |
 | D-06 | Gracia de 5 min; mensajes de 1000 caracteres; ocultar terminadas a 30 días; snapshot | ✅ gracia ratificada (DEC-038) · ✅ 1000 caracteres (DEC-040) · ✏️ **Modificado:** a los 30 días salen de "Todas" pero siguen en su pestaña (DEC-041) · ✅ snapshot ratificado, con el CV guardado una sola vez (DEC-042) |
 | D-07 | Solo cifras verificables en portada; testimonios diferidos | ⚪ Fuera del núcleo |
-| D-08 | Formulario de ayuda conectado a notificaciones de admin | ⚪ Fuera del núcleo |
-| D-09 | Roles ADMIN y SUPERADMIN | ❓ P-ADM-04 |
+| D-08 | Formulario de ayuda conectado a notificaciones de admin | ⚪ Fuera del núcleo · hoy las consultas no le llegan a nadie (HZ-68) |
+| D-09 | Roles ADMIN y SUPERADMIN | ✅ Ratificado; el superadmin crea y desactiva admins desde el panel (DEC-048) |
 | Fase 3 (2026-10-05) | Solo la empresa aprobada evalúa candidatos y concluye la selección; PAUSADA y VENCIDA solo bloquean postulaciones nuevas; "Cerrar recepción" y "Concluir selección" separados; reservas confirmables hasta su plazo tras concluir o suspender; suspender no altera vacantes cerradas o vencidas | ✏️ **Mayormente reemplazado:** se retiran las reservas (DEC-024); la suspensión congela todos los procesos y los cierra a los 30 días (DEC-026); en correcciones la empresa marca EN_REVISION, rechaza y concluye, pero no selecciona (DEC-019), y tras reenviar solo ve (DEC-029); se retira "Cerrar recepción" y "Concluir selección" pasa a ser "Cerrar vacante", que resuelve a los pendientes en el momento (DEC-033) · ✅ PAUSADA y VENCIDA siguen bloqueando solo postulaciones nuevas, con cierre de pendientes a 30 días de la fecha límite (DEC-031) |
 | Diseño de cupos (análisis del equipo; commit `9aae903`, 2026-09-22) | Número de plazas por vacante, cierre automático al cubrirlas, chat abierto al aceptar | ⚫ **Retirado:** plazas y cierre por cupo (DEC-024, DEC-025) y chat automático al seleccionar; la empresa ve correo y teléfono (DEC-037) |
 | Baja del estudiante (implementada sin acuerdo; la pantalla lo decía explícitamente) | Borrar sus postulaciones al suspender su cuenta | ✏️ **Modificado:** se cancelan y conservan; se anonimizan al borrado (DEC-009) |

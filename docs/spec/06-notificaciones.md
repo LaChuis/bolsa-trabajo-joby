@@ -79,4 +79,5 @@ P-NOT-01 a P-NOT-05 en [`preguntas-abiertas.md`](preguntas-abiertas.md#notificac
 
 ## 4. Hallazgos relacionados
 
-HZ-02 en [`hallazgos.md`](hallazgos.md).
+HZ-02 y HZ-68 (las consultas del Centro de ayuda llegan como aviso a los admins, que no tienen dónde
+verlo) en [`hallazgos.md`](hallazgos.md).

@@ -10,7 +10,7 @@ Donde el significado no está claro se marca ❓.
 | **Estudiante** | Alumno activo o egresado de la UT Chetumal con correo `@utchetumal.edu.mx` | `RolUsuario.ESTUDIANTE`, modelo `Estudiante` |
 | **Empresa** | Organización que publica vacantes. La representa una persona de contacto autorizada | `RolUsuario.EMPRESA`, modelo `Empresa` |
 | **Administrador (admin)** | Personal de la escuela (Vinculación) que verifica empresas y modera | `RolUsuario.ADMIN`, modelo `Admin` |
-| **Superadmin** | Admin con permisos extra (configuración, gestión de admins) | `Admin.esSuperAdmin` (`src/lib/permisosAdmin.ts`) |
+| **Superadmin** | Admin con permisos extra (configuración, gestión de admins). Crea y desactiva admins desde el panel (DEC-048) | `Admin.esSuperAdmin` (`src/lib/permisosAdmin.ts`) |
 | **Visitante** | Persona sin sesión; puede ver vacantes públicas | — |
 
 ## Cuenta
@@ -44,7 +44,7 @@ Donde el significado no está claro se marca ❓.
 | `ABIERTA` | Recibe postulaciones (si la empresa está aprobada y no venció la fecha límite) |
 | `PAUSADA` | No recibe postulaciones nuevas; las existentes se pueden seguir evaluando |
 | `VENCIDA` | Pasó su fecha límite. Hoy solo se marca cuando la empresa abre su panel (HZ-12). A los 30 días se cierran sus pendientes (DEC-031) |
-| `CERRADA` | Hoy tiene dos sentidos: "recepción cerrada" (las existentes siguen evaluables) o concluida. **Decidido (DEC-033):** solo "Cerrar vacante": terminó y todos sus candidatos tienen respuesta |
+| `CERRADA` | Hoy tiene dos sentidos: "recepción cerrada" (las existentes siguen evaluables) o concluida. **Decidido (DEC-033):** solo "Cerrar vacante": terminó y todos sus candidatos tienen respuesta. También queda CERRADA cuando la escuela la retira (DEC-046) |
 | **Proceso concluido** | `procesoConcluidoAt` con fecha: la selección terminó. Causa: `CANCELADA_EMPRESA` (la empresa concluyó) o `CUPO_CUBIERTO` (se llenaron las plazas; se retira, DEC-024) |
 | **Plazas** (`numPosiciones`) | Cuántas personas busca la vacante (1–99) |
 | **Fecha límite** | Último día para postularse. Mínimo: mañana; máximo: 90 días (DEC-032) |
@@ -89,6 +89,7 @@ Donde el significado no está claro se marca ❓.
 | **Outbox / cola de correos** | Tabla `OutboxEvento` donde se encolan correos para enviarse después |
 | **Cron** | Proceso automático programado. `/api/cron/process-outbox` envía la cola, cierra vacantes por lotes y vence reservas; `/api/cron/cleanup-users` borra cuentas programadas. ⚠️ Hoy **nada los ejecuta** (HZ-02) |
 | **Trabajo de cierre** | `TrabajoCierre`: tarea que rechaza por lotes a los pendientes de una vacante concluida. Depende del cron |
+| **Bitácora** | Registro de cada acción administrativa y automática (quién, cuándo, qué, motivo). Decidida (DEC-050); hoy solo existe en parte (`HistorialComunicacion`, `ReporteEvento`, `PostulacionEvento`) |
 
 ## Fuera del núcleo (extras)
 

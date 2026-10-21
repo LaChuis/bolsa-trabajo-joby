@@ -32,24 +32,24 @@ candidato a ticket en Jira (proyecto **KAN**).
 | HZ-16 | 🟡 Medio | 0 | POS | El CV se copia completo en cada postulación y viaja al navegador | ✅ DEC-042 | — |
 | HZ-17 | ⚪ Bajo | 0 | GEN | Rutas de prueba públicas y archivos sin uso versionados | — | — |
 | HZ-18 | ⚪ Bajo | 0 | ADM | Detalles del panel admin (ruta inexistente, pestaña inválida, sin paginación) | — | — |
-| HZ-19 | ⚪ Bajo | 0 | ADM | Permisos de superadmin incompletos y contraseña por defecto del admin | P-ADM-04 | — |
+| HZ-19 | ⚪ Bajo | 0 | ADM | Permisos de superadmin incompletos y contraseña por defecto del admin | ✅ DEC-048 | — |
 | HZ-20 | ⚪ Bajo | 0 | CTA | La contraseña queda en `sessionStorage` durante el registro | — | — |
 | HZ-21 | ⚪ Bajo | 0 | CTA | Configuración valida la matrícula pero no la guarda | — | — |
 | HZ-22 | 🟠 Alto | 2 | GEN | El panel del estudiante depende de comunidad y chat | P-GEN-02 | — |
 | HZ-23 | 🟠 Alto | 2 | POS | Aceptar a un candidato crea perfiles de comunidad y una invitación de chat | ✅ DEC-037 | — |
 | HZ-24 | 🟡 Medio | 2 | GEN | El chat en tiempo real no funciona entre instancias de Vercel | P-GEN-02 | — |
 | HZ-25 | 🟡 Medio | 2 | GEN | App móvil no lista para producción y API duplicada expuesta | P-GEN-02 | — |
-| HZ-26 | 🟡 Medio | 2 | ADM | Acciones de moderación sin efecto | P-ADM-05 | — |
+| HZ-26 | 🟡 Medio | 2 | ADM | Acciones de moderación sin efecto | ✅ DEC-049 (se documenta y se resuelve después) · P-GEN-02 | — |
 | HZ-27 | 🔴 Crítico | 3-4 | POS/EMP | Postulaciones que nunca reciben respuesta | ✅ DEC-019, DEC-023, DEC-026, DEC-031, DEC-033 | — |
 | HZ-28 | 🟠 Alto | 3-4 | EMP | Empresa suspendida o rechazada sigue viendo CVs y escribiendo por chat | ✅ DEC-019, DEC-026 | — |
 | HZ-29 | 🟠 Alto | 3-4 | EMP | Devolver una empresa aprobada a correcciones no pausa sus vacantes | P-EMP-04 | — |
 | HZ-30 | 🟠 Alto | 3-4 | EMP | Perfil público de empresa visible en cualquier estado | P-EMP-06 | — |
 | HZ-31 | 🟠 Alto | 3-4 | CTA | La baja del estudiante borra sus postulaciones | ✅ DEC-009 | — |
-| HZ-32 | 🟠 Alto | 3-4 | CTA/ADM | No hay desactivación de cuentas ni corte de sesiones | ✅ DEC-007, DEC-011 · pantalla: P-ADM-01 | — |
+| HZ-32 | 🟠 Alto | 3-4 | CTA/ADM | No hay desactivación de cuentas ni corte de sesiones | ✅ DEC-007, DEC-011 · pantalla: DEC-045 | — |
 | HZ-33 | 🟠 Alto | 3-4 | POS | La reserva de plaza es opaca para ambos lados | ✅ DEC-024 (se retira) | — |
-| HZ-34 | 🟡 Medio | 3-4 | ADM | El admin no puede suspender ni rechazar desde REQUIERE_CAMBIOS o SIN_ENVIAR | P-ADM-02 | — |
+| HZ-34 | 🟡 Medio | 3-4 | ADM | El admin no puede suspender ni rechazar desde REQUIERE_CAMBIOS o SIN_ENVIAR | ✅ DEC-047 | — |
 | HZ-35 | 🟡 Medio | 3-4 | EMP | Revisión de CSF frágil y sin aviso | P-EMP-07, P-EMP-08 | — |
-| HZ-36 | 🟡 Medio | 3-4 | ADM | Auditoría administrativa incompleta | P-ADM-06 | — |
+| HZ-36 | 🟡 Medio | 3-4 | ADM | Auditoría administrativa incompleta | ✅ DEC-050 | — |
 | HZ-37 | 🟡 Medio | 3-4 | CTA | El borrado de cuentas probablemente falla por relaciones | ✅ DEC-009, DEC-010, DEC-012 | — |
 | HZ-38 | 🟡 Medio | 3-4 | CTA | Los registros sin verificar nunca se eliminan | ✅ DEC-006 | — |
 | HZ-39 | 🟡 Medio | 3-4 | CTA | El retorno a la vacante tras registrarse (D-01) funciona a medias | ✅ DEC-008 | — |
@@ -57,7 +57,7 @@ candidato a ticket en Jira (proyecto **KAN**).
 | HZ-41 | ⚪ Bajo | 3-4 | CTA | El perfil público de un estudiante dado de baja sigue visible | ✅ DEC-009 | — |
 | HZ-42 | ⚪ Bajo | 3-4 | VAC | Editar una vacante no exige empresa aprobada | ✅ DEC-034, DEC-035 | — |
 | HZ-43 | 🟡 Medio | 3-4 | POS | El estudiante no puede retirarse pasados 5 minutos | ✅ DEC-038 (se mantiene; no se corrige) | — |
-| HZ-44 | 🟡 Medio | 3-4 | ADM | La escuela no puede administrar estudiantes ni vacantes | P-ADM-01 | — |
+| HZ-44 | 🟡 Medio | 3-4 | ADM | La escuela no puede administrar estudiantes ni vacantes | ✅ DEC-045, DEC-046 | — |
 | HZ-45 | ⚪ Bajo | 2 | GEN | El límite de frecuencia vive en la memoria del servidor y no funciona en Vercel | P-GEN-02 | — |
 | HZ-46 | 🟠 Alto | 0 | EMP | El perfil público dice "Empresa Verificada" en cualquier estado | ✅ DEC-027 | — |
 | HZ-47 | 🟡 Medio | 0 | EMP/VAC | La vacante de un enlace o QR se muestra en cualquier estado con "Postular" | ✅ DEC-027 | — |
@@ -81,6 +81,8 @@ candidato a ticket en Jira (proyecto **KAN**).
 | HZ-65 | 🟠 Alto | 0 | CTA | El borrado definitivo de un estudiante con chat o invitaciones fallaría | — | — |
 | HZ-66 | ⚪ Bajo | 0 | POS | Tras cancelar dentro de la gracia, la vacante muestra "Solicitud Enviada con Éxito" | ✅ DEC-038 | — |
 | HZ-67 | ⚪ Bajo | 0 | POS | "Mensaje de la empresa" muestra textos del sistema y del estudiante | ✅ DEC-031 | — |
+| HZ-68 | 🟠 Alto | 0 | ADM/NOT | Las consultas del Centro de ayuda no le llegan a nadie | — (canal: P-NOT-01) | — |
+| HZ-69 | ⚪ Bajo | 2 | GEN | Controles de comunidad que no hacen lo que dicen | DEC-049 · P-GEN-02 | — |
 
 ---
 
@@ -227,12 +229,30 @@ candidato a ticket en Jira (proyecto **KAN**).
 - **Evidencia:** `revalidatePath("/admin/dashboard")` apunta a una ruta inexistente; una pestaña
   inválida en `/admin/empresas` provoca un error; la lista no se pagina
   (`admin/(dashboard)/empresas/page.tsx:18-33`).
+- **Más detalles (2026-10-21):**
+  - "Vacantes Activas" del Dashboard enlaza a `#` y cuenta vacantes ABIERTA sin revisar empresa
+    aprobada ni fecha vigente, así que no coincide con lo que ve el estudiante
+    (`admin/(dashboard)/page.tsx:20,74`; `src/app/vacantes/page.tsx:67-73`). DEC-046 la conecta a la
+    lista de vacantes.
+  - No hay pestaña ni tarjeta para empresas SIN_ENVIAR (`empresas/page.tsx:36-43`).
+  - El modal "Pedir nuevos cambios" no se cierra al terminar (`RevisionWizardClient.tsx:142-146`).
+  - El "Volver" de `/perfil-estudiante-snapshot/[id]` lleva a `/admin/vacantes`, que no existe
+    (`:78`).
 - **Ticket:** `[HZ-18] Corregir revalidación, pestañas y paginación del panel admin`
 
 ### HZ-19 · Permisos de superadmin incompletos y contraseña por defecto
 - **Severidad:** ⚪ Bajo · **Verificado**
 - **Evidencia:** `/admin/configuracion` no usa `puedeAcceder`; `src/scripts/seed-admin.ts:8` usa
   `AdminUtch2026` si no se define `ADMIN_PASSWORD`.
+- **Más detalles (2026-10-21):**
+  - `prisma/seed.ts:43-62` crea el mismo superadmin con la contraseña fija `AdminUtch2026`.
+  - Ambos scripts solo crean superadmins (`esSuperAdmin: true`) y `seed-admin.ts:42` imprime la
+    contraseña.
+  - Un admin normal entra a "Personal y Config" con el botón "Configurar sistema" del Dashboard
+    (`admin/(dashboard)/page.tsx:117`) y ve la lista de admins con su correo
+    (`configuracion/page.tsx:17-20,54-70`).
+  - No hay forma de crear un admin normal ni de quitarle el acceso a un admin.
+- **Decisión:** DEC-048.
 - **Ticket:** `[HZ-19] Aplicar permisos de superadmin en configuración y quitar la contraseña por defecto`
 
 ### HZ-20 · La contraseña queda en `sessionStorage` durante el registro
@@ -342,6 +362,18 @@ candidato a ticket en Jira (proyecto **KAN**).
   además se registra con actor EMPRESA (`procesarCierreVacante.ts:152-164`).
 - **Ticket:** `[HZ-67] Distinguir los mensajes de la empresa, de Joby y del estudiante`
 
+### HZ-68 · Las consultas del Centro de ayuda no le llegan a nadie
+- **Severidad:** 🟠 Alto · **Verificado en código**
+- **Evidencia:** el formulario "¿Necesitas apoyo personalizado?" de `/centro-de-ayuda` promete
+  "Recibirás respuesta al correo que indiques" (`src/app/centro-de-ayuda/page.tsx:103`), pero
+  `enviarConsultaSoporteAction` solo crea una notificación interna para cada admin
+  (`src/actions/soporte.ts:35-61`). El panel admin no tiene campana (`SidebarAdmin.tsx`) y
+  `/notificaciones` exige perfil de estudiante: a un admin le muestra "Error cargando perfil"
+  (`src/app/(dashboard)/layout.tsx:22-31`).
+- **Impacto:** nadie lee las consultas. DEC-023 manda ahí a las empresas rechazadas.
+- **Ticket:** `[HZ-68] Que la escuela pueda leer y responder las consultas del Centro de ayuda` (el
+  canal se define en P-NOT-01).
+
 ## Etapa 2 · Congelar extras
 
 ### HZ-22 · El panel del estudiante depende de comunidad y chat
@@ -374,7 +406,11 @@ candidato a ticket en Jira (proyecto **KAN**).
 - **Severidad:** 🟡 Medio · **Verificado en código**
 - **Evidencia:** `src/actions/comunidad/moderacion.ts:343-355` solo registra `SUSPENDER_PERFIL`,
   `RESTRINGIR_PUBLICACIONES` y `ADVERTENCIA`; el módulo no aparece en el menú admin.
-- **Ticket:** según P-ADM-05.
+- **Más detalles (2026-10-21):** el módulo no está en el menú (`SidebarAdmin.tsx:60-75`); "Ocultar
+  contenido" solo funciona en publicaciones y comentarios del muro y no se puede deshacer; nadie recibe
+  aviso (ni el admin de un reporte nuevo, ni quien reportó, ni el reportado); el estatus `EN_REVISION`
+  existe pero no se usa. Ver [`05-administracion.md`](05-administracion.md) §1.5.
+- **Decisión:** DEC-049: se documenta como está y se resuelve después, con P-GEN-02.
 
 ---
 
@@ -410,6 +446,20 @@ candidato a ticket en Jira (proyecto **KAN**).
 - **Impacto:** "Seleccionada" significa que la empresa quiere continuar con el estudiante, no que lo
   contrató (DEC-030); un seleccionado al que no contrataron acaba con una experiencia en esa empresa.
 - **Ticket:** `[HZ-61] Dejar de crear experiencias laborales al seleccionar candidatos`
+
+### HZ-69 · Controles de comunidad que no hacen lo que dicen
+- **Severidad:** ⚪ Bajo · **Verificado en código**
+- **Evidencia:**
+  - "Permitir publicar" dice "No podrás crear publicaciones ni comentar" (`ToggleComunidad.tsx:89`),
+    pero comentar (`src/actions/comunidad/comentarios.ts`) y publicar en el grupo de carrera
+    (`gruposCarrera.ts:100-147`) no lo revisan.
+  - El estudiante ve "borrar" en su publicación (`PublicacionCard.tsx:251`), pero el servidor solo deja
+    borrar a la empresa dueña o a un admin (`publicaciones.ts:109-114`).
+  - La pestaña "Empresas" del muro no filtra (`MuroClient.tsx:155`, `publicaciones.ts:304-310`).
+  - Se puede reportar lo mismo muchas veces: la clave de duplicados incluye la hora
+    (`ModalReportar.tsx:71`) y `crearReporteAction` no usa el límite "reporte" (`src/lib/rateLimit.ts:22`).
+  - Bloquear existe en el servidor (`seguimientos.ts:109`), pero ninguna pantalla lo usa.
+- **Decisión:** DEC-049 (se resuelve después, con P-GEN-02).
 
 ## Etapas 3-4 · Requieren decisión
 
@@ -464,6 +514,8 @@ Los tickets de estos hallazgos se redactan **después** de responder su pregunta
   (`RevisionWizardClient.tsx:399-423`, `src/actions/adminEmpresas.ts:34`). "Suspender" solo se ofrece en
   APROBADA, así que no falla; tampoco se puede suspender desde PENDIENTE ni rechazar desde APROBADA o
   SUSPENDIDA. DEC-026 pide poder suspender desde REQUIERE_CAMBIOS.
+- **Decisión:** DEC-047: rechazar solo en PENDIENTE; suspender en APROBADA y en REQUIERE_CAMBIOS si ya
+  había sido aprobada; la pantalla solo muestra los botones válidos.
 
 ### HZ-35 · Revisión de CSF frágil y sin aviso
 - **Severidad:** 🟡 Medio · **Verificado en código**
@@ -475,6 +527,17 @@ Los tickets de estos hallazgos se redactan **después** de responder su pregunta
 - **Severidad:** 🟡 Medio · **Verificado**
 - **Evidencia:** aprobar no crea historial ni registra al admin; reactivar o devolver a correcciones
   borra quién dictaminó la CSF (`adminEmpresas.ts:269-278,380-389`).
+- **Más detalles (2026-10-21):**
+  - La empresa también borra el dictamen de la CSF al volver a subirla o al cambiar su RFC o razón
+    social (`perfilEmpresa.ts:87-112,155-164`).
+  - El envío de la solicitud no deja fecha ni historial (`perfilEmpresa.ts:476-520`).
+  - Descargar la CSF no se registra (`api/admin/empresas/[id]/constancia-fiscal/route.ts`; ver HZ-53).
+  - Los cambios automáticos de una postulación se guardan con rol ADMIN y sin id
+    (`expirarReservas.ts:34-41`).
+  - El historial muestra el nombre actual del admin, no el de la fecha, y al navegador le llega su
+    registro completo con teléfono (`empresas/[id]/page.tsx:17-22`).
+  - Borrar la cuenta de una empresa borra su historial en cascada (`schema.prisma:262,574`).
+- **Decisión:** DEC-050 (bitácora completa).
 
 ### HZ-37 · El borrado de cuentas probablemente falla por relaciones
 - **Severidad:** 🟡 Medio · **Sospecha** (análisis del esquema, no probado contra una base)
@@ -514,6 +577,8 @@ Los tickets de estos hallazgos se redactan **después** de responder su pregunta
 - **Severidad:** 🟡 Medio · **Verificado**
 - **Evidencia:** solo existen rutas admin de empresas, configuración y moderación; "Vacantes
   activas" enlaza a `#` (`admin/(dashboard)/page.tsx:74`).
+- **Decisión:** DEC-045 (sección de Estudiantes y ficha de la empresa) y DEC-046 (lista de vacantes y
+  "Retirar vacante").
 
 ### HZ-49 · Las direcciones públicas se pueden recorrer
 - **Severidad:** 🟡 Medio · **Verificado**

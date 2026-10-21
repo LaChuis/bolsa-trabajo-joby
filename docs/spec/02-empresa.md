@@ -132,7 +132,7 @@ Decisión: 🟢 Aprobada (DEC-028) · Código: 🟠 Parcial (enviar ya exige el 
 - La ayuda pública (`src/components/PublicHelpCenter.tsx:42-43`) enumera todos los requisitos.
 
 ### RN-EMP-04 · Las transiciones de estado siguen la matriz acordada
-Decisión: 🟢 Aprobada (DEC-016, DEC-019, DEC-020, DEC-022, DEC-023, DEC-026) · ❓ otros orígenes (P-ADM-02) · Código: ❌ No cumple (la matriz de hoy es la de §1.3)
+Decisión: 🟢 Aprobada (DEC-016, DEC-019, DEC-020, DEC-022, DEC-023, DEC-026, DEC-047) · Código: ❌ No cumple (la matriz de hoy es la de §1.3)
 
 | Origen | Destino | Actor | Regla |
 |---|---|---|---|
@@ -141,11 +141,13 @@ Decisión: 🟢 Aprobada (DEC-016, DEC-019, DEC-020, DEC-022, DEC-023, DEC-026) 
 | `PENDIENTE` | `REQUIERE_CAMBIOS` | Admin, o automático al registrar una discrepancia de CSF | Motivo visible (RN-EMP-18) |
 | `PENDIENTE` | `RECHAZADA` | Admin | Motivo; definitivo salvo reapertura (RN-EMP-19) |
 | `APROBADA` | `REQUIERE_CAMBIOS` | Admin | Pausa vacantes; puede ver, marcar EN_REVISION, rechazar, concluir y chatear, no seleccionar (RN-EMP-07, RN-EMP-08) |
-| `APROBADA` / `REQUIERE_CAMBIOS` | `SUSPENDIDA` | Admin | Congela 30 días (RN-EMP-09) |
+| `APROBADA` / `REQUIERE_CAMBIOS` | `SUSPENDIDA` | Admin | Congela 30 días (RN-EMP-09). Desde REQUIERE_CAMBIOS, solo si ya había sido aprobada (DEC-047) |
 | `SUSPENDIDA` | `APROBADA` | Admin | Levanta la suspensión; todo continúa (RN-EMP-10) |
 | `RECHAZADA` | `REQUIERE_CAMBIOS` | Admin | Reabre; nueva CSF (RN-EMP-10) |
 
 En PENDIENTE la empresa no edita (RN-EMP-13). Ninguna reactivación deja a la empresa en PENDIENTE.
+No hay más orígenes para rechazar ni suspender; para sacar a una empresa desde cualquier estado está
+Desactivar (DEC-011, DEC-047). La pantalla solo muestra los botones válidos (RN-ADM-03).
 
 ### RN-EMP-05 · Todo rechazo, solicitud de cambios, suspensión o reactivación lleva motivo visible para la empresa
 Decisión: 🟡 Por ratificar (D-05) · Código: 🟠 Parcial (la reactivación borra el motivo y la empresa no lo ve en la app; el servidor no valida el asunto de la corrección)

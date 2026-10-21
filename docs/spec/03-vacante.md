@@ -99,7 +99,8 @@ recordatorios (`vacanteEmpresa.ts:28` carga el conteo y no lo usa).
 - "Ver detalles" → "Eliminar Vacante" → "¿CONFIRMAS ELIMINAR?" → "SÍ, BORRAR"
   (`DetalleVacanteModal.tsx:362-397`). ⚠️ El botón aparece aunque haya publicaciones o chats, y falla.
 - No existe duplicar, archivar ni ocultar vacantes; el admin no ve ni gestiona vacantes (su contador
-  "Vacantes Activas" apunta a `#`, `admin/(dashboard)/page.tsx:70-74`).
+  "Vacantes Activas" apunta a `#`, `admin/(dashboard)/page.tsx:70-74`). **Decidido (DEC-046):** la
+  escuela ve todas y puede retirar una (RN-VAC-12).
 
 ## 2. Reglas
 
@@ -163,6 +164,18 @@ vacante".
 ### RN-VAC-11 · La fecha límite va de mañana a 90 días
 Decisión: 🟢 Aprobada (DEC-032) · Código: ❌ No cumple (sin máximo, `vacanteForm.ts:41-46`)
 Aplica al crear, editar y extender.
+
+### RN-VAC-12 · La escuela puede retirar una vacante; queda cerrada y sus pendientes reciben respuesta
+Decisión: 🟢 Aprobada (DEC-046) · Código: ⬜ No existe (HZ-44)
+- **Dado** una vacante con postulaciones ENVIADA, VISTA o EN_REVISION
+- **Cuando** un admin la retira con un motivo
+- **Entonces** la vacante queda CERRADA y esas postulaciones pasan a RECHAZADA en la misma operación,
+  con el mensaje "La vacante ya no está disponible. Te invitamos a seguir postulando" y aviso al
+  estudiante
+- **Y** las seleccionadas no cambian
+- **Y** la empresa recibe aviso con el motivo y no puede reabrirla
+- Las postulaciones en ventana de gracia se resuelven al terminarla, como en RN-VAC-06.
+- La vista del admin: RN-ADM-06.
 
 ## 3. Preguntas abiertas de este dominio
 

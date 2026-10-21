@@ -148,7 +148,7 @@ Incluye las sesiones ya abiertas en otros dispositivos: la siguiente acción que
 login con un mensaje claro.
 
 ### RN-CTA-11 · La escuela puede desactivar y reactivar cuentas de estudiantes y empresas
-Decisión: 🟢 Aprobada (DEC-011) · ❓ desde qué pantalla (P-ADM-01) · Código: ⬜ No existe (HZ-32)
+Decisión: 🟢 Aprobada (DEC-011; pantalla: DEC-045, RN-ADM-09) · Código: ⬜ No existe (HZ-32)
 - **Dado** una cuenta activa de estudiante o empresa
 - **Cuando** la escuela la desactiva con un motivo
 - **Entonces** no puede iniciar sesión, sus sesiones abiertas dejan de servir y su perfil deja de
@@ -223,7 +223,7 @@ Decisión: 🟢 Aprobada (DEC-010) · Código: 🟠 Parcial (la reactivación fu
 - **Entonces** la cuenta, su perfil, CV y fotos se borran; para volver debe registrarse de nuevo
 
 ### RN-CTA-20 · Solo la escuela corrige la matrícula; el registro pide confirmarla
-Decisión: 🟢 Aprobada (DEC-013) · ❓ pantalla de la escuela (P-ADM-01) · Código: 🟠 Parcial (bloqueada para el estudiante; nadie puede corregirla; el registro no pide confirmación)
+Decisión: 🟢 Aprobada (DEC-013; pantalla: DEC-045, RN-ADM-09) · Código: 🟠 Parcial (bloqueada para el estudiante; nadie puede corregirla; el registro no pide confirmación)
 - **Dado** un estudiante en `/configuracion`
 - **Entonces** ve su matrícula bloqueada ("Dato institucional bloqueado por seguridad")
 - **Dado** una matrícula mal capturada o usurpada

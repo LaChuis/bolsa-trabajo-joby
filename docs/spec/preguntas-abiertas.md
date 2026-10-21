@@ -12,7 +12,7 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
 
 ## Resumen
 
-**Progreso:** 38 de 53 respondidas · Cuentas ✅ · Empresa ✅ · Vacante ✅ · Postulación ✅ (sesión del 2026-10-20).
+**Progreso:** 44 de 53 respondidas · Cuentas ✅ · Empresa ✅ · Vacante ✅ · Postulación ✅ (2026-10-20) · Administración ✅ (2026-10-21).
 
 | ID | Pregunta | Prioridad |
 |---|---|---|
@@ -57,13 +57,13 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
 | P-POS-08 | ✅ Snapshot del perfil y CV | ⚪ |
 | P-POS-09 | ✅ Límite de postulaciones simultáneas | ⚪ |
 | P-POS-10 | ✅ Aviso de estadía | ⚪ |
-| P-ADM-01 | Qué administra la escuela en el MVP | 🔴 |
-| P-ADM-02 | Suspender o rechazar desde cualquier estado | 🟠 |
+| P-ADM-01 | ✅ Qué administra la escuela en el MVP | 🔴 |
+| P-ADM-02 | ✅ Suspender o rechazar desde cualquier estado | 🟠 |
 | P-ADM-03 | ✅ Postulaciones de una empresa suspendida | 🔴 |
-| P-ADM-04 | Roles de admin y alta de admins | ⚪ |
-| P-ADM-05 | Moderación de comunidad en el MVP | ⚪ |
-| P-ADM-06 | Qué se audita | ⚪ |
-| P-ADM-07 | Compromiso de tiempo de revisión | ⚪ |
+| P-ADM-04 | ✅ Roles de admin y alta de admins | ⚪ |
+| P-ADM-05 | ✅ Moderación de comunidad en el MVP | ⚪ |
+| P-ADM-06 | ✅ Qué se audita | ⚪ |
+| P-ADM-07 | ✅ Compromiso de tiempo de revisión | ⚪ |
 | P-NOT-01 | Qué va por correo y qué en la app | 🟠 |
 | P-NOT-02 | Cron o envío inmediato | 🔴 |
 | P-NOT-03 | Avisar al estudiante de pausas, cierres y suspensiones | 🟠 |
@@ -451,13 +451,18 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
 - **Recomendación:** desactivar estudiantes y empresas, despublicar vacantes y cerrar los procesos de
   una empresa suspendida.
 - **Afecta:** RN-ADM-04 a RN-ADM-06, RN-CTA-11.
-- **Respuesta:** ❓
+- **Respuesta:** ✅ 2026-10-21 · Estudiantes: buscar, ficha, corregir matrícula y desactivar/reactivar,
+  sin ver sus postulaciones (DEC-045). Empresas: además, desactivar/reactivar, cambiar correo y nombre
+  comercial, y ver sus vacantes (DEC-045). Vacantes: ver todas y retirar una con motivo; se cierra y sus
+  pendientes reciben respuesta (DEC-046). Postulaciones: no se ven ni se cierran a mano.
 
 ### P-ADM-02 · ¿El admin puede suspender o rechazar desde cualquier estado? 🟠
 - **Hoy:** no desde REQUIERE_CAMBIOS ni SIN_ENVIAR; la pantalla ofrece el botón y falla (HZ-34).
 - **Recomendación:** sí.
 - **Afecta:** RN-ADM-03.
-- **Respuesta:** ❓
+- **Respuesta:** ✅ 2026-10-21 · Como hoy más DEC-026: rechazar solo en revisión; suspender en aprobada
+  y en correcciones si ya había sido aprobada; lo demás con Desactivar; se quitan los botones que fallan
+  (DEC-047).
 
 ### P-ADM-03 · ¿Quién resuelve las postulaciones de una empresa suspendida? 🔴
 - **Hoy:** nadie (HZ-27).
@@ -471,23 +476,28 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
 - **Hoy:** solo por script con contraseña por defecto; un ADMIN normal ve la lista de admins (HZ-19).
 - **Recomendación:** el superadmin crea admins desde el panel; quitar la contraseña por defecto.
 - **Afecta:** RN-ADM-02.
-- **Respuesta:** ❓
+- **Respuesta:** ✅ 2026-10-21 · El superadmin crea admins desde el panel (correo institucional y enlace
+  para crear contraseña, sin contraseñas por defecto) y los desactiva; un admin normal no ve la
+  configuración (DEC-048).
 
 ### P-ADM-05 · ¿La moderación de comunidad entra en el MVP? ⚪
 - **Hoy:** existe pero no aparece en el menú y varias acciones no tienen efecto (HZ-26).
 - **Recomendación:** depende de P-GEN-02; si la comunidad se congela, la moderación también.
-- **Respuesta:** ❓
+- **Respuesta:** ✅ 2026-10-21 · Se documenta como está y se resuelve después, con P-GEN-02 (DEC-049).
 
 ### P-ADM-06 · ¿Qué debe quedar registrado de cada decisión administrativa? ⚪
 - **Hoy:** historial con motivo, salvo la aprobación, que no registra al admin (HZ-36).
 - **Recomendación:** quién, cuándo, acción y motivo para toda acción.
 - **Afecta:** RN-ADM-07.
-- **Respuesta:** ❓
+- **Respuesta:** ✅ 2026-10-21 · Bitácora completa: toda acción de admin, el envío de la solicitud y las
+  acciones automáticas como "Sistema"; no se edita ni se borra; solo la ven los admins (DEC-050).
 
 ### P-ADM-07 · ¿Se promete un tiempo de revisión a las empresas? ⚪
-- **Hoy:** la FAQ dice 24–48 horas hábiles; nada lo controla.
+- **Hoy:** la app no promete plazo (la frase "24–48 horas hábiles" se quitó el 2026-09-27); no se guarda
+  la fecha de envío, así que no se puede medir.
 - **Recomendación:** no prometer plazo hasta medirlo.
-- **Respuesta:** ❓
+- **Respuesta:** ✅ 2026-10-21 · Sin plazo; se guarda la fecha de envío, la empresa la ve y el admin ve
+  los días de espera ordenados por antigüedad (DEC-051).
 
 ---
 

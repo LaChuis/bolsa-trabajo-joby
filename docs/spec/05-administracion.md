@@ -4,62 +4,164 @@ Qué puede controlar Vinculación desde el panel de administración y qué le fa
 
 ## Resumen
 
-- La escuela **solo administra empresas** (revisión, aprobación, rechazo, correcciones, suspensión,
-  reactivación). Esa parte está bien construida.
-- **No puede administrar estudiantes, vacantes ni postulaciones**, ni desactivar cuentas (HZ-44,
-  HZ-32).
-- Cuando suspende a una empresa, **no tiene cómo resolver** las postulaciones que quedan abiertas
-  (HZ-27).
+- Hoy la escuela **solo administra empresas** (revisión, aprobación, rechazo, correcciones,
+  suspensión, reactivación). Esa parte está bien construida.
+- **No puede administrar estudiantes, vacantes ni otros admins**, ni desactivar cuentas (HZ-44,
+  HZ-32, HZ-19).
+- **Decidido (2026-10-21):** sección de Estudiantes (DEC-045), lista de vacantes con "Retirar vacante"
+  (DEC-046), estados desde los que se rechaza o suspende (DEC-047), alta y baja de admins (DEC-048),
+  bitácora de toda acción (DEC-050) y medición del tiempo de revisión sin prometer plazo (DEC-051). La
+  moderación de comunidad se documenta como está y se resuelve después (DEC-049).
+- Las postulaciones abiertas ya no dependen de la escuela: todos los cierres son automáticos (DEC-011,
+  DEC-026, DEC-031, DEC-033, DEC-046).
 
 ## 1. Cómo funciona hoy
 
-### 1.1 Roles — `src/lib/permisosAdmin.ts` (acuerdo D-09)
+### 1.1 Entrada y menú — `src/app/admin`
+
+- **Entrada:** `/admin/login` (`src/app/admin/login/page.tsx`). Ninguna página pública enlaza ahí. El
+  login rechaza a quien no sea ADMIN (`src/actions/auth.ts:31-33`) y no pide verificar el correo
+  (`:61`).
+- **Layout** (`admin/(dashboard)/layout.tsx:11-35`): sin sesión → `/admin/login`; si no es ADMIN →
+  `/inicio`; si el admin no tiene nombre, muestra "Completar perfil". No revisa si la cuenta está
+  activa (HZ-32).
+- **Menú** (`src/components/SidebarAdmin.tsx:60-82`): Dashboard (`/admin`) · Gestión de Empresas
+  (`/admin/empresas`) · Personal y Config (`/admin/configuracion`, solo en el menú del superadmin) ·
+  Cerrar sesión.
+- **Fuera del menú:** `/admin/moderacion` (solo escribiendo la dirección) y `/admin/configuracion` para
+  un admin normal, que entra con el botón "Configurar sistema" del Dashboard (`(dashboard)/page.tsx:117`).
+- El panel no tiene campana de avisos (HZ-68).
+
+### 1.2 Dashboard — `admin/(dashboard)/page.tsx`
+
+| Tarjeta | Qué cuenta | Lleva a |
+|---|---|---|
+| Empresas Pendientes | PENDIENTE (`:15`) | `/admin/empresas?tab=PENDIENTE` |
+| Esperando Corrección | REQUIERE_CAMBIOS | su pestaña |
+| Empresas Activas | APROBADA | su pestaña |
+| Cuentas Suspendidas | SUSPENDIDA | su pestaña |
+| Cuentas Rechazadas | RECHAZADA | su pestaña |
+| Vacantes Activas | Vacantes ABIERTA (`:20`) | **`#`** (`:74`). Cuenta distinto de lo que ve el estudiante, que además exige empresa aprobada y fecha vigente (`src/app/vacantes/page.tsx:67-73`) |
+
+No hay tarjeta de empresas SIN_ENVIAR.
+
+### 1.3 Empresas — `admin/(dashboard)/empresas`
+
+- **Lista:** pestañas Todas, Pendientes, Requiere Cambios, Aprobadas, Rechazadas y Suspendidas
+  (`page.tsx:36-43`); las SIN_ENVIAR solo salen en "Todas". Búsqueda por nombre comercial, RFC y razón
+  social. Sin paginación (HZ-18). La columna "Fecha Act." es la última edición, no la fecha de envío.
+- **Ficha** (`[id]/RevisionWizardClient.tsx`): pestañas Info General, Docs Legales (con la CSF) y
+  Reclutador, más el "Historial de Ping-Pong" (los mensajes enviados a la empresa). **No muestra sus
+  vacantes ni sus candidatos.**
+- **Transiciones que acepta el servidor** (`src/lib/transicionesEmpresa.ts:9-19`):
+
+| Origen | Destino | Actor |
+|---|---|---|
+| SIN_ENVIAR / REQUIERE_CAMBIOS | PENDIENTE | Empresa |
+| PENDIENTE | REQUIERE_CAMBIOS, APROBADA, RECHAZADA | Admin |
+| APROBADA | REQUIERE_CAMBIOS, SUSPENDIDA | Admin |
+| RECHAZADA / SUSPENDIDA | PENDIENTE | Admin (DEC-022 lo cambia) |
+
+- **Botones por estado:** en SIN_ENVIAR y REQUIERE_CAMBIOS la ficha muestra "Prevenir / Regresar" y
+  "Rechazar", y el servidor responde "No puedes realizar esta transición…" (HZ-34). En los demás
+  estados los botones coinciden con lo que acepta el servidor.
+- Cada acción, salvo aprobar, pide motivo y deja historial (`HistorialComunicacion`). Ver §1.6.
+
+### 1.4 Lo que no existe
+
+| Acción | Hoy | Decidido |
+|---|---|---|
+| Buscar y ver estudiantes | ❌ Solo la copia del perfil de una postulación, si se conoce su número interno (`/perfil-estudiante-snapshot/[id]`, cuyo "Volver" lleva a `/admin/vacantes`, que no existe) | DEC-045 |
+| Corregir matrícula | ❌ | DEC-045 |
+| Desactivar o reactivar cuentas | ❌ Nada escribe `User.activo` | DEC-045 (DEC-011) |
+| Cambiar correo o nombre comercial de una empresa | ❌ | DEC-045 (DEC-018) |
+| Ver todas las vacantes o retirar una | ❌ Solo suspender a la empresa completa pausa sus vacantes | DEC-046 |
+| Ver o cerrar postulaciones | ❌ | No se necesita (DEC-045) |
+| Crear o desactivar admins | ❌ Solo por script | DEC-048 |
+| Enterarse de que una empresa envió su solicitud | ❌ Solo el contador del Dashboard | ❓ P-NOT-04 |
+
+### 1.5 Moderación de comunidad (documentada como está, DEC-049)
+
+- **Comunidad para usuarios:** activa para estudiantes y empresas, sin interruptor. Se llega con
+  "Comunidad" en el menú del estudiante (`Sidebar.tsx:268-280`), de la empresa
+  (`SidebarEmpresa.tsx:240-243`, en cualquier estado) y de la app móvil (`MobileBottomNav.tsx:23`).
+  Incluye muro, comentarios, "me gusta", compartir, seguir, conexiones y grupos por carrera; las
+  publicaciones pueden ser públicas. Sin imágenes.
+- **Reportes:** botón "Reportar" en publicaciones, comentarios y el perfil público de la empresa
+  (`ModalReportar.tsx`). Motivos: spam, acoso, suplantación, fraude o cobro, contenido inapropiado,
+  exposición de datos y otro. Se guarda una copia del contenido reportado (`ReporteEvidencia`).
+- **Panel:** `/admin/moderacion` (ADMIN y SUPERADMIN), fuera del menú. Lista todos los reportes sin
+  paginar; muestra el contenido congelado, el comentario de quien reportó y el historial de decisiones.
+- **Acciones** (`src/actions/comunidad/moderacion.ts:291-370`), todas con motivo obligatorio y registro
+  en `ReporteEvento`:
+
+| Acción | Efecto real |
+|---|---|
+| Descartar | Cierra el reporte |
+| Ocultar contenido | Oculta la publicación o el comentario del muro. No se puede deshacer. En perfiles, testimonios o publicaciones de grupo no hace nada (`:344-356`) |
+| Advertencia, Restringir publicaciones, Suspender perfil | **Solo dejan el registro** (HZ-26) |
+
+- **Nadie recibe aviso** (ni el admin de un reporte nuevo, ni quien reportó, ni el reportado). No hay
+  moderación automática ni límite de publicaciones.
+- **Acoplamiento:** chat, experiencias, CV con IA y "seleccionar candidato" usan el perfil de
+  comunidad (`PerfilComunidad`); apagar la comunidad exige separarlos primero (P-GEN-02).
+- Tamaño: unas 7,500 líneas y 14 de los 48 modelos de la base.
+
+### 1.6 Qué queda registrado
+
+| Acción | ¿Quién, cuándo, motivo? |
+|---|---|
+| Pedir correcciones, rechazar, suspender, reactivar | ✅ `HistorialComunicacion` (`adminEmpresas.ts:185,231,280,342,391`) |
+| Aprobar | ❌ Nada; no se guarda qué admin aprobó (`adminEmpresas.ts:70-117`) |
+| Revisar la CSF | 🟠 Solo el último dictamen; se borra al reactivar, al pedir cambios a una aprobada o cuando la empresa vuelve a subirla o cambia su RFC (`adminEmpresas.ts:269-278,380-389`, `perfilEmpresa.ts:87-112,155-164`) |
+| Descargar la CSF | ❌ (`api/admin/empresas/[id]/constancia-fiscal/route.ts`) |
+| La empresa envía su solicitud | ❌ No queda fecha (`perfilEmpresa.ts:476-520`) |
+| Moderación | ✅ Completo (`ReporteEvento`) |
+| Cambios de una postulación | ✅ `PostulacionEvento`; los automáticos aparecen como ADMIN sin id (`expirarReservas.ts:34-41`) |
+
+La empresa ve los motivos, nunca el nombre del admin. Si se borra la cuenta de una empresa, su
+historial se borra con ella.
+
+### 1.7 Roles — `src/lib/permisosAdmin.ts` (acuerdo D-09)
 
 | Permiso | ADMIN | SUPERADMIN |
 |---|---|---|
-| Ver dashboard | ✅ | ✅ |
-| Revisar, aprobar, rechazar, suspender, reactivar empresas | ✅ | ✅ |
-| Descargar y dictaminar la CSF | ✅ | ✅ |
-| Ver y resolver moderación (comunidad) | ✅ | ✅ |
-| Ver y editar configuración | ❌ | ✅ |
-| Crear y editar admins | ❌ | ✅ (⬜ no hay pantalla; solo el script `seed-admin.ts`) |
+| Dashboard, empresas, CSF, moderación | ✅ | ✅ |
+| Configuración y gestión de admins | ❌ | ✅ (⬜ no hay pantalla) |
 
-⚠️ `/admin/configuracion` no consulta estos permisos: un ADMIN normal ve la lista de admins (HZ-19).
+- `/admin/configuracion` no revisa el permiso: cualquier admin ve la lista de admins con su correo
+  (HZ-19).
+- Los admins se crean solo por script (`src/scripts/seed-admin.ts`, `prisma/seed.ts`), siempre como
+  superadmin, con la contraseña `AdminUtch2026` si no se configura otra (fija en `prisma/seed.ts`), y
+  el script la imprime. No hay forma de desactivar a un admin.
 
-### 1.2 Pantallas — `src/app/admin/(dashboard)`
+### 1.8 Plazo de revisión
 
-| Ruta | Qué hace |
-|---|---|
-| `/admin` | Tarjetas de resumen. "Vacantes activas" enlaza a `#` (no existe el módulo) |
-| `/admin/empresas` | Lista por pestaña de estado. Sin paginación (HZ-18) |
-| `/admin/empresas/[id]` | Expediente y asistente de revisión (`RevisionWizardClient.tsx`) |
-| `/admin/moderacion` | Reportes de comunidad. No aparece en el menú; varias acciones no tienen efecto (HZ-26) |
-| `/admin/configuracion` | Listado de admins |
-| `/admin/completar-perfil` | Obligatorio si el admin no tiene nombre |
-
-### 1.3 Acciones sobre empresas
-Ver la matriz en [`02-empresa.md`](02-empresa.md), sección 1.2.
-Cada acción (excepto aprobar) exige motivo, deja historial (`HistorialComunicacion`) y encola un
-correo para la empresa. ⚠️ La aprobación no registra al admin y reactivar borra quién dictaminó la CSF
-(HZ-36).
-
-### 1.4 Lo que no existe
-- ⬜ Gestión de estudiantes (ver, suspender, dar de baja, corregir matrícula o estatus).
-- ⬜ Gestión de vacantes (ver todas, despublicar una vacante problemática).
-- ⬜ Gestión de postulaciones (resolver las de una empresa suspendida).
-- ⬜ Desactivar o dar de baja empresas o admins.
-- ⬜ Aviso a los admins cuando una empresa envía su expediente.
+La app no promete plazo: la frase "24–48 horas hábiles" se quitó el 2026-09-27 (`59604ad`). El Centro
+de ayuda dice "no prometemos plazos automáticos" (`centro-de-ayuda/page.tsx:103`).
 
 ## 2. Reglas
 
 ### RN-ADM-01 · Solo los admins revisan y cambian el estado de las empresas
 Decisión: 🟡 Por ratificar · Código: ✅ Cumple
 
-### RN-ADM-02 · Las acciones de configuración y gestión de admins son exclusivas del superadmin (D-09)
-Decisión: 🟡 Por ratificar (D-09) · ❓ P-ADM-04 · Código: 🟠 Parcial (HZ-19)
+### RN-ADM-02 · El superadmin crea y desactiva admins; un admin normal no ve la configuración
+Decisión: 🟢 Aprobada (DEC-048; ratifica D-09) · Código: ❌ No cumple (HZ-19)
+- **Dado** un superadmin en "Personal y Config"
+- **Cuando** crea un admin con correo `@utchetumal.edu.mx`, nombre y rol
+- **Entonces** la persona recibe un enlace para crear su contraseña; no existe contraseña por defecto
+- **Cuando** desactiva a un admin
+- **Entonces** pierde el acceso y sus sesiones, y su historial se conserva
+- No se puede desactivar al último superadmin.
+- Un admin normal no entra a "Personal y Config" ni ve la lista de admins.
 
-### RN-ADM-03 · El admin puede suspender o rechazar una empresa desde cualquier estado
-Decisión: ❓ Abierta (P-ADM-02) · Código: ❌ No cumple (HZ-34)
+### RN-ADM-03 · El admin rechaza solo en revisión y suspende a empresas aprobadas o en correcciones
+Decisión: 🟢 Aprobada (DEC-047) · Código: ❌ No cumple (HZ-34)
+- Rechazar: solo desde PENDIENTE.
+- Suspender: desde APROBADA y desde REQUIERE_CAMBIOS si la empresa ya había sido aprobada.
+- Pedir correcciones: desde PENDIENTE y APROBADA.
+- Lo demás se resuelve con Desactivar (RN-ADM-05).
+- La pantalla solo muestra los botones válidos en cada estado.
 
 ### RN-ADM-04 · Al suspender una empresa, sus postulaciones abiertas se resuelven según una regla definida
 Decisión: 🟢 Aprobada (DEC-026; regla completa en RN-EMP-09) · Código: ⬜ No existe (HZ-27)
@@ -67,21 +169,45 @@ Quedan congeladas con aviso; si la suspensión no se levanta en 30 días, el sis
 mensaje neutro. El admin no tiene que resolverlas a mano.
 
 ### RN-ADM-05 · La escuela puede desactivar cuentas de estudiantes y empresas
-Decisión: 🟢 Aprobada (DEC-011; qué significa en RN-CTA-11) · ❓ desde qué pantalla (P-ADM-01) · Código: ⬜ No existe (HZ-32)
+Decisión: 🟢 Aprobada (DEC-011; qué significa en RN-CTA-11; pantalla: DEC-045) · Código: ⬜ No existe (HZ-32)
+Desde la ficha del estudiante (RN-ADM-09) y la ficha de la empresa.
 
-### RN-ADM-06 · La escuela puede despublicar una vacante
-Decisión: ❓ Abierta (P-ADM-01) · Código: ⬜ No existe (HZ-44)
+### RN-ADM-06 · La escuela ve todas las vacantes y puede retirar una
+Decisión: 🟢 Aprobada (DEC-046) · Código: ⬜ No existe (HZ-44)
+- **Dado** un admin en la lista de vacantes o en la ficha de una empresa
+- **Cuando** retira una vacante con un motivo
+- **Entonces** la vacante queda CERRADA y la empresa no puede reabrirla
+- **Y** sus candidatos en proceso pasan a RECHAZADA con el mensaje "La vacante ya no está disponible.
+  Te invitamos a seguir postulando" y aviso; los seleccionados no cambian
+- **Y** la empresa recibe aviso con el motivo
+- Regla de la vacante: RN-VAC-12.
 
-### RN-ADM-07 · Toda decisión administrativa queda auditada (quién, cuándo, qué, motivo)
-Decisión: ❓ Abierta (P-ADM-06) · Código: 🟠 Parcial (HZ-36)
+### RN-ADM-07 · Toda acción administrativa queda en una bitácora
+Decisión: 🟢 Aprobada (DEC-050) · Código: 🟠 Parcial (HZ-36)
+- Guarda quién, cuándo, qué, sobre quién o qué, motivo y estado antes y después.
+- Incluye el envío de la solicitud de la empresa y las acciones automáticas como "Sistema".
+- No se edita ni se borra; se conserva aunque la cuenta se borre, sin datos personales.
+- Solo la ven los admins.
 
 ### RN-ADM-08 · Los admins se enteran de las empresas pendientes de revisión
 Decisión: ❓ Abierta (P-NOT-04) · Código: 🟠 Solo como conteo en el panel; sin aviso
 
+### RN-ADM-09 · La escuela busca estudiantes, corrige su matrícula y desactiva su cuenta
+Decisión: 🟢 Aprobada (DEC-045) · Código: ⬜ No existe (HZ-44)
+- Busca por nombre, matrícula o correo.
+- La ficha muestra datos de cuenta, estatus académico y estado de la cuenta; no muestra postulaciones.
+- Corrige la matrícula con motivo (RN-CTA-20) y desactiva o reactiva la cuenta (RN-CTA-11).
+
+### RN-ADM-10 · No se promete plazo de revisión; se mide cuánto espera cada solicitud
+Decisión: 🟢 Aprobada (DEC-051) · Código: ⬜ No existe (no se guarda la fecha de envío)
+- La empresa ve "Enviada el <fecha>" en su panel.
+- El admin ve cuántos días lleva cada solicitud, ordenadas de la más antigua a la más reciente.
+
 ## 3. Preguntas abiertas de este dominio
 
-P-ADM-01 a P-ADM-07 en [`preguntas-abiertas.md`](preguntas-abiertas.md#administración).
+P-ADM-01 a P-ADM-07 en [`preguntas-abiertas.md`](preguntas-abiertas.md#administración): todas
+respondidas (2026-10-20 y 2026-10-21). Queda P-NOT-04 (aviso a los admins).
 
 ## 4. Hallazgos relacionados
 
-HZ-18, HZ-19, HZ-26, HZ-27, HZ-32, HZ-34, HZ-36, HZ-44 en [`hallazgos.md`](hallazgos.md).
+HZ-18, HZ-19, HZ-26, HZ-27, HZ-32, HZ-34, HZ-36, HZ-44, HZ-68, HZ-69 en [`hallazgos.md`](hallazgos.md).

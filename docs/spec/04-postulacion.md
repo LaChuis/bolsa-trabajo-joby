@@ -203,9 +203,9 @@ Decisión: 🟢 Aprobada (DEC-024, DEC-030) · Código: ❌ Hoy crea una reserva
 Decisión: 🟡 Por ratificar · Código: ❌ No cumple (la empresa no ve reservas declinadas o vencidas, HZ-33; se resuelve al retirar las plazas, DEC-024)
 
 ### RN-POS-10 · Toda postulación termina con una respuesta para el estudiante
-Decisión: 🟢 Aprobada (empresa: DEC-019, DEC-023, DEC-026 · vacante cerrada o vencida: DEC-031, DEC-033) · Código: ❌ No cumple (HZ-27)
-Ningún evento (pausa, vencimiento, cierre, suspensión de la empresa) deja una postulación "en
-proceso" sin plazo.
+Decisión: 🟢 Aprobada (empresa: DEC-019, DEC-023, DEC-026 · vacante cerrada o vencida: DEC-031, DEC-033 · retirada por la escuela: DEC-046) · Código: ❌ No cumple (HZ-27)
+Ningún evento (pausa, vencimiento, cierre, retiro por la escuela, suspensión de la empresa) deja una
+postulación "en proceso" sin plazo.
 
 ### RN-POS-11 · El mensaje al estudiante es obligatorio al seleccionar y opcional en "En revisión" y al rechazar
 Decisión: 🟢 Aprobada (DEC-030, DEC-040) · Código: 🟠 El servidor lo exige en todos los cambios; el formulario no lo indica (HZ-13)
