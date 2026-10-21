@@ -500,8 +500,8 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 - **Motivo:** dos botones casi iguales confundían a la empresa, y el estudiante y la lista de la
   empresa no distinguían "recepción cerrada" de "concluida". Una vacante pausada y olvidada no queda
   en el limbo, porque vence en su fecha límite (DEC-031, DEC-032).
-- **Pendiente:** cómo tratar las postulaciones que estén dentro de la ventana de gracia al cerrar
-  depende de P-POS-02 (hoy el trabajo de cierre las salta y vuelve después).
+- **Ventana de gracia:** como se mantiene (DEC-038), las postulaciones que estén dentro de sus 5
+  minutos al cerrar se resuelven al terminar su gracia, como hace hoy el trabajo de cierre.
 - **Alternativas descartadas:** mantener las tres acciones con mejores textos.
 - **Reglas afectadas:** RN-VAC-05, RN-VAC-06, RN-POS-08, RN-EMP-07.
 
@@ -544,6 +544,115 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 - **Alternativas descartadas:** públicas e indexables (como hoy); solo con cuenta.
 - **Reglas afectadas:** RN-VAC-03.
 
+### DEC-037 · Al seleccionar, la empresa ve el correo y el teléfono del estudiante; no se abre chat
+- **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Vigente
+- **Pregunta:** P-POS-07
+- **Decisión:**
+  - Al seleccionar a un candidato, su expediente muestra a la empresa el correo de la cuenta del
+    estudiante y, si lo registró, su teléfono. Antes de seleccionar no los ve.
+  - Se agrega al perfil del estudiante un campo opcional "Teléfono de contacto".
+  - El modal de postular avisa: "Si la empresa te selecciona, verá tu correo y tu teléfono".
+  - Seleccionar no crea invitación de chat ni perfiles de comunidad, y no depende de ellos: si
+    algo de chat o comunidad falla, la selección no se revierte.
+  - Si el chat sigue existiendo por separado ("Invitar a Conversar") se decide en P-GEN-02.
+- **Motivo:** "Seleccionada" significa continuar fuera de Joby (DEC-030), y hoy la empresa no tiene
+  ningún dato para hacerlo: el expediente no trae correo ni teléfono y el ícono de sobre muestra la
+  matrícula (HZ-64). Indeed comparte el teléfono del CV y un correo intermedio al postular; aquí se
+  comparte solo al seleccionar. El teléfono cubre el caso de egresados cuyo correo UT se desactive
+  (pendiente con Vinculación).
+- **Alternativas descartadas:** solo correo; mantener la invitación de chat automática (el estudiante
+  debe aceptarla, el chat no tiene moderación y su falla revierte la selección).
+- **Reglas afectadas:** RN-POS-13, RN-POS-15. Corrige HZ-23 y HZ-64.
+
+### DEC-038 · El estudiante solo puede editar o cancelar su postulación durante 5 minutos
+- **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Vigente
+- **Pregunta:** P-POS-02
+- **Decisión:** se mantiene como hoy (D-06): durante 5 minutos después de postular puede editarla,
+  cancelarla o reactivarla y la empresa todavía no la ve; después no puede retirarse ni volver a
+  postular a esa vacante.
+- **Motivo:** decisión del PM; el mecanismo ya funciona y tiene pruebas.
+- **Alternativas descartadas:** mantener la gracia y además permitir retirarse mientras esté en
+  proceso; quitar la gracia y permitir retirarse mientras esté en proceso.
+- **Pendiente de corregir:** tras cancelar dentro de la gracia, la vacante muestra "Solicitud Enviada
+  con Éxito" aunque puede volver a postular (HZ-66).
+- **Reglas afectadas:** RN-POS-03, RN-POS-04. HZ-43 se cierra sin cambio.
+
+### DEC-039 · Para postular se pide ubicación, biografía, una habilidad y un CV
+- **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Vigente
+- **Pregunta:** P-POS-03
+- **Decisión:** para postular, el perfil **actual** del estudiante debe tener estado y municipio
+  elegidos, biografía, al menos una habilidad y un CV. No se exigen foto ni experiencia o proyectos, y no
+  hay bloqueo por estatus académico (DEC-013). Se revisa en cada postulación: haber llegado al 100 %
+  alguna vez (`perfil_completado_at`) ya no basta. Si falta algo, el aviso enumera solo lo que le
+  falta a ese estudiante.
+- **Motivo:** la foto no sirve para evaluar; muchos estudiantes no tienen experiencia; y hoy la
+  experiencia que se agrega en `/perfil` ni siquiera cuenta (HZ-09). Revisar el perfil actual evita
+  postular con el CV borrado.
+- **Alternativas descartadas:** solo datos y CV; 100 % como hoy.
+- **Reglas afectadas:** RN-POS-01, RN-POS-02. Corrige HZ-40; HZ-09 deja de bloquear la postulación.
+
+### DEC-040 · El mensaje es opcional en "En revisión" y al rechazar, con texto predeterminado
+- **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Vigente
+- **Pregunta:** P-POS-04 (completa la parte que DEC-030 dejó abierta)
+- **Decisión:**
+  - **En revisión:** mensaje opcional; si no escribe, Joby envía "La empresa está revisando tu
+    postulación".
+  - **Rechazar:** mensaje opcional; si no escribe, Joby envía "Gracias por tu interés. En esta ocasión
+    la empresa decidió continuar con otros candidatos".
+  - **Seleccionar:** obligatorio (DEC-030).
+  - Máximo 1000 caracteres (D-06). El formulario muestra cuál es obligatorio y cuál opcional.
+- **Motivo:** menos fricción para la empresa sin dejar al estudiante sin una respuesta respetuosa.
+- **Alternativas descartadas:** obligatorio al rechazar; obligatorio siempre (lo que hoy exige el
+  servidor sin que el formulario lo indique, HZ-13).
+- **Reglas afectadas:** RN-POS-11. Corrige HZ-13.
+
+### DEC-041 · Las postulaciones terminadas salen de "Todas" a los 30 días, pero siguen en su pestaña
+- **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Vigente (modifica D-06)
+- **Pregunta:** P-POS-06
+- **Decisión:** en "Mis postulaciones", las "No seleccionadas" y "Canceladas" dejan de aparecer en la
+  pestaña "Todas" a los 30 días de terminar, pero siguen visibles en sus pestañas "No seleccionadas" y
+  "Canceladas". El filtro se aplica en la consulta, para que los conteos y "Cargar más" coincidan con lo
+  que se muestra. La empresa sigue viendo todas.
+- **Motivo:** la vista principal queda limpia y el estudiante conserva su historial; hoy desaparecen por
+  completo, los conteos incluyen las ocultas y una página puede salir vacía (HZ-15).
+- **Alternativas descartadas:** no ocultar nada; ocultarlas por completo como hoy.
+- **Reglas afectadas:** RN-POS-14. Corrige HZ-15.
+
+### DEC-042 · Se mantiene la copia del perfil y del CV; cada CV se guarda una sola vez
+- **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Vigente
+- **Pregunta:** P-POS-08
+- **Decisión:**
+  - Cada postulación conserva la copia del perfil y del CV con que se envió (D-06); la empresa ve eso
+    aunque el estudiante cambie su perfil después.
+  - Cada archivo de CV se guarda **una sola vez** en la base de datos actual y las postulaciones lo
+    referencian, en vez de copiar el PDF en cada una.
+  - Las listas (candidatos de la empresa y "Mis postulaciones") no envían el CV al navegador; el PDF se
+    abre por una dirección que revisa que quien lo pide sea la empresa de esa postulación, el propio
+    estudiante o un admin.
+  - Sin servicio de archivos externo por ahora; se puede migrar después sin cambiar esta regla.
+- **Motivo:** costo cero para el MVP. Vercel Blob gratuito incluye 1 GB, pero al pasarse se bloquea
+  30 días; el plan gratuito de Neon (que sugiere la configuración del repo, sin confirmar en
+  producción) da de 0.5 a 1 GB, y hoy un estudiante que postula a 10 vacantes guarda su CV 10 veces.
+- **Alternativas descartadas:** servicio de archivos; como hoy; sin copia (perfil actual).
+- **Reglas afectadas:** RN-POS-05. Corrige HZ-16 y HZ-58.
+
+### DEC-043 · No hay límite de postulaciones por estudiante
+- **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Vigente
+- **Pregunta:** P-POS-09
+- **Decisión:** sin límite de postulaciones activas ni por día en el MVP (como hoy).
+- **Motivo:** pocos estudiantes y pocas vacantes; un tope solo agregaría reglas.
+- **Alternativas descartadas:** un máximo de postulaciones activas.
+
+### DEC-044 · Se mantiene el aviso de estadía antes de postular
+- **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Vigente
+- **Pregunta:** P-POS-10
+- **Decisión:** en vacantes de estadía, el modal de postular sigue mostrando el aviso de trámites en
+  Vinculación Académica con la casilla "Entiendo que…" (D-03). Se corrige el texto de "Acerca de" que dice
+  "Los alumnos de los últimos cuatrimestres aplican…" (`AcercaDeClient.tsx:160`), que contradice D-03.
+- **Motivo:** informa sin bloquear por estatus académico.
+- **Alternativas descartadas:** quitar el aviso.
+- **Reglas afectadas:** RN-POS-16.
+
 ## Acuerdos heredados por ratificar
 
 Acuerdos registrados por el equipo antes de este spec, en `LINEA_BASE_UX.md` y `LINEA_BASE_EMPRESA.md`
@@ -557,13 +666,13 @@ Resultado: ✅ ratificado · ✏️ modificado · ⚫ retirado · ❓ pendiente.
 |---|---|---|
 | D-01 | Catálogo público; sesión para postular; tras verificar, perfil y luego regreso a la vacante | ✅ Retorno ratificado (DEC-008; el código no lo cumplía) · ✅ catálogo público ratificado, sin indexar en buscadores (DEC-036) |
 | D-02 | Estudiantes y egresados con correo `@utchetumal.edu.mx` y matrícula | ✅ Ratificado (DEC-004) |
-| D-03 | Sin bloqueo por estatus académico; aviso de trámites en estadías | ✅ Sin bloqueo por estatus (DEC-013; se elimina `INACTIVO`) · ❓ perfil mínimo: P-POS-03 · ❓ aviso: P-POS-10 |
+| D-03 | Sin bloqueo por estatus académico; aviso de trámites en estadías | ✅ Sin bloqueo por estatus (DEC-013; se elimina `INACTIVO`) · ✅ aviso ratificado (DEC-044) · perfil mínimo definido: ubicación, biografía, una habilidad y CV (DEC-039) |
 | D-04 | Verificación con razón social, RFC, ubicación, contacto autorizado y CSF; logo, descripción y fotos son "información pública, no de verificación"; CSF privada y temporal | ✏️ **Modificado:** logo, descripción y una foto pasan a ser requisito para enviar y aprobar (DEC-028) · ✅ CSF ratificada y ampliada con retención y bitácora (DEC-021) |
 | D-05 | Matriz de estados; editar en SIN_ENVIAR, PENDIENTE y REQUIERE_CAMBIOS; APROBADA bloqueada; reactivar → PENDIENTE | ✏️ **Modificado:** no se edita en PENDIENTE (DEC-016); la aprobada edita sus datos públicos (DEC-017); reactivar → APROBADA (suspendida) o REQUIERE_CAMBIOS (rechazada) (DEC-022); se puede suspender desde REQUIERE_CAMBIOS (DEC-026) · ❓ otros orígenes: P-ADM-02 |
-| D-06 | Gracia de 5 min; mensajes de 1000 caracteres; ocultar terminadas a 30 días; snapshot | ❓ P-POS-02, P-POS-06, P-POS-08 |
+| D-06 | Gracia de 5 min; mensajes de 1000 caracteres; ocultar terminadas a 30 días; snapshot | ✅ gracia ratificada (DEC-038) · ✅ 1000 caracteres (DEC-040) · ✏️ **Modificado:** a los 30 días salen de "Todas" pero siguen en su pestaña (DEC-041) · ✅ snapshot ratificado, con el CV guardado una sola vez (DEC-042) |
 | D-07 | Solo cifras verificables en portada; testimonios diferidos | ⚪ Fuera del núcleo |
 | D-08 | Formulario de ayuda conectado a notificaciones de admin | ⚪ Fuera del núcleo |
 | D-09 | Roles ADMIN y SUPERADMIN | ❓ P-ADM-04 |
 | Fase 3 (2026-10-05) | Solo la empresa aprobada evalúa candidatos y concluye la selección; PAUSADA y VENCIDA solo bloquean postulaciones nuevas; "Cerrar recepción" y "Concluir selección" separados; reservas confirmables hasta su plazo tras concluir o suspender; suspender no altera vacantes cerradas o vencidas | ✏️ **Mayormente reemplazado:** se retiran las reservas (DEC-024); la suspensión congela todos los procesos y los cierra a los 30 días (DEC-026); en correcciones la empresa marca EN_REVISION, rechaza y concluye, pero no selecciona (DEC-019), y tras reenviar solo ve (DEC-029); se retira "Cerrar recepción" y "Concluir selección" pasa a ser "Cerrar vacante", que resuelve a los pendientes en el momento (DEC-033) · ✅ PAUSADA y VENCIDA siguen bloqueando solo postulaciones nuevas, con cierre de pendientes a 30 días de la fecha límite (DEC-031) |
-| Diseño de cupos (análisis del equipo; commit `9aae903`, 2026-09-22) | Número de plazas por vacante, cierre automático al cubrirlas, chat abierto al aceptar | ⚫ **Retirado:** plazas y cierre por cupo (DEC-024, DEC-025) · ❓ chat al aceptar: P-POS-07 |
+| Diseño de cupos (análisis del equipo; commit `9aae903`, 2026-09-22) | Número de plazas por vacante, cierre automático al cubrirlas, chat abierto al aceptar | ⚫ **Retirado:** plazas y cierre por cupo (DEC-024, DEC-025) y chat automático al seleccionar; la empresa ve correo y teléfono (DEC-037) |
 | Baja del estudiante (implementada sin acuerdo; la pantalla lo decía explícitamente) | Borrar sus postulaciones al suspender su cuenta | ✏️ **Modificado:** se cancelan y conservan; se anonimizan al borrado (DEC-009) |

@@ -1,25 +1,30 @@
 # 04 · Postulación
 
-Requisitos para postular, ventana de gracia, decisión de la empresa, reserva de plaza y cierre.
+Requisitos para postular, ventana de gracia, decisión de la empresa, contacto, copia del perfil y cierre.
 
 ## Resumen
 
 - El camino feliz funciona: el estudiante postula, la empresa abre el expediente, decide, y el
   estudiante ve el resultado.
-- **"Aceptada" no es una decisión final**: crea una reserva de 3 días que el estudiante debe
-  confirmar. Ni el estudiante ni la empresa lo entienden con claridad (HZ-33, P-POS-01).
-- Pasados 5 minutos el estudiante **ya no puede retirarse** (HZ-43, P-POS-02).
-- El único camino que resuelve una postulación es que la empresa, estando aprobada, decida a mano. Los
-  demás la dejan "en proceso" para siempre (HZ-27).
-- Aceptar a un candidato depende del chat y la comunidad (HZ-23).
+- **"Seleccionada" pasa a ser el final dentro de Joby** y significa que la empresa quiere continuar con
+  el estudiante fuera de la app (DEC-024, DEC-030); hoy todavía crea una reserva de 3 días (HZ-33).
+- **La empresa no tiene ningún dato de contacto del estudiante** fuera del chat (HZ-64); al seleccionar
+  verá su correo y un teléfono opcional, sin chat automático (DEC-037).
+- Pasados 5 minutos el estudiante no puede retirarse; se mantiene así (DEC-038).
+- Hoy se exige el 100 % del perfil, y la experiencia nueva no cuenta (HZ-09); se pasa a ubicación,
+  biografía, una habilidad y CV (DEC-039).
+- Cada postulación copia el PDF completo del CV en la base y lo manda al navegador (HZ-16, HZ-58); se
+  conserva la copia, pero cada CV se guarda una sola vez (DEC-042).
 
 ## 1. Cómo funciona hoy
 
-### 1.1 Requisitos para postular — `src/actions/postulaciones.ts:42-77`
-1. Cuenta de estudiante verificada.
-2. Estatus académico distinto de `INACTIVO` ⚠️ (contradice D-03, HZ-40).
-3. Perfil al 100 % o haberlo completado alguna vez (`perfil_completado_at`). El 100 % se calcula en
-   `src/lib/perfilEstudiante.ts`:
+Verificado el 2026-10-20 sobre `develop`.
+
+### 1.1 Requisitos para postular — `src/actions/postulaciones.ts:28-77`
+1. Cuenta de estudiante activa y con correo verificado.
+2. Estatus académico distinto de `INACTIVO` ⚠️ (contradice D-03, HZ-40). Ningún código asigna `INACTIVO`.
+3. Perfil al 100 % o haberlo completado alguna vez (`perfil_completado_at`, que nunca se borra). El
+   100 % se calcula en `src/lib/perfilEstudiante.ts`:
 
 | Requisito | Peso |
 |---|---|
@@ -27,22 +32,27 @@ Requisitos para postular, ventana de gracia, decisión de la empresa, reserva de
 | Ubicación y biografía | 20 % |
 | Al menos una habilidad | 20 % |
 | Foto de perfil | 15 % |
-| CV | 15 % |
+| CV (subido, generado con plantilla o Magic CV) | 15 % |
 | Experiencia o proyecto | 10 % ⚠️ (HZ-09) |
 
 4. La vacante es visible (ver `03-vacante.md`) y su proceso no ha concluido.
-5. Una sola postulación por estudiante y vacante (restricción única en la base).
-6. Si es vacante de estadía, se muestra un aviso sobre los trámites en Vinculación (D-03).
+5. Una sola postulación por estudiante y vacante (restricción única en la base). No hay límite de
+   postulaciones activas ni por día.
+6. Si es vacante de estadía, el modal muestra el aviso de trámites en Vinculación Académica con la
+   casilla "Entiendo que…" (D-03, `avisoEstadia.ts:11-12`); solo lo exige el navegador.
 
 ⚠️ HZ-09: la experiencia que el estudiante agrega hoy en `/perfil` se guarda en un modelo nuevo que
-**no cuenta** para el 100 %; solo cuentan los proyectos o las experiencias del modelo anterior, que ya
-no se puede editar.
+**no cuenta** para el 100 %. El aviso "Perfil Incompleto" muestra una lista fija, no lo que de verdad
+le falta (`ProfileWarningModal.tsx:26-60`).
 
 ### 1.2 Envío y ventana de gracia
-- Se guarda una copia (snapshot) del perfil, del CV y de las condiciones de la vacante. La empresa ve
-  esa copia aunque el estudiante cambie su perfil después.
-- Durante **5 minutos** el estudiante puede editarla o cancelarla y la empresa todavía no la ve.
+- Se guarda una copia del perfil, del CV y de las condiciones de la vacante (§1.7).
+- Durante **5 minutos** el estudiante puede editarla, cancelarla o reactivarla desde "Mis postulaciones"
+  (contador "EDITABLE: m:ss") y la empresa todavía no la ve.
 - Pasado ese tiempo **no puede retirarse ni volver a postular** a esa vacante (HZ-43).
+- ⚠️ Tras cancelar dentro de la gracia, la vacante le muestra "Solicitud Enviada con Éxito" aunque podría
+  volver a postular (HZ-66).
+- El aviso a la empresa de una postulación nueva se crea solo cuando corre el cron (HZ-02).
 
 ### 1.3 Decisión de la empresa — `postulaciones.ts:436-700`, `src/lib/transicionesPostulacion.ts`
 
@@ -64,11 +74,13 @@ stateDiagram-v2
     CANCELADA --> [*]
 ```
 
-- Solo una empresa `APROBADA` cambia estados; se exige un **mensaje al estudiante** en todos los
-  cambios (el formulario no lo marca como obligatorio, HZ-13).
+- Botones de la empresa: "En Revisión", "Seleccionar" y "Rechazar"
+  (`ModalCambiarEstatusCandidato.tsx:22-43`). Solo una empresa `APROBADA` cambia estados.
+- El servidor exige un **mensaje al estudiante** de 1 a 1000 caracteres en todos los cambios; el
+  formulario no lo marca como obligatorio y, si queda vacío, el envío falla (HZ-13).
 - `ACEPTADA`, `RECHAZADA` y `CANCELADA` son finales.
-- Cada decisión (en revisión, aceptada, rechazada) crea un evento de historial, una notificación en
-  la app para el estudiante y un correo en la cola (HZ-02). Pasar a `VISTA` solo registra el evento.
+- Cada decisión crea un evento de historial, una notificación en la app y un correo en la cola (HZ-02).
+  Al seleccionar, la notificación y el correo usan un texto fijo y el mensaje solo queda en el historial.
 
 ### 1.4 Reserva de plaza ⚫ Se retira (DEC-024) — `src/lib/postulaciones/seleccionarCandidato.ts`, `responderOfertaPlaza.ts`
 > Funcionalidad introducida en `9aae903` (2026-09-22). Se documenta tal como existe para referencia;
@@ -87,10 +99,10 @@ Cómo funciona hoy (verificado 2026-10-20):
   `ACEPTADA` ("Seleccionada").
 - Una vacante con postulaciones no se puede eliminar, solo cerrar (`vacantes.ts:452-466`).
 
-Al pasar a `ACEPTADA`:
+Al pasar a `ACEPTADA`, en una sola transacción (`seleccionarCandidato.ts:47-318`):
 1. Se crea una **reserva** (`RESERVADA`) que vence en **3 días**.
 2. Se crean perfiles de comunidad del estudiante y la empresa (la empresa con perfil público) y una
-   **invitación de chat** (HZ-23).
+   **invitación de chat** de 14 días. Si algo de esto falla, se revierte toda la selección (HZ-23).
 3. El estudiante ve un banner para **confirmar** o **declinar**.
 
 | Resultado | Reserva | Postulación | Qué ve cada lado |
@@ -103,29 +115,63 @@ Al pasar a `ACEPTADA`:
 permite confirmarla (HZ-33).
 
 ### 1.5 Lo que ve el estudiante — `src/app/(dashboard)/mis-postulaciones`
-Pestañas por estado, historial de eventos, banner de reserva. Las `RECHAZADA` y `CANCELADA` se ocultan
-a los 30 días (D-06). ⚠️ Recibe en el navegador la nota interna de la empresa y datos privados de la
-empresa (HZ-04). ⚠️ La paginación puede dejar pestañas vacías (HZ-15).
+- Pestañas Todas, En Proceso, Seleccionadas, No seleccionadas y Canceladas; historial de eventos; banner
+  de reserva.
+- Las `RECHAZADA` y `CANCELADA` desaparecen por completo a los 30 días (D-06), solo en web y filtrando
+  después de la consulta: los conteos incluyen las ocultas y una página puede salir vacía (HZ-15). La API
+  móvil devuelve todo.
+- La tarjeta "Mensaje de la empresa" también muestra textos del sistema y del propio estudiante (HZ-67).
+- ⚠️ Recibe en el navegador la nota interna de la empresa, datos privados de la empresa y los CVs
+  completos de sus postulaciones (HZ-04, HZ-16).
+
+### 1.6 Contacto entre la empresa y el estudiante
+- El expediente (`perfil-estudiante-snapshot/[id]/page.tsx`) **no muestra correo ni teléfono**: el
+  estudiante no tiene campo de teléfono, el correo de su cuenta no está en la copia del perfil, y el
+  ícono de sobre muestra la matrícula (`:223-224`). La única excepción es el CV generado en Joby, que
+  incluye el correo (HZ-64).
+- El único canal es el chat: la invitación automática al seleccionar o "Invitar a Conversar" desde el
+  expediente (`ExpedienteDecisionBar.tsx:128-137`), que el estudiante debe aceptar. El chat no tiene
+  moderación ni reportes, y sus documentos se guardan en la base.
+
+### 1.7 Copia del perfil y del CV — `src/lib/postulaciones/snapshot.ts`, `postulaciones.ts:105-168`
+- `perfil_snapshot` (JSON): identidad (nombre, matrícula, carrera, ubicación), biografía, habilidades,
+  idiomas, experiencia, proyectos, educación y enlaces.
+- `cv_url_snapshot`: el PDF completo en base64 (hasta 5 MB, un tercio más al codificarlo) **dentro de
+  la base**, copiado en cada postulación (HZ-16). No hay servicio de archivos.
+- `vacante_snapshot`: condiciones de la vacante; ninguna pantalla lo muestra (HZ-62).
+- La lista de candidatos y "Mis postulaciones" envían esos PDF al navegador aunque no los muestren
+  (HZ-58, HZ-16).
 
 ## 2. Reglas
 
 ### RN-POS-01 · Cualquier estudiante verificado puede postular, sin importar su estatus académico (D-03)
-Decisión: 🟢 Aprobada en cuanto al estatus (DEC-013: se elimina `INACTIVO`) · ❓ perfil mínimo (P-POS-03) · Código: ❌ No cumple (bloquea `INACTIVO`, HZ-40)
+Decisión: 🟢 Aprobada (DEC-013, DEC-039) · Código: ❌ No cumple (bloquea `INACTIVO`, HZ-40)
 
-### RN-POS-02 · Para postular se exige un perfil mínimo definido
-Decisión: ❓ Abierta (P-POS-03) · Código: 🟠 Exige 100 % con foto y experiencia/proyecto; la experiencia nueva no cuenta (HZ-09)
+### RN-POS-02 · Para postular, el perfil actual tiene ubicación, biografía, una habilidad y un CV
+Decisión: 🟢 Aprobada (DEC-039) · Código: ❌ No cumple (exige 100 % con foto y experiencia o proyecto, o haberlo tenido alguna vez; HZ-09)
+- **Dado** un estudiante verificado
+- **Cuando** postula
+- **Entonces** su perfil actual debe tener estado y municipio elegidos, biografía, al menos una habilidad
+  y un CV
+- No se exigen foto ni experiencia o proyectos.
+- Si falta algo, el aviso enumera solo lo que le falta.
 
 ### RN-POS-03 · Un estudiante postula una sola vez por vacante
-Decisión: 🟡 Por ratificar · ❓ volver a postular tras retirarse (P-POS-02) · Código: ✅ Cumple
+Decisión: 🟢 Aprobada (DEC-038) · Código: ✅ Cumple
+Dentro de los 5 minutos de gracia puede cancelar y reactivar; después no puede volver a postular.
 
-### RN-POS-04 · El estudiante puede retirar su postulación mientras no esté resuelta
-Decisión: ❓ Abierta (P-POS-02) · Código: ❌ No cumple (solo 5 min, HZ-43)
+### RN-POS-04 · El estudiante puede editar o cancelar su postulación solo durante 5 minutos
+Decisión: 🟢 Aprobada (DEC-038) · Código: ✅ Cumple (el botón de la vacante dice "enviada" tras cancelar, HZ-66)
+Durante ese tiempo la empresa no la ve. Después no puede retirarse.
 
-### RN-POS-05 · La empresa ve la postulación tal como se envió (snapshot)
-Decisión: 🟡 Por ratificar (D-06) · ❓ P-POS-08 · Código: ✅ Cumple
+### RN-POS-05 · La empresa ve la postulación tal como se envió (copia del perfil y del CV)
+Decisión: 🟢 Aprobada (D-06, DEC-042) · Código: 🟠 La copia existe, pero el PDF se duplica en cada postulación y viaja al navegador (HZ-16, HZ-58)
+- Cada archivo de CV se guarda una sola vez en la base y las postulaciones lo referencian.
+- Las listas no envían el CV; se abre por una dirección que revisa permisos (empresa de esa postulación,
+  el estudiante o un admin).
 
-### RN-POS-06 · Solo una empresa aprobada selecciona; en correcciones también marca EN_REVISION, rechaza y concluye
-Decisión: 🟢 Aprobada (DEC-019, DEC-029) · Código: 🟠 Hoy solo la empresa aprobada cambia estados; en correcciones no puede rechazar ni concluir
+### RN-POS-06 · Solo una empresa aprobada selecciona; en correcciones también marca EN_REVISION, rechaza y cierra
+Decisión: 🟢 Aprobada (DEC-019, DEC-029) · Código: 🟠 Hoy solo la empresa aprobada cambia estados; en correcciones no puede rechazar ni cerrar
 - Seleccionar exige APROBADA.
 - En REQUIERE_CAMBIOS, después de haber estado aprobada: EN_REVISION, rechazar y "Cerrar vacante" (DEC-033).
 - En PENDIENTE tras reenviar sus correcciones: solo ve (DEC-029).
@@ -141,6 +187,7 @@ Decisión: 🟢 Aprobada (DEC-024, DEC-030) · Código: ❌ Hoy crea una reserva
 - **Entonces** queda ACEPTADA ("Seleccionada") sin reserva, confirmación ni vencimiento
 - **Y** el estudiante recibe el aviso "La empresa quiere continuar contigo y te contactará para los
   siguientes pasos" junto con el mensaje de la empresa (entrevista, pruebas u oferta)
+- **Y** la empresa ve su correo y su teléfono (RN-POS-15)
 - Entrevistas, pruebas, oferta y contratación se coordinan fuera de la app; si al final no lo contrata,
   nada cambia en Joby
 - El modal de la empresa advierte: "Selecciona a quien quieras contactar para seguir el proceso fuera de
@@ -160,22 +207,43 @@ Decisión: 🟢 Aprobada (empresa: DEC-019, DEC-023, DEC-026 · vacante cerrada 
 Ningún evento (pausa, vencimiento, cierre, suspensión de la empresa) deja una postulación "en
 proceso" sin plazo.
 
-### RN-POS-11 · El mensaje al estudiante es obligatorio al seleccionar; en los demás cambios, <obligatorio | opcional>
-Decisión: 🟢 al seleccionar (DEC-030) · ❓ EN_REVISION y rechazo (P-POS-04) · Código: 🟠 El servidor lo exige en todos los cambios; el formulario no (HZ-13)
+### RN-POS-11 · El mensaje al estudiante es obligatorio al seleccionar y opcional en "En revisión" y al rechazar
+Decisión: 🟢 Aprobada (DEC-030, DEC-040) · Código: 🟠 El servidor lo exige en todos los cambios; el formulario no lo indica (HZ-13)
+- Si la empresa no escribe en "En revisión", Joby envía "La empresa está revisando tu postulación".
+- Si no escribe al rechazar, Joby envía "Gracias por tu interés. En esta ocasión la empresa decidió
+  continuar con otros candidatos".
+- Máximo 1000 caracteres. El formulario marca cuándo es obligatorio.
 
 ### RN-POS-12 · El estudiante nunca ve las notas internas ni datos privados de la empresa
 Decisión: 🟡 Por ratificar · Código: ❌ No cumple (HZ-04)
 
-### RN-POS-13 · Aceptar a un candidato no depende de funciones extra (chat, comunidad)
-Decisión: ❓ Abierta (P-POS-07, P-GEN-02) · Código: ❌ No cumple (HZ-23)
+### RN-POS-13 · Seleccionar a un candidato no depende del chat ni de la comunidad
+Decisión: 🟢 Aprobada (DEC-037) · ❓ si el chat sigue existiendo aparte (P-GEN-02) · Código: ❌ No cumple (HZ-23)
+Seleccionar no crea invitaciones de chat ni perfiles de comunidad; una falla de esas funciones no
+revierte la selección.
 
-### RN-POS-14 · Las postulaciones terminadas se ocultan al estudiante a los 30 días (D-06)
-Decisión: 🟡 Por ratificar (D-06) · ❓ P-POS-06 · Código: 🟠 Solo en web; la API móvil devuelve todo
+### RN-POS-14 · Las postulaciones terminadas salen de "Todas" a los 30 días, pero siguen en su pestaña
+Decisión: 🟢 Aprobada (DEC-041, modifica D-06) · Código: 🟠 Hoy desaparecen por completo, solo en web, y los conteos no coinciden (HZ-15)
+- "No seleccionadas" y "Canceladas" con más de 30 días no aparecen en "Todas", pero sí en sus pestañas.
+- El filtro se aplica en la consulta, así los conteos y "Cargar más" coinciden.
+
+### RN-POS-15 · Al seleccionar, la empresa ve el correo y el teléfono del estudiante
+Decisión: 🟢 Aprobada (DEC-037) · Código: ⬜ No existe (HZ-64)
+- **Dado** un candidato seleccionado
+- **Entonces** su expediente muestra a la empresa el correo de su cuenta y, si lo registró, su teléfono
+- Antes de seleccionar no los ve.
+- El teléfono es un campo opcional nuevo del perfil del estudiante.
+- El modal de postular avisa: "Si la empresa te selecciona, verá tu correo y tu teléfono".
+
+### RN-POS-16 · En vacantes de estadía se avisa de los trámites en Vinculación antes de postular (D-03)
+Decisión: 🟢 Aprobada (DEC-044) · Código: ✅ Cumple en web (la API móvil no lo pide; "Acerca de" contradice D-03)
 
 ## 3. Preguntas abiertas de este dominio
 
-P-POS-01 a P-POS-10 en [`preguntas-abiertas.md`](preguntas-abiertas.md#postulación).
+P-POS-01 a P-POS-10 en [`preguntas-abiertas.md`](preguntas-abiertas.md#postulación): todas respondidas
+(2026-10-20).
 
 ## 4. Hallazgos relacionados
 
-HZ-04, HZ-09, HZ-13, HZ-15, HZ-16, HZ-23, HZ-27, HZ-33, HZ-40, HZ-43, HZ-61 en [`hallazgos.md`](hallazgos.md).
+HZ-04, HZ-09, HZ-13, HZ-15, HZ-16, HZ-23, HZ-27, HZ-33, HZ-40, HZ-43, HZ-58, HZ-61, HZ-62, HZ-64, HZ-66,
+HZ-67 en [`hallazgos.md`](hallazgos.md).

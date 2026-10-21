@@ -40,13 +40,13 @@ Columnas:
 
 | Evento | Hoy | Aviso | Estado | Propuesta |
 |---|---|---|---|---|
-| Estudiante **postula** | La empresa la ve a los 5 min; el aviso a la empresa depende del cron | Confirmación en pantalla | 🟠 | Aviso inmediato a la empresa ❓ P-POS-02 |
-| Estudiante **se retira** | Solo dentro de 5 min | — | 🟠 | Mientras no esté resuelta ❓ P-POS-02 |
-| Empresa **abre el expediente** | Pasa a VISTA | Visible en su historial | ✅ | ❓ ¿mostrar "vista" al estudiante? P-POS-05 |
-| Empresa **acepta** | Reserva de 3 días + invitación de chat + experiencia laboral (HZ-61); aviso "¡Felicidades! Has sido seleccionado/a" | En la app | 🟠 | **Decidido (DEC-024, DEC-030):** "Seleccionada" es el final y significa que la empresa quiere continuar; aviso genérico "La empresa quiere continuar contigo y te contactará" + mensaje obligatorio de la empresa; no crea experiencia laboral · chat: ❓ P-POS-07 |
+| Estudiante **postula** | La empresa la ve a los 5 min; el aviso a la empresa depende del cron | Confirmación en pantalla | 🟠 | **Decidido (DEC-038):** se mantienen los 5 minutos de gracia · envío del aviso: ❓ P-NOT-02 |
+| Estudiante **se retira** | Solo dentro de 5 min | — | ✅ | **Decidido (DEC-038):** se mantiene: solo dentro de 5 min |
+| Empresa **abre el expediente** | Pasa a VISTA | Visible en su historial | ✅ | **Decidido (DEC-030):** el estudiante sigue viendo "Vista" |
+| Empresa **acepta** | Reserva de 3 días + invitación de chat + experiencia laboral (HZ-61); aviso "¡Felicidades! Has sido seleccionado/a" | En la app | 🟠 | **Decidido (DEC-024, DEC-030):** "Seleccionada" es el final y significa que la empresa quiere continuar; aviso genérico "La empresa quiere continuar contigo y te contactará" + mensaje obligatorio de la empresa; no crea experiencia laboral; la empresa ve correo y teléfono, sin chat automático (DEC-037) |
 | Estudiante **no confirma** la reserva | Vence; la postulación sigue "Seleccionada" | No | ⚫ | Desaparece al retirar las plazas (DEC-024) |
 | Estudiante **declina** la plaza | La postulación sigue "Seleccionada"; la empresa no lo ve en su tabla | — | ⚫ | Desaparece: si el seleccionado se arrepiente se resuelve fuera de la app (DEC-024) |
-| Empresa **rechaza** | RECHAZADA con mensaje | En la app | ✅ | Mantener; ¿mensaje obligatorio? ❓ P-POS-04 |
+| Empresa **rechaza** | RECHAZADA con mensaje (obligatorio en el servidor, sin indicarlo en el formulario) | En la app | 🟠 | **Decidido (DEC-040):** mensaje opcional; si no escribe, texto predeterminado respetuoso |
 
 ## Eventos de la cuenta del estudiante
 

@@ -12,7 +12,7 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
 
 ## Resumen
 
-**Progreso:** 30 de 53 respondidas (más P-POS-04 en parte) · Cuentas ✅ · Empresa ✅ · Vacante ✅ (sesión del 2026-10-20).
+**Progreso:** 38 de 53 respondidas · Cuentas ✅ · Empresa ✅ · Vacante ✅ · Postulación ✅ (sesión del 2026-10-20).
 
 | ID | Pregunta | Prioridad |
 |---|---|---|
@@ -48,15 +48,15 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
 | P-VAC-05 | ✅ Plazas y cierre automático por cupo | 🟠 |
 | P-VAC-06 | ✅ Catálogo público sin cuenta | ⚪ |
 | P-POS-01 | ✅ ¿"Aceptada" = plaza ocupada? | 🔴 |
-| P-POS-02 | Ventana de gracia y retiro | 🔴 |
-| P-POS-03 | Perfil mínimo para postular | 🔴 |
-| P-POS-04 | Mensaje al decidir (al seleccionar ✅) | 🟠 |
+| P-POS-02 | ✅ Ventana de gracia y retiro | 🔴 |
+| P-POS-03 | ✅ Perfil mínimo para postular | 🔴 |
+| P-POS-04 | ✅ Mensaje al decidir | 🟠 |
 | P-POS-05 | ✅ Estados intermedios visibles | ⚪ |
-| P-POS-06 | Ocultar postulaciones a los 30 días | ⚪ |
-| P-POS-07 | Chat al aceptar | 🟠 |
-| P-POS-08 | Snapshot del perfil y CV | ⚪ |
-| P-POS-09 | Límite de postulaciones simultáneas | ⚪ |
-| P-POS-10 | Aviso de estadía | ⚪ |
+| P-POS-06 | ✅ Ocultar postulaciones a los 30 días | ⚪ |
+| P-POS-07 | ✅ Chat al aceptar | 🟠 |
+| P-POS-08 | ✅ Snapshot del perfil y CV | ⚪ |
+| P-POS-09 | ✅ Límite de postulaciones simultáneas | ⚪ |
+| P-POS-10 | ✅ Aviso de estadía | ⚪ |
 | P-ADM-01 | Qué administra la escuela en el MVP | 🔴 |
 | P-ADM-02 | Suspender o rechazar desde cualquier estado | 🟠 |
 | P-ADM-03 | ✅ Postulaciones de una empresa suspendida | 🔴 |
@@ -372,7 +372,8 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
   B) mantener la gracia y además permitir retirarse · C) mantener como hoy.
 - **Recomendación:** A.
 - **Afecta:** RN-POS-03, RN-POS-04.
-- **Respuesta:** ❓
+- **Respuesta:** ✅ 2026-10-20 · **C, como hoy**: 5 minutos para editar o cancelar; después no puede
+  retirarse ni volver a postular (DEC-038).
 
 ### P-POS-03 · ¿Qué perfil mínimo se exige para postular? 🔴
 - **Hoy:** 100 %, incluyendo foto y experiencia o proyecto (la experiencia nueva no cuenta, HZ-09), y
@@ -380,7 +381,8 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
 - **Opciones:** A) datos básicos + CV · B) datos básicos + CV + habilidades · C) 100 % (hoy).
 - **Recomendación:** B, sin foto obligatoria y sin bloqueo por estatus.
 - **Afecta:** RN-POS-01, RN-POS-02.
-- **Respuesta:** ❓
+- **Respuesta:** ✅ 2026-10-20 · **B**: estado y municipio, biografía, al menos una habilidad y un CV;
+  sin foto ni experiencia; se revisa el perfil actual en cada postulación (DEC-039).
 
 ### P-POS-04 · ¿Es obligatorio el mensaje al estudiante cuando la empresa decide? 🟠
 - **Hoy:** el servidor lo exige en todos los cambios; el formulario no lo marca (HZ-13).
@@ -388,8 +390,8 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
   rechazar · C) obligatorio siempre.
 - **Recomendación:** A.
 - **Afecta:** RN-POS-11.
-- **Respuesta:** 🟡 En parte (2026-10-20): **obligatorio al seleccionar**, porque ahí la empresa explica
-  si es entrevista u oferta (DEC-030). ❓ EN_REVISION y rechazo siguen abiertos.
+- **Respuesta:** ✅ 2026-10-20 · **Obligatorio al seleccionar** (DEC-030); **opcional con texto
+  predeterminado** en "En revisión" y al rechazar (DEC-040).
 
 ### P-POS-05 · ¿El estudiante ve los estados intermedios (VISTA, EN_REVISION)? ⚪
 - **Hoy:** sí.
@@ -402,7 +404,8 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
 - **Hoy:** sí para el estudiante en web (D-06); no en la app móvil ni para la empresa.
 - **Recomendación:** mantener solo para el estudiante, con opción de ver el historial.
 - **Afecta:** RN-POS-14.
-- **Respuesta:** ❓
+- **Respuesta:** ✅ 2026-10-20 · Salen de "Todas" a los 30 días, pero siguen en sus pestañas "No
+  seleccionadas" y "Canceladas"; filtro en la consulta (DEC-041).
 
 ### P-POS-07 · Al aceptar, ¿se abre un chat? 🟠
 - **Hoy:** se crea una invitación de chat y perfiles de comunidad automáticamente (HZ-23).
@@ -410,23 +413,26 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
   invitación.
 - **Recomendación:** A si P-GEN-02 congela el chat.
 - **Afecta:** RN-POS-13.
-- **Respuesta:** ❓
+- **Respuesta:** ✅ 2026-10-20 · **A**: sin chat automático; al seleccionar, la empresa ve el correo y
+  un teléfono opcional del estudiante (DEC-037). Hoy la empresa no tiene ningún dato de contacto
+  (HZ-64).
 
 ### P-POS-08 · ¿Se mantiene el snapshot del perfil y el CV? ⚪
 - **Hoy:** sí; el CV completo se copia en cada postulación (HZ-16).
 - **Recomendación:** mantener el snapshot; guardar el CV como archivo, no copiado en la base.
 - **Afecta:** RN-POS-05.
-- **Respuesta:** ❓
+- **Respuesta:** ✅ 2026-10-20 · Se mantiene la copia; cada CV se guarda una sola vez en la base actual y
+  las listas no lo envían al navegador; sin servicio de archivos por costo (DEC-042).
 
 ### P-POS-09 · ¿Hay límite de postulaciones simultáneas por estudiante? ⚪
 - **Hoy:** no.
 - **Recomendación:** sin límite en el MVP.
-- **Respuesta:** ❓
+- **Respuesta:** ✅ 2026-10-20 · Sin límite (DEC-043).
 
 ### P-POS-10 · ¿Se mantiene el aviso de estadía antes de postular? ⚪
 - **Hoy:** sí (D-03): avisa que los trámites se hacen en Vinculación Académica.
 - **Recomendación:** mantener.
-- **Respuesta:** ❓
+- **Respuesta:** ✅ 2026-10-20 · Mantener y corregir el texto de "Acerca de" (DEC-044).
 
 ---
 

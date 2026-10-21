@@ -22,21 +22,21 @@ candidato a ticket en Jira (proyecto **KAN**).
 | HZ-06 | 🟠 Alto | 0 | CTA | El código de verificación no limita intentos | ✅ DEC-007 | — |
 | HZ-07 | 🟠 Alto | 0 | CTA | Un tercero puede sobrescribir o borrar un registro pendiente | — | — |
 | HZ-08 | 🟠 Alto | 0 | CTA | Redirección abierta después del login | — | — |
-| HZ-09 | 🟠 Alto | 0 | POS | La experiencia agregada en `/perfil` no cuenta para poder postular | P-POS-03 | — |
+| HZ-09 | 🟠 Alto | 0 | POS | La experiencia agregada en `/perfil` no cuenta para poder postular | ✅ DEC-039 (deja de bloquear; el indicador del perfil sigue contándola mal) | — |
 | HZ-10 | 🟡 Medio | 0 | CTA | El servidor no valida los datos del registro | — | — |
 | HZ-11 | 🟡 Medio | 0 | CTA | Login y reactivación sin límite de intentos; se puede saber qué correos existen | ✅ DEC-007 | — |
 | HZ-12 | 🟡 Medio | 0 | VAC | El vencimiento de vacantes es perezoso y hay desfase de zona horaria | P-GEN-03 · ✅ DEC-031 (tarea diaria) | — |
-| HZ-13 | 🟡 Medio | 0 | POS | El servidor exige mensaje al decidir; el formulario no | ✅ DEC-030 al seleccionar · P-POS-04 | — |
+| HZ-13 | 🟡 Medio | 0 | POS | El servidor exige mensaje al decidir; el formulario no | ✅ DEC-030, DEC-040 | — |
 | HZ-14 | 🟡 Medio | 0 | CTA | Bucle de redirecciones con la cookie de registro pendiente | — | — |
-| HZ-15 | 🟡 Medio | 0 | POS | La paginación de "Mis postulaciones" deja pestañas vacías | — | — |
-| HZ-16 | 🟡 Medio | 0 | POS | El CV se copia completo en cada postulación y viaja al navegador | P-POS-08 | — |
+| HZ-15 | 🟡 Medio | 0 | POS | La paginación de "Mis postulaciones" deja pestañas vacías | ✅ DEC-041 | — |
+| HZ-16 | 🟡 Medio | 0 | POS | El CV se copia completo en cada postulación y viaja al navegador | ✅ DEC-042 | — |
 | HZ-17 | ⚪ Bajo | 0 | GEN | Rutas de prueba públicas y archivos sin uso versionados | — | — |
 | HZ-18 | ⚪ Bajo | 0 | ADM | Detalles del panel admin (ruta inexistente, pestaña inválida, sin paginación) | — | — |
 | HZ-19 | ⚪ Bajo | 0 | ADM | Permisos de superadmin incompletos y contraseña por defecto del admin | P-ADM-04 | — |
 | HZ-20 | ⚪ Bajo | 0 | CTA | La contraseña queda en `sessionStorage` durante el registro | — | — |
 | HZ-21 | ⚪ Bajo | 0 | CTA | Configuración valida la matrícula pero no la guarda | — | — |
 | HZ-22 | 🟠 Alto | 2 | GEN | El panel del estudiante depende de comunidad y chat | P-GEN-02 | — |
-| HZ-23 | 🟠 Alto | 2 | POS | Aceptar a un candidato crea perfiles de comunidad y una invitación de chat | P-POS-07 | — |
+| HZ-23 | 🟠 Alto | 2 | POS | Aceptar a un candidato crea perfiles de comunidad y una invitación de chat | ✅ DEC-037 | — |
 | HZ-24 | 🟡 Medio | 2 | GEN | El chat en tiempo real no funciona entre instancias de Vercel | P-GEN-02 | — |
 | HZ-25 | 🟡 Medio | 2 | GEN | App móvil no lista para producción y API duplicada expuesta | P-GEN-02 | — |
 | HZ-26 | 🟡 Medio | 2 | ADM | Acciones de moderación sin efecto | P-ADM-05 | — |
@@ -53,10 +53,10 @@ candidato a ticket en Jira (proyecto **KAN**).
 | HZ-37 | 🟡 Medio | 3-4 | CTA | El borrado de cuentas probablemente falla por relaciones | ✅ DEC-009, DEC-010, DEC-012 | — |
 | HZ-38 | 🟡 Medio | 3-4 | CTA | Los registros sin verificar nunca se eliminan | ✅ DEC-006 | — |
 | HZ-39 | 🟡 Medio | 3-4 | CTA | El retorno a la vacante tras registrarse (D-01) funciona a medias | ✅ DEC-008 | — |
-| HZ-40 | ⚪ Bajo | 3-4 | POS | Los requisitos para postular contradicen D-03 | ✅ DEC-013 (estatus) · perfil: P-POS-03 | — |
+| HZ-40 | ⚪ Bajo | 3-4 | POS | Los requisitos para postular contradicen D-03 | ✅ DEC-013, DEC-039 | — |
 | HZ-41 | ⚪ Bajo | 3-4 | CTA | El perfil público de un estudiante dado de baja sigue visible | ✅ DEC-009 | — |
 | HZ-42 | ⚪ Bajo | 3-4 | VAC | Editar una vacante no exige empresa aprobada | ✅ DEC-034, DEC-035 | — |
-| HZ-43 | 🟡 Medio | 3-4 | POS | El estudiante no puede retirarse pasados 5 minutos | P-POS-02 | — |
+| HZ-43 | 🟡 Medio | 3-4 | POS | El estudiante no puede retirarse pasados 5 minutos | ✅ DEC-038 (se mantiene; no se corrige) | — |
 | HZ-44 | 🟡 Medio | 3-4 | ADM | La escuela no puede administrar estudiantes ni vacantes | P-ADM-01 | — |
 | HZ-45 | ⚪ Bajo | 2 | GEN | El límite de frecuencia vive en la memoria del servidor y no funciona en Vercel | P-GEN-02 | — |
 | HZ-46 | 🟠 Alto | 0 | EMP | El perfil público dice "Empresa Verificada" en cualquier estado | ✅ DEC-027 | — |
@@ -67,16 +67,20 @@ candidato a ticket en Jira (proyecto **KAN**).
 | HZ-51 | ⚪ Bajo | 3-4 | EMP | La ubicación cuenta como capturada por valores por defecto | ✅ DEC-028 | — |
 | HZ-52 | 🟡 Medio | 3-4 | EMP/CTA | Nadie puede cambiar el nombre comercial ni el correo de una cuenta | ✅ DEC-018 | — |
 | HZ-53 | 🟡 Medio | 3-4 | EMP | La CSF no se borra si nunca se envía, su revisión se sobrescribe y no se registra quién la descarga | ✅ DEC-021 | — |
-| HZ-54 | ⚪ Bajo | 3-4 | EMP/ADM | Textos de pantalla que contradicen el comportamiento | ✅ DEC-023, DEC-026 | — |
+| HZ-54 | ⚪ Bajo | 3-4 | EMP/ADM | Textos de pantalla que contradicen el comportamiento | ✅ DEC-023, DEC-026, DEC-044 | — |
 | HZ-55 | ⚪ Bajo | 0 | ADM | El modal "Pedir nuevos cambios" no se cierra al confirmar | — | — |
 | HZ-56 | ⚪ Bajo | 0 | GEN | `/test-slide` es una página pública en producción | — | — |
 | HZ-57 | ⚪ Bajo | 0 | ADM | Las acciones del admin refrescan una ruta que no existe | — | — |
-| HZ-58 | 🟡 Medio | 0 | POS | La lista de candidatos manda el CV completo de cada postulante al navegador | — | — |
+| HZ-58 | 🟡 Medio | 0 | POS | La lista de candidatos manda el CV completo de cada postulante al navegador | ✅ DEC-042 | — |
 | HZ-59 | 🟡 Medio | 2 | GEN | Las estadías se acreditan solas aunque la empresa esté suspendida | P-GEN-02 · DEC-026 | — |
 | HZ-60 | ⚪ Bajo | 2 | GEN | Una empresa no aprobada puede comentar y dar "me gusta" en comunidad | P-GEN-02 · DEC-026 | — |
 | HZ-61 | 🟡 Medio | 2 | POS | Seleccionar a un candidato le crea una experiencia laboral "actual" en su perfil | ✅ DEC-030 · P-GEN-02 | — |
 | HZ-62 | 🟡 Medio | 3-4 | VAC/POS | El estudiante ve la vacante actual, no las condiciones con las que postuló | ✅ DEC-034 | — |
 | HZ-63 | 🟠 Alto | 0 | GEN | El perfil público de la empresa muestra nombre y foto de estudiantes sin respetar su visibilidad en Internet | — | — |
+| HZ-64 | 🟠 Alto | 3-4 | POS | La empresa no tiene ningún dato de contacto del estudiante fuera del chat | ✅ DEC-037 | — |
+| HZ-65 | 🟠 Alto | 0 | CTA | El borrado definitivo de un estudiante con chat o invitaciones fallaría | — | — |
+| HZ-66 | ⚪ Bajo | 0 | POS | Tras cancelar dentro de la gracia, la vacante muestra "Solicitud Enviada con Éxito" | ✅ DEC-038 | — |
+| HZ-67 | ⚪ Bajo | 0 | POS | "Mensaje de la empresa" muestra textos del sistema y del estudiante | ✅ DEC-031 | — |
 
 ---
 
@@ -310,6 +314,34 @@ candidato a ticket en Jira (proyecto **KAN**).
   cada vacante pública vive en esa página (DEC-036).
 - **Ticket:** `[HZ-63] El perfil público solo muestra estudiantes con visibilidad en Internet activada`
 
+### HZ-65 · El borrado definitivo de un estudiante con chat o invitaciones fallaría
+- **Severidad:** 🟠 Alto · **Sospecha** (no probado contra la base real; no hay migración de las tablas de
+  chat)
+- **Evidencia:** `SolicitudContacto` usa `onDelete: Restrict` sobre `PerfilComunidad`
+  (`prisma/schema.prisma:1024-1025`), `Mensaje.emisorUsuario` sobre `User` (`:1091`) y
+  `PermisoDocumento` también (`:1134-1135`), mientras `PerfilComunidad` se borra en cascada desde
+  `Estudiante` (`:729`). Todo estudiante seleccionado tiene una invitación, así que su borrado debería
+  fallar. El cron `cleanup-users` no atrapa errores por usuario: uno que falle detiene el lote
+  (`src/app/api/cron/cleanup-users/route.ts:34-52`).
+- **Impacto:** DEC-010 (borrar la cuenta a los 15 días) no se cumpliría.
+- **Ticket:** `[HZ-65] El borrado de cuentas no se bloquea por chat ni invitaciones`
+
+### HZ-66 · Tras cancelar dentro de la gracia, la vacante muestra "Solicitud Enviada con Éxito"
+- **Severidad:** ⚪ Bajo · **Verificado**
+- **Evidencia:** `src/app/perfil-publico-empresa/[id]/page.tsx:219-227` marca `yaPostulado` con
+  cualquier postulación, incluida una CANCELADA, y el botón queda desactivado con ese texto
+  (`src/components/PostularButton.tsx:75-84`), aunque el servidor permite volver a postular dentro de la
+  gracia (`src/actions/postulaciones.ts:93`).
+- **Ticket:** `[HZ-66] El botón de postular refleja una postulación cancelada`
+
+### HZ-67 · "Mensaje de la empresa" muestra textos del sistema y del estudiante
+- **Severidad:** ⚪ Bajo · **Verificado**
+- **Evidencia:** la tarjeta toma el último evento con mensaje, excepto el de creación
+  (`src/app/(dashboard)/mis-postulaciones/PostulacionCard.tsx:212,382-389`), así que puede mostrar
+  "Postulación actualizada por el estudiante…" (`postulaciones.ts:198-200`) o el cierre automático, que
+  además se registra con actor EMPRESA (`procesarCierreVacante.ts:152-164`).
+- **Ticket:** `[HZ-67] Distinguir los mensajes de la empresa, de Joby y del estudiante`
+
 ## Etapa 2 · Congelar extras
 
 ### HZ-22 · El panel del estudiante depende de comunidad y chat
@@ -522,7 +554,9 @@ Los tickets de estos hallazgos se redactan **después** de responder su pregunta
   - "Tu cuenta corporativa está siendo revisada…" para cualquier estado no aprobado
     (`src/components/empresa/VacantesClient.tsx:115`), incluida la suspensión.
   - "Penalizadas sin acceso" en el panel admin (`admin/(dashboard)/page.tsx:54`): sí tienen acceso.
-- **Ticket:** ajustar los textos al implementar DEC-023 y DEC-026.
+  - "Los alumnos de los últimos cuatrimestres aplican…" (`src/app/acerca-de/AcercaDeClient.tsx:160`):
+    cualquier estudiante puede postular (D-03, DEC-044).
+- **Ticket:** ajustar los textos al implementar DEC-023, DEC-026 y DEC-044.
 
 ### HZ-62 · El estudiante ve la vacante actual, no las condiciones con las que postuló
 - **Severidad:** 🟡 Medio · **Verificado**
@@ -536,3 +570,13 @@ Los tickets de estos hallazgos se redactan **después** de responder su pregunta
 - **Impacto:** un estudiante que postuló a "$12,000, remoto" ve "$8,000, presencial" sin aviso. La spec
   decía que conservaba las condiciones originales; era incorrecto.
 - **Decisión:** DEC-034 bloquea las condiciones con postulantes.
+
+### HZ-64 · La empresa no tiene ningún dato de contacto del estudiante fuera del chat
+- **Severidad:** 🟠 Alto · **Verificado**
+- **Evidencia:** `Estudiante` no tiene campo de teléfono (`prisma/schema.prisma:162-200`); la copia del
+  perfil no incluye el correo de la cuenta (`src/lib/postulaciones/snapshot.ts:128-141`); el ícono de
+  sobre del expediente muestra la matrícula (`src/app/perfil-estudiante-snapshot/[id]/page.tsx:223-224`).
+  Solo el CV generado en Joby lleva el correo (`src/actions/cvGenerator.ts:87`).
+- **Impacto:** "Seleccionada" significa continuar fuera de Joby (DEC-030), pero sin chat la empresa no
+  tiene cómo contactar al estudiante.
+- **Decisión:** DEC-037: al seleccionar, la empresa ve el correo y un teléfono opcional.
