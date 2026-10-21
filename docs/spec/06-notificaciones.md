@@ -80,7 +80,7 @@ Los avisos nunca se borran, salvo al borrar al usuario.
 - Procesos que hoy dependen de una acción de usuario: marcar vacantes vencidas (solo al abrir la
   empresa su lista, HZ-12), vencer una reserva (si el estudiante responde tarde), borrar registros sin
   verificar (al volver a registrarse, HZ-38) y vencer invitaciones de chat (al intentar aceptarlas).
-- No hay manejo de zona horaria: todo depende de la del servidor (P-GEN-03).
+- No hay manejo de zona horaria: todo depende de la del servidor (decidido: hora de Chetumal, DEC-061).
 
 ❓ Puede existir un programador externo fuera del repositorio; hay que confirmarlo con el equipo.
 
@@ -137,7 +137,7 @@ Decisión: 🟢 Aprobada (DEC-052) · Código: ❌ No cumple (HZ-02)
   de CSF nunca enviadas (DEC-021), cierre de procesos de empresas suspendidas (DEC-026), vacantes
   vencidas con recordatorios y cierre (DEC-031), resumen diario a las empresas (DEC-053), postulaciones
   en gracia de vacantes ya cerradas (DEC-052) y reintento de correos fallidos.
-- La hora depende de la zona horaria (P-GEN-03).
+- Corre entre la 1:00 y las 2:00 a.m. de Chetumal (DEC-061).
 
 ### RN-NOT-10 · Las consultas del Centro de ayuda llegan a una bandeja del panel admin
 Decisión: 🟢 Aprobada (DEC-056) · Código: ❌ No cumple (HZ-68)
@@ -145,7 +145,7 @@ Con el correo de quien escribió, para responderle; se pueden marcar como atendi
 avisa por correo y en la campana a todos los admins.
 
 ### RN-NOT-11 · Cada mensaje de chat no leído en el último minuto manda un correo
-Decisión: 🟢 Aprobada (DEC-053; si el chat sigue en el MVP, P-GEN-02) · Código: ✅ Cumple
+Decisión: 🟢 Aprobada (DEC-053; el chat se queda como está, DEC-058) · Código: ✅ Cumple
 Riesgo aceptado: no tiene límite y puede agotar la cuota diaria de correos (HZ-70).
 
 ## 3. Preguntas abiertas de este dominio

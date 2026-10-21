@@ -12,13 +12,13 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
 
 ## Resumen
 
-**Progreso:** 49 de 53 respondidas · Cuentas ✅ · Empresa ✅ · Vacante ✅ · Postulación ✅ (2026-10-20) · Administración ✅ · Notificaciones ✅ (2026-10-21).
+**Progreso:** 52 de 53 respondidas · Cuentas ✅ · Empresa ✅ · Vacante ✅ · Postulación ✅ (2026-10-20) · Administración ✅ · Notificaciones ✅ · General (2026-10-21; queda P-GEN-04).
 
 | ID | Pregunta | Prioridad |
 |---|---|---|
-| P-GEN-01 | Estructura de tickets en Jira | ⚪ |
-| P-GEN-02 | Qué features extra se congelan | 🔴 |
-| P-GEN-03 | Zona horaria y fecha límite | 🟠 |
+| P-GEN-01 | ✅ Estructura de tickets en Jira | ⚪ |
+| P-GEN-02 | ✅ Qué features extra se congelan | 🔴 |
+| P-GEN-03 | ✅ Zona horaria y fecha límite | 🟠 |
 | P-GEN-04 | Quién valida las reglas con la escuela | 🟠 |
 | P-CTA-01 | ✅ Egresados y correo institucional | ⚪ |
 | P-CTA-02 | ✅ Dominio del correo de empresas | 🔴 |
@@ -80,7 +80,9 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
   C) épicas por dominio.
 - **Recomendación:** B, con el ID de regla o hallazgo al inicio del título.
 - **Afecta:** proceso.
-- **Respuesta:** ❓
+- **Respuesta:** ✅ 2026-10-21 · Ninguna por ahora: tickets por sección o función, que agrupan varias
+  reglas y hallazgos (guía de 3 a 4 por función), con más detalle de cómo proceder en cada uno; sin
+  épicas. Meta: terminar en alrededor de un mes. Los tickets se crean cuando el PM lo pida (DEC-062).
 
 ### P-GEN-02 · ¿Qué features extra se congelan para el MVP? 🔴
 - **Hoy:** están activas y acopladas al núcleo: comunidad, chat con documentos, experiencias
@@ -91,7 +93,10 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
 - **Recomendación:** A, ocultándolas con feature flags (sin borrar código). Reactivarlas una por una
   después del MVP.
 - **Afecta:** RN-POS-13 · HZ-22 a HZ-26.
-- **Respuesta:** ❓
+- **Respuesta:** ✅ 2026-10-21 · Activas: perfil público, generador de CV, app móvil con `/api/v1`, pantalla
+  TV y CV con IA (entre lo último). Se congelan con interruptor: reloj y suscripciones. Se quedan como
+  están y se definen después: comunidad, chat, testimonios, experiencias e insignias, recomendaciones
+  (DEC-058, DEC-059, DEC-060; detalle en [`08-transversal.md`](08-transversal.md)).
 
 ### P-GEN-03 · ¿Cuál es la zona horaria oficial y la fecha límite incluye el día completo? 🟠
 - **Hoy:** el catálogo oculta la vacante antes de terminar el día en Chetumal si el servidor está en
@@ -99,7 +104,8 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
 - **Opciones:** A) `America/Cancun`, día completo incluido · B) UTC.
 - **Recomendación:** A.
 - **Afecta:** RN-VAC-04.
-- **Respuesta:** ❓
+- **Respuesta:** ✅ 2026-10-21 · A: `America/Cancun` para todo; la fecha límite incluye el día completo; la
+  tarea diaria corre entre la 1:00 y las 2:00 a.m. de Chetumal (DEC-061).
 
 ### P-GEN-04 · ¿Quién valida las reglas con la escuela? 🟠
 - **Hoy:** los acuerdos previos dicen "requieren confirmación de Vinculación/UT Chetumal" pero se
@@ -108,6 +114,14 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
 - **Recomendación:** A para avanzar; validar con Vinculación los temas institucionales (egresados,
   CSF, estadías).
 - **Afecta:** todas las reglas 🟡.
+- **Temas pendientes con Vinculación (2026-10-21):** si la UT desactiva los correos de egresados
+  (DEC-004, DEC-037); aviso de privacidad y términos: retención de la CSF, quitar la promesa de alertas y
+  mencionar al proveedor de IA (DEC-021, DEC-057, DEC-060); logo, descripción y foto como requisito
+  (DEC-028, se aparta de D-04); texto del aviso de estadías (DEC-044); vacantes sin revisión previa
+  (DEC-046); compromisos de operación: revisar solicitudes, atender consultas y nombrar al superadmin
+  (DEC-048, DEC-051, DEC-055, DEC-056).
+- **Nota (2026-10-21):** la validación será entre el PM y Vinculación; el mecanismo está por
+  determinarse.
 - **Respuesta:** ❓
 
 ---

@@ -36,7 +36,8 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 ### DEC-003 · Los tickets se gestionan en Jira, proyecto KAN
 - **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Vigente
 - **Decisión:** los tickets derivados del spec se crean en `bolsa-trabajo.atlassian.net`, proyecto
-  **KAN**. La estructura de épicas queda pendiente (P-GEN-01).
+  **KAN**. La estructura de épicas queda pendiente (P-GEN-01). **Resuelto (2026-10-21):** tickets por
+  sección, sin épicas por ahora (DEC-062).
 
 ### DEC-004 · Estudiantes y egresados se registran con el correo institucional
 - **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Vigente
@@ -440,7 +441,8 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
   - El modal de la empresa advierte: "Selecciona a quien quieras contactar para seguir el proceso fuera
     de Joby. Es definitivo."
   - Seleccionar ya no crea una experiencia laboral en el perfil del estudiante (hoy la crea, HZ-61).
-    Cómo se registra una experiencia real se decide con HZ-59 y P-GEN-02.
+    Cómo se registra una experiencia real se decide con HZ-59 y P-GEN-02 (DEC-058: las experiencias se
+    quedan como están y se definen después).
 - **Motivo:** Joby conecta y registra el resultado; no administra la contratación. Evita que el
   estudiante crea que ya tiene el puesto cuando faltan etapas. Es el patrón de plataformas
   universitarias como Handshake (un estado final y contacto directo con la empresa); Indeed separa
@@ -556,7 +558,8 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
   - El modal de postular avisa: "Si la empresa te selecciona, verá tu correo y tu teléfono".
   - Seleccionar no crea invitación de chat ni perfiles de comunidad, y no depende de ellos: si
     algo de chat o comunidad falla, la selección no se revierte.
-  - Si el chat sigue existiendo por separado ("Invitar a Conversar") se decide en P-GEN-02.
+  - Si el chat sigue existiendo por separado ("Invitar a Conversar") se decide en P-GEN-02 (DEC-058:
+    se queda como hoy y se define después).
 - **Motivo:** "Seleccionada" significa continuar fuera de Joby (DEC-030), y hoy la empresa no tiene
   ningún dato para hacerlo: el expediente no trae correo ni teléfono y el ícono de sobre muestra la
   matrícula (HZ-64). Indeed comparte el teléfono del CV y un correo intermedio al postular; aquí se
@@ -802,7 +805,8 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
   llegarían hasta un día tarde. `after()` ya existe en la versión de Next.js de Joby.
 - **Alternativas descartadas:** cola con tarea frecuente (requiere Vercel Pro o un programador
   externo); cola con tarea diaria (hoy).
-- **Pendiente:** la hora de la corrida depende de la zona horaria (P-GEN-03).
+- **Pendiente:** la hora de la corrida depende de la zona horaria (P-GEN-03). **Resuelto
+  (2026-10-21):** entre la 1:00 y las 2:00 a.m. de Chetumal (DEC-061).
 - **Reglas afectadas:** RN-NOT-01, RN-NOT-02, RN-NOT-09. Corrige HZ-02.
 
 ### DEC-053 · Qué va por correo y qué solo en la app
@@ -877,6 +881,83 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
   cambiarlo no es una preferencia real.
 - **Alternativas descartadas:** activar las alertas con opción para desactivarlas; dejarlo como está.
 - **Reglas afectadas:** RN-NOT-07. Corrige HZ-73.
+
+### DEC-058 · Funciones extra: cuáles siguen, cuáles se congelan y cuáles se definen después
+- **Fecha:** 2026-10-21 · **Decidió:** PM · **Estado:** Vigente
+- **Pregunta:** P-GEN-02
+- **Decisión:**
+  - **Activas en el MVP:** perfil público del estudiante `/p` (con DEC-059), generador de CV sin IA
+    ("Magic Resume"), app móvil con `/api/v1` y pantalla TV (`/tv`; `/test-slide` se retira, HZ-17). El
+    CV con IA también entra, entre lo último (DEC-060).
+  - **Se congelan con interruptor:** reloj (sección de Configuración, `/reloj` y `/api/smartwatch/*`) y
+    suscripciones (hoy ya apagadas).
+  - **Se quedan como están y se definen después:** comunidad, chat, testimonios, experiencias e
+    insignias, y recomendaciones de vacantes. Siguen funcionando; su estado y sus defectos quedan
+    documentados ([`08-extras.md`](08-extras.md) y `hallazgos.md`). DEC-037 sigue vigente: al
+    seleccionar no se abre chat; "Invitar a Conversar" se queda como hoy.
+  - **Cómo se congela:** un interruptor por función (variable de entorno), apagado para las
+    congeladas. Oculta menús y botones, sus páginas responden "no encontrado" y sus acciones y APIs se
+    niegan. El código se conserva (DEC-001) y se reactiva una por una.
+- **Motivo:** el PM prefiere definir después las funciones sociales y de trayectoria; el reloj no
+  funciona hoy y expone APIs públicas.
+- **Alternativas descartadas:** congelar todo lo que no sea núcleo (recomendación original); solo
+  ocultar menús (las páginas y APIs seguirían respondiendo).
+- **Reglas afectadas:** RN-GEN-01, RN-POS-13. Relacionado: HZ-22 a HZ-26, HZ-59 a HZ-61, HZ-69, HZ-70,
+  HZ-74 a HZ-83.
+
+### DEC-059 · El perfil público muestra el CV solo si el estudiante lo elige; nunca la matrícula
+- **Fecha:** 2026-10-21 · **Decidió:** PM · **Estado:** Vigente
+- **Pregunta:** — (hallazgo HZ-75, al mantener `/p` en DEC-058)
+- **Decisión:** el perfil público `/p` nunca muestra la matrícula. El CV solo aparece si el estudiante
+  activa un interruptor nuevo, "Compartir mi CV", apagado por defecto. Se corrige el texto de
+  Configuración que dice "matrícula y CV nunca se exponen".
+- **Motivo:** hoy publica ambos aunque Configuración promete lo contrario; la matrícula es un dato
+  institucional (DEC-013) y el CV tiene datos personales.
+- **Alternativas descartadas:** nunca mostrar el CV; seguir mostrando ambos y cambiar el texto.
+- **Reglas afectadas:** RN-GEN-03. Corrige HZ-75.
+
+### DEC-060 · El CV con IA entra al MVP entre lo último y necesita un interruptor
+- **Fecha:** 2026-10-21 · **Decidió:** PM · **Estado:** Vigente
+- **Pregunta:** — (al mantenerlo en DEC-058)
+- **Decisión:** el CV con IA (importar CV, asistente y "optimizar") se intentará sacar en el MVP, entre
+  las últimas tareas. Por ahora se documenta como está y se crea un interruptor (variable de entorno)
+  para apagarlo. El límite de uso y la corrección de sus defectos se deciden cuando se trabaje
+  (HZ-77).
+- **Motivo:** decisión del PM; el interruptor permite cortar el costo o un problema sin desplegar
+  código.
+- **Pendiente:** límite de uso; mencionar al proveedor de IA en el aviso de privacidad (con
+  Vinculación, P-GEN-04).
+- **Alternativas consideradas:** límite mensual (3 importaciones al mes y 20 mensajes del asistente al
+  día); sin límite midiendo el consumo; como hoy.
+- **Reglas afectadas:** RN-GEN-02. Relacionado: HZ-77.
+
+### DEC-061 · Zona horaria de Chetumal; la fecha límite incluye el día completo
+- **Fecha:** 2026-10-21 · **Decidió:** PM · **Estado:** Vigente
+- **Pregunta:** P-GEN-03
+- **Decisión:**
+  - La zona oficial es `America/Cancun` (Chetumal, UTC−5 todo el año) para todo: catálogo, postular,
+    vencimiento, fechas en pantallas y correos, el "mínimo mañana" al crear una vacante y la tarea
+    diaria.
+  - Una vacante recibe postulaciones hasta las 23:59:59 de su fecha límite, hora de Chetumal.
+  - La tarea diaria (DEC-052) corre entre la 1:00 y las 2:00 a.m. de Chetumal (06:00 UTC; Vercel
+    garantiza la hora, no el minuto).
+- **Motivo:** hoy el código usa la hora del servidor (UTC en Vercel): el catálogo oculta la vacante el
+  día anterior a las 19:00 de Chetumal y postular acepta hasta las 18:59 del día límite; son dos reglas
+  distintas (HZ-12).
+- **Alternativas descartadas:** hora del servidor (hoy).
+- **Reglas afectadas:** RN-VAC-04, RN-NOT-09, RN-GEN-04. Corrige HZ-12.
+
+### DEC-062 · Tickets por sección, pocos y detallados; sin épicas por ahora
+- **Fecha:** 2026-10-21 · **Decidió:** PM · **Estado:** Vigente
+- **Pregunta:** P-GEN-01
+- **Decisión:** la meta es terminar en alrededor de un mes. Los tickets se agrupan por sección o
+  función: cada uno puede abarcar varias reglas y hallazgos relacionados, con una guía aproximada de
+  3 a 4 tickets por función (no es regla). Cada ticket explica con más detalle cómo proceder, en vez de
+  subdividirlo. No se usan épicas por ahora. Los tickets se crean cuando el PM lo pida.
+- **Motivo:** iterar rápido; las épicas y la subdivisión fina se sienten lentas para el plazo.
+- **Alternativas descartadas:** épicas por etapa con etiquetas de dominio; solo épicas por etapa;
+  épicas por dominio.
+- **Reglas afectadas:** proceso (plantilla de ticket en `README.md`).
 
 ## Acuerdos heredados por ratificar
 

@@ -10,7 +10,7 @@
 > DEC-015 a DEC-029, incluido el retiro del sistema de plazas) · Postulación: significado de
 > "Seleccionada" (DEC-030) · Vacante ✅ (2026-10-20, DEC-031 a DEC-036) · Postulación ✅ (2026-10-20,
 > DEC-030 y DEC-037 a DEC-044) · Administración ✅ (2026-10-21, DEC-045 a DEC-051) · Notificaciones ✅
-> (2026-10-21, DEC-052 a DEC-057).
+> (2026-10-21, DEC-052 a DEC-057) · General (2026-10-21, DEC-058 a DEC-062; queda P-GEN-04).
 
 ## Por qué existe
 
@@ -32,6 +32,7 @@ debe pasar** antes de seguir escribiendo código.
 | [`05-administracion.md`](05-administracion.md) | Qué controla la escuela (admin) y qué le falta |
 | [`06-notificaciones.md`](06-notificaciones.md) | Avisos en la app, correos y procesos automáticos (cron) |
 | [`07-matriz-eventos.md`](07-matriz-eventos.md) | **Qué le pasa al estudiante y a la empresa ante cada evento** |
+| [`08-transversal.md`](08-transversal.md) | Zona horaria y estado de las funciones extra (activas, congeladas, por definir) |
 | [`preguntas-abiertas.md`](preguntas-abiertas.md) | **Todas las decisiones pendientes**, con contexto, opciones y recomendación |
 | [`hallazgos.md`](hallazgos.md) | Bugs, huecos de seguridad e infraestructura verificados, listos para ticket |
 | [`decisiones.md`](decisiones.md) | Registro de decisiones tomadas (quién, cuándo, por qué) |
@@ -119,22 +120,23 @@ regla, primero se abre un MR al spec y el PM lo aprueba.
 ### Plantilla de ticket (Jira KAN)
 
 ```text
-Título:  [RN-EMP-02] El registro de empresa acepta cualquier dominio de correo
+Título:  [Empresa] Verificación: requisitos, transiciones y avisos
 Tipo:    Tarea (o Historia si agrega comportamiento nuevo visible)
-Épica:   Etapa 0 · Estabilizar   |   Dominio · Empresa
 Descripción:
-  Regla / hallazgo: RN-EMP-02 · HZ-01 (docs/spec/02-empresa.md)
-  Contexto: <1-3 líneas>
-  Criterios de aceptación: <los Dado/Cuando/Entonces de la regla>
-  Archivos probables: <rutas>
+  Reglas y hallazgos: RN-EMP-03, RN-EMP-04, RN-ADM-03 · HZ-34 (docs/spec/02-empresa.md)
+  Contexto: <qué cambia y por qué, 2-5 líneas>
+  Cómo proceder: <pasos concretos, archivos y orden sugerido>
+  Criterios de aceptación: <los Dado/Cuando/Entonces de cada regla>
   Hecho cuando:
-   - test que incluye el ID de la regla en su nombre
+   - tests que incluyen el ID de cada regla en su nombre
    - npm run lint y npm run build sin errores nuevos
-   - estado de la regla actualizado en docs/spec en el mismo MR
+   - estado de las reglas actualizado en docs/spec en el mismo MR
 ```
 
-Estructura sugerida en Jira: una **épica por etapa** (ver plan) y el ID de la regla o hallazgo al
-inicio del título. ❓ P-GEN-01: ¿usar también épicas por dominio o etiquetas `dominio-*`?
+Estructura en Jira (DEC-062): sin épicas por ahora. Los tickets se agrupan por sección o función y
+cada uno puede abarcar varias reglas y hallazgos relacionados (guía: 3 a 4 tickets por función, no es
+regla); se detalla en cada ticket cómo proceder en vez de subdividirlo. Meta: terminar en alrededor de
+un mes. Los tickets se crean cuando el PM lo pida.
 
 ## Plan por etapas
 
@@ -142,13 +144,13 @@ inicio del título. ❓ P-GEN-01: ¿usar también épicas por dominio o etiqueta
 |---|---|---|---|
 | **0 · Estabilizar** | Que la base funcione y sea segura | Hallazgos `HZ-…` marcados como Etapa 0 en [`hallazgos.md`](hallazgos.md) | No |
 | **1 · Reglas del MVP** | Responder las preguntas abiertas, dominio por dominio | [`preguntas-abiertas.md`](preguntas-abiertas.md) | Es la etapa |
-| **2 · Congelar extras** | Que comunidad, chat, móvil, etc. no puedan romper el núcleo | Feature flags y cortes de acoplamiento (`HZ-…` Etapa 2) | P-GEN-02 |
+| **2 · Congelar extras** | Que las funciones extra no puedan romper el núcleo | Interruptores para reloj, suscripciones y CV con IA; cortes de acoplamiento (`HZ-…` Etapa 2). Comunidad, chat, testimonios, experiencias y recomendaciones se definen después (DEC-058) | ✅ DEC-058, DEC-060 |
 | **3 · Simplificar el núcleo** | Aplicar las reglas aprobadas de vacante y postulación | Tickets derivados de `03` y `04` | Etapa 1 |
 | **4 · Herramientas de la escuela** | Que el admin pueda administrar estados sin dejar limbos | Tickets derivados de `05` y `07` | Etapa 1 |
 | **5 · Pruebas de punta a punta** | Probar el flujo completo por rol | Casos de QA desde este spec, base de staging | — |
 
 Orden de sesiones de decisión: **Cuentas → Empresa → Vacante → Postulación → Administración →
-Notificaciones**.
+Notificaciones → General** (todas hechas; queda P-GEN-04, validación con Vinculación).
 
 ## Documentos anteriores
 

@@ -218,7 +218,7 @@ Decisión: 🟢 Aprobada (DEC-030, DEC-040) · Código: 🟠 El servidor lo exig
 Decisión: 🟡 Por ratificar · Código: ❌ No cumple (HZ-04)
 
 ### RN-POS-13 · Seleccionar a un candidato no depende del chat ni de la comunidad
-Decisión: 🟢 Aprobada (DEC-037) · ❓ si el chat sigue existiendo aparte (P-GEN-02) · Código: ❌ No cumple (HZ-23)
+Decisión: 🟢 Aprobada (DEC-037; el chat sigue aparte como hoy y se define después, DEC-058) · Código: ❌ No cumple (HZ-23)
 Seleccionar no crea invitaciones de chat ni perfiles de comunidad; una falla de esas funciones no
 revierte la selección.
 

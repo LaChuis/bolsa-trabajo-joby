@@ -39,9 +39,9 @@ Domains: `CTA` cuentas · `EMP` empresa · `VAC` vacante · `POS` postulación �
 
 ## Tickets (Jira)
 
-Tickets live in Jira, project **KAN** (`bolsa-trabajo.atlassian.net`). Title starts with the rule or
-finding ID (`[HZ-01] …`, `[RN-POS-04] …`); the description follows the template in
-`docs/spec/README.md`. Do not create, edit or transition Jira issues unless the user asks.
+Tickets live in Jira, project **KAN** (`bolsa-trabajo.atlassian.net`). They are grouped by section or
+feature (DEC-062): the title names the section (`[Empresa] …`) and the description lists every rule and
+finding ID it covers and how to proceed, following the template in `docs/spec/README.md`. Do not create, edit or transition Jira issues unless the user asks.
 
 ## Summary
 

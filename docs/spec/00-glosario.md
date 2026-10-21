@@ -97,4 +97,11 @@ Donde el significado no está claro se marca ❓.
 
 Comunidad (publicaciones, comentarios, seguimientos, conexiones, grupos por carrera), chat con
 documentos, experiencias acreditadas e insignias, testimonios de empresa, app móvil (`/m`,
-`/api/v1`), reloj/smartwatch, CV con IA, suscripciones. ❓ P-GEN-02: cuáles se congelan para el MVP.
+`/api/v1`), reloj/smartwatch, CV con IA, suscripciones. Decidido (DEC-058): activas el perfil público,
+el generador de CV, la app móvil, la pantalla TV y el CV con IA; se congelan el reloj y las
+suscripciones; el resto se queda como está y se define después. Ver [`08-transversal.md`](08-transversal.md).
+
+| Término | Significado |
+|---|---|
+| **Congelar** | Ocultar una función con un interruptor (variable de entorno) sin borrar su código: sin menús ni botones, sus páginas responden "no encontrado" y sus acciones se niegan (RN-GEN-01) |
+| **Hora oficial** | `America/Cancun` (Chetumal, UTC−5 todo el año), para todas las fechas (DEC-061) |

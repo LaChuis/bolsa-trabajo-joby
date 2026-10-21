@@ -78,7 +78,8 @@ recordatorios (`vacanteEmpresa.ts:28` carga el conteo y no lo usa).
 - **Buscadores:** no hay `robots`, sitemap ni `noindex`; nada impide indexar las vacantes.
 - `GET /api/vacantes` es pública, entrega hasta 100 por consulta y no tiene límite de peticiones.
 - ⚠️ El catálogo compara la fecha límite contra la hora actual y postular contra el día completo; con
-  el servidor en UTC la vacante desaparece antes de terminar el día en Chetumal (HZ-12, P-GEN-03).
+  el servidor en UTC la vacante desaparece antes de terminar el día en Chetumal (HZ-12). Decidido
+  (DEC-061): hora de Chetumal y día completo.
 - ⚠️ Fuera del catálogo se ven vacantes de empresas no aprobadas o cerradas: recomendaciones, enlace o
   QR, comunidad (HZ-29, HZ-30, HZ-47, HZ-50).
 - ⚠️ El perfil público muestra nombre, apellido y foto de estudiantes que compartieron su experiencia,
@@ -118,7 +119,8 @@ Decisión: 🟢 Aprobada (D-01, DEC-036) · Código: 🟠 Públicas y con sesió
 - La portada sí se indexa.
 
 ### RN-VAC-04 · Una vacante vence al terminar el día de su fecha límite (hora de Chetumal)
-Decisión: ❓ Abierta (P-GEN-03) · Código: 🟠 Parcial (vencimiento perezoso y desfase de zona horaria, HZ-12)
+Decisión: 🟢 Aprobada (DEC-061; regla general en RN-GEN-04) · Código: 🟠 Parcial (vencimiento perezoso y desfase de zona horaria, HZ-12)
+Recibe postulaciones hasta las 23:59:59 de su fecha límite, hora de Chetumal (`America/Cancun`).
 
 ### RN-VAC-05 · Pausar detiene las postulaciones nuevas sin afectar las existentes
 Decisión: 🟢 Aprobada (DEC-033; sin aviso al estudiante, solo la etiqueta en su postulación, DEC-054) · Código: ✅ Cumple

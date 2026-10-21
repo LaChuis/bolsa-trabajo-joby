@@ -104,7 +104,8 @@ No hay tarjeta de empresas SIN_ENVIAR.
 - **Nadie recibe aviso** (ni el admin de un reporte nuevo, ni quien reportó, ni el reportado). No hay
   moderación automática ni límite de publicaciones.
 - **Acoplamiento:** chat, experiencias, CV con IA y "seleccionar candidato" usan el perfil de
-  comunidad (`PerfilComunidad`); apagar la comunidad exige separarlos primero (P-GEN-02).
+  comunidad (`PerfilComunidad`); apagar la comunidad exige separarlos primero. La comunidad se queda
+  como está y se define después (DEC-058).
 - Tamaño: unas 7,500 líneas y 14 de los 48 modelos de la base.
 
 ### 1.6 Qué queda registrado
