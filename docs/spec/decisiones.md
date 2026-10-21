@@ -448,6 +448,102 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
   puesto"), que no es un patrón usado y agrega un dato nuevo, avisos y cambios en la app móvil.
 - **Reglas afectadas:** RN-POS-08, RN-POS-11. Crea HZ-61.
 
+### DEC-031 · Los candidatos pendientes se cierran 30 días después de la fecha límite
+- **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Vigente
+- **Pregunta:** P-VAC-02
+- **Decisión:** cuando pasa la fecha límite de una vacante (abierta o pausada) y la empresa no decidió:
+  - a los 15 días y 3 días antes del cierre, la empresa recibe un recordatorio ("Tienes N candidatos
+    sin respuesta en «vacante»"); el canal se define en P-NOT-01;
+  - al día 30, las postulaciones que sigan ENVIADA, VISTA o EN_REVISION pasan a RECHAZADA ("No
+    seleccionada") con un mensaje **de Joby**, no de la empresa: "La convocatoria terminó sin una
+    respuesta de la empresa. Te invitamos a seguir postulando", y el estudiante recibe aviso;
+  - la vacante sigue VENCIDA; si la empresa la extiende antes del día 30, el plazo se reinicia con la
+    nueva fecha; si la extiende después, las postulaciones ya cerradas siguen cerradas;
+  - si la empresa está suspendida aplica también DEC-026; se cumple el primer plazo que llegue.
+- **Motivo:** ningún estudiante espera indefinidamente (RN-POS-10); mismo plazo que la suspensión
+  (DEC-026). LinkedIn cierra sola una vacante gratuita a los 30 días; Indeed marca "respuesta poco
+  probable" tras 2 semanas sin actividad; Handshake deja las postulaciones como estaban.
+- **Requiere:**
+  - la tarea automática diaria (HZ-02), que además marque las vacantes vencidas (hoy solo se marcan al
+    abrir la empresa su lista, HZ-12);
+  - que el cierre lo firme Joby (hoy el sistema publica sus mensajes como "Mensaje de la empresa" con
+    actor EMPRESA, `procesarCierreVacante.ts:152-164`);
+  - procesar todas las vacantes pendientes en cada corrida (hoy el trabajo de cierre atiende 25
+    postulaciones de una sola vacante por corrida, `procesarCierreVacante.ts:246`).
+- **Alternativas descartadas:** solo recordatorios; etiqueta "respuesta poco probable" sin cerrar.
+- **Reglas afectadas:** RN-VAC-07, RN-POS-10. Corrige HZ-27.
+
+### DEC-032 · La fecha límite de una vacante es como máximo 90 días
+- **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Vigente
+- **Pregunta:** P-VAC-02 (derivada)
+- **Decisión:** al crear, editar o extender una vacante, la fecha límite va de mañana a 90 días desde
+  ese día. Hoy no hay máximo (`vacanteForm.ts:41-46`).
+- **Motivo:** sin máximo, el plazo de 30 días de DEC-031 podría empezar dentro de años; 90 días es un
+  cuatrimestre. La empresa puede extenderla otra vez si sigue buscando.
+- **Alternativas descartadas:** 120 días; sin máximo.
+- **Reglas afectadas:** RN-VAC-11.
+
+### DEC-033 · Dos acciones: "Pausar" y "Cerrar vacante"
+- **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Vigente
+- **Pregunta:** P-VAC-01
+- **Decisión:**
+  - **Pausar** (como hoy): deja de recibir postulaciones, la empresa sigue evaluando y la puede
+    reabrir.
+  - **Cerrar vacante** (sustituye a "Concluir selección"): cierra la vacante y, **en la misma
+    operación**, pasa a RECHAZADA ("No seleccionada") a los pendientes con mensaje y aviso. No depende
+    de la tarea automática. La confirmación explica que es definitivo y que los pendientes recibirán
+    "No seleccionada".
+  - **Se retira "Cerrar recepción"**: hacía lo mismo que pausar, pero sin poder deshacerse.
+  - CERRADA significa una sola cosa: la vacante terminó y todos sus candidatos tienen respuesta.
+  - Donde otras decisiones dicen "Concluir selección" (DEC-019, DEC-024, DEC-026) se entiende
+    "Cerrar vacante".
+- **Motivo:** dos botones casi iguales confundían a la empresa, y el estudiante y la lista de la
+  empresa no distinguían "recepción cerrada" de "concluida". Una vacante pausada y olvidada no queda
+  en el limbo, porque vence en su fecha límite (DEC-031, DEC-032).
+- **Pendiente:** cómo tratar las postulaciones que estén dentro de la ventana de gracia al cerrar
+  depende de P-POS-02 (hoy el trabajo de cierre las salta y vuelve después).
+- **Alternativas descartadas:** mantener las tres acciones con mejores textos.
+- **Reglas afectadas:** RN-VAC-05, RN-VAC-06, RN-POS-08, RN-EMP-07.
+
+### DEC-034 · Con postulantes no cambian las condiciones de la vacante
+- **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Vigente
+- **Pregunta:** P-VAC-03
+- **Decisión:**
+  - Editar exige empresa APROBADA, igual que crear, reabrir y extender.
+  - Si la vacante tiene postulaciones (sin contar las canceladas), no se pueden cambiar sueldo,
+    modalidad, estado y municipio, horario ni tipo de contrato. Se pueden cambiar título, descripción,
+    requisitos (habilidades e idiomas) y fecha límite, esta dentro del máximo de DEC-032.
+  - Para cambiar condiciones, la empresa cierra la vacante y publica otra.
+  - No hay avisos de edición: como las condiciones no cambian, lo que el estudiante ve en "Detalles"
+    (la vacante actual) coincide con lo que aceptó al postular.
+- **Motivo:** la industria permite editar casi todo (LinkedIn, Get on Board), pero recomienda cerrar y
+  publicar otra ante cambios grandes; bloquear es lo más simple y evita que un estudiante vea, sin
+  aviso, un sueldo o una modalidad distintos (HZ-62).
+- **Alternativas descartadas:** editar todo y avisar mostrando las condiciones originales; como hoy.
+- **Reglas afectadas:** RN-VAC-01, RN-VAC-09. Corrige HZ-42 y HZ-62.
+
+### DEC-035 · Una vacante se elimina solo si no tiene historial
+- **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Vigente
+- **Pregunta:** P-VAC-04
+- **Decisión:** se mantiene la regla de hoy (sin postulaciones, chats, publicaciones ni avisos
+  relacionados; si no, se cierra). Además, el botón "Eliminar Vacante" solo aparece cuando de verdad
+  se puede borrar (hoy aparece con publicaciones o chats y falla) y eliminar exige empresa APROBADA.
+- **Motivo:** el historial de postulaciones no se pierde; borrar una vacante sin uso no daña a nadie.
+- **Alternativas descartadas:** no permitir eliminar nunca.
+- **Reglas afectadas:** RN-VAC-01, RN-VAC-08.
+
+### DEC-036 · Las vacantes son públicas, pero no se indexan en buscadores
+- **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Vigente
+- **Pregunta:** P-VAC-06
+- **Decisión:** el catálogo `/vacantes` y el detalle (perfil público de la empresa con la vacante) se
+  siguen viendo sin cuenta; postular exige sesión (D-01). Esas páginas piden a los buscadores no
+  indexarlas (`noindex`); la portada sí se indexa.
+- **Motivo:** el estudiante explora antes de registrarse y las empresas ven cómo se publica; pero solo
+  la comunidad UT puede postular (DEC-004), así que llegar desde Google no le sirve a nadie de fuera.
+  Hoy no hay `robots`, sitemap ni `noindex`.
+- **Alternativas descartadas:** públicas e indexables (como hoy); solo con cuenta.
+- **Reglas afectadas:** RN-VAC-03.
+
 ## Acuerdos heredados por ratificar
 
 Acuerdos registrados por el equipo antes de este spec, en `LINEA_BASE_UX.md` y `LINEA_BASE_EMPRESA.md`
@@ -459,7 +555,7 @@ Resultado: ✅ ratificado · ✏️ modificado · ⚫ retirado · ❓ pendiente.
 
 | Acuerdo | Qué decía | Resultado |
 |---|---|---|
-| D-01 | Catálogo público; sesión para postular; tras verificar, perfil y luego regreso a la vacante | ✅ Retorno ratificado (DEC-008; el código no lo cumplía) · ❓ catálogo público: P-VAC-06 |
+| D-01 | Catálogo público; sesión para postular; tras verificar, perfil y luego regreso a la vacante | ✅ Retorno ratificado (DEC-008; el código no lo cumplía) · ✅ catálogo público ratificado, sin indexar en buscadores (DEC-036) |
 | D-02 | Estudiantes y egresados con correo `@utchetumal.edu.mx` y matrícula | ✅ Ratificado (DEC-004) |
 | D-03 | Sin bloqueo por estatus académico; aviso de trámites en estadías | ✅ Sin bloqueo por estatus (DEC-013; se elimina `INACTIVO`) · ❓ perfil mínimo: P-POS-03 · ❓ aviso: P-POS-10 |
 | D-04 | Verificación con razón social, RFC, ubicación, contacto autorizado y CSF; logo, descripción y fotos son "información pública, no de verificación"; CSF privada y temporal | ✏️ **Modificado:** logo, descripción y una foto pasan a ser requisito para enviar y aprobar (DEC-028) · ✅ CSF ratificada y ampliada con retención y bitácora (DEC-021) |
@@ -468,6 +564,6 @@ Resultado: ✅ ratificado · ✏️ modificado · ⚫ retirado · ❓ pendiente.
 | D-07 | Solo cifras verificables en portada; testimonios diferidos | ⚪ Fuera del núcleo |
 | D-08 | Formulario de ayuda conectado a notificaciones de admin | ⚪ Fuera del núcleo |
 | D-09 | Roles ADMIN y SUPERADMIN | ❓ P-ADM-04 |
-| Fase 3 (2026-10-05) | Solo la empresa aprobada evalúa candidatos y concluye la selección; PAUSADA y VENCIDA solo bloquean postulaciones nuevas; "Cerrar recepción" y "Concluir selección" separados; reservas confirmables hasta su plazo tras concluir o suspender; suspender no altera vacantes cerradas o vencidas | ✏️ **Mayormente reemplazado:** se retiran las reservas (DEC-024); la suspensión congela todos los procesos y los cierra a los 30 días (DEC-026); en correcciones la empresa marca EN_REVISION, rechaza y concluye, pero no selecciona (DEC-019), y tras reenviar solo ve (DEC-029) · ❓ una o dos acciones de cierre: P-VAC-01 |
+| Fase 3 (2026-10-05) | Solo la empresa aprobada evalúa candidatos y concluye la selección; PAUSADA y VENCIDA solo bloquean postulaciones nuevas; "Cerrar recepción" y "Concluir selección" separados; reservas confirmables hasta su plazo tras concluir o suspender; suspender no altera vacantes cerradas o vencidas | ✏️ **Mayormente reemplazado:** se retiran las reservas (DEC-024); la suspensión congela todos los procesos y los cierra a los 30 días (DEC-026); en correcciones la empresa marca EN_REVISION, rechaza y concluye, pero no selecciona (DEC-019), y tras reenviar solo ve (DEC-029); se retira "Cerrar recepción" y "Concluir selección" pasa a ser "Cerrar vacante", que resuelve a los pendientes en el momento (DEC-033) · ✅ PAUSADA y VENCIDA siguen bloqueando solo postulaciones nuevas, con cierre de pendientes a 30 días de la fecha límite (DEC-031) |
 | Diseño de cupos (análisis del equipo; commit `9aae903`, 2026-09-22) | Número de plazas por vacante, cierre automático al cubrirlas, chat abierto al aceptar | ⚫ **Retirado:** plazas y cierre por cupo (DEC-024, DEC-025) · ❓ chat al aceptar: P-POS-07 |
 | Baja del estudiante (implementada sin acuerdo; la pantalla lo decía explícitamente) | Borrar sus postulaciones al suspender su cuenta | ✏️ **Modificado:** se cancelan y conservan; se anonimizan al borrado (DEC-009) |

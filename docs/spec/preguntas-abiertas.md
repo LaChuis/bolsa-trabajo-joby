@@ -12,7 +12,7 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
 
 ## Resumen
 
-**Progreso:** 25 de 53 respondidas (más P-POS-04 en parte) · Cuentas ✅ · Empresa ✅ (sesión del 2026-10-20).
+**Progreso:** 30 de 53 respondidas (más P-POS-04 en parte) · Cuentas ✅ · Empresa ✅ · Vacante ✅ (sesión del 2026-10-20).
 
 | ID | Pregunta | Prioridad |
 |---|---|---|
@@ -41,12 +41,12 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
 | P-EMP-09 | ✅ Mantener la CSF como requisito | 🟠 |
 | P-EMP-10 | ✅ Cambio de responsable y de nombre comercial | 🟠 |
 | P-EMP-11 | ✅ ¿El rechazo es definitivo? | ⚪ |
-| P-VAC-01 | Una o dos acciones de cierre | 🔴 |
-| P-VAC-02 | Postulaciones pendientes en vacantes vencidas o cerradas | 🔴 |
-| P-VAC-03 | Editar una vacante con postulantes | ⚪ |
-| P-VAC-04 | Eliminar vacantes | ⚪ |
+| P-VAC-01 | ✅ Una o dos acciones de cierre | 🔴 |
+| P-VAC-02 | ✅ Postulaciones pendientes en vacantes vencidas o cerradas | 🔴 |
+| P-VAC-03 | ✅ Editar una vacante con postulantes | ⚪ |
+| P-VAC-04 | ✅ Eliminar vacantes | ⚪ |
 | P-VAC-05 | ✅ Plazas y cierre automático por cupo | 🟠 |
-| P-VAC-06 | Catálogo público sin cuenta | ⚪ |
+| P-VAC-06 | ✅ Catálogo público sin cuenta | ⚪ |
 | P-POS-01 | ✅ ¿"Aceptada" = plaza ocupada? | 🔴 |
 | P-POS-02 | Ventana de gracia y retiro | 🔴 |
 | P-POS-03 | Perfil mínimo para postular | 🔴 |
@@ -307,7 +307,9 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
   momento · B) mantener las dos, explicándolas mejor.
 - **Recomendación:** A.
 - **Afecta:** RN-VAC-06.
-- **Respuesta:** ❓
+- **Respuesta:** ✅ 2026-10-20 · **A con "Pausar"**: quedan "Pausar" (reversible, se sigue evaluando) y
+  "Cerrar vacante", que resuelve a los pendientes en el momento con aviso; se retira "Cerrar
+  recepción" (DEC-033).
 
 ### P-VAC-02 · ¿Qué pasa con las postulaciones pendientes de una vacante vencida o abandonada? 🔴
 - **Hoy:** quedan "en proceso" para siempre (HZ-27).
@@ -315,20 +317,26 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
   B) recordatorios a la empresa y cierre manual.
 - **Recomendación:** A con N = 30 ❓, y recordatorio a la empresa a los 15 días.
 - **Afecta:** RN-VAC-07, RN-POS-10.
-- **Respuesta:** ❓
+- **Respuesta:** ✅ 2026-10-20 · **A con N = 30**: recordatorios a la empresa a los 15 días y 3 días
+  antes; al día 30, RECHAZADA con mensaje de Joby y aviso (DEC-031). Además, la fecha límite es como
+  máximo 90 días (DEC-032).
 
 ### P-VAC-03 · ¿Qué se puede editar en una vacante con postulantes? ⚪
 - **Hoy:** todo menos el tipo de contrato y las plazas por debajo de las ocupadas; no se avisa.
 - **Recomendación:** mantener; exigir empresa aprobada (HZ-42); avisar si cambian sueldo, modalidad o
   ubicación ❓.
 - **Afecta:** RN-VAC-09.
-- **Respuesta:** ❓
+- **Respuesta:** ✅ 2026-10-20 · Con postulantes se bloquean las condiciones (sueldo, modalidad,
+  ubicación, horario, tipo de contrato); título, descripción, requisitos y fecha sí; editar exige
+  empresa aprobada; sin avisos (DEC-034). Al verificar se vio que el estudiante ve la vacante actual,
+  no la copia de condiciones (HZ-62).
 
 ### P-VAC-04 · ¿Se pueden eliminar vacantes? ⚪
 - **Hoy:** solo sin historial; con historial, solo cerrar.
 - **Recomendación:** mantener.
 - **Afecta:** RN-VAC-08.
-- **Respuesta:** ❓
+- **Respuesta:** ✅ 2026-10-20 · Mantener: solo sin historial; el botón se oculta cuando no se puede y
+  eliminar exige empresa aprobada (DEC-035).
 
 ### P-VAC-05 · ¿Se mantienen las plazas y el cierre automático por cupo? 🟠
 - **Hoy:** cada vacante tiene 1–99 plazas; se cierra sola cuando las *confirmadas* llegan al total.
@@ -340,7 +348,8 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
 - **Hoy:** sí (D-01).
 - **Recomendación:** mantener.
 - **Afecta:** RN-VAC-03.
-- **Respuesta:** ❓
+- **Respuesta:** ✅ 2026-10-20 · Públicas sin cuenta, pero con `noindex` para buscadores; la portada sí
+  se indexa (DEC-036).
 
 ---
 
@@ -382,7 +391,7 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
 - **Respuesta:** 🟡 En parte (2026-10-20): **obligatorio al seleccionar**, porque ahí la empresa explica
   si es entrevista u oferta (DEC-030). ❓ EN_REVISION y rechazo siguen abiertos.
 
-### P-POS-05 · ¿El estudiante ve los estados intermedios (VISTA, EN_REVISION)? ⚪ ✅
+### P-POS-05 · ¿El estudiante ve los estados intermedios (VISTA, EN_REVISION)? ⚪
 - **Hoy:** sí.
 - **Recomendación:** mantener; ayudan a reducir la incertidumbre.
 - **Respuesta:** ✅ Se mantienen Enviada, Vista, En revisión, Seleccionada y No seleccionada, sin

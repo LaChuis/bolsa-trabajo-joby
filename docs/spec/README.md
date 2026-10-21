@@ -8,7 +8,7 @@
 > decisiones pendientes para responderlas en sesiones posteriores.
 > **Sesiones de decisión:** Cuentas ✅ (2026-10-20, DEC-004 a DEC-014) · Empresa ✅ (2026-10-20,
 > DEC-015 a DEC-029, incluido el retiro del sistema de plazas) · Postulación: significado de
-> "Seleccionada" (DEC-030).
+> "Seleccionada" (DEC-030) · Vacante ✅ (2026-10-20, DEC-031 a DEC-036).
 
 ## Por qué existe
 

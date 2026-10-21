@@ -43,13 +43,13 @@ Donde el significado no está claro se marca ❓.
 |---|---|
 | `ABIERTA` | Recibe postulaciones (si la empresa está aprobada y no venció la fecha límite) |
 | `PAUSADA` | No recibe postulaciones nuevas; las existentes se pueden seguir evaluando |
-| `VENCIDA` | Pasó su fecha límite. ❓ Solo se marca cuando la empresa abre su panel (HZ-12) |
-| `CERRADA` | "Recepción cerrada": no recibe postulaciones nuevas; las existentes siguen evaluables. Irreversible |
+| `VENCIDA` | Pasó su fecha límite. Hoy solo se marca cuando la empresa abre su panel (HZ-12). A los 30 días se cierran sus pendientes (DEC-031) |
+| `CERRADA` | Hoy tiene dos sentidos: "recepción cerrada" (las existentes siguen evaluables) o concluida. **Decidido (DEC-033):** solo "Cerrar vacante": terminó y todos sus candidatos tienen respuesta |
 | **Proceso concluido** | `procesoConcluidoAt` con fecha: la selección terminó. Causa: `CANCELADA_EMPRESA` (la empresa concluyó) o `CUPO_CUBIERTO` (se llenaron las plazas; se retira, DEC-024) |
 | **Plazas** (`numPosiciones`) | Cuántas personas busca la vacante (1–99) |
-| **Fecha límite** | Último día para postularse. Mínimo: mañana |
+| **Fecha límite** | Último día para postularse. Mínimo: mañana; máximo: 90 días (DEC-032) |
 
-❓ "Cerrar recepción" y "Concluir selección" son dos acciones distintas (P-VAC-01).
+"Cerrar recepción" se retira y "Concluir selección" pasa a llamarse "Cerrar vacante" (DEC-033).
 
 ## Postulación (`EstatusPostulacion`)
 

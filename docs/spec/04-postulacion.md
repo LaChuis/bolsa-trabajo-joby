@@ -127,7 +127,7 @@ Decisión: 🟡 Por ratificar (D-06) · ❓ P-POS-08 · Código: ✅ Cumple
 ### RN-POS-06 · Solo una empresa aprobada selecciona; en correcciones también marca EN_REVISION, rechaza y concluye
 Decisión: 🟢 Aprobada (DEC-019, DEC-029) · Código: 🟠 Hoy solo la empresa aprobada cambia estados; en correcciones no puede rechazar ni concluir
 - Seleccionar exige APROBADA.
-- En REQUIERE_CAMBIOS, después de haber estado aprobada: EN_REVISION, rechazar y "Concluir selección".
+- En REQUIERE_CAMBIOS, después de haber estado aprobada: EN_REVISION, rechazar y "Cerrar vacante" (DEC-033).
 - En PENDIENTE tras reenviar sus correcciones: solo ve (DEC-029).
 - Detalle por estado de la empresa en RN-EMP-07.
 
@@ -148,15 +148,15 @@ Decisión: 🟢 Aprobada (DEC-024, DEC-030) · Código: ❌ Hoy crea una reserva
 - Seleccionar no crea una experiencia laboral en el perfil del estudiante
 - Los estados visibles para el estudiante siguen siendo Enviada, Vista, En revisión, Seleccionada y No
   seleccionada (P-POS-05)
-- Mientras la empresa no concluya la selección, puede seleccionar a más candidatos
-- **Cuando** la empresa presiona "Concluir selección"
-- **Entonces** la vacante se cierra y los pendientes pasan a RECHAZADA ("No seleccionada") con aviso
+- Mientras la empresa no cierre la vacante, puede seleccionar a más candidatos
+- **Cuando** la empresa presiona "Cerrar vacante" (antes "Concluir selección", DEC-033)
+- **Entonces** la vacante se cierra y los pendientes pasan a RECHAZADA ("No seleccionada") con aviso, en el momento
 
 ### RN-POS-09 · Ambos lados ven el mismo estado final de la postulación
 Decisión: 🟡 Por ratificar · Código: ❌ No cumple (la empresa no ve reservas declinadas o vencidas, HZ-33; se resuelve al retirar las plazas, DEC-024)
 
 ### RN-POS-10 · Toda postulación termina con una respuesta para el estudiante
-Decisión: 🟢 en estados de la empresa (DEC-019, DEC-023, DEC-026) · ❓ vacantes vencidas o abandonadas (P-VAC-02) · Código: ❌ No cumple (HZ-27)
+Decisión: 🟢 Aprobada (empresa: DEC-019, DEC-023, DEC-026 · vacante cerrada o vencida: DEC-031, DEC-033) · Código: ❌ No cumple (HZ-27)
 Ningún evento (pausa, vencimiento, cierre, suspensión de la empresa) deja una postulación "en
 proceso" sin plazo.
 

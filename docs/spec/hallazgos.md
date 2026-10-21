@@ -25,7 +25,7 @@ candidato a ticket en Jira (proyecto **KAN**).
 | HZ-09 | 🟠 Alto | 0 | POS | La experiencia agregada en `/perfil` no cuenta para poder postular | P-POS-03 | — |
 | HZ-10 | 🟡 Medio | 0 | CTA | El servidor no valida los datos del registro | — | — |
 | HZ-11 | 🟡 Medio | 0 | CTA | Login y reactivación sin límite de intentos; se puede saber qué correos existen | ✅ DEC-007 | — |
-| HZ-12 | 🟡 Medio | 0 | VAC | El vencimiento de vacantes es perezoso y hay desfase de zona horaria | P-GEN-03 | — |
+| HZ-12 | 🟡 Medio | 0 | VAC | El vencimiento de vacantes es perezoso y hay desfase de zona horaria | P-GEN-03 · ✅ DEC-031 (tarea diaria) | — |
 | HZ-13 | 🟡 Medio | 0 | POS | El servidor exige mensaje al decidir; el formulario no | ✅ DEC-030 al seleccionar · P-POS-04 | — |
 | HZ-14 | 🟡 Medio | 0 | CTA | Bucle de redirecciones con la cookie de registro pendiente | — | — |
 | HZ-15 | 🟡 Medio | 0 | POS | La paginación de "Mis postulaciones" deja pestañas vacías | — | — |
@@ -40,7 +40,7 @@ candidato a ticket en Jira (proyecto **KAN**).
 | HZ-24 | 🟡 Medio | 2 | GEN | El chat en tiempo real no funciona entre instancias de Vercel | P-GEN-02 | — |
 | HZ-25 | 🟡 Medio | 2 | GEN | App móvil no lista para producción y API duplicada expuesta | P-GEN-02 | — |
 | HZ-26 | 🟡 Medio | 2 | ADM | Acciones de moderación sin efecto | P-ADM-05 | — |
-| HZ-27 | 🔴 Crítico | 3-4 | POS/EMP | Postulaciones que nunca reciben respuesta | P-VAC-01, P-VAC-02 · ✅ DEC-019, DEC-023, DEC-026 | — |
+| HZ-27 | 🔴 Crítico | 3-4 | POS/EMP | Postulaciones que nunca reciben respuesta | ✅ DEC-019, DEC-023, DEC-026, DEC-031, DEC-033 | — |
 | HZ-28 | 🟠 Alto | 3-4 | EMP | Empresa suspendida o rechazada sigue viendo CVs y escribiendo por chat | ✅ DEC-019, DEC-026 | — |
 | HZ-29 | 🟠 Alto | 3-4 | EMP | Devolver una empresa aprobada a correcciones no pausa sus vacantes | P-EMP-04 | — |
 | HZ-30 | 🟠 Alto | 3-4 | EMP | Perfil público de empresa visible en cualquier estado | P-EMP-06 | — |
@@ -55,7 +55,7 @@ candidato a ticket en Jira (proyecto **KAN**).
 | HZ-39 | 🟡 Medio | 3-4 | CTA | El retorno a la vacante tras registrarse (D-01) funciona a medias | ✅ DEC-008 | — |
 | HZ-40 | ⚪ Bajo | 3-4 | POS | Los requisitos para postular contradicen D-03 | ✅ DEC-013 (estatus) · perfil: P-POS-03 | — |
 | HZ-41 | ⚪ Bajo | 3-4 | CTA | El perfil público de un estudiante dado de baja sigue visible | ✅ DEC-009 | — |
-| HZ-42 | ⚪ Bajo | 3-4 | VAC | Editar una vacante no exige empresa aprobada | P-VAC-03 | — |
+| HZ-42 | ⚪ Bajo | 3-4 | VAC | Editar una vacante no exige empresa aprobada | ✅ DEC-034, DEC-035 | — |
 | HZ-43 | 🟡 Medio | 3-4 | POS | El estudiante no puede retirarse pasados 5 minutos | P-POS-02 | — |
 | HZ-44 | 🟡 Medio | 3-4 | ADM | La escuela no puede administrar estudiantes ni vacantes | P-ADM-01 | — |
 | HZ-45 | ⚪ Bajo | 2 | GEN | El límite de frecuencia vive en la memoria del servidor y no funciona en Vercel | P-GEN-02 | — |
@@ -75,6 +75,8 @@ candidato a ticket en Jira (proyecto **KAN**).
 | HZ-59 | 🟡 Medio | 2 | GEN | Las estadías se acreditan solas aunque la empresa esté suspendida | P-GEN-02 · DEC-026 | — |
 | HZ-60 | ⚪ Bajo | 2 | GEN | Una empresa no aprobada puede comentar y dar "me gusta" en comunidad | P-GEN-02 · DEC-026 | — |
 | HZ-61 | 🟡 Medio | 2 | POS | Seleccionar a un candidato le crea una experiencia laboral "actual" en su perfil | ✅ DEC-030 · P-GEN-02 | — |
+| HZ-62 | 🟡 Medio | 3-4 | VAC/POS | El estudiante ve la vacante actual, no las condiciones con las que postuló | ✅ DEC-034 | — |
+| HZ-63 | 🟠 Alto | 0 | GEN | El perfil público de la empresa muestra nombre y foto de estudiantes sin respetar su visibilidad en Internet | — | — |
 
 ---
 
@@ -296,6 +298,18 @@ candidato a ticket en Jira (proyecto **KAN**).
   la empresa, de HZ-04.
 - **Ticket:** `[HZ-58] La lista de candidatos solo envía los campos que muestra`
 
+### HZ-63 · El perfil público de la empresa muestra nombre y foto de estudiantes sin respetar su visibilidad en Internet
+- **Severidad:** 🟠 Alto · **Verificado**
+- **Evidencia:** `src/app/perfil-publico-empresa/[id]/page.tsx:332-350` muestra, a cualquier visitante sin
+  cuenta, nombre, apellido paterno, foto y carrera de los estudiantes que compartieron su experiencia en
+  el muro (`compartidaEnMuro`, `src/actions/experiencias/publicacion.ts:94`). No revisa
+  `mostrarEnInternet`, el ajuste "Visibilidad Pública en Internet" de Configuración, que viene apagado
+  (`SeccionComunidadConfiguracion.tsx:84-106`). Los testimonios muestran nombre y carrera
+  (`src/actions/empresas/testimonios.ts:209-211`).
+- **Impacto:** datos personales de estudiantes publicados en Internet sin su consentimiento; el detalle de
+  cada vacante pública vive en esa página (DEC-036).
+- **Ticket:** `[HZ-63] El perfil público solo muestra estudiantes con visibilidad en Internet activada`
+
 ## Etapa 2 · Congelar extras
 
 ### HZ-22 · El panel del estudiante depende de comunidad y chat
@@ -509,3 +523,16 @@ Los tickets de estos hallazgos se redactan **después** de responder su pregunta
     (`src/components/empresa/VacantesClient.tsx:115`), incluida la suspensión.
   - "Penalizadas sin acceso" en el panel admin (`admin/(dashboard)/page.tsx:54`): sí tienen acceso.
 - **Ticket:** ajustar los textos al implementar DEC-023 y DEC-026.
+
+### HZ-62 · El estudiante ve la vacante actual, no las condiciones con las que postuló
+- **Severidad:** 🟡 Medio · **Verificado**
+- **Evidencia:** al postular se guarda `vacante_snapshot` (título, descripción, contrato, modalidad,
+  ubicación, horario, sueldo y empresa; `src/lib/postulaciones/snapshot.ts:171-184`), pero ninguna
+  pantalla lo muestra. "Mis postulaciones" consulta la vacante actual
+  (`src/app/(dashboard)/mis-postulaciones/page.tsx:61-64`) y "Detalles" la abre
+  (`src/components/ModalDetalleVacante.tsx:59-139`); el expediente de la empresa solo usa el título del
+  snapshot (`src/app/perfil-estudiante-snapshot/[id]/page.tsx:87,162-163`). Editar una vacante con
+  postulantes permite cambiar sueldo, modalidad y ubicación sin avisar (`src/actions/vacantes.ts:242-263`).
+- **Impacto:** un estudiante que postuló a "$12,000, remoto" ve "$8,000, presencial" sin aviso. La spec
+  decía que conservaba las condiciones originales; era incorrecto.
+- **Decisión:** DEC-034 bloquea las condiciones con postulantes.

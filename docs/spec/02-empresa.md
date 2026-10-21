@@ -159,7 +159,7 @@ Decisión: 🟢 Aprobada (correcciones: DEC-019 · pendiente: DEC-029 · suspend
 Solo tiene candidatos si alguna vez estuvo aprobada: crear o reabrir vacantes exige APROBADA
 (`vacantes.ts:160`, `:295`) y ningún estado regresa a SIN_ENVIAR (`transicionesEmpresa.ts:9-19`).
 
-| Estado | Ver candidatos, expedientes y CVs | EN_REVISION | Rechazar | Concluir selección | Seleccionar | Escribir por chat |
+| Estado | Ver candidatos, expedientes y CVs | EN_REVISION | Rechazar | Cerrar vacante (DEC-033) | Seleccionar | Escribir por chat |
 |---|---|---|---|---|---|---|
 | APROBADA | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | REQUIERE_CAMBIOS (estuvo aprobada) | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ |

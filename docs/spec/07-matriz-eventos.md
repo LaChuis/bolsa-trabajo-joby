@@ -27,13 +27,13 @@ Columnas:
 
 | Evento | Hoy | Aviso | Estado | Propuesta |
 |---|---|---|---|---|
-| Empresa **pausa** | Postulaciones siguen evaluables | No | 🟠 | Mantener; ¿avisar? ❓ P-NOT-03 |
-| **Vence** la fecha límite | Postulaciones siguen "en proceso"; VENCIDA solo se marca si la empresa abre su panel | No | 🔴 | Cierre automático a N días con rechazo neutro ❓ P-VAC-02 |
-| Empresa **cierra recepción** | Postulaciones siguen "en proceso"; irreversible | No | 🔴 | Una sola acción "Cerrar vacante" que resuelve a todos ❓ P-VAC-01 |
-| Empresa **concluye selección** | Pendientes → RECHAZADA **solo si corre el cron** (no corre) | Solo si corre el cron | 🔴 | Resolver en la misma operación ❓ P-NOT-02 |
+| Empresa **pausa** | Postulaciones siguen evaluables | No | 🟠 | **Decidido (DEC-033):** se mantiene como la forma de dejar de recibir y seguir evaluando · ¿avisar? ❓ P-NOT-03 |
+| **Vence** la fecha límite | Postulaciones siguen "en proceso"; VENCIDA solo se marca si la empresa abre su panel; la fecha límite no tiene máximo | No | 🔴 | **Decidido (DEC-031, DEC-032):** recordatorios a la empresa a los 15 días y 3 días antes; al día 30, RECHAZADA con mensaje de Joby y aviso; fecha límite máxima de 90 días |
+| Empresa **cierra recepción** | Postulaciones siguen "en proceso"; irreversible | No | ⚫ | **Decidido (DEC-033):** se retira; para dejar de recibir y seguir evaluando se usa "Pausar" |
+| Empresa **concluye selección** | Pendientes → RECHAZADA **solo si corre el cron** (no corre) | Solo si corre el cron | 🔴 | **Decidido (DEC-033):** pasa a llamarse "Cerrar vacante" y resuelve a los pendientes en la misma operación, con aviso |
 | **Se cubren las plazas** | Igual que concluir; cuenta solo plazas confirmadas | Solo si corre el cron | ⚫ | **Decidido (DEC-024, DEC-025):** se retiran las plazas y el número de plazas; la empresa concluye |
-| Empresa **edita** la vacante | El estudiante conserva las condiciones originales (snapshot) | No | ✅ | ❓ ¿avisar si cambian condiciones? P-VAC-03 |
-| Empresa **elimina** la vacante | Solo se permite si no tiene postulaciones | — | ✅ | Mantener |
+| Empresa **edita** la vacante | Puede cambiar sueldo, modalidad y ubicación aunque haya postulantes; el estudiante ve la vacante actual, no las condiciones con las que postuló (HZ-62) | No | 🔴 | **Decidido (DEC-034):** con postulantes no cambian las condiciones; exige empresa aprobada |
+| Empresa **elimina** la vacante | Solo si no tiene historial; el botón aparece aunque falle | — | 🟠 | **Decidido (DEC-035):** mantener; ocultar el botón cuando no se pueda; exige empresa aprobada |
 | Admin **despublica** la vacante | ⬜ No existe | — | 🔴 | ❓ P-ADM-01 |
 
 ## Eventos de la postulación
@@ -62,6 +62,10 @@ Columnas:
 Hoy, **el único camino que da una respuesta clara al estudiante es que una empresa aprobada lo acepte
 o lo rechace a mano.** Todos los 🔴 se resuelven con las mismas tres decisiones:
 
-1. Qué significa "aceptada" (P-POS-01).
-2. Cómo se cierra una vacante y qué pasa con los pendientes (P-VAC-01, P-VAC-02).
-3. Qué pasa con los procesos de una empresa que deja de estar aprobada (P-EMP-03, P-ADM-03).
+1. Qué significa "aceptada" (P-POS-01) → ✅ DEC-024, DEC-030.
+2. Cómo se cierra una vacante y qué pasa con los pendientes (P-VAC-01, P-VAC-02) → ✅ DEC-031, DEC-033.
+3. Qué pasa con los procesos de una empresa que deja de estar aprobada (P-EMP-03, P-ADM-03) → ✅ DEC-019,
+   DEC-023, DEC-026, DEC-029.
+
+Las tres están decididas (2026-10-20); falta implementarlas, empezando por la tarea automática diaria
+(HZ-02), de la que dependen DEC-026 y DEC-031.
