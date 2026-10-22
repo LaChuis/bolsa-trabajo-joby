@@ -117,7 +117,7 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
   falle por relaciones (HZ-37).
 
 ### DEC-011 · La escuela puede desactivar cuentas, y desactivar es completo
-- **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Vigente (ajustada por DEC-024: sin plazas; precisada para empresas por DEC-026)
+- **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Vigente (ajustada por DEC-024: sin plazas; precisada para empresas por DEC-026; ajustada por DEC-069: dónde deja de verse)
 - **Pregunta:** P-CTA-04
 - **Decisión:** la escuela puede desactivar cuentas de estudiantes y empresas. Una cuenta desactivada
   no puede entrar, sus sesiones se cortan al instante, su perfil deja de verse y sus procesos se
@@ -206,7 +206,7 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 - **Reglas afectadas:** RN-EMP-13, RN-EMP-10.
 
 ### DEC-017 · La empresa aprobada edita sus datos públicos; logo y descripción no se quitan
-- **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Vigente
+- **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Vigente (ajustada por DEC-070: tampoco se quita la última foto)
 - **Pregunta:** P-EMP-02
 - **Decisión:** una empresa APROBADA puede editar descripción, logo, banner, fotos, sitio web, redes y
   teléfono sin volver a revisión. Logo y descripción se pueden reemplazar, pero no quitar (no puede
@@ -214,6 +214,7 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
   estado, municipio, contacto autorizado) solo cambian regresando a REQUIERE_CAMBIOS (P-EMP-04).
 - **Motivo:** sin edición, una empresa aprobada sin logo nunca podría publicar (DEC-015); impedir quitar
   logo y descripción evita que quede incompleta después de aprobada.
+- **Detalle (2026-10-21, DEC-070):** tampoco puede borrar su última foto.
 - **Alternativas descartadas:** permitir quitarlos y bloquear vacantes nuevas; todo bloqueado (hoy).
 - **Reglas afectadas:** RN-EMP-11, RN-EMP-15.
 
@@ -282,7 +283,7 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 - **Reglas afectadas:** RN-EMP-12. Corrige HZ-36 (parte de la CSF).
 
 ### DEC-022 · Levantar una suspensión regresa a APROBADA; reabrir un rechazo, a correcciones
-- **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Vigente
+- **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Vigente (ajustada por DEC-063: vuelve al estado de origen)
 - **Pregunta:** P-EMP-05
 - **Decisión:** al levantar una suspensión, la empresa vuelve directo a APROBADA sin pedir otra CSF y sus
   procesos congelados continúan. Al reabrir un rechazo, vuelve a REQUIERE_CAMBIOS: ve el motivo, sube
@@ -337,7 +338,7 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 - **Reglas afectadas:** RN-VAC-10 (retirada).
 
 ### DEC-026 · Suspender a una empresa congela sus procesos por 30 días
-- **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Vigente
+- **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Vigente (ajustada por DEC-063 y DEC-064)
 - **Pregunta:** P-EMP-03 (resuelve también P-ADM-03)
 - **Decisión:** suspender es **temporal** (desactivar es lo definitivo, DEC-011):
   - sus vacantes ABIERTA pasan a PAUSADA;
@@ -352,11 +353,10 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 - **Conflictos resueltos:**
   1. Si además se desactiva la cuenta, la desactivación manda: se cierra todo y se cancela el plazo.
   2. Se puede suspender también a una empresa en REQUIERE_CAMBIOS (todavía tiene candidatos); el resto
-     de estados de origen se define en P-ADM-02.
+     de estados de origen lo define DEC-047. Al levantarla vuelve al estado de origen (DEC-063).
   3. El congelamiento y el cierre aplican a todos sus candidatos en proceso, no solo a los de vacantes
      abiertas.
-  4. Si la empresa ya había presionado "Concluir selección", ese cierre termina (es su decisión previa
-     y da respuesta a los estudiantes).
+  4. (Con DEC-033 "Cerrar vacante" resuelve en el momento, así que ya no hay cierres en curso.)
   5. (Reservas de plaza: ya no aplica, DEC-024.)
   6. El chat queda de solo lectura para ambos.
   7. La empresa no puede comentar ni dar "me gusta" en comunidad.
@@ -453,7 +453,7 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 - **Reglas afectadas:** RN-POS-08, RN-POS-11. Crea HZ-61.
 
 ### DEC-031 · Los candidatos pendientes se cierran 30 días después de la fecha límite
-- **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Vigente
+- **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Vigente (precisada por DEC-071)
 - **Pregunta:** P-VAC-02
 - **Decisión:** cuando pasa la fecha límite de una vacante (abierta o pausada) y la empresa no decidió:
   - a los 15 días y 3 días antes del cierre, la empresa recibe un recordatorio ("Tienes N candidatos
@@ -537,7 +537,7 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 - **Reglas afectadas:** RN-VAC-01, RN-VAC-08.
 
 ### DEC-036 · Las vacantes son públicas, pero no se indexan en buscadores
-- **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Vigente
+- **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Vigente (ampliada por DEC-072)
 - **Pregunta:** P-VAC-06
 - **Decisión:** el catálogo `/vacantes` y el detalle (perfil público de la empresa con la vacante) se
   siguen viendo sin cuenta; postular exige sesión (D-01). Esas páginas piden a los buscadores no
@@ -549,7 +549,7 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 - **Reglas afectadas:** RN-VAC-03.
 
 ### DEC-037 · Al seleccionar, la empresa ve el correo y el teléfono del estudiante; no se abre chat
-- **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Vigente
+- **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Vigente (precisada por DEC-069)
 - **Pregunta:** P-POS-07
 - **Decisión:**
   - Al seleccionar a un candidato, su expediente muestra a la empresa el correo de la cuenta del
@@ -568,6 +568,9 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 - **Alternativas descartadas:** solo correo; mantener la invitación de chat automática (el estudiante
   debe aceptarla, el chat no tiene moderación y su falla revierte la selección).
 - **Reglas afectadas:** RN-POS-13, RN-POS-15. Corrige HZ-23 y HZ-64.
+- **Detalle (2026-10-21):** al borrarse la cuenta (DEC-010), la copia de la postulación tampoco
+  conserva el correo ni el teléfono, igual que el nombre y el CV (DEC-009). Con la cuenta dada de baja o
+  desactivada, la empresa deja de verlos (DEC-069).
 
 ### DEC-038 · El estudiante solo puede editar o cancelar su postulación durante 5 minutos
 - **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Vigente
@@ -624,7 +627,7 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 - **Reglas afectadas:** RN-POS-14. Corrige HZ-15.
 
 ### DEC-042 · Se mantiene la copia del perfil y del CV; cada CV se guarda una sola vez
-- **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Vigente
+- **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Vigente (precisada por DEC-059)
 - **Pregunta:** P-POS-08
 - **Decisión:**
   - Cada postulación conserva la copia del perfil y del CV con que se envió (D-06); la empresa ve eso
@@ -669,8 +672,8 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
     correo de una empresa que perdió el acceso y el nombre comercial (DEC-018), y la lista de sus
     vacantes (DEC-046).
   - **Postulaciones:** la escuela no las ve ni las cierra a mano. Todos los cierres son automáticos:
-    desactivación (DEC-011), suspensión (DEC-026), vencimiento (DEC-031), "Cerrar vacante" (DEC-033) y
-    retiro de una vacante por la escuela (DEC-046).
+    desactivación (DEC-011), rechazo (DEC-023), suspensión (DEC-026), vencimiento (DEC-031), "Cerrar
+    vacante" (DEC-033) y retiro de una vacante por la escuela (DEC-046).
 - **Motivo:** es lo mínimo que exigen decisiones ya tomadas (DEC-011, DEC-012, DEC-013, DEC-018); ver
   las postulaciones de un estudiante se puede agregar después.
 - **Alternativas descartadas:** la ficha del estudiante con sus postulaciones (solo lectura); no tener
@@ -702,7 +705,7 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 - **Reglas afectadas:** RN-ADM-06, RN-VAC-12. Corrige HZ-44 (parte de vacantes).
 
 ### DEC-047 · El admin rechaza solo en revisión y suspende a empresas aprobadas o en correcciones
-- **Fecha:** 2026-10-21 · **Decidió:** PM · **Estado:** Vigente
+- **Fecha:** 2026-10-21 · **Decidió:** PM · **Estado:** Vigente (ajustada por DEC-063)
 - **Pregunta:** P-ADM-02 (cierra el ❓ de D-05 sobre otros orígenes)
 - **Decisión:**
   - **Rechazar:** solo desde PENDIENTE (como hoy).
@@ -786,7 +789,7 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 - **Reglas afectadas:** RN-ADM-10.
 
 ### DEC-052 · Los correos salen al momento; una tarea diaria hace lo programado
-- **Fecha:** 2026-10-21 · **Decidió:** PM · **Estado:** Vigente
+- **Fecha:** 2026-10-21 · **Decidió:** PM · **Estado:** Vigente (ajustada por DEC-067 y DEC-068)
 - **Pregunta:** P-NOT-02
 - **Decisión:**
   - Cada correo se manda justo después de la acción que lo causa (con `after()` de Next.js), sin hacer
@@ -810,7 +813,7 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 - **Reglas afectadas:** RN-NOT-01, RN-NOT-02, RN-NOT-09. Corrige HZ-02.
 
 ### DEC-053 · Qué va por correo y qué solo en la app
-- **Fecha:** 2026-10-21 · **Decidió:** PM · **Estado:** Vigente
+- **Fecha:** 2026-10-21 · **Decidió:** PM · **Estado:** Vigente (ajustada por DEC-068)
 - **Pregunta:** P-NOT-01
 - **Decisión:**
   - **Estudiante:**
@@ -883,7 +886,7 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 - **Reglas afectadas:** RN-NOT-07. Corrige HZ-73.
 
 ### DEC-058 · Funciones extra: cuáles siguen, cuáles se congelan y cuáles se definen después
-- **Fecha:** 2026-10-21 · **Decidió:** PM · **Estado:** Vigente
+- **Fecha:** 2026-10-21 · **Decidió:** PM · **Estado:** Vigente (precisada por DEC-064 y DEC-065)
 - **Pregunta:** P-GEN-02
 - **Decisión:**
   - **Activas en el MVP:** perfil público del estudiante `/p` (con DEC-059), generador de CV sin IA
@@ -893,7 +896,7 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
     suscripciones (hoy ya apagadas).
   - **Se quedan como están y se definen después:** comunidad, chat, testimonios, experiencias e
     insignias, y recomendaciones de vacantes. Siguen funcionando; su estado y sus defectos quedan
-    documentados ([`08-extras.md`](08-extras.md) y `hallazgos.md`). DEC-037 sigue vigente: al
+    documentados ([`08-transversal.md`](08-transversal.md) y `hallazgos.md`). DEC-037 sigue vigente: al
     seleccionar no se abre chat; "Invitar a Conversar" se queda como hoy.
   - **Cómo se congela:** un interruptor por función (variable de entorno), apagado para las
     congeladas. Oculta menús y botones, sus páginas responden "no encontrado" y sus acciones y APIs se
@@ -906,7 +909,7 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
   HZ-74 a HZ-83.
 
 ### DEC-059 · El perfil público muestra el CV solo si el estudiante lo elige; nunca la matrícula
-- **Fecha:** 2026-10-21 · **Decidió:** PM · **Estado:** Vigente
+- **Fecha:** 2026-10-21 · **Decidió:** PM · **Estado:** Vigente (precisada: el CV se sirve con permiso)
 - **Pregunta:** — (hallazgo HZ-75, al mantener `/p` en DEC-058)
 - **Decisión:** el perfil público `/p` nunca muestra la matrícula. El CV solo aparece si el estudiante
   activa un interruptor nuevo, "Compartir mi CV", apagado por defecto. Se corrige el texto de
@@ -915,6 +918,9 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
   institucional (DEC-013) y el CV tiene datos personales.
 - **Alternativas descartadas:** nunca mostrar el CV; seguir mostrando ambos y cambiar el texto.
 - **Reglas afectadas:** RN-GEN-03. Corrige HZ-75.
+- **Detalle (2026-10-21):** el CV del perfil público se sirve por la misma ruta con permiso de DEC-042
+  (el permiso es "Compartir mi CV" activado y la cuenta ACTIVA, DEC-069), no incrustado en la página.
+  `/p` no se indexa (DEC-072).
 
 ### DEC-060 · El CV con IA entra al MVP entre lo último y necesita un interruptor
 - **Fecha:** 2026-10-21 · **Decidió:** PM · **Estado:** Vigente
@@ -925,7 +931,9 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
   (HZ-77).
 - **Motivo:** decisión del PM; el interruptor permite cortar el costo o un problema sin desplegar
   código.
-- **Pendiente:** límite de uso; mencionar al proveedor de IA en el aviso de privacidad (con
+- **Pendiente:** si el interruptor arranca encendido o apagado (importar puede dejar vacías la
+  biografía y las habilidades y bloquear la postulación, HZ-77); límite de uso; mencionar al proveedor de
+  IA en el aviso de privacidad (con
   Vinculación, P-GEN-04).
 - **Alternativas consideradas:** límite mensual (3 importaciones al mes y 20 mensajes del asistente al
   día); sin límite midiendo el consumo; como hoy.
@@ -945,6 +953,10 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
   día anterior a las 19:00 de Chetumal y postular acepta hasta las 18:59 del día límite; son dos reglas
   distintas (HZ-12).
 - **Alternativas descartadas:** hora del servidor (hoy).
+- **Convención (2026-10-21, verificación):** los plazos en días (DEC-006, DEC-010, DEC-021, DEC-026,
+  DEC-031) se cuentan en fechas de Chetumal y se cumplen en la primera corrida diaria cuya fecha sea
+  igual o posterior a la de inicio más N días; hasta esa corrida siguen valiendo la reactivación y el
+  levantamiento de la suspensión.
 - **Reglas afectadas:** RN-VAC-04, RN-NOT-09, RN-GEN-04. Corrige HZ-12.
 
 ### DEC-062 · Tickets por sección, pocos y detallados; sin épicas por ahora
@@ -959,6 +971,131 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
   épicas por dominio.
 - **Reglas afectadas:** proceso (plantilla de ticket en `README.md`).
 
+### DEC-063 · Levantar una suspensión regresa al estado desde el que se suspendió
+- **Fecha:** 2026-10-21 · **Decidió:** PM · **Estado:** Vigente
+- **Pregunta:** — (verificación de consistencia: DEC-047 contra DEC-022)
+- **Decisión:** al suspender se guarda el estado de origen. Al levantar la suspensión, una empresa que
+  venía de APROBADA vuelve a APROBADA (DEC-022) y una que venía de REQUIERE_CAMBIOS vuelve a
+  REQUIERE_CAMBIOS, donde termina de corregir y reenvía. En ambos casos sus procesos congelados
+  continúan.
+- **Motivo:** con DEC-022 tal como estaba, una empresa suspendida en correcciones volvía aprobada sin
+  haber corregido nada.
+- **Alternativas descartadas:** volver siempre a APROBADA; no permitir suspender en correcciones.
+- **Reglas afectadas:** RN-EMP-04, RN-EMP-10, RN-ADM-03.
+
+### DEC-064 · Las restricciones por estado también aplican a chat y comunidad, en web y en la app
+- **Fecha:** 2026-10-21 · **Decidió:** PM · **Estado:** Vigente
+- **Pregunta:** — (verificación de consistencia: DEC-058 contra DEC-019, DEC-026 y DEC-029)
+- **Decisión:** que chat y comunidad se queden "como están" (DEC-058) significa sin funciones nuevas.
+  Las restricciones por estado de la empresa y de la cuenta sí se implementan en ellos: en
+  correcciones la empresa puede escribir por chat (DEC-019); en revisión tras haber estado aprobada no
+  chatea (DEC-029); suspendida, el chat es de solo lectura y no comenta ni da "me gusta" (DEC-026); una
+  cuenta desactivada no aparece (DEC-011, DEC-069). Aplican en la web y en la app (`/api/v1`), donde
+  rigen las mismas reglas del núcleo que en la web (sesión e intentos, DEC-007; estado de la cuenta,
+  DEC-011 y DEC-014; aviso de estadía, DEC-044).
+- **Motivo:** sin esto, las decisiones sobre empresas no aprobadas no se cumplirían en las funciones
+  que siguen abiertas.
+- **Alternativas descartadas:** diferir esas restricciones hasta definir chat y comunidad.
+- **Reglas afectadas:** RN-EMP-07, RN-EMP-08, RN-EMP-17. Relacionado: HZ-25, HZ-28, HZ-60.
+
+### DEC-065 · La creación automática de experiencias queda por determinar; debería eliminarse
+- **Fecha:** 2026-10-21 · **Decidió:** PM · **Estado:** Por determinar
+- **Pregunta:** — (verificación de consistencia: DEC-030 contra DEC-058)
+- **Decisión:** se deja como está y se decide al final. Hoy, al abrir `/perfil` (y al abrir la empresa
+  "Acreditaciones"), Joby crea una experiencia laboral "actual" por cada postulación seleccionada
+  (HZ-61, HZ-79), aunque seleccionar no significa que lo contrataron (DEC-030).
+- **Nota del PM:** esas funciones se deberían eliminar.
+- **Consecuencia:** mientras tanto, DEC-030 se cumple solo en parte: la selección en sí no crea la
+  experiencia, pero esas pantallas sí.
+- **Reglas afectadas:** ninguna por ahora. Relacionado: HZ-61, HZ-79.
+
+### DEC-066 · El riesgo de la cuota de correos queda por determinar
+- **Fecha:** 2026-10-21 · **Decidió:** PM · **Estado:** Por determinar
+- **Pregunta:** — (verificación de consistencia: DEC-053 y DEC-056 contra la cuota de Resend)
+- **Decisión:** se documenta el riesgo y se decide después. Los códigos de registro y recuperación
+  comparten la cuota con los correos de chat (sin límite, HZ-70), las consultas del Centro de ayuda
+  (sin límite de envíos, HZ-68) y los cierres masivos (un correo por candidato). Lo más probable es que
+  el chat y las funciones extra que más correos mandan se apaguen con su interruptor, porque quizá no se
+  lancen en el MVP.
+- **Pendiente:** confirmar el plan real de Resend.
+- **Reglas afectadas:** ninguna por ahora. Relacionado: HZ-68, HZ-70.
+
+### DEC-067 · Las postulaciones en gracia se resuelven al cerrar o retirar la vacante
+- **Fecha:** 2026-10-21 · **Decidió:** PM · **Estado:** Vigente
+- **Pregunta:** — (verificación de consistencia: DEC-033 contra DEC-052)
+- **Decisión:** al presionar "Cerrar vacante" (DEC-033) o al retirarla la escuela (DEC-046), también las
+  postulaciones que siguen en sus 5 minutos de gracia pasan a RECHAZADA en ese momento, con el mismo
+  mensaje y aviso. La vacante queda CERRADA con todos sus candidatos respondidos; ya no esperan a la
+  tarea diaria.
+- **Motivo:** CERRADA significa que todos tienen respuesta (DEC-033); con la tarea diaria quedaban hasta
+  24 horas pendientes.
+- **Alternativas descartadas:** resolverlas en la siguiente corrida diaria (DEC-052).
+- **Reglas afectadas:** RN-VAC-06, RN-VAC-12, RN-NOT-09.
+
+### DEC-068 · La campana de la empresa cuenta las postulaciones al abrirla
+- **Fecha:** 2026-10-21 · **Decidió:** PM · **Estado:** Vigente
+- **Pregunta:** — (verificación de consistencia: DEC-053 sin mecanismo a los 5 minutos)
+- **Decisión:** el aviso de "postulación nueva" no se crea con una tarea: al abrir su panel, la campana
+  de la empresa hace una consulta simple y cuenta las postulaciones cuya gracia ya terminó y que no ha
+  visto. Una postulación cancelada dentro de la gracia nunca aparece. El resumen diario por correo sigue
+  igual (DEC-053).
+- **Motivo:** nada se ejecuta al minuto 5; avisar al postular mostraría postulaciones que el estudiante
+  todavía puede cancelar y que la empresa no puede ver (DEC-038).
+- **Alternativas descartadas:** aviso al postular; aviso con la tarea diaria.
+- **Reglas afectadas:** RN-NOT-02, RN-NOT-08.
+
+### DEC-069 · Una cuenta desactivada o dada de baja no se muestra en ninguna pantalla
+- **Fecha:** 2026-10-21 · **Decidió:** PM · **Estado:** Vigente
+- **Pregunta:** — (verificación de consistencia: DEC-011 contra `/p`, comunidad, testimonios y chat)
+- **Decisión:** solo se muestra una cuenta ACTIVA (y, si es empresa, APROBADA) en cualquier pantalla:
+  perfil público del estudiante, perfil público de la empresa, comunidad, testimonios y chat. Donde haya
+  historial (conversaciones, comentarios, postulaciones) aparece como "Usuario no disponible".
+- **Motivo:** DEC-011 dice que su perfil deja de verse, pero esas pantallas no revisan el estado de la
+  cuenta.
+- **Alternativas descartadas:** ocultarla solo en las pantallas del núcleo.
+- **Reglas afectadas:** RN-CTA-11, RN-GEN-03, RN-GEN-05. Corrige HZ-41.
+
+### DEC-070 · La empresa aprobada no puede borrar su última foto
+- **Fecha:** 2026-10-21 · **Decidió:** PM · **Estado:** Vigente
+- **Pregunta:** — (verificación de consistencia: DEC-028 contra DEC-017)
+- **Decisión:** igual que el logo y la descripción (DEC-017), una empresa aprobada puede cambiar sus
+  fotos, pero siempre conserva al menos una; para reemplazar la última, primero sube la nueva.
+- **Motivo:** la foto se exige para aprobar (DEC-028) como señal de confianza; si pudiera borrarse
+  después, solo existiría el día de la aprobación.
+- **Alternativas descartadas:** permitir quitarlas y exigirla solo para aprobar.
+- **Reglas afectadas:** RN-EMP-03, RN-EMP-11.
+
+### DEC-071 · Una vacante vencida tiene un solo plazo de 30 días, aunque la empresa esté en revisión
+- **Fecha:** 2026-10-21 · **Decidió:** PM · **Estado:** Vigente
+- **Pregunta:** — (verificación de consistencia: DEC-031 contra DEC-029)
+- **Decisión:** el plazo de 30 días después de la fecha límite (DEC-031) no se detiene si la empresa
+  está en revisión de la escuela (DEC-029): al cumplirse, sus postulaciones pendientes se cierran como
+  en cualquier vacante vencida. Recordatorios y mensaje, sin cambios.
+- **Motivo:** el estudiante no espera de más por un trámite entre la empresa y la escuela.
+- **Alternativas descartadas:** pausar el plazo durante la revisión; quitar los recordatorios y usar un
+  mensaje neutro (no se eligió).
+- **Reglas afectadas:** RN-VAC-07.
+
+### DEC-072 · El perfil público del estudiante y el de la empresa no se indexan
+- **Fecha:** 2026-10-21 · **Decidió:** PM · **Estado:** Vigente
+- **Pregunta:** — (verificación de consistencia: DEC-036 contra DEC-058 y DEC-059)
+- **Decisión:** `/p` y todo el perfil público de la empresa piden a los buscadores no indexarlos
+  (`noindex`), igual que las vacantes (DEC-036). Se comparten por enlace o QR.
+- **Motivo:** son datos de estudiantes y de empresas que solo interesan a la comunidad UT.
+- **Alternativas descartadas:** permitir que aparezcan en Google.
+- **Reglas afectadas:** RN-VAC-03, RN-GEN-03.
+
+### DEC-073 · Se ratifican las reglas que estaban por ratificar
+- **Fecha:** 2026-10-21 · **Decidió:** PM · **Estado:** Vigente
+- **Pregunta:** — (verificación de consistencia)
+- **Decisión:** pasan de 🟡 a 🟢 las reglas que describen el comportamiento esperado y nunca se
+  preguntaron de forma explícita: RN-CTA-03, RN-CTA-06, RN-CTA-07, RN-CTA-08, RN-CTA-09, RN-CTA-14
+  (enlace), RN-CTA-15, RN-EMP-01, RN-EMP-05, RN-VAC-02, RN-POS-07, RN-POS-09, RN-POS-12 y RN-ADM-01.
+- **Motivo:** son de seguridad (validar en el servidor, no redirigir fuera, secretos obligatorios, no
+  mostrar notas internas) o de funcionamiento ya decidido en otras reglas (estados finales, solo la
+  empresa aprobada decide, motivo visible).
+- **Reglas afectadas:** las listadas.
+
 ## Acuerdos heredados por ratificar
 
 Acuerdos registrados por el equipo antes de este spec, en `LINEA_BASE_UX.md` y `LINEA_BASE_EMPRESA.md`
@@ -966,7 +1103,7 @@ Acuerdos registrados por el equipo antes de este spec, en `LINEA_BASE_UX.md` y `
 `ANALISIS_FLUJO_POSTULACION_CHAT_VACANTES.md`. El PM los confirma, modifica o retira en las sesiones de
 decisión; mientras tanto, las reglas que se basan en ellos están en 🟡 Por ratificar.
 
-Resultado: ✅ ratificado · ✏️ modificado · ⚫ retirado · ❓ pendiente.
+Resultado: ✅ ratificado · ✏️ modificado · ⚫ retirado · ❓ pendiente · ⚪ fuera del núcleo (no se decidió).
 
 | Acuerdo | Qué decía | Resultado |
 |---|---|---|
@@ -976,7 +1113,7 @@ Resultado: ✅ ratificado · ✏️ modificado · ⚫ retirado · ❓ pendiente.
 | D-04 | Verificación con razón social, RFC, ubicación, contacto autorizado y CSF; logo, descripción y fotos son "información pública, no de verificación"; CSF privada y temporal | ✏️ **Modificado:** logo, descripción y una foto pasan a ser requisito para enviar y aprobar (DEC-028) · ✅ CSF ratificada y ampliada con retención y bitácora (DEC-021) |
 | D-05 | Matriz de estados; editar en SIN_ENVIAR, PENDIENTE y REQUIERE_CAMBIOS; APROBADA bloqueada; reactivar → PENDIENTE | ✏️ **Modificado:** no se edita en PENDIENTE (DEC-016); la aprobada edita sus datos públicos (DEC-017); reactivar → APROBADA (suspendida) o REQUIERE_CAMBIOS (rechazada) (DEC-022); se puede suspender desde REQUIERE_CAMBIOS (DEC-026) · ✅ orígenes de rechazar y suspender definidos (DEC-047) |
 | D-06 | Gracia de 5 min; mensajes de 1000 caracteres; ocultar terminadas a 30 días; snapshot | ✅ gracia ratificada (DEC-038) · ✅ 1000 caracteres (DEC-040) · ✏️ **Modificado:** a los 30 días salen de "Todas" pero siguen en su pestaña (DEC-041) · ✅ snapshot ratificado, con el CV guardado una sola vez (DEC-042) |
-| D-07 | Solo cifras verificables en portada; testimonios diferidos | ⚪ Fuera del núcleo |
+| D-07 | Solo cifras verificables en portada; testimonios diferidos | ⚪ Fuera del núcleo · hoy la portada muestra cifras fijas (HZ-82); los testimonios siguen como están (DEC-058) |
 | D-08 | Formulario de ayuda conectado a notificaciones de admin | ✏️ **Modificado:** las consultas llegan a una bandeja del panel admin, con campana y correo a los admins (DEC-056); hoy no le llegan a nadie (HZ-68) |
 | D-09 | Roles ADMIN y SUPERADMIN | ✅ Ratificado; el superadmin crea y desactiva admins desde el panel (DEC-048) |
 | Fase 3 (2026-10-05) | Solo la empresa aprobada evalúa candidatos y concluye la selección; PAUSADA y VENCIDA solo bloquean postulaciones nuevas; "Cerrar recepción" y "Concluir selección" separados; reservas confirmables hasta su plazo tras concluir o suspender; suspender no altera vacantes cerradas o vencidas | ✏️ **Mayormente reemplazado:** se retiran las reservas (DEC-024); la suspensión congela todos los procesos y los cierra a los 30 días (DEC-026); en correcciones la empresa marca EN_REVISION, rechaza y concluye, pero no selecciona (DEC-019), y tras reenviar solo ve (DEC-029); se retira "Cerrar recepción" y "Concluir selección" pasa a ser "Cerrar vacante", que resuelve a los pendientes en el momento (DEC-033) · ✅ PAUSADA y VENCIDA siguen bloqueando solo postulaciones nuevas, con cierre de pendientes a 30 días de la fecha límite (DEC-031) |

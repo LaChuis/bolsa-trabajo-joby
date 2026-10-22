@@ -102,6 +102,8 @@ comparan `updatedAt` (`adminEmpresas.ts:24,36-39`). Los correos de cambio de est
 ⚠️ = no debería poder según las decisiones de este dominio (HZ-28, HZ-46, HZ-60; DEC-016, DEC-019, DEC-026,
 DEC-027).
 
+Decidido: ver RN-EMP-07 (DEC-019, DEC-026, DEC-029, DEC-064).
+
 ### 1.5 Dónde aparece una empresa y sus vacantes
 
 | Superficie | ¿Filtra empresa aprobada? |
@@ -115,34 +117,35 @@ DEC-027).
 ## 2. Reglas
 
 ### RN-EMP-01 · Solo una empresa aprobada puede publicar vacantes y decidir candidatos
-Decisión: 🟡 Por ratificar · Código: ✅ Cumple
+Decisión: 🟢 Aprobada (DEC-073) · Código: ✅ Cumple
 Evidencia: `src/actions/vacantes.ts:160-164`, `src/actions/postulaciones.ts:451,545`. Excepción decidida: en
-REQUIERE_CAMBIOS después de haber estado aprobada puede marcar EN_REVISION, rechazar y concluir la
-selección, pero no seleccionar (DEC-019); si reenvía su solicitud (PENDIENTE), solo ve (DEC-029).
+REQUIERE_CAMBIOS después de haber estado aprobada puede marcar EN_REVISION, rechazar y usar "Cerrar
+vacante" (DEC-033), pero no seleccionar (DEC-019); si reenvía su solicitud (PENDIENTE), solo ve (DEC-029).
 
 ### RN-EMP-02 · El registro de empresa acepta correos de cualquier dominio
 Decisión: 🟢 Aprobada (DEC-005) · Código: ❌ No cumple (HZ-01)
 
 ### RN-EMP-03 · Para enviar a revisión y para aprobar se exige el perfil completo
-Decisión: 🟢 Aprobada (DEC-028) · Código: 🟠 Parcial (enviar ya exige el 100 %; aprobar no lo revisa; la ubicación cuenta por defecto, HZ-51)
+Decisión: 🟢 Aprobada (DEC-028, DEC-070) · Código: 🟠 Parcial (enviar ya exige el 100 %; aprobar no lo revisa; la ubicación cuenta por defecto, HZ-51)
 - Datos de verificación: razón social, RFC, estado y municipio **elegidos por la empresa**, contacto
   autorizado y CSF.
-- Datos públicos: logo, descripción y al menos una foto.
+- Datos públicos: logo, descripción y al menos una foto. Ya aprobada, no puede quitar el logo, dejar la
+  descripción vacía ni borrar su última foto (DEC-017, DEC-070, RN-EMP-11).
 - Aprobar exige lo mismo (hoy `src/actions/adminEmpresas.ts:87-98` solo revisa los datos legales y la CSF).
 - La ayuda pública (`src/components/PublicHelpCenter.tsx:42-43`) enumera todos los requisitos.
 
 ### RN-EMP-04 · Las transiciones de estado siguen la matriz acordada
-Decisión: 🟢 Aprobada (DEC-016, DEC-019, DEC-020, DEC-022, DEC-023, DEC-026, DEC-047) · Código: ❌ No cumple (la matriz de hoy es la de §1.3)
+Decisión: 🟢 Aprobada (DEC-016, DEC-019, DEC-020, DEC-022, DEC-023, DEC-026, DEC-028, DEC-047, DEC-063) · Código: ❌ No cumple (la matriz de hoy es la de §1.3)
 
 | Origen | Destino | Actor | Regla |
 |---|---|---|---|
-| `SIN_ENVIAR` / `REQUIERE_CAMBIOS` | `PENDIENTE` | Empresa | Datos de verificación completos (RN-EMP-03) |
-| `PENDIENTE` | `APROBADA` | Admin | CSF validada; queda registrado quién aprobó |
+| `SIN_ENVIAR` / `REQUIERE_CAMBIOS` | `PENDIENTE` | Empresa | Perfil completo (RN-EMP-03, DEC-028) |
+| `PENDIENTE` | `APROBADA` | Admin | CSF validada y perfil completo (DEC-028); queda registrado quién aprobó |
 | `PENDIENTE` | `REQUIERE_CAMBIOS` | Admin, o automático al registrar una discrepancia de CSF | Motivo visible (RN-EMP-18) |
 | `PENDIENTE` | `RECHAZADA` | Admin | Motivo; definitivo salvo reapertura (RN-EMP-19) |
-| `APROBADA` | `REQUIERE_CAMBIOS` | Admin | Pausa vacantes; puede ver, marcar EN_REVISION, rechazar, concluir y chatear, no seleccionar (RN-EMP-07, RN-EMP-08) |
-| `APROBADA` / `REQUIERE_CAMBIOS` | `SUSPENDIDA` | Admin | Congela 30 días (RN-EMP-09). Desde REQUIERE_CAMBIOS, solo si ya había sido aprobada (DEC-047) |
-| `SUSPENDIDA` | `APROBADA` | Admin | Levanta la suspensión; todo continúa (RN-EMP-10) |
+| `APROBADA` | `REQUIERE_CAMBIOS` | Admin | Pausa vacantes; puede ver, marcar EN_REVISION, rechazar, usar "Cerrar vacante" (DEC-033) y chatear, no seleccionar (RN-EMP-07, RN-EMP-08) |
+| `APROBADA` / `REQUIERE_CAMBIOS` | `SUSPENDIDA` | Admin | Congela 30 días (RN-EMP-09). Desde REQUIERE_CAMBIOS, solo si ya había sido aprobada (DEC-047). Se guarda el estado de origen (DEC-063) |
+| `SUSPENDIDA` | Estado de origen (`APROBADA` o `REQUIERE_CAMBIOS`) | Admin | Levanta la suspensión; todo continúa (RN-EMP-10, DEC-063) |
 | `RECHAZADA` | `REQUIERE_CAMBIOS` | Admin | Reabre; nueva CSF (RN-EMP-10) |
 
 En PENDIENTE la empresa no edita (RN-EMP-13). Ninguna reactivación deja a la empresa en PENDIENTE.
@@ -150,13 +153,13 @@ No hay más orígenes para rechazar ni suspender; para sacar a una empresa desde
 Desactivar (DEC-011, DEC-047). La pantalla solo muestra los botones válidos (RN-ADM-03).
 
 ### RN-EMP-05 · Todo rechazo, solicitud de cambios, suspensión o reactivación lleva motivo visible para la empresa
-Decisión: 🟡 Por ratificar (D-05) · Código: 🟠 Parcial (la reactivación borra el motivo y la empresa no lo ve en la app; el servidor no valida el asunto de la corrección)
+Decisión: 🟢 Aprobada (DEC-073, D-05) · Código: 🟠 Parcial (la reactivación borra el motivo y la empresa no lo ve en la app; el servidor no valida el asunto de la corrección)
 
 ### RN-EMP-06 · La empresa recibe aviso de cada cambio de estado
 Decisión: 🟢 Aprobada (DEC-053: correo al momento y campana en su panel) · Código: ❌ No cumple (solo correo por cola, HZ-02; en la app solo el modal "¡Cuenta Verificada!" al aprobar; la empresa no tiene campana, HZ-72)
 
 ### RN-EMP-07 · Lo que una empresa no aprobada hace con sus candidatos depende de su estado
-Decisión: 🟢 Aprobada (correcciones: DEC-019 · pendiente: DEC-029 · suspendida: DEC-026 · rechazada: DEC-023) · Código: ❌ No cumple (hoy, en cualquier estado no aprobado, ve todo y no decide nada, HZ-28)
+Decisión: 🟢 Aprobada (correcciones: DEC-019 · pendiente: DEC-029 · suspendida: DEC-026 · rechazada: DEC-023 · "Cerrar vacante": DEC-033 · chat, comunidad y app: DEC-064) · Código: ❌ No cumple (hoy, en cualquier estado no aprobado, ve todo y no decide nada, HZ-28)
 
 Solo tiene candidatos si alguna vez estuvo aprobada: crear o reabrir vacantes exige APROBADA
 (`vacantes.ts:160`, `:295`) y ningún estado regresa a SIN_ENVIAR (`transicionesEmpresa.ts:9-19`).
@@ -171,52 +174,62 @@ Solo tiene candidatos si alguna vez estuvo aprobada: crear o reabrir vacantes ex
 
 - **SUSPENDIDA:** además, no comenta ni da "me gusta" en comunidad.
 - **Sin haber sido aprobada** (SIN_ENVIAR, PENDIENTE o RECHAZADA sin historial): no tiene candidatos.
+- Estas restricciones aplican también al chat y a la comunidad, en la web y en la app (`/api/v1`)
+  (DEC-064).
 
 ### RN-EMP-08 · Cuando una empresa deja de estar aprobada, sus vacantes dejan de recibir postulaciones y de mostrarse
-Decisión: 🟢 Aprobada (correcciones: DEC-019 · suspendida: DEC-026) · Código: 🟠 Parcial (suspender pausa; correcciones no, HZ-29; la vacante destacada por enlace o QR se sigue mostrando, HZ-30)
+Decisión: 🟢 Aprobada (correcciones: DEC-019 · suspendida: DEC-026 · web y app: DEC-064) · Código: 🟠 Parcial (suspender pausa; correcciones no, HZ-29; la vacante destacada por enlace o QR se sigue mostrando, HZ-30)
 - **Dado** una empresa APROBADA con vacantes ABIERTA
 - **Cuando** el admin la regresa a REQUIERE_CAMBIOS
 - **Entonces** sus vacantes ABIERTA pasan a PAUSADA
 - **Cuando** la reaprueban
 - **Entonces** sus vacantes siguen PAUSADA y la empresa las reabre a mano
+- Aplica igual en la web y en la app (`/api/v1`) (DEC-064).
 
 ### RN-EMP-09 · Cuando una empresa deja de estar aprobada, sus postulantes reciben una respuesta
-Decisión: 🟢 Aprobada (DEC-019, DEC-023, DEC-026) · Código: ⬜ No existe (HZ-27)
-- **Correcciones (DEC-019):** la empresa puede rechazar a sus candidatos; los demás esperan con aviso
-  neutro hasta que la reaprueben.
+Decisión: 🟢 Aprobada (DEC-019, DEC-023, DEC-026, DEC-031, DEC-033, DEC-071) · Código: ⬜ No existe (HZ-27)
+- **Correcciones (DEC-019):** la empresa puede rechazar a sus candidatos o usar "Cerrar vacante"
+  (DEC-033); los demás esperan con aviso neutro hasta que la reaprueben.
+- **Vacantes pausadas:** también vencen en su fecha límite y sus pendientes se cierran a los 30 días
+  (DEC-031, RN-VAC-07), aunque la empresa esté en correcciones o en revisión (DEC-071).
 - **Suspendida (DEC-026):** todos sus candidatos en proceso, de cualquier vacante, quedan congelados con
   aviso neutro. Si la suspensión se levanta antes de 30 días, continúan; si no, pasan a RECHAZADA con
-  mensaje neutro y aviso. Si la empresa ya había concluido una selección, ese cierre termina.
+  mensaje neutro y aviso. Las vacantes que ya cerró con "Cerrar vacante" no tienen pendientes: se
+  resolvieron en el momento (DEC-033).
 - **Rechazada (DEC-023) o desactivada (DEC-011):** sus candidatos en proceso pasan a RECHAZADA con
   mensaje neutro y aviso, de inmediato.
 
-### RN-EMP-10 · Levantar una suspensión regresa a APROBADA; reabrir un rechazo, a correcciones
-Decisión: 🟢 Aprobada (DEC-022) · Código: ❌ No cumple (hoy ambas vuelven a PENDIENTE y se borra la CSF validada)
+### RN-EMP-10 · Levantar una suspensión regresa al estado de origen; reabrir un rechazo, a correcciones
+Decisión: 🟢 Aprobada (DEC-016, DEC-022, DEC-063) · Código: ❌ No cumple (hoy ambas vuelven a PENDIENTE y se borra la CSF validada)
 - **Dado** una empresa SUSPENDIDA
 - **Cuando** el admin levanta la suspensión con un motivo
-- **Entonces** vuelve a APROBADA sin pedir otra CSF y sus procesos congelados continúan
+- **Entonces** vuelve al estado desde el que se suspendió (APROBADA o REQUIERE_CAMBIOS, DEC-063) sin
+  pedir otra CSF y sus procesos congelados continúan; si venía de REQUIERE_CAMBIOS, termina de corregir
+  y reenvía
 - **Dado** una empresa RECHAZADA
 - **Cuando** el admin la reabre con un motivo
 - **Entonces** pasa a REQUIERE_CAMBIOS, ve el motivo en su panel y debe subir una CSF nueva
 - En ningún caso se reabren vacantes solas; la empresa las reabre a mano.
+- Ninguna reactivación la deja en PENDIENTE, donde no podría subir la nueva CSF (DEC-016).
 - Se hace con el botón "Activar de Nuevo" del detalle de la empresa, que ya existe para RECHAZADA y
   SUSPENDIDA (`RevisionWizardClient.tsx:368-374`); hoy manda a PENDIENTE.
 - La suspensión no vence sola. Si se levanta después de los 30 días (RN-EMP-09), la empresa vuelve a
-  APROBADA, pero las postulaciones ya cerradas siguen cerradas.
+  su estado de origen, pero las postulaciones ya cerradas siguen cerradas.
 
 ### RN-EMP-11 · Una empresa aprobada puede editar sus datos públicos sin volver a revisión
-Decisión: 🟢 Aprobada (DEC-017) · Código: ❌ Hoy todo bloqueado (D-05)
+Decisión: 🟢 Aprobada (DEC-017, DEC-070) · Código: ❌ Hoy todo bloqueado (D-05)
 - **Dado** una empresa APROBADA
 - **Cuando** cambia descripción, logo, banner, fotos, sitio web, redes o teléfono
 - **Entonces** se guarda sin volver a revisión
-- **Y** no puede eliminar el logo ni dejar la descripción vacía (solo reemplazarlos)
+- **Y** no puede eliminar el logo, dejar la descripción vacía ni borrar su última foto (solo
+  reemplazarlos; para reemplazar la última foto, primero sube la nueva, DEC-070)
 - Razón social, RFC, estado, municipio y contacto autorizado no los edita; cambian regresando a
-  REQUIERE_CAMBIOS (RN-EMP-08 / P-EMP-04)
+  REQUIERE_CAMBIOS (RN-EMP-08, DEC-019)
 
 ### RN-EMP-12 · La CSF es privada, se elimina al revisarla y su revisión queda en un historial
-Decisión: 🟢 Aprobada (DEC-021) · Código: 🟠 Parcial (se borra al revisar; no se borra si nunca se envía; el resultado se sobrescribe; no se registra quién descarga)
+Decisión: 🟢 Aprobada (DEC-021, DEC-050) · Código: 🟠 Parcial (se borra al revisar; no se borra si nunca se envía; el resultado se sobrescribe; no se registra quién descarga)
 - Solo los admins la descargan, por `/api/admin/empresas/[id]/constancia-fiscal`, y queda registrado
-  quién y cuándo.
+  quién y cuándo en la bitácora (DEC-050, RN-ADM-07).
 - Se elimina al registrar la revisión. Una CSF subida y nunca enviada se elimina a los 30 días.
 - Cada revisión (quién, cuándo, resultado) queda en un historial que no se sobrescribe; el archivo no
   se conserva.
@@ -245,23 +258,25 @@ Decisión: 🟢 Aprobada (DEC-027) · Código: ❌ No cumple (HZ-30, HZ-46, HZ-4
 Decisión: ⚫ Retirada (DEC-028: ya se exigen para aprobar; DEC-017: no se pueden quitar después) · Código: —
 
 ### RN-EMP-16 · El correo de la cuenta lo cambia la empresa con verificación; el nombre comercial, solo el admin
-Decisión: 🟢 Aprobada (DEC-018) · Código: ⬜ No existe (nadie puede cambiar correo ni nombre comercial)
+Decisión: 🟢 Aprobada (DEC-018; pantalla del admin: DEC-045) · Código: ⬜ No existe (nadie puede cambiar correo ni nombre comercial)
 - **Cambio planeado:** la empresa escribe su contraseña, recibe un código en el correo nuevo y se avisa
   al correo anterior; la persona nueva declara que está autorizada.
-- **Acceso perdido:** el admin cambia el correo tras confirmar con la empresa.
-- **Nombre comercial:** solo el admin.
+- **Acceso perdido:** el admin cambia el correo tras confirmar con la empresa, desde la ficha de la
+  empresa en su panel (DEC-045).
+- **Nombre comercial:** solo el admin, desde la misma ficha (DEC-045).
 - Al cambiar el correo: se cierran las sesiones anteriores y se redirigen o cancelan los correos
   pendientes (`OutboxEvento.destinatarioEmail`) y los enlaces de recuperación (`PasswordResetToken.email`).
 - Todo cambio queda en el historial de la empresa.
 
 ### RN-EMP-17 · El estudiante ve un aviso neutro cuando la empresa no puede avanzar su proceso
-Decisión: 🟢 Aprobada (correcciones: DEC-019 · suspendida: DEC-026) · Código: ⬜ No existe (solo la etiqueta "Convocatoria pausada")
+Decisión: 🟢 Aprobada (correcciones: DEC-019 · suspendida: DEC-026 · web y app: DEC-064) · Código: ⬜ No existe (solo la etiqueta "Convocatoria pausada")
 - **Dado** una postulación cuya vacante se pausó porque la empresa está en correcciones
 - **Entonces** el estudiante ve: "La empresa está actualizando su información con la UT. Por ahora la
   vacante no recibe postulaciones; tu postulación sigue activa."
 - **Suspendida:** "La empresa no está disponible por ahora. Si no se resuelve en 30 días, tu postulación
   se cerrará y te avisaremos."
 - Nunca se muestra ni se envía al navegador el motivo que escribió el admin (HZ-04).
+- Aplica igual en la web y en la app (`/api/v1`) (DEC-064).
 
 ### RN-EMP-18 · Una discrepancia en la CSF regresa la empresa a correcciones con motivo
 Decisión: 🟢 Aprobada (DEC-020) · Código: ❌ No cumple (el dictamen no cambia el estado ni avisa, HZ-35)

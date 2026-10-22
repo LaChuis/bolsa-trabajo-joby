@@ -144,7 +144,7 @@ de ayuda dice "no prometemos plazos automáticos" (`centro-de-ayuda/page.tsx:103
 ## 2. Reglas
 
 ### RN-ADM-01 · Solo los admins revisan y cambian el estado de las empresas
-Decisión: 🟡 Por ratificar · Código: ✅ Cumple
+Decisión: 🟢 Aprobada (DEC-073) · Código: ✅ Cumple
 
 ### RN-ADM-02 · El superadmin crea y desactiva admins; un admin normal no ve la configuración
 Decisión: 🟢 Aprobada (DEC-048; ratifica D-09) · Código: ❌ No cumple (HZ-19)
@@ -157,9 +157,10 @@ Decisión: 🟢 Aprobada (DEC-048; ratifica D-09) · Código: ❌ No cumple (HZ-
 - Un admin normal no entra a "Personal y Config" ni ve la lista de admins.
 
 ### RN-ADM-03 · El admin rechaza solo en revisión y suspende a empresas aprobadas o en correcciones
-Decisión: 🟢 Aprobada (DEC-047) · Código: ❌ No cumple (HZ-34)
+Decisión: 🟢 Aprobada (DEC-047, DEC-063) · Código: ❌ No cumple (HZ-34)
 - Rechazar: solo desde PENDIENTE.
-- Suspender: desde APROBADA y desde REQUIERE_CAMBIOS si la empresa ya había sido aprobada.
+- Suspender: desde APROBADA y desde REQUIERE_CAMBIOS si la empresa ya había sido aprobada. Se guarda el
+  estado de origen; al levantar la suspensión, la empresa vuelve a él (DEC-063, RN-EMP-10).
 - Pedir correcciones: desde PENDIENTE y APROBADA.
 - Lo demás se resuelve con Desactivar (RN-ADM-05).
 - La pantalla solo muestra los botones válidos en cada estado.
@@ -174,13 +175,18 @@ Decisión: 🟢 Aprobada (DEC-011; qué significa en RN-CTA-11; pantalla: DEC-04
 Desde la ficha del estudiante (RN-ADM-09) y la ficha de la empresa.
 
 ### RN-ADM-06 · La escuela ve todas las vacantes y puede retirar una
-Decisión: 🟢 Aprobada (DEC-046) · Código: ⬜ No existe (HZ-44)
+Decisión: 🟢 Aprobada (DEC-046, DEC-067) · Código: ⬜ No existe (HZ-44)
 - **Dado** un admin en la lista de vacantes o en la ficha de una empresa
 - **Cuando** retira una vacante con un motivo
 - **Entonces** la vacante queda CERRADA y la empresa no puede reabrirla
 - **Y** sus candidatos en proceso pasan a RECHAZADA con el mensaje "La vacante ya no está disponible.
   Te invitamos a seguir postulando" y aviso; los seleccionados no cambian
+- **Y** las postulaciones que siguen en su ventana de gracia también pasan a RECHAZADA en ese momento
+  (DEC-067)
 - **Y** la empresa recibe aviso con el motivo
+- La tarjeta "Vacantes Activas" del Dashboard lleva a esa lista y cuenta lo mismo que ve el estudiante
+  (DEC-046).
+- Las vacantes se siguen publicando sin revisión previa de la escuela (DEC-046).
 - Regla de la vacante: RN-VAC-12.
 
 ### RN-ADM-07 · Toda acción administrativa queda en una bitácora

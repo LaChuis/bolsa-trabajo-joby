@@ -12,7 +12,7 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
 
 ## Resumen
 
-**Progreso:** 52 de 53 respondidas · Cuentas ✅ · Empresa ✅ · Vacante ✅ · Postulación ✅ (2026-10-20) · Administración ✅ · Notificaciones ✅ · General (2026-10-21; queda P-GEN-04).
+**Progreso:** 52 de 53 respondidas · Cuentas ✅ · Empresa ✅ · Vacante ✅ · Postulación ✅ (2026-10-20) · Administración ✅ · Notificaciones ✅ · General (2026-10-21; queda P-GEN-04) · Verificación de consistencia (DEC-063 a DEC-073).
 
 | ID | Pregunta | Prioridad |
 |---|---|---|
@@ -97,6 +97,10 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
   TV y CV con IA (entre lo último). Se congelan con interruptor: reloj y suscripciones. Se quedan como
   están y se definen después: comunidad, chat, testimonios, experiencias e insignias, recomendaciones
   (DEC-058, DEC-059, DEC-060; detalle en [`08-transversal.md`](08-transversal.md)).
+- **Actualización (2026-10-21):** "como están" significa sin funciones nuevas; chat y comunidad sí
+  aplican las restricciones por estado de la empresa y de la cuenta, en la web y en la app (DEC-064). La
+  creación automática de experiencias queda por determinar y debería eliminarse (DEC-065). El riesgo de
+  la cuota de correos (chat, Centro de ayuda, cierres masivos) queda por determinar (DEC-066).
 
 ### P-GEN-03 · ¿Cuál es la zona horaria oficial y la fecha límite incluye el día completo? 🟠
 - **Hoy:** el catálogo oculta la vacante antes de terminar el día en Chetumal si el servidor está en
@@ -149,7 +153,7 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
 - **Opciones:** A) eliminar a los 7 días · B) a los 30 días · C) nunca.
 - **Recomendación:** A.
 - **Afecta:** RN-CTA-05.
-- **Respuesta:** ✅ 2026-10-20 · **A) eliminar a los 7 días** (DEC-006). ❓ Detalle: si pidió un código nuevo antes del día 7, ¿el plazo se cuenta desde el último código? Propuesta: sí.
+- **Respuesta:** ✅ 2026-10-20 · **A) eliminar a los 7 días** (DEC-006). Detalle (2026-10-20): el plazo se cuenta desde el último código enviado.
 
 ### P-CTA-04 · ¿La escuela puede desactivar cuentas? ¿Qué significa? 🔴
 - **Hoy:** no puede. Existe `User.activo` pero nada lo usa; las sesiones abiertas duran 7 días y no se
@@ -159,14 +163,19 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
 - **Recomendación:** A, para estudiantes y empresas.
 - **Afecta:** RN-CTA-10, RN-CTA-11, RN-ADM-05.
 - **Respuesta:** ✅ 2026-10-20 · **A, para estudiantes y empresas**: no puede entrar, sus sesiones se cortan al instante, su perfil se oculta y sus procesos se cierran con aviso; la escuela puede reactivarla y lo cancelado sigue cancelado. El detalle para empresas se decide en P-EMP-03 y desde dónde lo hace la escuela en P-ADM-01 (DEC-011).
+- **Actualización (2026-10-21):** una cuenta desactivada o dada de baja no se muestra en ninguna
+  pantalla (perfiles públicos, comunidad, testimonios, chat); en el historial aparece como "Usuario no
+  disponible" (DEC-069).
 
 ### P-CTA-05 · Cuando un estudiante se da de baja, ¿qué pasa con sus postulaciones? 🔴
 - **Hoy:** se **borran**; la empresa pierde el registro. Si reactiva, no vuelven (HZ-31).
 - **Opciones:** A) se cancelan (CANCELADA, "el estudiante se retiró") y se conservan · B) se
   anonimizan · C) se borran (hoy).
-- **Recomendación:** A. ❓ Y si tenía una plaza ocupada, ¿qué ve la empresa?
+- **Recomendación:** A. Y si tenía una plaza ocupada, ¿qué ve la empresa?
 - **Afecta:** RN-CTA-12.
 - **Respuesta:** ✅ 2026-10-20 · **A, con anonimización al final**: las postulaciones en proceso pasan a CANCELADA ("el estudiante se dio de baja") y se conservan; si tenía plaza, se libera y se avisa a la empresa (como hoy); al borrado definitivo (día 15) se conservan sin datos personales ("Estudiante dado de baja") (DEC-009).
+- **Actualización (2026-10-21):** se retiran las plazas: si estaba seleccionado, se avisa a la empresa
+  (DEC-024).
 
 ### P-CTA-06 · ¿La empresa puede darse de baja? 🟠
 - **Hoy:** no existe. Un borrado manual eliminaría vacantes y postulaciones en cascada.
@@ -216,7 +225,7 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
   CSF.
 - **Opciones:** A) solo datos de verificación (razón social, RFC, ubicación, contacto autorizado,
   CSF) · B) todo como hoy.
-- **Recomendación:** A; logo y descripción se piden antes de publicar la primera vacante ❓.
+- **Recomendación:** A; logo y descripción se piden antes de publicar la primera vacante.
 - **Afecta:** RN-EMP-03.
 - **Respuesta:** ✅ 2026-10-20 · **Perfil completo, como hoy, afinado** (DEC-028, reemplaza DEC-015): para enviar y para aprobar se exigen los datos de verificación más logo, descripción y al menos una foto; la ubicación debe elegirla la empresa; aprobar también revisa el perfil completo; se corrige la ayuda pública. No se agrega por ahora una lista de comprobación contra empresas fantasma.
 
@@ -228,6 +237,8 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
 - **Recomendación:** A.
 - **Afecta:** RN-EMP-11.
 - **Respuesta:** ✅ 2026-10-20 · **A**: la empresa aprobada edita sus datos públicos (descripción, logo, banner, fotos, sitio web, redes y teléfono); logo y descripción se pueden reemplazar pero no quitar. Los datos de verificación (razón social, RFC, ubicación, contacto autorizado) solo cambian regresando a REQUIERE_CAMBIOS (DEC-017).
+- **Actualización (2026-10-21):** tampoco puede borrar su última foto; para reemplazarla, primero sube
+  la nueva (DEC-070).
 
 ### P-EMP-03 · ¿Qué pasa al suspender una empresa? 🔴
 - **Hoy:** se pausan sus vacantes abiertas. Sus postulaciones quedan abiertas sin que nadie pueda
@@ -239,9 +250,13 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
     conservan.
   - B) Se congela todo con aviso al estudiante; si se reactiva, continúa.
   - C) El admin decide caso por caso.
-- **Recomendación:** A. ❓ ¿Y las reservas sin confirmar?
+- **Recomendación:** A. ¿Y las reservas sin confirmar?
 - **Afecta:** RN-EMP-07, RN-EMP-08, RN-EMP-09, RN-ADM-04.
 - **Respuesta:** ✅ 2026-10-20 · **Congelar con plazo de 30 días** (DEC-026): vacantes pausadas; la empresa no ve CVs, no usa chat ni edita vacantes; sus candidatos en proceso (de cualquier vacante) quedan congelados con aviso neutro; si en 30 días no se levanta la suspensión, pasan a RECHAZADA con mensaje neutro y aviso. Conflictos resueltos: la desactivación manda; se puede suspender desde REQUIERE_CAMBIOS; un "Concluir selección" previo termina; chat de solo lectura para ambos; sin comentarios ni "me gusta" en comunidad; cada suspensión cuenta su propio plazo.
+- **Actualización (2026-10-21):** "Concluir selección" pasó a ser "Cerrar vacante", que resuelve en el
+  momento, así que ya no hay cierres en curso (DEC-033). Al levantar la suspensión, la empresa vuelve al
+  estado desde el que se suspendió (DEC-063). Las restricciones de chat y comunidad aplican también en
+  la app (DEC-064).
 
 ### P-EMP-04 · Al devolver una empresa aprobada a correcciones, ¿qué pasa con sus vacantes? 🟠
 - **Hoy:** siguen visibles con un botón "Postular" que falla; la empresa no puede decidir (HZ-29).
@@ -249,6 +264,8 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
 - **Recomendación:** A.
 - **Afecta:** RN-EMP-08.
 - **Respuesta:** ✅ 2026-10-20 · **Pausar + ver y rechazar**: sus vacantes abiertas se pausan; la empresa puede ver y rechazar a sus candidatos, pero no aceptar ni elegir; el estudiante ve un mensaje neutro ("La empresa está actualizando su información con la UT… tu postulación sigue activa"), nunca el motivo del admin; al reaprobarla, la empresa reabre sus vacantes a mano (DEC-019).
+- **Actualización (2026-10-21):** también puede marcar EN_REVISION, escribir por chat y usar "Cerrar
+  vacante" (DEC-019, DEC-033); tras reenviar su solicitud solo ve a sus candidatos (DEC-029).
 
 ### P-EMP-05 · Al reactivar una empresa, ¿a qué estado vuelve? ⚪
 - **Hoy:** a PENDIENTE y debe subir otra CSF. Las vacantes no se reabren.
@@ -256,6 +273,8 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
 - **Recomendación:** A.
 - **Afecta:** RN-EMP-10.
 - **Respuesta:** ✅ 2026-10-20 · **Según el caso**: una empresa suspendida vuelve directo a APROBADA sin nueva CSF y sus procesos congelados continúan; una rechazada vuelve a REQUIERE_CAMBIOS, ve el motivo, sube nueva CSF y reenvía. Ya no se reactiva a PENDIENTE (DEC-016). Las vacantes pausadas las reabre la empresa a mano (DEC-022).
+- **Actualización (2026-10-21):** al levantar la suspensión, la empresa vuelve al estado desde el que se
+  suspendió: APROBADA o REQUIERE_CAMBIOS (DEC-063).
 
 ### P-EMP-06 · ¿Se muestra el perfil público de una empresa no aprobada? 🟠
 - **Hoy:** sí, en cualquier estado, con su vacante destacada y botón "Postular" (HZ-30).
@@ -279,7 +298,7 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
 
 ### P-EMP-09 · ¿Se mantiene la CSF como requisito? 🟠
 - **Hoy:** obligatoria, se guarda en la base temporalmente y se borra al dictaminar (D-04).
-- **Recomendación:** mantener. ❓ Confirmar con Vinculación y el aviso de privacidad.
+- **Recomendación:** mantener. Confirmar con Vinculación y el aviso de privacidad.
 - **Afecta:** RN-EMP-12.
 - **Respuesta:** ✅ 2026-10-20 · **Se mantiene y se cumplen las promesas del aviso**: las CSF nunca enviadas se borran a los 30 días; se guarda un historial de revisiones (quién, cuándo, resultado, sin el archivo) que no se sobrescribe; se registra qué admin descarga cada CSF; Vinculación valida el aviso de privacidad. No se pide renovarla periódicamente en el MVP (DEC-021).
 
@@ -324,21 +343,25 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
 - **Respuesta:** ✅ 2026-10-20 · **A con "Pausar"**: quedan "Pausar" (reversible, se sigue evaluando) y
   "Cerrar vacante", que resuelve a los pendientes en el momento con aviso; se retira "Cerrar
   recepción" (DEC-033).
+- **Actualización (2026-10-21):** al cerrar la vacante, también las postulaciones que siguen en su
+  ventana de gracia pasan a RECHAZADA en ese momento (DEC-067).
 
 ### P-VAC-02 · ¿Qué pasa con las postulaciones pendientes de una vacante vencida o abandonada? 🔴
 - **Hoy:** quedan "en proceso" para siempre (HZ-27).
 - **Opciones:** A) cierre automático N días después de la fecha límite, con rechazo neutro ·
   B) recordatorios a la empresa y cierre manual.
-- **Recomendación:** A con N = 30 ❓, y recordatorio a la empresa a los 15 días.
+- **Recomendación:** A con N = 30, y recordatorio a la empresa a los 15 días.
 - **Afecta:** RN-VAC-07, RN-POS-10.
 - **Respuesta:** ✅ 2026-10-20 · **A con N = 30**: recordatorios a la empresa a los 15 días y 3 días
   antes; al día 30, RECHAZADA con mensaje de Joby y aviso (DEC-031). Además, la fecha límite es como
   máximo 90 días (DEC-032).
+- **Actualización (2026-10-21):** el plazo de 30 días es uno solo y no se detiene si la empresa está en
+  revisión de la escuela (DEC-071).
 
 ### P-VAC-03 · ¿Qué se puede editar en una vacante con postulantes? ⚪
 - **Hoy:** todo menos el tipo de contrato y las plazas por debajo de las ocupadas; no se avisa.
 - **Recomendación:** mantener; exigir empresa aprobada (HZ-42); avisar si cambian sueldo, modalidad o
-  ubicación ❓.
+  ubicación.
 - **Afecta:** RN-VAC-09.
 - **Respuesta:** ✅ 2026-10-20 · Con postulantes se bloquean las condiciones (sueldo, modalidad,
   ubicación, horario, tipo de contrato); título, descripción, requisitos y fecha sí; editar exige
@@ -357,6 +380,7 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
 - **Recomendación:** mantener, contando aceptadas si P-POS-01 = A.
 - **Afecta:** RN-VAC-10.
 - **Respuesta:** ✅ 2026-10-20 · **Se quita el número de plazas** de la vacante y el cierre automático por cupo; la empresa cierra con "Concluir selección" (DEC-025).
+- **Actualización (2026-10-21):** "Concluir selección" pasó a llamarse "Cerrar vacante" (DEC-033).
 
 ### P-VAC-06 · ¿Las vacantes se ven sin cuenta? ⚪
 - **Hoy:** sí (D-01).
@@ -364,6 +388,8 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
 - **Afecta:** RN-VAC-03.
 - **Respuesta:** ✅ 2026-10-20 · Públicas sin cuenta, pero con `noindex` para buscadores; la portada sí
   se indexa (DEC-036).
+- **Actualización (2026-10-21):** el perfil público del estudiante (`/p`) y el de la empresa tampoco se
+  indexan (DEC-072).
 
 ---
 
@@ -378,6 +404,7 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
 - **Recomendación:** A para el MVP.
 - **Afecta:** RN-POS-08, RN-POS-09, RN-VAC-10.
 - **Respuesta:** ✅ 2026-10-20 · **Se retira el sistema de plazas** (reservar/confirmar/declinar/vencer). "Seleccionada" es el estado final dentro de Joby; la empresa contacta al estudiante fuera de la app; al terminar, "Concluir selección" cierra la vacante y avisa a los demás. Por ahora solo se documenta (DEC-024).
+- **Actualización (2026-10-21):** "Concluir selección" pasó a llamarse "Cerrar vacante" (DEC-033).
 
 ### P-POS-02 · ¿Se mantiene la ventana de gracia de 5 minutos? ¿Cuándo puede retirarse el estudiante? 🔴
 - **Hoy:** durante 5 minutos edita o cancela y la empresa no ve la postulación; después no puede
@@ -430,6 +457,9 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
 - **Respuesta:** ✅ 2026-10-20 · **A**: sin chat automático; al seleccionar, la empresa ve el correo y
   un teléfono opcional del estudiante (DEC-037). Hoy la empresa no tiene ningún dato de contacto
   (HZ-64).
+- **Actualización (2026-10-21):** el chat no se congela: "Invitar a Conversar" se queda como hoy
+  (DEC-058), con las restricciones por estado de la empresa (DEC-064). Si la cuenta del estudiante se da
+  de baja o se desactiva, la empresa deja de ver su correo y teléfono (DEC-069).
 
 ### P-POS-08 · ¿Se mantiene el snapshot del perfil y el CV? ⚪
 - **Hoy:** sí; el CV completo se copia en cada postulación (HZ-16).
@@ -477,6 +507,8 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
 - **Respuesta:** ✅ 2026-10-21 · Como hoy más DEC-026: rechazar solo en revisión; suspender en aprobada
   y en correcciones si ya había sido aprobada; lo demás con Desactivar; se quitan los botones que fallan
   (DEC-047).
+- **Actualización (2026-10-21):** al levantar la suspensión, la empresa vuelve al estado desde el que se
+  suspendió (DEC-063).
 
 ### P-ADM-03 · ¿Quién resuelve las postulaciones de una empresa suspendida? 🔴
 - **Hoy:** nadie (HZ-27).
@@ -498,6 +530,8 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
 - **Hoy:** existe pero no aparece en el menú y varias acciones no tienen efecto (HZ-26).
 - **Recomendación:** depende de P-GEN-02; si la comunidad se congela, la moderación también.
 - **Respuesta:** ✅ 2026-10-21 · Se documenta como está y se resuelve después, con P-GEN-02 (DEC-049).
+- **Actualización (2026-10-21):** P-GEN-02 ya se respondió: la comunidad se queda como está y se define
+  después (DEC-058).
 
 ### P-ADM-06 · ¿Qué debe quedar registrado de cada decisión administrativa? ⚪
 - **Hoy:** historial con motivo, salvo la aprobación, que no registra al admin (HZ-36).
@@ -520,11 +554,14 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
 ### P-NOT-01 · ¿Qué eventos se avisan por correo y cuáles solo en la app? 🟠
 - **Hoy:** ver la tabla de [`06-notificaciones.md`](06-notificaciones.md).
 - **Recomendación:** en la app, todos; por correo: cuenta, empresa aprobada/rechazada/suspendida,
-  postulación aceptada o rechazada, nueva postulación (a la empresa, ¿resumen diario?) ❓.
+  postulación aceptada o rechazada, nueva postulación (a la empresa, ¿resumen diario?).
 - **Afecta:** RN-NOT-03.
 - **Respuesta:** ✅ 2026-10-21 · Estudiante: "Seleccionada" y "No seleccionada" por correo y campana; "En
   revisión" solo campana. Empresa: campana nueva, resumen diario de postulaciones nuevas, y por correo
   los cambios de su cuenta, la vacante retirada y los recordatorios. Chat: como hoy (DEC-053).
+- **Actualización (2026-10-21):** el aviso de postulación nueva no lo crea una tarea: al abrir su panel,
+  la campana de la empresa cuenta las postulaciones cuya gracia terminó; el resumen diario por correo
+  sigue igual (DEC-068).
 
 ### P-NOT-02 · ¿Correos por cron o inmediatos? 🔴
 - **Hoy:** cola + cron que nadie ejecuta (HZ-02). En el plan gratuito de Vercel los crons corren como

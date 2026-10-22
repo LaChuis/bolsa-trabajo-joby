@@ -119,7 +119,7 @@ permite confirmarla (HZ-33).
   de reserva.
 - Las `RECHAZADA` y `CANCELADA` desaparecen por completo a los 30 días (D-06), solo en web y filtrando
   después de la consulta: los conteos incluyen las ocultas y una página puede salir vacía (HZ-15). La API
-  móvil devuelve todo.
+  móvil devuelve todo. Decidido (DEC-041): salen de "Todas", pero siguen en su pestaña (RN-POS-14).
 - La tarjeta "Mensaje de la empresa" también muestra textos del sistema y del propio estudiante (HZ-67).
 - ⚠️ Recibe en el navegador la nota interna de la empresa, datos privados de la empresa y los CVs
   completos de sus postulaciones (HZ-04, HZ-16).
@@ -178,10 +178,10 @@ Decisión: 🟢 Aprobada (DEC-019, DEC-029) · Código: 🟠 Hoy solo la empresa
 - Detalle por estado de la empresa en RN-EMP-07.
 
 ### RN-POS-07 · ACEPTADA, RECHAZADA y CANCELADA son estados finales
-Decisión: 🟡 Por ratificar (regla "D09" de `ANALISIS_FLUJO_POSTULACION_CHAT_VACANTES.md`) · Código: ✅ Cumple
+Decisión: 🟢 Aprobada (DEC-073; regla "D09" de `ANALISIS_FLUJO_POSTULACION_CHAT_VACANTES.md`) · Código: ✅ Cumple
 
 ### RN-POS-08 · "Seleccionada" (ACEPTADA) es el estado final dentro de Joby: la empresa quiere continuar con el estudiante
-Decisión: 🟢 Aprobada (DEC-024, DEC-030) · Código: ❌ Hoy crea una reserva que el estudiante debe confirmar, avisa "¡Felicidades! Has sido seleccionado/a" y crea una experiencia laboral (HZ-61)
+Decisión: 🟢 Aprobada (DEC-024, DEC-030, DEC-033) · Código: ❌ Hoy crea una reserva que el estudiante debe confirmar, avisa "¡Felicidades! Has sido seleccionado/a" y crea una experiencia laboral (HZ-61)
 - **Dado** una postulación en proceso
 - **Cuando** la empresa la selecciona escribiendo su mensaje al estudiante (obligatorio)
 - **Entonces** queda ACEPTADA ("Seleccionada") sin reserva, confirmación ni vencimiento
@@ -194,13 +194,13 @@ Decisión: 🟢 Aprobada (DEC-024, DEC-030) · Código: ❌ Hoy crea una reserva
   Joby. Es definitivo."
 - Seleccionar no crea una experiencia laboral en el perfil del estudiante
 - Los estados visibles para el estudiante siguen siendo Enviada, Vista, En revisión, Seleccionada y No
-  seleccionada (P-POS-05)
+  seleccionada (DEC-030)
 - Mientras la empresa no cierre la vacante, puede seleccionar a más candidatos
 - **Cuando** la empresa presiona "Cerrar vacante" (antes "Concluir selección", DEC-033)
 - **Entonces** la vacante se cierra y los pendientes pasan a RECHAZADA ("No seleccionada") con aviso, en el momento
 
 ### RN-POS-09 · Ambos lados ven el mismo estado final de la postulación
-Decisión: 🟡 Por ratificar · Código: ❌ No cumple (la empresa no ve reservas declinadas o vencidas, HZ-33; se resuelve al retirar las plazas, DEC-024)
+Decisión: 🟢 Aprobada (DEC-073) · Código: ❌ No cumple (la empresa no ve reservas declinadas o vencidas, HZ-33; se resuelve al retirar las plazas, DEC-024)
 
 ### RN-POS-10 · Toda postulación termina con una respuesta para el estudiante
 Decisión: 🟢 Aprobada (empresa: DEC-019, DEC-023, DEC-026 · vacante cerrada o vencida: DEC-031, DEC-033 · retirada por la escuela: DEC-046) · Código: ❌ No cumple (HZ-27)
@@ -215,7 +215,7 @@ Decisión: 🟢 Aprobada (DEC-030, DEC-040) · Código: 🟠 El servidor lo exig
 - Máximo 1000 caracteres. El formulario marca cuándo es obligatorio.
 
 ### RN-POS-12 · El estudiante nunca ve las notas internas ni datos privados de la empresa
-Decisión: 🟡 Por ratificar · Código: ❌ No cumple (HZ-04)
+Decisión: 🟢 Aprobada (DEC-073) · Código: ❌ No cumple (HZ-04)
 
 ### RN-POS-13 · Seleccionar a un candidato no depende del chat ni de la comunidad
 Decisión: 🟢 Aprobada (DEC-037; el chat sigue aparte como hoy y se define después, DEC-058) · Código: ❌ No cumple (HZ-23)

@@ -1,13 +1,15 @@
 # Hallazgos
 
 Problemas encontrados en el análisis del 2026-10-20 sobre `develop` @ `3b8c1da`. Cada uno es
-candidato a ticket en Jira (proyecto **KAN**).
+candidato a ticket en Jira (proyecto **KAN**); los tickets se agrupan por sección y pueden abarcar
+varios hallazgos (DEC-062), así que los títulos de **Ticket** son orientativos.
 
 - **Verificado:** comprobado leyendo el código (y en HZ-01, ejecutándolo).
 - **Sospecha:** depende de algo fuera del repositorio o no se probó.
-- **Etapa:** según el plan del [`README.md`](README.md). Los de **Etapa 0** no requieren decisiones
-  de negocio y se pueden tomar ya.
-- **Decisión:** la pregunta que lo bloquea, o `✅ DEC-…` si ya se decidió.
+- **Etapa:** según el plan del [`README.md`](README.md). Los de **Etapa 0** no requieren nuevas
+  decisiones de negocio y se pueden tomar ya.
+- **Decisión:** la pregunta que lo bloquea, `✅ DEC-…` si ya se decidió, o `DEC-…` sin ✅ si la
+  decisión lo deja para después (se define después o por determinar).
 - **Jira:** clave del ticket cuando se cree.
 
 ## Resumen
@@ -25,40 +27,40 @@ candidato a ticket en Jira (proyecto **KAN**).
 | HZ-09 | 🟠 Alto | 0 | POS | La experiencia agregada en `/perfil` no cuenta para poder postular | ✅ DEC-039 (deja de bloquear; el indicador del perfil sigue contándola mal) | — |
 | HZ-10 | 🟡 Medio | 0 | CTA | El servidor no valida los datos del registro | — | — |
 | HZ-11 | 🟡 Medio | 0 | CTA | Login y reactivación sin límite de intentos; se puede saber qué correos existen | ✅ DEC-007 | — |
-| HZ-12 | 🟡 Medio | 0 | VAC | El vencimiento de vacantes es perezoso y hay desfase de zona horaria | P-GEN-03 · ✅ DEC-031 (tarea diaria) | — |
+| HZ-12 | 🟡 Medio | 0 | VAC | El vencimiento de vacantes es perezoso y hay desfase de zona horaria | ✅ DEC-061, DEC-031 | — |
 | HZ-13 | 🟡 Medio | 0 | POS | El servidor exige mensaje al decidir; el formulario no | ✅ DEC-030, DEC-040 | — |
 | HZ-14 | 🟡 Medio | 0 | CTA | Bucle de redirecciones con la cookie de registro pendiente | — | — |
 | HZ-15 | 🟡 Medio | 0 | POS | La paginación de "Mis postulaciones" deja pestañas vacías | ✅ DEC-041 | — |
 | HZ-16 | 🟡 Medio | 0 | POS | El CV se copia completo en cada postulación y viaja al navegador | ✅ DEC-042 | — |
 | HZ-17 | ⚪ Bajo | 0 | GEN | Rutas de prueba públicas y archivos sin uso versionados | ✅ DEC-058 (`/tv` se queda; `/test-slide` se retira) | — |
-| HZ-18 | ⚪ Bajo | 0 | ADM | Detalles del panel admin (ruta inexistente, pestaña inválida, sin paginación) | — | — |
+| HZ-18 | ⚪ Bajo | 0 | ADM | Detalles del panel admin (ruta inexistente, pestaña inválida, sin paginación) | ✅ DEC-046 (tarjeta de vacantes) | — |
 | HZ-19 | ⚪ Bajo | 0 | ADM | Permisos de superadmin incompletos y contraseña por defecto del admin | ✅ DEC-048 | — |
 | HZ-20 | ⚪ Bajo | 0 | CTA | La contraseña queda en `sessionStorage` durante el registro | — | — |
 | HZ-21 | ⚪ Bajo | 0 | CTA | Configuración valida la matrícula pero no la guarda | — | — |
 | HZ-22 | 🟠 Alto | 2 | GEN | El panel del estudiante depende de comunidad y chat | DEC-058 (se define después) | — |
 | HZ-23 | 🟠 Alto | 2 | POS | Aceptar a un candidato crea perfiles de comunidad y una invitación de chat | ✅ DEC-037 | — |
 | HZ-24 | 🟡 Medio | 2 | GEN | El chat en tiempo real no funciona entre instancias de Vercel | DEC-058 (se define después) | — |
-| HZ-25 | 🟡 Medio | 0 | GEN | App móvil no lista para producción y API duplicada expuesta | ✅ DEC-058 (sigue activa) | — |
-| HZ-26 | 🟡 Medio | 2 | ADM | Acciones de moderación sin efecto | ✅ DEC-049 (se documenta y se resuelve después) · P-GEN-02 | — |
+| HZ-25 | 🟡 Medio | 0 | GEN | App móvil no lista para producción y API duplicada expuesta | ✅ DEC-058 (sigue activa) · DEC-064 | — |
+| HZ-26 | 🟡 Medio | 2 | ADM | Acciones de moderación sin efecto | ✅ DEC-049 (se documenta y se resuelve después) · DEC-058 | — |
 | HZ-27 | 🔴 Crítico | 3-4 | POS/EMP | Postulaciones que nunca reciben respuesta | ✅ DEC-019, DEC-023, DEC-026, DEC-031, DEC-033 | — |
-| HZ-28 | 🟠 Alto | 3-4 | EMP | Empresa suspendida o rechazada sigue viendo CVs y escribiendo por chat | ✅ DEC-019, DEC-026 | — |
-| HZ-29 | 🟠 Alto | 3-4 | EMP | Devolver una empresa aprobada a correcciones no pausa sus vacantes | P-EMP-04 | — |
-| HZ-30 | 🟠 Alto | 3-4 | EMP | Perfil público de empresa visible en cualquier estado | P-EMP-06 | — |
+| HZ-28 | 🟠 Alto | 3-4 | EMP | Empresa suspendida o rechazada sigue viendo CVs y escribiendo por chat | ✅ DEC-019, DEC-026, DEC-064 | — |
+| HZ-29 | 🟠 Alto | 3-4 | EMP | Devolver una empresa aprobada a correcciones no pausa sus vacantes | ✅ DEC-019 | — |
+| HZ-30 | 🟠 Alto | 3-4 | EMP | Perfil público de empresa visible en cualquier estado | ✅ DEC-027 | — |
 | HZ-31 | 🟠 Alto | 3-4 | CTA | La baja del estudiante borra sus postulaciones | ✅ DEC-009 | — |
 | HZ-32 | 🟠 Alto | 3-4 | CTA/ADM | No hay desactivación de cuentas ni corte de sesiones | ✅ DEC-007, DEC-011 · pantalla: DEC-045 | — |
 | HZ-33 | 🟠 Alto | 3-4 | POS | La reserva de plaza es opaca para ambos lados | ✅ DEC-024 (se retira) | — |
 | HZ-34 | 🟡 Medio | 3-4 | ADM | El admin no puede suspender ni rechazar desde REQUIERE_CAMBIOS o SIN_ENVIAR | ✅ DEC-047 | — |
-| HZ-35 | 🟡 Medio | 3-4 | EMP | Revisión de CSF frágil y sin aviso | P-EMP-07, P-EMP-08 | — |
+| HZ-35 | 🟡 Medio | 3-4 | EMP | Revisión de CSF frágil y sin aviso | ✅ DEC-016, DEC-020, DEC-022 | — |
 | HZ-36 | 🟡 Medio | 3-4 | ADM | Auditoría administrativa incompleta | ✅ DEC-050 | — |
 | HZ-37 | 🟡 Medio | 3-4 | CTA | El borrado de cuentas probablemente falla por relaciones | ✅ DEC-009, DEC-010, DEC-012 | — |
 | HZ-38 | 🟡 Medio | 3-4 | CTA | Los registros sin verificar nunca se eliminan | ✅ DEC-006 | — |
 | HZ-39 | 🟡 Medio | 3-4 | CTA | El retorno a la vacante tras registrarse (D-01) funciona a medias | ✅ DEC-008 | — |
 | HZ-40 | ⚪ Bajo | 3-4 | POS | Los requisitos para postular contradicen D-03 | ✅ DEC-013, DEC-039 | — |
-| HZ-41 | ⚪ Bajo | 3-4 | CTA | El perfil público de un estudiante dado de baja sigue visible | ✅ DEC-009 | — |
+| HZ-41 | ⚪ Bajo | 3-4 | CTA | El perfil público de un estudiante dado de baja sigue visible | ✅ DEC-069 | — |
 | HZ-42 | ⚪ Bajo | 3-4 | VAC | Editar una vacante no exige empresa aprobada | ✅ DEC-034, DEC-035 | — |
-| HZ-43 | 🟡 Medio | 3-4 | POS | El estudiante no puede retirarse pasados 5 minutos | ✅ DEC-038 (se mantiene; no se corrige) | — |
+| HZ-43 | 🟡 Medio | 3-4 | POS | El estudiante no puede retirarse pasados 5 minutos | ✅ DEC-038 (no se corrige) | — |
 | HZ-44 | 🟡 Medio | 3-4 | ADM | La escuela no puede administrar estudiantes ni vacantes | ✅ DEC-045, DEC-046 | — |
-| HZ-45 | ⚪ Bajo | 2 | GEN | El límite de frecuencia vive en la memoria del servidor y no funciona en Vercel | DEC-058 (se define después) | — |
+| HZ-45 | ⚪ Bajo | 0 | GEN | El límite de frecuencia vive en la memoria del servidor y no funciona en Vercel | ✅ DEC-007 | — |
 | HZ-46 | 🟠 Alto | 0 | EMP | El perfil público dice "Empresa Verificada" en cualquier estado | ✅ DEC-027 | — |
 | HZ-47 | 🟡 Medio | 0 | EMP/VAC | La vacante de un enlace o QR se muestra en cualquier estado con "Postular" | ✅ DEC-027 | — |
 | HZ-48 | ⚪ Bajo | 0 | EMP | Abrir el perfil público crea un perfil de comunidad activo | ✅ DEC-027 | — |
@@ -67,14 +69,14 @@ candidato a ticket en Jira (proyecto **KAN**).
 | HZ-51 | ⚪ Bajo | 3-4 | EMP | La ubicación cuenta como capturada por valores por defecto | ✅ DEC-028 | — |
 | HZ-52 | 🟡 Medio | 3-4 | EMP/CTA | Nadie puede cambiar el nombre comercial ni el correo de una cuenta | ✅ DEC-018 | — |
 | HZ-53 | 🟡 Medio | 3-4 | EMP | La CSF no se borra si nunca se envía, su revisión se sobrescribe y no se registra quién la descarga | ✅ DEC-021 | — |
-| HZ-54 | ⚪ Bajo | 3-4 | EMP/ADM | Textos de pantalla que contradicen el comportamiento | ✅ DEC-023, DEC-026, DEC-044 | — |
+| HZ-54 | ⚪ Bajo | 3-4 | EMP/ADM | Textos de pantalla que contradicen el comportamiento | ✅ DEC-023, DEC-026, DEC-040, DEC-044 | — |
 | HZ-55 | ⚪ Bajo | 0 | ADM | El modal "Pedir nuevos cambios" no se cierra al confirmar | — | — |
-| HZ-56 | ⚪ Bajo | 0 | GEN | `/test-slide` es una página pública en producción | — | — |
+| HZ-56 | ⚪ Bajo | 0 | GEN | `/test-slide` es una página pública en producción | ✅ DEC-058 (`/test-slide` se retira) | — |
 | HZ-57 | ⚪ Bajo | 0 | ADM | Las acciones del admin refrescan una ruta que no existe | — | — |
 | HZ-58 | 🟡 Medio | 0 | POS | La lista de candidatos manda el CV completo de cada postulante al navegador | ✅ DEC-042 | — |
 | HZ-59 | 🟡 Medio | 2 | GEN | Las estadías se acreditan solas aunque la empresa esté suspendida | DEC-058 (se define después) · DEC-026 | — |
-| HZ-60 | ⚪ Bajo | 2 | GEN | Una empresa no aprobada puede comentar y dar "me gusta" en comunidad | DEC-058 (se define después) · DEC-026 | — |
-| HZ-61 | 🟡 Medio | 2 | POS | Seleccionar a un candidato le crea una experiencia laboral "actual" en su perfil | ✅ DEC-030 · DEC-058 (se define después) | — |
+| HZ-60 | ⚪ Bajo | 2 | GEN | Una empresa no aprobada puede comentar y dar "me gusta" en comunidad | DEC-058 (se define después) · DEC-026, DEC-064 | — |
+| HZ-61 | 🟡 Medio | 2 | POS | Seleccionar a un candidato le crea una experiencia laboral "actual" en su perfil | ✅ DEC-030 · DEC-058 (se define después) · DEC-065 (por determinar) | — |
 | HZ-62 | 🟡 Medio | 3-4 | VAC/POS | El estudiante ve la vacante actual, no las condiciones con las que postuló | ✅ DEC-034 | — |
 | HZ-63 | 🟠 Alto | 0 | GEN | El perfil público de la empresa muestra nombre y foto de estudiantes sin respetar su visibilidad en Internet | — | — |
 | HZ-64 | 🟠 Alto | 3-4 | POS | La empresa no tiene ningún dato de contacto del estudiante fuera del chat | ✅ DEC-037 | — |
@@ -83,7 +85,7 @@ candidato a ticket en Jira (proyecto **KAN**).
 | HZ-67 | ⚪ Bajo | 0 | POS | "Mensaje de la empresa" muestra textos del sistema y del estudiante | ✅ DEC-031 | — |
 | HZ-68 | 🟠 Alto | 0 | ADM/NOT | Las consultas del Centro de ayuda no le llegan a nadie | ✅ DEC-056 | — |
 | HZ-69 | ⚪ Bajo | 2 | GEN | Controles de comunidad que no hacen lo que dicen | DEC-049 · DEC-058 (se define después) | — |
-| HZ-70 | 🟠 Alto | 0 | NOT | Cada mensaje de chat manda un correo, sin límite | DEC-053 (riesgo aceptado) · DEC-058 (se define después) | — |
+| HZ-70 | 🟠 Alto | 2 | NOT | Cada mensaje de chat manda un correo, sin límite | DEC-053 (riesgo aceptado) · DEC-066 (por determinar) | — |
 | HZ-71 | 🟠 Alto | 0 | NOT | Los correos insertan textos de usuarios sin escapar HTML | — | — |
 | HZ-72 | 🟡 Medio | 3-4 | NOT | La empresa y el admin no tienen campana | ✅ DEC-053, DEC-055 | — |
 | HZ-73 | ⚪ Bajo | 3-4 | NOT | Interruptor de alertas activado por defecto que no hace nada | ✅ DEC-057 | — |
@@ -92,7 +94,7 @@ candidato a ticket en Jira (proyecto **KAN**).
 | HZ-76 | 🟡 Medio | 0 | GEN | El enlace del perfil público se podría falsificar | — | — |
 | HZ-77 | 🟠 Alto | 3-4 | GEN | CV con IA sin límite de uso, sin control de rol y con borrado de datos del perfil | DEC-060 (pendiente al trabajarlo) | — |
 | HZ-78 | 🟡 Medio | 2 | GEN | El reloj no funciona y sus APIs públicas permiten probar códigos | ✅ DEC-058 (se congela) | — |
-| HZ-79 | 🟡 Medio | 2 | GEN | Insignias y tarjetas de logro que no reflejan una acreditación real | DEC-058 (se define después) | — |
+| HZ-79 | 🟡 Medio | 2 | GEN | Insignias y tarjetas de logro que no reflejan una acreditación real | DEC-058 (se define después) · DEC-065 (por determinar) | — |
 | HZ-80 | ⚪ Bajo | 2 | GEN | Detalles del chat: descarga rota, invitación sin aviso y texto de monitoreo falso | DEC-058 (se define después) | — |
 | HZ-81 | 🟡 Medio | 0 | GEN | El generador de CV guarda cualquier archivo como CV | — | — |
 | HZ-82 | ⚪ Bajo | 0 | GEN | La portada muestra cifras fijas o que incluyen cuentas sin verificar | — (D-07) | — |
@@ -100,7 +102,7 @@ candidato a ticket en Jira (proyecto **KAN**).
 
 ---
 
-## Etapa 0 · Estabilizar (sin decisiones de negocio)
+## Etapa 0 · Estabilizar (no requieren nuevas decisiones)
 
 ### HZ-01 · Las empresas no pueden registrarse con su correo
 - **Severidad:** 🔴 Crítico · **Verificado (ejecutado)**
@@ -189,7 +191,8 @@ candidato a ticket en Jira (proyecto **KAN**).
   el editor del modelo anterior (`ListaExperiencias`) ya no se usa.
 - **Impacto:** un estudiante que agrega experiencia y no tiene proyectos se queda en 90 % y no puede
   postular, salvo que ya hubiera llegado al 100 % antes.
-- **Ticket:** `[HZ-09] Contar la experiencia del modelo actual en el avance del perfil` (alcance según P-POS-03)
+- **Ticket:** `[HZ-09] Contar la experiencia del modelo actual en el avance del perfil` (DEC-039: ya no
+  bloquea la postulación; queda el indicador del perfil)
 
 ### HZ-10 · El servidor no valida los datos del registro
 - **Severidad:** 🟡 Medio · **Verificado**
@@ -211,14 +214,16 @@ candidato a ticket en Jira (proyecto **KAN**).
   `src/app/empresa/(dashboard)/vacantes/page.tsx:40`; el catálogo compara `fecha_limite >= now`
   (`inicio/page.tsx:77`, `api/vacantes/route.ts:54`) y postular usa el día completo
   (`vacanteEstatus.ts:16-21`).
-- **Ticket:** `[HZ-12] Calcular el vencimiento de vacantes con una sola regla de fecha` (depende de P-GEN-03)
+- **Decisión:** DEC-061 (hora de Chetumal; la fecha límite incluye el día completo) y DEC-031 (la
+  tarea diaria marca las vacantes vencidas).
+- **Ticket:** `[HZ-12] Calcular el vencimiento de vacantes con una sola regla de fecha`
 
 ### HZ-13 · El servidor exige mensaje al decidir; el formulario no
 - **Severidad:** 🟡 Medio · **Verificado**
 - **Evidencia:** `postulaciones.ts:549` exige mensaje; `ModalCambiarEstatusCandidato.tsx:81` envía
   `undefined` si está vacío.
 - **Impacto:** la empresa ve un error al rechazar sin escribir mensaje.
-- **Ticket:** `[HZ-13] Alinear formulario y servidor sobre el mensaje al candidato` (regla según P-POS-04)
+- **Ticket:** `[HZ-13] Alinear formulario y servidor sobre el mensaje al candidato` (regla: DEC-030, DEC-040)
 
 ### HZ-14 · Bucle de redirecciones con la cookie de registro pendiente
 - **Severidad:** 🟡 Medio · **Verificado en código**
@@ -236,7 +241,7 @@ candidato a ticket en Jira (proyecto **KAN**).
 - **Severidad:** 🟡 Medio · **Sospecha de impacto** (no medido)
 - **Evidencia:** `cv_url_snapshot` guarda el CV en base64 (hasta 5 MB) y se envía a componentes
   cliente en la tabla de candidatos y en "Mis postulaciones".
-- **Ticket:** `[HZ-16] Servir el CV de la postulación por enlace, no incrustado` (según P-POS-08)
+- **Ticket:** `[HZ-16] Servir el CV de la postulación por enlace, no incrustado` (DEC-042)
 
 ### HZ-17 · Rutas de prueba públicas y archivos sin uso
 - **Severidad:** ⚪ Bajo · **Verificado**
@@ -287,6 +292,33 @@ candidato a ticket en Jira (proyecto **KAN**).
 - **Evidencia:** `src/actions/perfil/cuenta.ts:24-52` frente a `:83-88`.
 - **Ticket:** `[HZ-21] Guardar o quitar la matrícula del formulario de configuración`
 
+### HZ-25 · App móvil no lista para producción y API duplicada expuesta
+- **Severidad:** 🟡 Medio · **Verificado**
+- **Evidencia:** `capacitor.config.json` apunta a `http://localhost:3000`; `/m/*` y `/api/v1/*` están
+  desplegadas; `api/v1/auth/login` reimplementa el login; la API no expone reservas.
+- **Más detalles (2026-10-21):**
+  - `api/v1/auth/login` entrega sesión también a empresas y admins (`route.ts:12,41-58,103`); la app
+    solo debería ser para estudiantes.
+  - `api/v1` también duplica verificar y reenviar el código y recuperar la contraseña, sin límite de
+    intentos.
+  - La app no compila desde el repositorio (falta `@capacitor/android` y `@capacitor/cli`), no hay
+    versión iOS ni build de tienda; la cookie `joby_native` no la lee nadie; el README describe
+    endpoints que no existen.
+  - La app solo tiene comunidad, chat, perfil de solo lectura y ajustes; al entrar lleva a la comunidad.
+- **Decisión:** DEC-058: la app y `/api/v1` siguen activas en el MVP. En `/api/v1` rigen las mismas
+  reglas del núcleo y restricciones por estado que en la web (DEC-064).
+- **Ticket:** `[HZ-25] Restringir /api/v1 a estudiantes y dejar la app lista para compilar`
+
+### HZ-45 · El límite de frecuencia vive en la memoria del servidor
+- **Severidad:** ⚪ Bajo · **Verificado en código** (el efecto en Vercel es el esperado; no se probó)
+- **Evidencia:** `src/lib/rateLimit.ts` guarda los contadores en un `Map` en memoria. En Vercel cada
+  instancia tiene su propia memoria y se reinicia, así que el límite no se aplica de forma fiable.
+  Hoy solo lo usa comunidad.
+- **Impacto:** no sirve como base para el límite de login (RN-CTA-18), que debe guardar sus
+  contadores en la base de datos.
+- **Decisión:** DEC-007 (límite de login en dos niveles, RN-CTA-18).
+- **Ticket:** `[HZ-45] Guardar los límites de frecuencia en la base de datos`
+
 ---
 
 ### HZ-46 · El perfil público dice "Empresa Verificada" en cualquier estado
@@ -327,7 +359,8 @@ candidato a ticket en Jira (proyecto **KAN**).
 ### HZ-56 · `/test-slide` es una página pública en producción
 - **Severidad:** ⚪ Bajo · **Verificado**
 - **Evidencia:** `src/app/test-slide/page.tsx` consulta vacantes sin sesión ni protección.
-- **Ticket:** `[HZ-56] Quitar o proteger la página de prueba /test-slide`
+- **Decisión:** DEC-058: `/test-slide` se retira (ver HZ-17).
+- **Ticket:** `[HZ-56] Quitar la página de prueba /test-slide`
 
 ### HZ-57 · Las acciones del admin refrescan una ruta que no existe
 - **Severidad:** ⚪ Bajo · **Verificado** (impacto bajo: las páginas son dinámicas)
@@ -395,20 +428,9 @@ candidato a ticket en Jira (proyecto **KAN**).
 - **Impacto:** nadie lee las consultas. DEC-023 manda ahí a las empresas rechazadas.
 - **Ojo (2026-10-21):** el formulario es público y no limita envíos; con DEC-056 cada envío mandará un
   correo a todos los admins, así que hay que limitarlo para no gastar la cuota de correos.
-- **Decisión:** DEC-056: bandeja en el panel admin, con correo y campana a todos los admins.
+- **Decisión:** DEC-056: bandeja en el panel admin, con correo y campana a todos los admins. El riesgo
+  para la cuota de correos queda por determinar (DEC-066).
 - **Ticket:** `[HZ-68] Bandeja de consultas del Centro de ayuda en el panel admin`
-
-### HZ-70 · Cada mensaje de chat manda un correo, sin límite
-- **Severidad:** 🟠 Alto · **Verificado en código** (el efecto en la cuota depende del plan de Resend,
-  no verificado)
-- **Evidencia:** `src/actions/chat/mensajes.ts:215-249` manda un correo directo por cada mensaje si el
-  destinatario no leyó la conversación en los últimos 60 segundos; no agrupa ni limita, y se lanza sin
-  esperar el resultado (`:203`).
-- **Impacto:** el plan gratuito de Resend permite 100 correos al día compartidos con los códigos de
-  registro y recuperación; una conversación activa puede agotarlos y dejar a nuevos usuarios sin poder
-  verificar su cuenta.
-- **Decisión:** DEC-053 mantiene el comportamiento (riesgo aceptado); se revisa si el chat sigue en el
-  MVP (P-GEN-02).
 
 ### HZ-71 · Los correos insertan textos de usuarios sin escapar HTML
 - **Severidad:** 🟠 Alto · **Verificado en código** (no se probó un envío)
@@ -462,7 +484,7 @@ candidato a ticket en Jira (proyecto **KAN**).
   (`src/lib/indicadoresPublicos.ts:12`). Contradice D-07 ("solo cifras verificables en portada").
 - **Ticket:** `[HZ-82] Mostrar en la portada solo cifras reales`
 
-## Etapa 2 · Congelar extras
+## Etapa 2 · Funciones extra (congelar o definir después, DEC-058)
 
 ### HZ-22 · El panel del estudiante depende de comunidad y chat
 - **Severidad:** 🟠 Alto · **Verificado**
@@ -482,23 +504,7 @@ candidato a ticket en Jira (proyecto **KAN**).
 - **Severidad:** 🟡 Medio · **Verificado en código**
 - **Evidencia:** `src/lib/chatPubSub.ts` usa memoria del proceso; `FloatingMessagingDock.tsx:156-193`
   abre una conexión y consulta cada 20 s en cada página.
-- **Ticket:** parte de la épica de congelar extras.
-
-### HZ-25 · App móvil no lista para producción y API duplicada expuesta
-- **Severidad:** 🟡 Medio · **Verificado**
-- **Evidencia:** `capacitor.config.json` apunta a `http://localhost:3000`; `/m/*` y `/api/v1/*` están
-  desplegadas; `api/v1/auth/login` reimplementa el login; la API no expone reservas.
-- **Más detalles (2026-10-21):**
-  - `api/v1/auth/login` entrega sesión también a empresas y admins (`route.ts:12,41-58,103`); la app
-    solo debería ser para estudiantes.
-  - `api/v1` también duplica verificar y reenviar el código y recuperar la contraseña, sin límite de
-    intentos.
-  - La app no compila desde el repositorio (falta `@capacitor/android` y `@capacitor/cli`), no hay
-    versión iOS ni build de tienda; la cookie `joby_native` no la lee nadie; el README describe
-    endpoints que no existen.
-  - La app solo tiene comunidad, chat, perfil de solo lectura y ajustes; al entrar lleva a la comunidad.
-- **Decisión:** DEC-058: la app y `/api/v1` siguen activas en el MVP.
-- **Ticket:** `[HZ-25] Restringir /api/v1 a estudiantes y dejar la app lista para compilar`
+- **Ticket:** se define después (DEC-058); sin épicas (DEC-062).
 
 ### HZ-26 · Acciones de moderación sin efecto
 - **Severidad:** 🟡 Medio · **Verificado en código**
@@ -508,18 +514,10 @@ candidato a ticket en Jira (proyecto **KAN**).
   contenido" solo funciona en publicaciones y comentarios del muro y no se puede deshacer; nadie recibe
   aviso (ni el admin de un reporte nuevo, ni quien reportó, ni el reportado); el estatus `EN_REVISION`
   existe pero no se usa. Ver [`05-administracion.md`](05-administracion.md) §1.5.
-- **Decisión:** DEC-049: se documenta como está y se resuelve después, con P-GEN-02.
+- **Decisión:** DEC-049: se documenta como está y se resuelve junto con la comunidad, que se define
+  después (DEC-058).
 
 ---
-
-### HZ-45 · El límite de frecuencia vive en la memoria del servidor
-- **Severidad:** ⚪ Bajo · **Verificado en código** (el efecto en Vercel es el esperado; no se probó)
-- **Evidencia:** `src/lib/rateLimit.ts` guarda los contadores en un `Map` en memoria. En Vercel cada
-  instancia tiene su propia memoria y se reinicia, así que el límite no se aplica de forma fiable.
-  Hoy solo lo usa comunidad.
-- **Impacto:** no sirve como base para el límite de login (RN-CTA-18), que debe guardar sus
-  contadores en la base de datos.
-- **Ticket:** `[HZ-45] Guardar los límites de frecuencia en la base de datos`
 
 ### HZ-59 · Las estadías se acreditan solas aunque la empresa esté suspendida
 - **Severidad:** 🟡 Medio · **Verificado**
@@ -532,6 +530,8 @@ candidato a ticket en Jira (proyecto **KAN**).
 - **Severidad:** ⚪ Bajo · **Verificado**
 - **Evidencia:** `src/actions/comunidad/comentarios.ts` no revisa el estado de la empresa; publicar sí lo
   exige (`src/actions/comunidad/publicaciones.ts:32`).
+- **Decisión:** una empresa suspendida no comenta ni da "me gusta" (DEC-026), también en la app
+  (DEC-064); el resto de la comunidad se define después (DEC-058).
 - **Ticket:** `[HZ-60] Comentar y reaccionar exigen empresa aprobada`
 
 ### HZ-61 · Seleccionar a un candidato le crea una experiencia laboral "actual" en su perfil
@@ -543,6 +543,8 @@ candidato a ticket en Jira (proyecto **KAN**).
   (`acreditaciones.ts:50-110`) y, tras 3 recordatorios sin respuesta, se acredita sola (HZ-59).
 - **Impacto:** "Seleccionada" significa que la empresa quiere continuar con el estudiante, no que lo
   contrató (DEC-030); un seleccionado al que no contrataron acaba con una experiencia en esa empresa.
+- **Decisión:** DEC-065 (por determinar): se deja como está y se decide al final; el PM indica que
+  debería eliminarse. Mientras tanto DEC-030 se cumple solo en parte.
 - **Ticket:** `[HZ-61] Dejar de crear experiencias laborales al seleccionar candidatos`
 
 ### HZ-69 · Controles de comunidad que no hacen lo que dicen
@@ -557,7 +559,20 @@ candidato a ticket en Jira (proyecto **KAN**).
   - Se puede reportar lo mismo muchas veces: la clave de duplicados incluye la hora
     (`ModalReportar.tsx:71`) y `crearReporteAction` no usa el límite "reporte" (`src/lib/rateLimit.ts:22`).
   - Bloquear existe en el servidor (`seguimientos.ts:109`), pero ninguna pantalla lo usa.
-- **Decisión:** DEC-049 (se resuelve después, con P-GEN-02).
+- **Decisión:** DEC-049 (se resuelve después, junto con la comunidad: DEC-058).
+
+### HZ-70 · Cada mensaje de chat manda un correo, sin límite
+- **Severidad:** 🟠 Alto · **Verificado en código** (el efecto en la cuota depende del plan de Resend,
+  no verificado)
+- **Evidencia:** `src/actions/chat/mensajes.ts:215-249` manda un correo directo por cada mensaje si el
+  destinatario no leyó la conversación en los últimos 60 segundos; no agrupa ni limita, y se lanza sin
+  esperar el resultado (`:203`).
+- **Impacto:** el plan gratuito de Resend permite 100 correos al día compartidos con los códigos de
+  registro y recuperación; una conversación activa puede agotarlos y dejar a nuevos usuarios sin poder
+  verificar su cuenta.
+- **Decisión:** DEC-053 mantiene el comportamiento (riesgo aceptado); el chat se queda como está y se
+  define después (DEC-058). El riesgo para la cuota de correos queda por determinar; lo más probable es
+  apagar el chat con su interruptor (DEC-066).
 
 ### HZ-78 · El reloj no funciona y sus APIs públicas permiten probar códigos
 - **Severidad:** 🟡 Medio · **Verificado en código**
@@ -583,7 +598,8 @@ candidato a ticket en Jira (proyecto **KAN**).
     (`src/actions/experiencias/publicacion.ts:34-58,67-75`).
   - `ConfirmacionExperiencia` es `Restrict` sobre el usuario que confirmó (`prisma/schema.prisma:1299`):
     borrar esa cuenta fallaría (como HZ-65).
-- **Decisión:** DEC-058 (se define después).
+- **Decisión:** DEC-058 (se define después). La creación automática de experiencias al abrir `/perfil`
+  queda por determinar y debería eliminarse (DEC-065).
 
 ### HZ-80 · Detalles del chat: descarga rota, invitación sin aviso y texto de monitoreo falso
 - **Severidad:** ⚪ Bajo · **Verificado en código**
@@ -606,9 +622,10 @@ candidato a ticket en Jira (proyecto **KAN**).
   nadie puede crear testimonios.
 - **Decisión:** DEC-058 (se define después).
 
-## Etapas 3-4 · Requieren decisión
+## Etapas 3-4 · Derivados de las decisiones
 
-Los tickets de estos hallazgos se redactan **después** de responder su pregunta.
+Sus preguntas ya están respondidas; los tickets se redactan a partir de las decisiones y se crean
+cuando el PM lo pida (DEC-062).
 
 ### HZ-27 · Postulaciones que nunca reciben respuesta
 - **Severidad:** 🔴 Crítico · **Verificado**
@@ -627,6 +644,7 @@ Los tickets de estos hallazgos se redactan **después** de responder su pregunta
 - **Severidad:** 🟠 Alto · **Verificado**
 - **Evidencia:** `adminEmpresas.ts:255-303` no toca vacantes; siguen en recomendaciones
   (`vacantes/recomendaciones.ts:51-52`), perfil público y comunidad con un botón "Postular" que falla.
+- **Decisión:** DEC-019: sus vacantes abiertas pasan a PAUSADA; al reaprobarla, la empresa las reabre.
 
 ### HZ-30 · Perfil público de empresa visible en cualquier estado
 - **Severidad:** 🟠 Alto · **Verificado**
@@ -634,6 +652,7 @@ Los tickets de estos hallazgos se redactan **después** de responder su pregunta
   estado de la empresa. `/e/[id]` y `/v/[id]` solo redirigen a esa página con `?vacante=`
   (`src/app/e/[id]/page.tsx:8-17`, `src/app/v/[id]/page.tsx:23-38`), que es el formato de los QR. Ver
   también HZ-46 a HZ-49.
+- **Decisión:** DEC-027: solo se muestra si la empresa está APROBADA.
 
 ### HZ-31 · La baja del estudiante borra sus postulaciones
 - **Severidad:** 🟠 Alto · **Verificado**
@@ -667,6 +686,8 @@ Los tickets de estos hallazgos se redactan **después** de responder su pregunta
 - **Evidencia:** `revisarConstanciaFiscal` no recibe la versión revisada (la empresa puede cambiar la
   CSF mientras tanto); un dictamen negativo no cambia el estado ni avisa; tras reactivar, la empresa
   queda en PENDIENTE sin CSF y sin indicación.
+- **Decisión:** DEC-016 (no edita en revisión), DEC-020 (la discrepancia la regresa a correcciones con
+  motivo y aviso) y DEC-022 (la reactivación ya no la deja en PENDIENTE).
 
 ### HZ-36 · Auditoría administrativa incompleta
 - **Severidad:** 🟡 Medio · **Verificado**
@@ -707,6 +728,7 @@ Los tickets de estos hallazgos se redactan **después** de responder su pregunta
 - **Severidad:** ⚪ Bajo · **Verificado en código**
 - **Evidencia:** `src/app/p/[id]/page.tsx:37-57` no filtra `deletedAt`; el correo de baja dice que ya
   no es visible.
+- **Decisión:** DEC-069: una cuenta dada de baja o desactivada no se muestra en ninguna pantalla.
 
 ### HZ-42 · Editar una vacante no exige empresa aprobada
 - **Severidad:** ⚪ Bajo · **Verificado en código**

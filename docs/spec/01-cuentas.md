@@ -13,7 +13,8 @@ cuentas para los tres roles.
 - No existe la baja de empresa ni de admin.
 
 **Decisiones (2026-10-20):** las 10 preguntas de este dominio están respondidas (DEC-004 a DEC-014).
-Las reglas pasaron a 🟢; no quedan detalles pendientes.
+Las reglas pasaron a 🟢 (las que estaban por ratificar, con DEC-073). Queda por confirmar con
+Vinculación si la UT desactiva los correos de egresados (DEC-004, P-GEN-04).
 
 ## 1. Cómo funciona hoy
 
@@ -114,7 +115,7 @@ Decisión: 🟢 Aprobada (DEC-005) · Código: ❌ No cumple (HZ-01)
 - **Entonces** puede continuar y recibe su código de verificación
 
 ### RN-CTA-03 · Toda cuenta debe verificar su correo antes de usar la plataforma
-Decisión: 🟡 Por ratificar · Código: ✅ Cumple (login redirige a verificar)
+Decisión: 🟢 Aprobada (DEC-073) · Código: ✅ Cumple (login redirige a verificar)
 
 ### RN-CTA-04 · El código de verificación vence a los 15 minutos y admite 5 intentos fallidos
 Decisión: 🟢 Aprobada (DEC-007) · Código: 🟠 Parcial (sin límite de intentos fallidos, HZ-06)
@@ -129,30 +130,32 @@ Decisión: 🟢 Aprobada (DEC-006) · Código: ⬜ No existe (HZ-38; requiere la
 - **Entonces** la cuenta y sus datos se eliminan, y el correo y la matrícula quedan libres
 
 ### RN-CTA-06 · Un registro pendiente no puede ser modificado ni borrado por otra persona
-Decisión: 🟡 Por ratificar · Código: ❌ No cumple (HZ-07)
+Decisión: 🟢 Aprobada (DEC-073) · Código: ❌ No cumple (HZ-07)
 
 ### RN-CTA-07 · El servidor valida todos los datos del registro
-Decisión: 🟡 Por ratificar · Código: ❌ No cumple (HZ-10)
+Decisión: 🟢 Aprobada (DEC-073) · Código: ❌ No cumple (HZ-10)
 Contraseña mínima de 8 caracteres, matrícula de 10 dígitos, estatus permitido, correo en minúsculas.
 
 ### RN-CTA-08 · Cada rol inicia sesión en su propio acceso
-Decisión: 🟡 Por ratificar · Código: ✅ Cumple
+Decisión: 🟢 Aprobada (DEC-073) · Código: ✅ Cumple
 Un correo de empresa no entra por el acceso de estudiante y viceversa; el admin tiene `/admin/login`.
 
 ### RN-CTA-09 · Después de iniciar sesión solo se redirige a rutas internas
-Decisión: 🟡 Por ratificar · Código: ❌ No cumple (HZ-08)
+Decisión: 🟢 Aprobada (DEC-073) · Código: ❌ No cumple (HZ-08)
 
-### RN-CTA-10 · Una cuenta desactivada o suspendida pierde el acceso de inmediato
-Decisión: 🟢 Aprobada (DEC-007, DEC-011) · Código: ❌ No cumple (HZ-32)
+### RN-CTA-10 · Una cuenta desactivada pierde el acceso de inmediato
+Decisión: 🟢 Aprobada (DEC-007, DEC-011, DEC-014) · Código: ❌ No cumple (HZ-32)
 Incluye las sesiones ya abiertas en otros dispositivos: la siguiente acción que intente la manda al
 login con un mensaje claro.
+Una empresa suspendida no pierde el acceso: puede entrar para ver su aviso y el motivo, con las
+restricciones de RN-EMP-07 (DEC-026).
 
 ### RN-CTA-11 · La escuela puede desactivar y reactivar cuentas de estudiantes y empresas
-Decisión: 🟢 Aprobada (DEC-011; pantalla: DEC-045, RN-ADM-09) · Código: ⬜ No existe (HZ-32)
+Decisión: 🟢 Aprobada (DEC-011, DEC-014, DEC-069; pantalla: DEC-045, RN-ADM-09) · Código: ⬜ No existe (HZ-32)
 - **Dado** una cuenta activa de estudiante o empresa
 - **Cuando** la escuela la desactiva con un motivo
-- **Entonces** no puede iniciar sesión, sus sesiones abiertas dejan de servir y su perfil deja de
-  verse
+- **Entonces** no puede iniciar sesión, sus sesiones abiertas dejan de servir y no se muestra en
+  ninguna pantalla; donde haya historial aparece como "Usuario no disponible" (DEC-069, RN-GEN-05)
 - **Y si** es estudiante, sus postulaciones en proceso pasan a CANCELADA y, si estaba seleccionado,
   se avisa a la empresa (DEC-024: ya no hay plazas)
 - **Y si** es empresa, sus vacantes se cierran y sus postulantes en proceso pasan a RECHAZADA con
@@ -180,11 +183,11 @@ La escuela la desactiva (RN-CTA-11). Nadie debe borrar una empresa directamente 
 arrastra vacantes y postulaciones (HZ-37).
 
 ### RN-CTA-14 · Recuperar la contraseña usa un enlace de un solo uso que vence a los 15 minutos
-Decisión: 🟡 Por ratificar (enlace) · 🟢 cierre de sesiones (DEC-007) · Código: 🟠 Parcial (el enlace cumple; no cierra las demás sesiones)
+Decisión: 🟢 Aprobada (enlace: DEC-073) · 🟢 cierre de sesiones (DEC-007) · Código: 🟠 Parcial (el enlace cumple; no cierra las demás sesiones)
 Al restablecer la contraseña se cierran todas las sesiones abiertas (ver RN-CTA-17).
 
 ### RN-CTA-15 · Los secretos de la aplicación son obligatorios en producción
-Decisión: 🟡 Por ratificar · Código: ❌ No cumple (HZ-05)
+Decisión: 🟢 Aprobada (DEC-073) · Código: ❌ No cumple (HZ-05)
 Sin `SESSION_SECRET`, `ENCRYPTION_KEY` o `POSTULAR_INTENT_SECRET` la aplicación no debe arrancar.
 
 ### RN-CTA-16 · La intención de postularse sobrevive al login, registro, verificación y perfil
@@ -192,7 +195,7 @@ Decisión: 🟢 Aprobada (DEC-008) · Código: 🟠 Parcial (HZ-39)
 - **Dado** un visitante que presionó "Postular" en una vacante y eligió registrarse
 - **Cuando** verifica su cuenta
 - **Entonces** va a completar su perfil con un aviso que nombra la vacante
-- **Y cuando** su perfil cumple el mínimo para postular (P-POS-03)
+- **Y cuando** su perfil cumple el mínimo para postular (RN-POS-02, DEC-039)
 - **Entonces** la app lo regresa a esa vacante
 Un usuario que ya tenía cuenta e inicia sesión vuelve directo a la vacante (como hoy).
 
@@ -215,7 +218,7 @@ Decisión: 🟢 Aprobada (DEC-007) · Código: ⬜ No existe (HZ-11)
 - Los contadores se guardan en la base de datos, no en memoria (HZ-45).
 
 ### RN-CTA-19 · La baja del estudiante se puede revertir durante 15 días; después es definitiva
-Decisión: 🟢 Aprobada (DEC-010) · Código: 🟠 Parcial (la reactivación funciona; el borrado no ocurre, HZ-02, HZ-37)
+Decisión: 🟢 Aprobada (DEC-010, DEC-014) · Código: 🟠 Parcial (la reactivación funciona; el borrado no ocurre, HZ-02, HZ-37)
 - **Dado** un estudiante que se dio de baja
 - **Cuando** inicia sesión antes de 15 días
 - **Entonces** puede reactivar su cuenta (sus postulaciones canceladas siguen canceladas)

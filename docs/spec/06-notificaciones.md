@@ -14,7 +14,9 @@ Avisos dentro de la app, correos y tareas programadas (cron).
 - **Decidido (2026-10-21):** los correos salen al momento y una tarea diaria hace lo programado
   (DEC-052); qué va por correo (DEC-053); los eventos intermedios solo se ven en la postulación
   (DEC-054); cada solicitud de empresa y cada consulta de soporte avisan a los admins (DEC-055,
-  DEC-056); se quitan los interruptores de alertas (DEC-057).
+  DEC-056); se quitan los interruptores de alertas (DEC-057); la campana de la empresa cuenta las
+  postulaciones nuevas al abrirla (DEC-068) y las postulaciones en gracia se resuelven al cerrar la
+  vacante, sin esperar a la tarea diaria (DEC-067).
 
 ## 1. Cómo funciona hoy
 
@@ -99,8 +101,10 @@ Decisión: 🟢 Aprobada (DEC-052) · Código: ❌ No cumple (HZ-02)
 - Los avisos en la app y los cierres que hace una persona ocurren en la misma operación.
 
 ### RN-NOT-02 · Los avisos dentro de la app se crean en el momento del evento
-Decisión: 🟢 Aprobada (DEC-052, DEC-053) · Código: 🟠 Parcial (la de "postulación nueva" depende de la cola)
-El aviso de una postulación nueva aparece al terminar la ventana de gracia (DEC-038).
+Decisión: 🟢 Aprobada (DEC-052, DEC-053, DEC-068) · Código: 🟠 Parcial (la de "postulación nueva" depende de la cola)
+El aviso de una postulación nueva no lo crea ninguna tarea programada: al abrir su panel, la campana de
+la empresa hace una consulta y cuenta las postulaciones cuya ventana de gracia ya terminó (DEC-038) y
+que no ha visto (DEC-068). Una postulación cancelada dentro de la gracia nunca aparece.
 
 ### RN-NOT-03 · Qué avisos van por correo
 Decisión: 🟢 Aprobada (DEC-053) · Código: 🟠 Implementado vía cola, sin ejecutarse (HZ-02)
@@ -128,15 +132,19 @@ Decisión: 🟢 Aprobada (DEC-057) · Código: ❌ No cumple (los interruptores 
 Los correos de cuenta y de la postulación siempre se envían.
 
 ### RN-NOT-08 · La empresa y el admin tienen campana en su panel
-Decisión: 🟢 Aprobada (DEC-053, DEC-055) · Código: ⬜ No existe (HZ-72)
+Decisión: 🟢 Aprobada (DEC-053, DEC-055, DEC-068) · Código: ⬜ No existe (HZ-72)
+La campana de la empresa cuenta las postulaciones nuevas al abrirla (consulta al abrir, sin tarea
+programada; RN-NOT-02, DEC-068).
 
 ### RN-NOT-09 · Una tarea diaria hace lo que ninguna persona dispara
-Decisión: 🟢 Aprobada (DEC-052) · Código: ❌ No cumple (HZ-02)
+Decisión: 🟢 Aprobada (DEC-052, DEC-061, DEC-067) · Código: ❌ No cumple (HZ-02)
 - Corre una vez al día y procesa todo lo pendiente.
 - Hace: purga de registros sin verificar (DEC-006), borrado de cuentas dadas de baja (DEC-010), borrado
   de CSF nunca enviadas (DEC-021), cierre de procesos de empresas suspendidas (DEC-026), vacantes
-  vencidas con recordatorios y cierre (DEC-031), resumen diario a las empresas (DEC-053), postulaciones
-  en gracia de vacantes ya cerradas (DEC-052) y reintento de correos fallidos.
+  vencidas con recordatorios y cierre (DEC-031), resumen diario a las empresas (DEC-053) y reintento de
+  correos fallidos.
+- No resuelve las postulaciones en gracia de una vacante cerrada o retirada: se resuelven en el momento
+  del cierre (DEC-067).
 - Corre entre la 1:00 y las 2:00 a.m. de Chetumal (DEC-061).
 
 ### RN-NOT-10 · Las consultas del Centro de ayuda llegan a una bandeja del panel admin

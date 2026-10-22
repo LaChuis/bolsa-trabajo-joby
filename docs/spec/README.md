@@ -4,13 +4,15 @@
 > no coinciden, uno de los dos está mal y se abre un ticket.
 > **Dueño:** el PM del proyecto (aprueba o rechaza reglas).
 > **Base del análisis:** código de `develop` en `3b8c1da` (2026-10-20), idéntico a `main`.
-> **Estado:** primera versión. Describe el comportamiento actual y deja marcadas con ❓ las
-> decisiones pendientes para responderlas en sesiones posteriores.
+> **Estado:** decisiones tomadas (52 de 53 preguntas; queda P-GEN-04) y verificación de consistencia
+> del 2026-10-21 (DEC-063 a DEC-073). Describe el comportamiento actual y las reglas aprobadas; lo
+> pendiente queda marcado con ❓.
 > **Sesiones de decisión:** Cuentas ✅ (2026-10-20, DEC-004 a DEC-014) · Empresa ✅ (2026-10-20,
 > DEC-015 a DEC-029, incluido el retiro del sistema de plazas) · Postulación: significado de
 > "Seleccionada" (DEC-030) · Vacante ✅ (2026-10-20, DEC-031 a DEC-036) · Postulación ✅ (2026-10-20,
 > DEC-030 y DEC-037 a DEC-044) · Administración ✅ (2026-10-21, DEC-045 a DEC-051) · Notificaciones ✅
-> (2026-10-21, DEC-052 a DEC-057) · General (2026-10-21, DEC-058 a DEC-062; queda P-GEN-04).
+> (2026-10-21, DEC-052 a DEC-057) · General (2026-10-21, DEC-058 a DEC-062; queda P-GEN-04) ·
+> Verificación de consistencia (2026-10-21, DEC-063 a DEC-073).
 
 ## Por qué existe
 
@@ -28,12 +30,12 @@ debe pasar** antes de seguir escribiendo código.
 | [`01-cuentas.md`](01-cuentas.md) | Registro, verificación por correo, login, sesión, recuperación, baja |
 | [`02-empresa.md`](02-empresa.md) | Onboarding y verificación de empresas, estados y permisos |
 | [`03-vacante.md`](03-vacante.md) | Ciclo de vida de una vacante |
-| [`04-postulacion.md`](04-postulacion.md) | Postular, decidir, reserva de plaza, cierre |
+| [`04-postulacion.md`](04-postulacion.md) | Postular, decidir, cierre |
 | [`05-administracion.md`](05-administracion.md) | Qué controla la escuela (admin) y qué le falta |
 | [`06-notificaciones.md`](06-notificaciones.md) | Avisos en la app, correos y procesos automáticos (cron) |
 | [`07-matriz-eventos.md`](07-matriz-eventos.md) | **Qué le pasa al estudiante y a la empresa ante cada evento** |
 | [`08-transversal.md`](08-transversal.md) | Zona horaria y estado de las funciones extra (activas, congeladas, por definir) |
-| [`preguntas-abiertas.md`](preguntas-abiertas.md) | **Todas las decisiones pendientes**, con contexto, opciones y recomendación |
+| [`preguntas-abiertas.md`](preguntas-abiertas.md) | **Las preguntas de negocio**, con contexto, opciones, recomendación y respuesta (queda P-GEN-04) |
 | [`hallazgos.md`](hallazgos.md) | Bugs, huecos de seguridad e infraestructura verificados, listos para ticket |
 | [`decisiones.md`](decisiones.md) | Registro de decisiones tomadas (quién, cuándo, por qué) |
 
@@ -80,13 +82,16 @@ Cada regla tiene dos estados independientes:
 
 ### Formato de una regla
 
+Ejemplo basado en RN-VAC-06 (`03-vacante.md`); el ID se escribe con el prefijo del dominio:
+
 ```md
-### RN-POS-04 · El estudiante puede retirar su postulación mientras no esté resuelta
-Decisión: ❓ Abierta (P-POS-02) · Código: ❌ No cumple (hoy solo 5 min)
-- **Dado** una postulación ENVIADA, VISTA o EN_REVISION
-- **Cuando** el estudiante la retira
-- **Entonces** pasa a CANCELADA y la empresa recibe un aviso en la app
-Evidencia: `src/actions/postulaciones.ts:285-300`
+### RN-<DOM>-NN · "Cerrar vacante" resuelve en el momento a todos los postulantes pendientes y les avisa
+Decisión: 🟢 Aprobada (DEC-033, DEC-067) · Código: ❌ No cumple (hay dos cierres; "Concluir selección" depende del cron, HZ-02, HZ-27)
+- **Dado** una vacante con postulaciones ENVIADA, VISTA o EN_REVISION
+- **Cuando** la empresa presiona "Cerrar vacante" y confirma
+- **Entonces** la vacante queda CERRADA y esas postulaciones pasan a RECHAZADA ("No seleccionada") en la
+  misma operación, con mensaje y aviso al estudiante
+Evidencia: `src/actions/vacantes.ts:398-442`
 ```
 
 Las preguntas abiertas se marcan siempre con ❓ y un ID `P-…`; su ficha completa vive en
@@ -106,9 +111,9 @@ flowchart LR
 1. **Decidir.** En cada sesión el PM responde las preguntas de un dominio en
    `preguntas-abiertas.md`. La respuesta se anota en la ficha y en `decisiones.md`, y las reglas
    afectadas pasan a 🟢 Aprobada.
-2. **Derivar tickets.** Se compara la regla aprobada con el código. Cada diferencia es un ticket en
-   Jira (proyecto **KAN**). Los hallazgos (`HZ-…`) que no requieren decisión pueden pasar a ticket
-   directamente.
+2. **Derivar tickets.** Se compara la regla aprobada con el código. Las diferencias y los hallazgos
+   (`HZ-…`) relacionados se agrupan en tickets por sección o función en Jira (proyecto **KAN**), que se
+   crean cuando el PM lo pida (DEC-062).
 3. **Implementar.** Una rama por ticket, MR a `develop`. Las reglas de código de
    `.claude/docs/rules/` se aplican igual que siempre.
 4. **Cerrar.** El MR incluye un test cuyo nombre contiene el ID de la regla y actualiza su estado de
@@ -142,11 +147,11 @@ un mes. Los tickets se crean cuando el PM lo pida.
 
 | Etapa | Objetivo | Contenido | ¿Necesita decisiones? |
 |---|---|---|---|
-| **0 · Estabilizar** | Que la base funcione y sea segura | Hallazgos `HZ-…` marcados como Etapa 0 en [`hallazgos.md`](hallazgos.md) | No |
+| **0 · Estabilizar** | Que la base funcione y sea segura | Hallazgos `HZ-…` marcados como Etapa 0 en [`hallazgos.md`](hallazgos.md) | Ya decididas |
 | **1 · Reglas del MVP** | Responder las preguntas abiertas, dominio por dominio | [`preguntas-abiertas.md`](preguntas-abiertas.md) | Es la etapa |
 | **2 · Congelar extras** | Que las funciones extra no puedan romper el núcleo | Interruptores para reloj, suscripciones y CV con IA; cortes de acoplamiento (`HZ-…` Etapa 2). Comunidad, chat, testimonios, experiencias y recomendaciones se definen después (DEC-058) | ✅ DEC-058, DEC-060 |
-| **3 · Simplificar el núcleo** | Aplicar las reglas aprobadas de vacante y postulación | Tickets derivados de `03` y `04` | Etapa 1 |
-| **4 · Herramientas de la escuela** | Que el admin pueda administrar estados sin dejar limbos | Tickets derivados de `05` y `07` | Etapa 1 |
+| **3 · Simplificar el núcleo** | Aplicar las reglas aprobadas de cuentas, empresa, vacante, postulación y avisos | Tickets derivados de `01` a `04`, `06` y `08` | Ya decididas (Etapa 1) |
+| **4 · Herramientas de la escuela** | Que el admin pueda administrar estados sin dejar limbos | Tickets derivados de `05` y `07` | Ya decididas (Etapa 1) |
 | **5 · Pruebas de punta a punta** | Probar el flujo completo por rol | Casos de QA desde este spec, base de staging | — |
 
 Orden de sesiones de decisión: **Cuentas → Empresa → Vacante → Postulación → Administración →
@@ -155,6 +160,6 @@ Notificaciones → General** (todas hechas; queda P-GEN-04, validación con Vinc
 ## Documentos anteriores
 
 `LINEA_BASE_UX.md`, `LINEA_BASE_EMPRESA.md` y `ANALISIS_FLUJO_POSTULACION_CHAT_VACANTES.md` (raíz del
-repo) son antecedentes. Sus acuerdos D-01…D-09 y "Fase 3" dicen "Confirmado por quien solicita la
-mejora"; aquí se tratan como **🟡 Por ratificar** hasta que el PM los confirme (ver
-[`decisiones.md`](decisiones.md)).
+repo) son antecedentes. Sus acuerdos D-01…D-09 y "Fase 3" decían "Confirmado por quien solicita la
+mejora"; el PM ya los procesó todos: ratificados, modificados, retirados o fuera del núcleo (ver la
+tabla de acuerdos heredados en [`decisiones.md`](decisiones.md)).

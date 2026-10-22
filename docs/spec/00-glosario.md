@@ -20,7 +20,7 @@ Donde el significado no está claro se marca ❓.
 | **Cuenta verificada** | El correo se confirmó con el código OTP (`User.verifiedAt` con fecha) |
 | **Registro pendiente** | Cuenta creada sin verificar el correo (`verifiedAt` vacío) |
 | **Cuenta dada de baja (estudiante)** | El estudiante pidió darse de baja: tiene `deletedAt` y una fecha de borrado definitivo a 15 días (`scheduledDeletionAt`). Puede reactivarla antes; el día 15 se borra (DEC-010). En pantalla se llama "Suspender mi cuenta" |
-| **Cuenta desactivada** | La escuela le quitó el acceso (DEC-011). Hoy se representaría con `User.activo = false`, pero **nada** pone ese valor. No confundir con el estatus académico |
+| **Cuenta desactivada** | La escuela le quitó el acceso (DEC-011). Decidido: se guarda como `estadoCuenta = DESACTIVADA` (DEC-014), no con `User.activo`; hoy existe `User.activo`, pero **nada** lo pone en `false`. No confundir con el estatus académico |
 | **Estado de la cuenta** | Aprobado (DEC-014), aún no existe en el código: una columna `estadoCuenta` con `PENDIENTE`, `ACTIVA`, `BAJA_SOLICITADA` o `DESACTIVADA`. Ver `01-cuentas.md` §2.2 |
 | **Estatus académico** | Situación escolar: `ACTIVO` (estudiando) o `EGRESADO`. `INACTIVO` existe en la base pero nadie llega a él; se elimina (DEC-013). Lo actualiza el estudiante |
 | **Matrícula** | Identificador escolar de 10 dígitos; único por estudiante. No se coteja con un padrón. Solo la escuela la corrige (DEC-013) |
@@ -35,7 +35,7 @@ Donde el significado no está claro se marca ❓.
 | `REQUIERE_CAMBIOS` | El admin pidió correcciones; la empresa debe corregir y reenviar |
 | `APROBADA` | Verificada; puede publicar vacantes y decidir candidatos |
 | `RECHAZADA` | El admin rechazó su solicitud |
-| `SUSPENDIDA` | Estaba aprobada y el admin la suspendió (incumplimiento) |
+| `SUSPENDIDA` | El admin la suspendió (incumplimiento). Es temporal: congela sus procesos y los cierra a los 30 días (DEC-026). Se suspende desde APROBADA o desde REQUIERE_CAMBIOS si ya fue aprobada (DEC-047); al levantarla vuelve a su estado de origen (DEC-063) |
 
 ## Vacante (`EstatusVacante`)
 
@@ -45,8 +45,8 @@ Donde el significado no está claro se marca ❓.
 | `PAUSADA` | No recibe postulaciones nuevas; las existentes se pueden seguir evaluando |
 | `VENCIDA` | Pasó su fecha límite. Hoy solo se marca cuando la empresa abre su panel (HZ-12). A los 30 días se cierran sus pendientes (DEC-031) |
 | `CERRADA` | Hoy tiene dos sentidos: "recepción cerrada" (las existentes siguen evaluables) o concluida. **Decidido (DEC-033):** solo "Cerrar vacante": terminó y todos sus candidatos tienen respuesta. También queda CERRADA cuando la escuela la retira (DEC-046) |
-| **Proceso concluido** | `procesoConcluidoAt` con fecha: la selección terminó. Causa: `CANCELADA_EMPRESA` (la empresa concluyó) o `CUPO_CUBIERTO` (se llenaron las plazas; se retira, DEC-024) |
-| **Plazas** (`numPosiciones`) | Cuántas personas busca la vacante (1–99) |
+| **Proceso concluido** | `procesoConcluidoAt` con fecha: la selección terminó. Causa: `CANCELADA_EMPRESA` (la empresa usó "Cerrar vacante", DEC-033) o `CUPO_CUBIERTO` (se llenaron las plazas; se retira, DEC-024). Se agrega la causa "retirada por la escuela" (DEC-046) |
+| **Plazas** (`numPosiciones`) | Cuántas personas busca la vacante (1–99). ⚫ Se retira (DEC-025) |
 | **Fecha límite** | Último día para postularse. Mínimo: mañana; máximo: 90 días (DEC-032) |
 
 "Cerrar recepción" se retira y "Concluir selección" pasa a llamarse "Cerrar vacante" (DEC-033).
@@ -60,15 +60,15 @@ Donde el significado no está claro se marca ❓.
 | `EN_REVISION` | La empresa la marcó en revisión | No |
 | `ACEPTADA` | La empresa seleccionó al estudiante ("Seleccionada"): quiere continuar con él. Es el estado final dentro de Joby; entrevistas, oferta y contratación se coordinan fuera de la app y no significa que ya lo contrataron (DEC-024, DEC-030). Hoy todavía crea una reserva de plaza y una experiencia laboral (HZ-61) | Sí |
 | `RECHAZADA` | La empresa lo descartó, o el cierre automático lo rechazó | Sí |
-| `CANCELADA` | El estudiante la retiró (solo dentro de los 5 min de gracia) | Sí |
+| `CANCELADA` | El estudiante la retiró (solo dentro de los 5 min de gracia). También al darse de baja (DEC-009) o al desactivarse su cuenta (DEC-011) | Sí |
 
 | Término | Significado actual |
 |---|---|
-| **Ventana de gracia** | 5 minutos después de postular en los que el estudiante puede editar o cancelar, y la empresa todavía no ve la postulación (`editableHasta`). ❓ P-POS-02 |
-| **Snapshot** | Copia del perfil, CV y condiciones de la vacante en el momento de postular. La empresa ve el snapshot, no el perfil actual |
-| **Mensaje público** | Texto que la empresa envía al estudiante al cambiar el estado (máx. 1000 caracteres) |
+| **Ventana de gracia** | 5 minutos después de postular en los que el estudiante puede editar o cancelar, y la empresa todavía no ve la postulación (`editableHasta`). Ratificada (DEC-038). Al cerrar o retirar la vacante, las postulaciones en gracia se resuelven en ese momento (DEC-067) |
+| **Snapshot** | Copia del perfil, CV y condiciones de la vacante en el momento de postular. La empresa ve el snapshot, no el perfil actual. Decidido: cada CV se guarda una sola vez y las postulaciones lo referencian (DEC-042) |
+| **Mensaje público** | Texto que la empresa envía al estudiante al cambiar el estado (máx. 1000 caracteres). Obligatorio al seleccionar (DEC-030); opcional en "En revisión" y al rechazar, con texto predeterminado (DEC-040). Los cierres automáticos llevan un mensaje de Joby, no de la empresa (DEC-031, DEC-046) |
 | **Nota interna** | Texto que la empresa guarda solo para sí. ⚠️ Hoy le llega al navegador del estudiante (HZ-04) |
-| **Oculta a 30 días** | Las postulaciones `RECHAZADA` y `CANCELADA` dejan de mostrarse al estudiante 30 días después de resolverse |
+| **Oculta a 30 días** | Las postulaciones `RECHAZADA` y `CANCELADA` dejan de mostrarse al estudiante 30 días después de resolverse. Decidido (DEC-041): salen de "Todas", pero siguen en sus pestañas "No seleccionadas" y "Canceladas" |
 
 ## Asignación de plaza (`EstatusAsignacionPlaza`)
 
@@ -87,10 +87,10 @@ Donde el significado no está claro se marca ❓.
 |---|---|
 | **Notificación (in-app)** | Aviso dentro de la plataforma (campana). Modelo `Notificacion` |
 | **Outbox / cola de correos** | Tabla `OutboxEvento` donde se encolan correos para enviarse después. Decidido (DEC-052): los correos salen al momento y la cola queda para reintentos |
-| **Cron** | Proceso automático programado. `/api/cron/process-outbox` envía la cola, cierra vacantes por lotes y vence reservas; `/api/cron/cleanup-users` borra cuentas programadas. ⚠️ Hoy **nada los ejecuta** (HZ-02) |
+| **Cron** | Proceso automático programado. `/api/cron/process-outbox` envía la cola, cierra vacantes por lotes y vence reservas; `/api/cron/cleanup-users` borra cuentas programadas. ⚠️ Hoy **nada los ejecuta** (HZ-02). Vencer reservas se retira (DEC-024); ver **Tarea diaria** (DEC-052) |
 | **Tarea diaria** | Decidida (DEC-052): un proceso que corre una vez al día y hace lo que ninguna persona dispara (borrados, cierres a 30 días, recordatorios, resumen a empresas, reintentos). Ver RN-NOT-09 |
 | **Campana** | Lista de avisos dentro de la app, con contador de no leídos. Hoy solo la tiene el estudiante; se agrega a empresa y admin (DEC-053, DEC-055) |
-| **Trabajo de cierre** | `TrabajoCierre`: tarea que rechaza por lotes a los pendientes de una vacante concluida. Depende del cron |
+| **Trabajo de cierre** | `TrabajoCierre`: tarea que rechaza por lotes a los pendientes de una vacante concluida. Depende del cron. Decidido: "Cerrar vacante" resuelve a los pendientes, incluidos los que están en gracia, en la misma operación, sin depender de una tarea (DEC-033, DEC-067) |
 | **Bitácora** | Registro de cada acción administrativa y automática (quién, cuándo, qué, motivo). Decidida (DEC-050); hoy solo existe en parte (`HistorialComunicacion`, `ReporteEvento`, `PostulacionEvento`) |
 
 ## Fuera del núcleo (extras)

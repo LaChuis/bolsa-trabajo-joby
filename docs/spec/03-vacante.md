@@ -110,12 +110,14 @@ Decisión: 🟢 Aprobada (DEC-034, DEC-035) · Código: 🟠 Crear, reabrir y ex
 Excepción: en correcciones la empresa puede cerrar sus vacantes (DEC-019, DEC-033).
 
 ### RN-VAC-02 · Una vacante recibe postulaciones solo si está abierta, vigente y su empresa aprobada
-Decisión: 🟡 Por ratificar · Código: 🟠 Parcial (fuera del catálogo se muestran vacantes de empresas no aprobadas, HZ-29, HZ-30)
+Decisión: 🟢 Aprobada (DEC-073) · Código: 🟠 Parcial (fuera del catálogo se muestran vacantes de empresas no aprobadas, HZ-29, HZ-30)
 
 ### RN-VAC-03 · Las vacantes se ven sin cuenta, pero no se indexan en buscadores; postular exige sesión
-Decisión: 🟢 Aprobada (D-01, DEC-036) · Código: 🟠 Públicas y con sesión para postular; falta `noindex`
+Decisión: 🟢 Aprobada (D-01, DEC-036, DEC-072) · Código: 🟠 Públicas y con sesión para postular; falta `noindex`
 - El catálogo `/vacantes` y el detalle de la vacante en el perfil público de la empresa se ven sin
   cuenta y llevan `noindex`.
+- Todo el perfil público de la empresa y el perfil público del estudiante (`/p`) también llevan
+  `noindex`; se comparten por enlace o QR (DEC-072, RN-GEN-03).
 - La portada sí se indexa.
 
 ### RN-VAC-04 · Una vacante vence al terminar el día de su fecha límite (hora de Chetumal)
@@ -128,23 +130,31 @@ Es la forma de dejar de recibir postulaciones y seguir evaluando; se puede reabr
 pausada también vence en su fecha límite (RN-VAC-07).
 
 ### RN-VAC-06 · "Cerrar vacante" resuelve en el momento a todos los postulantes pendientes y les avisa
-Decisión: 🟢 Aprobada (DEC-033) · ❓ postulaciones en ventana de gracia (P-POS-02) · Código: ❌ No cumple (hay dos cierres; "Concluir selección" depende del cron, HZ-02, HZ-27)
+Decisión: 🟢 Aprobada (DEC-033, DEC-067) · Código: ❌ No cumple (hay dos cierres; "Concluir selección" depende del cron, HZ-02, HZ-27)
 - **Dado** una vacante con postulaciones ENVIADA, VISTA o EN_REVISION
 - **Cuando** la empresa presiona "Cerrar vacante" y confirma
 - **Entonces** la vacante queda CERRADA y esas postulaciones pasan a RECHAZADA ("No seleccionada") en la
   misma operación, con mensaje y aviso al estudiante
+- **Y** las que siguen en sus 5 minutos de gracia también pasan a RECHAZADA en ese momento, con el
+  mismo mensaje y aviso; no esperan a la tarea diaria (DEC-067)
 - La confirmación explica que es definitivo y qué recibirán los pendientes.
 - "Cerrar recepción" se retira; CERRADA siempre significa que todos tienen respuesta.
 
 ### RN-VAC-07 · Los pendientes de una vacante vencida se cierran a los 30 días de su fecha límite
-Decisión: 🟢 Aprobada (DEC-031) · Código: ⬜ No existe (HZ-27)
-- **Dado** una vacante cuya fecha límite pasó con postulaciones ENVIADA, VISTA o EN_REVISION
+Decisión: 🟢 Aprobada (DEC-031, DEC-071) · Código: ⬜ No existe (HZ-27)
+- **Dado** una vacante (abierta o pausada) cuya fecha límite pasó con postulaciones ENVIADA, VISTA o
+  EN_REVISION
 - **Cuando** pasan 15 días y cuando faltan 3 para el día 30
-- **Entonces** la empresa recibe un recordatorio con el número de candidatos sin respuesta
+- **Entonces** la empresa recibe un recordatorio por correo con el número de candidatos sin respuesta
+  (DEC-053)
 - **Cuando** se cumplen 30 días
 - **Entonces** esas postulaciones pasan a RECHAZADA con el mensaje de Joby "La convocatoria terminó sin
   una respuesta de la empresa. Te invitamos a seguir postulando", y el estudiante recibe aviso
-- Si la empresa extiende la vacante antes, el plazo se reinicia con la nueva fecha.
+- Si la empresa extiende la vacante antes del día 30, el plazo se reinicia con la nueva fecha; si la
+  extiende después, las postulaciones ya cerradas siguen cerradas.
+- Si la empresa está suspendida aplica también RN-EMP-09 (DEC-026); se cumple el primer plazo que
+  llegue.
+- El plazo no se detiene si la empresa está en revisión de la escuela (DEC-029, DEC-071).
 - Requiere la tarea automática diaria (HZ-02), que también marca las vacantes vencidas (HZ-12).
 
 ### RN-VAC-08 · Una vacante se elimina solo si no tiene historial
@@ -168,7 +178,7 @@ Decisión: 🟢 Aprobada (DEC-032) · Código: ❌ No cumple (sin máximo, `vaca
 Aplica al crear, editar y extender.
 
 ### RN-VAC-12 · La escuela puede retirar una vacante; queda cerrada y sus pendientes reciben respuesta
-Decisión: 🟢 Aprobada (DEC-046) · Código: ⬜ No existe (HZ-44)
+Decisión: 🟢 Aprobada (DEC-046, DEC-067) · Código: ⬜ No existe (HZ-44)
 - **Dado** una vacante con postulaciones ENVIADA, VISTA o EN_REVISION
 - **Cuando** un admin la retira con un motivo
 - **Entonces** la vacante queda CERRADA y esas postulaciones pasan a RECHAZADA en la misma operación,
@@ -176,7 +186,8 @@ Decisión: 🟢 Aprobada (DEC-046) · Código: ⬜ No existe (HZ-44)
   estudiante
 - **Y** las seleccionadas no cambian
 - **Y** la empresa recibe aviso con el motivo y no puede reabrirla
-- Las postulaciones en ventana de gracia se resuelven al terminarla, como en RN-VAC-06.
+- Las postulaciones que siguen en su ventana de gracia también pasan a RECHAZADA en ese momento, como
+  en RN-VAC-06 (DEC-067).
 - La vista del admin: RN-ADM-06.
 
 ## 3. Preguntas abiertas de este dominio
