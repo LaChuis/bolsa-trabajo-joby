@@ -81,7 +81,7 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
   cuenta + conexión (10 fallos en 15 min → espera de 15 min) y cuenta desde cualquier conexión
   (30 fallos en 1 hora → bloqueo de 1 hora y correo al dueño; restablecer la contraseña lo quita). No
   se bloquea una conexión completa porque en el campus muchos alumnos comparten la misma IP.
-- **Reglas afectadas:** RN-CTA-04, RN-CTA-14, RN-CTA-17, RN-CTA-18. Corrige HZ-06, HZ-11 y la parte
+- **Reglas afectadas:** RN-CTA-04, RN-CTA-14, RN-CTA-17, RN-CTA-18, RN-CTA-10. Corrige HZ-06, HZ-11 y la parte
   de sesiones de HZ-32.
 
 ### DEC-008 · Quien se registra para postularse completa primero su perfil
@@ -203,7 +203,7 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 - **Consecuencia:** la reactivación de una empresa no puede dejarla en PENDIENTE, porque ahí no podría
   subir la nueva CSF (ver P-EMP-05).
 - **Alternativas descartadas:** editar la saca de revisión; dejarlo como hoy.
-- **Reglas afectadas:** RN-EMP-13, RN-EMP-10.
+- **Reglas afectadas:** RN-EMP-13, RN-EMP-10, RN-EMP-04.
 
 ### DEC-017 · La empresa aprobada edita sus datos públicos; logo y descripción no se quitan
 - **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Vigente (ajustada por DEC-070: tampoco se quita la última foto)
@@ -254,7 +254,7 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
   DEC-029.
 - **Requiere:** guardar que la empresa ya había sido aprobada (hoy aprobar no deja registro, HZ-36).
 - **Alternativas descartadas:** solo ver; operar normal; dejar las vacantes abiertas (hoy).
-- **Reglas afectadas:** RN-EMP-01, RN-EMP-07, RN-EMP-08, RN-EMP-17, RN-POS-06. Corrige HZ-29.
+- **Reglas afectadas:** RN-EMP-01, RN-EMP-07, RN-EMP-08, RN-EMP-17, RN-POS-06, RN-EMP-04, RN-EMP-09, RN-POS-10. Corrige HZ-29.
 
 ### DEC-020 · Una CSF que no coincide regresa la empresa a correcciones en un solo paso
 - **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Vigente
@@ -264,7 +264,7 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 - **Motivo:** con la edición bloqueada en revisión (DEC-016), un segundo paso olvidado dejaría a la
   empresa atorada sin saberlo; además queda escrito qué faltó.
 - **Alternativas descartadas:** dos pasos obligatorios en pantalla.
-- **Reglas afectadas:** RN-EMP-18. Corrige HZ-35 (parte del dictamen).
+- **Reglas afectadas:** RN-EMP-18, RN-EMP-04. Corrige HZ-35 (parte del dictamen).
 
 ### DEC-021 · La CSF se mantiene como requisito y se cumple lo que promete el aviso de privacidad
 - **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Vigente
@@ -292,7 +292,7 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 - **Motivo:** la suspensión es temporal y su verificación seguía vigente (suspender no borra una CSF
   validada); si hay dudas sobre los datos, el admin usa "Solicitar nuevos cambios".
 - **Alternativas descartadas:** ambas a REQUIERE_CAMBIOS con nueva CSF; volver a PENDIENTE (hoy).
-- **Reglas afectadas:** RN-EMP-10.
+- **Reglas afectadas:** RN-EMP-10, RN-EMP-04.
 
 ### DEC-023 · El rechazo es definitivo salvo que la escuela lo reabra
 - **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Vigente
@@ -303,7 +303,7 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
   al estudiante.
 - **Motivo:** evita reintentos sin control y no deja candidatos sin respuesta.
 - **Alternativas descartadas:** permitir volver a solicitar tras N días.
-- **Reglas afectadas:** RN-EMP-19.
+- **Reglas afectadas:** RN-EMP-19, RN-EMP-04, RN-EMP-07, RN-EMP-09, RN-POS-10.
 
 ### DEC-024 · Se retira el sistema de plazas: "Seleccionada" es el final dentro de Joby
 - **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Vigente (documentada; implementación pendiente)
@@ -368,7 +368,7 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
   cerradas.
 - **Motivo:** suspender y desactivar tienen sentidos distintos; ningún estudiante espera más de 30 días.
 - **Alternativas descartadas:** cerrar todo de inmediato; que el admin elija cada vez.
-- **Reglas afectadas:** RN-EMP-07, RN-EMP-08, RN-EMP-09, RN-EMP-17, RN-ADM-04. Corrige HZ-27 y HZ-28.
+- **Reglas afectadas:** RN-EMP-07, RN-EMP-08, RN-EMP-09, RN-EMP-17, RN-ADM-04, RN-EMP-04, RN-POS-10. Corrige HZ-27 y HZ-28.
 
 ### DEC-027 · El perfil público solo se muestra si la empresa está aprobada
 - **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Vigente
@@ -407,7 +407,7 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 - **Alternativas descartadas:** solo datos de verificación para aprobar (DEC-015); lista de comprobación
   contra empresas fantasma (CSF validada con su QR en el SAT, RFC fuera de la lista 69-B, contacto
   confirmado): no por ahora.
-- **Reglas afectadas:** RN-EMP-03, RN-EMP-15 (retirada).
+- **Reglas afectadas:** RN-EMP-03, RN-EMP-15 (retirada), RN-EMP-04.
 
 ### DEC-029 · Una empresa que estuvo aprobada y reenvió sus correcciones solo ve a sus candidatos
 - **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Vigente
@@ -422,7 +422,7 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 - **Alternativas descartadas:** lo mismo que en correcciones (ver, EN_REVISION, rechazar y chat);
   nada, como en la suspensión.
 - **Requiere:** saber que la empresa ya había sido aprobada (HZ-36), igual que DEC-019.
-- **Reglas afectadas:** RN-EMP-01, RN-EMP-07, RN-POS-06.
+- **Reglas afectadas:** RN-EMP-01, RN-EMP-07, RN-EMP-17, RN-POS-06.
 
 ### DEC-030 · "Seleccionada" significa que la empresa quiere continuar con el estudiante fuera de Joby
 - **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Vigente
@@ -475,7 +475,7 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
   - procesar todas las vacantes pendientes en cada corrida (hoy el trabajo de cierre atiende 25
     postulaciones de una sola vacante por corrida, `procesarCierreVacante.ts:246`).
 - **Alternativas descartadas:** solo recordatorios; etiqueta "respuesta poco probable" sin cerrar.
-- **Reglas afectadas:** RN-VAC-07, RN-POS-10. Corrige HZ-27.
+- **Reglas afectadas:** RN-VAC-07, RN-POS-10, RN-EMP-09. Corrige HZ-27.
 
 ### DEC-032 · La fecha límite de una vacante es como máximo 90 días
 - **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Vigente
@@ -488,7 +488,7 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 - **Reglas afectadas:** RN-VAC-11.
 
 ### DEC-033 · Dos acciones: "Pausar" y "Cerrar vacante"
-- **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Vigente
+- **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Vigente (ajustada por DEC-067: la gracia se resuelve al cerrar)
 - **Pregunta:** P-VAC-01
 - **Decisión:**
   - **Pausar** (como hoy): deja de recibir postulaciones, la empresa sigue evaluando y la puede
@@ -506,8 +506,9 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
   en el limbo, porque vence en su fecha límite (DEC-031, DEC-032).
 - **Ventana de gracia:** como se mantiene (DEC-038), las postulaciones que estén dentro de sus 5
   minutos al cerrar se resuelven al terminar su gracia, como hace hoy el trabajo de cierre.
+  **Ajustado por DEC-067:** se resuelven en el mismo momento del cierre.
 - **Alternativas descartadas:** mantener las tres acciones con mejores textos.
-- **Reglas afectadas:** RN-VAC-05, RN-VAC-06, RN-POS-08, RN-EMP-07.
+- **Reglas afectadas:** RN-VAC-05, RN-VAC-06, RN-POS-08, RN-EMP-07, RN-EMP-09, RN-POS-10.
 
 ### DEC-034 · Con postulantes no cambian las condiciones de la vacante
 - **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Vigente
@@ -682,7 +683,7 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
   estudiantes) y resuelve la pantalla pendiente de DEC-011 y DEC-013.
 
 ### DEC-046 · La escuela ve todas las vacantes y puede retirar una
-- **Fecha:** 2026-10-21 · **Decidió:** PM · **Estado:** Vigente
+- **Fecha:** 2026-10-21 · **Decidió:** PM · **Estado:** Vigente (ajustada por DEC-067: la gracia se resuelve al retirar)
 - **Pregunta:** P-ADM-01 (vacantes)
 - **Decisión:**
   - Lista de todas las vacantes con filtro por empresa y estado; la ficha de la empresa muestra sus
@@ -692,8 +693,8 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
     misma operación, sus candidatos en proceso (ENVIADA, VISTA, EN_REVISION) pasan a RECHAZADA con el
     mensaje "La vacante ya no está disponible. Te invitamos a seguir postulando" y aviso al
     estudiante; los seleccionados no cambian. La empresa recibe aviso con el motivo y no puede
-    reabrirla. Las postulaciones que estén en su ventana de gracia se resuelven al terminarla, como en
-    "Cerrar vacante" (DEC-033).
+    reabrirla. Las postulaciones que estén en su ventana de gracia se resuelven en ese mismo momento
+    (DEC-067).
   - Las vacantes se siguen publicando sin revisión previa de la escuela.
 - **Motivo:** quita una vacante problemática sin suspender a toda la empresa ni dejar candidatos
   esperando, y reutiliza el cierre de DEC-033. Handshake aprueba cada vacante antes de publicarla, pero
@@ -702,7 +703,7 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
   bloquear la vacante hasta que la empresa la corrija y la escuela la revise de nuevo.
 - **Requiere:** guardar que la vacante la retiró la escuela y su motivo, para mostrárselo a la empresa
   e impedir que la reabra.
-- **Reglas afectadas:** RN-ADM-06, RN-VAC-12. Corrige HZ-44 (parte de vacantes).
+- **Reglas afectadas:** RN-ADM-06, RN-VAC-12, RN-POS-10. Corrige HZ-44 (parte de vacantes).
 
 ### DEC-047 · El admin rechaza solo en revisión y suspende a empresas aprobadas o en correcciones
 - **Fecha:** 2026-10-21 · **Decidió:** PM · **Estado:** Vigente (ajustada por DEC-063)
@@ -741,7 +742,8 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
   y todos los admins se crean como superadmin con una contraseña conocida.
 - **Alternativas descartadas:** seguir creándolos por script sin contraseña fija; roles con permisos
   finos (como Handshake).
-- **Reglas afectadas:** RN-ADM-02. Corrige HZ-19.
+- **Reglas afectadas:** RN-ADM-02, RN-CTA-03 (el enlace para crear la contraseña verifica el correo del
+  admin). Corrige HZ-19.
 
 ### DEC-049 · La moderación de comunidad se documenta como está y se resuelve después
 - **Fecha:** 2026-10-21 · **Decidió:** PM · **Estado:** Vigente
@@ -905,7 +907,7 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
   funciona hoy y expone APIs públicas.
 - **Alternativas descartadas:** congelar todo lo que no sea núcleo (recomendación original); solo
   ocultar menús (las páginas y APIs seguirían respondiendo).
-- **Reglas afectadas:** RN-GEN-01, RN-POS-13. Relacionado: HZ-22 a HZ-26, HZ-59 a HZ-61, HZ-69, HZ-70,
+- **Reglas afectadas:** RN-GEN-01, RN-POS-13, RN-NOT-11. Relacionado: HZ-22 a HZ-26, HZ-59 a HZ-61, HZ-69, HZ-70,
   HZ-74 a HZ-83.
 
 ### DEC-059 · El perfil público muestra el CV solo si el estudiante lo elige; nunca la matrícula
@@ -981,7 +983,7 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 - **Motivo:** con DEC-022 tal como estaba, una empresa suspendida en correcciones volvía aprobada sin
   haber corregido nada.
 - **Alternativas descartadas:** volver siempre a APROBADA; no permitir suspender en correcciones.
-- **Reglas afectadas:** RN-EMP-04, RN-EMP-10, RN-ADM-03.
+- **Reglas afectadas:** RN-EMP-04, RN-EMP-10, RN-ADM-03. Ajusta DEC-022, DEC-026 (punto 2) y DEC-047.
 
 ### DEC-064 · Las restricciones por estado también aplican a chat y comunidad, en web y en la app
 - **Fecha:** 2026-10-21 · **Decidió:** PM · **Estado:** Vigente
@@ -996,7 +998,8 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 - **Motivo:** sin esto, las decisiones sobre empresas no aprobadas no se cumplirían en las funciones
   que siguen abiertas.
 - **Alternativas descartadas:** diferir esas restricciones hasta definir chat y comunidad.
-- **Reglas afectadas:** RN-EMP-07, RN-EMP-08, RN-EMP-17. Relacionado: HZ-25, HZ-28, HZ-60.
+- **Reglas afectadas:** RN-EMP-07, RN-EMP-08, RN-EMP-17, RN-CTA-10, RN-CTA-11, RN-CTA-18. Relacionado:
+  HZ-25, HZ-28, HZ-60.
 
 ### DEC-065 · La creación automática de experiencias queda por determinar; debería eliminarse
 - **Fecha:** 2026-10-21 · **Decidió:** PM · **Estado:** Por determinar
@@ -1030,7 +1033,7 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 - **Motivo:** CERRADA significa que todos tienen respuesta (DEC-033); con la tarea diaria quedaban hasta
   24 horas pendientes.
 - **Alternativas descartadas:** resolverlas en la siguiente corrida diaria (DEC-052).
-- **Reglas afectadas:** RN-VAC-06, RN-VAC-12, RN-NOT-09.
+- **Reglas afectadas:** RN-VAC-06, RN-VAC-12, RN-NOT-09, RN-ADM-06.
 
 ### DEC-068 · La campana de la empresa cuenta las postulaciones al abrirla
 - **Fecha:** 2026-10-21 · **Decidió:** PM · **Estado:** Vigente
@@ -1041,7 +1044,7 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
   igual (DEC-053).
 - **Motivo:** nada se ejecuta al minuto 5; avisar al postular mostraría postulaciones que el estudiante
   todavía puede cancelar y que la empresa no puede ver (DEC-038).
-- **Alternativas descartadas:** aviso al postular; aviso con la tarea diaria.
+- **Alternativas descartadas:** aviso al postular; aviso con la tarea diaria (DEC-052).
 - **Reglas afectadas:** RN-NOT-02, RN-NOT-08.
 
 ### DEC-069 · Una cuenta desactivada o dada de baja no se muestra en ninguna pantalla
@@ -1053,6 +1056,8 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 - **Motivo:** DEC-011 dice que su perfil deja de verse, pero esas pantallas no revisan el estado de la
   cuenta.
 - **Alternativas descartadas:** ocultarla solo en las pantallas del núcleo.
+- **Relacionado:** DEC-037 (la empresa deja de ver correo y teléfono de una cuenta dada de baja o
+  desactivada).
 - **Reglas afectadas:** RN-CTA-11, RN-GEN-03, RN-GEN-05. Corrige HZ-41.
 
 ### DEC-070 · La empresa aprobada no puede borrar su última foto
@@ -1074,7 +1079,7 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 - **Motivo:** el estudiante no espera de más por un trámite entre la empresa y la escuela.
 - **Alternativas descartadas:** pausar el plazo durante la revisión; quitar los recordatorios y usar un
   mensaje neutro (no se eligió).
-- **Reglas afectadas:** RN-VAC-07.
+- **Reglas afectadas:** RN-VAC-07, RN-EMP-09.
 
 ### DEC-072 · El perfil público del estudiante y el de la empresa no se indexan
 - **Fecha:** 2026-10-21 · **Decidió:** PM · **Estado:** Vigente
@@ -1111,7 +1116,7 @@ Resultado: ✅ ratificado · ✏️ modificado · ⚫ retirado · ❓ pendiente 
 | D-02 | Estudiantes y egresados con correo `@utchetumal.edu.mx` y matrícula | ✅ Ratificado (DEC-004) |
 | D-03 | Sin bloqueo por estatus académico; aviso de trámites en estadías | ✅ Sin bloqueo por estatus (DEC-013; se elimina `INACTIVO`) · ✅ aviso ratificado (DEC-044) · perfil mínimo definido: ubicación, biografía, una habilidad y CV (DEC-039) |
 | D-04 | Verificación con razón social, RFC, ubicación, contacto autorizado y CSF; logo, descripción y fotos son "información pública, no de verificación"; CSF privada y temporal | ✏️ **Modificado:** logo, descripción y una foto pasan a ser requisito para enviar y aprobar (DEC-028) · ✅ CSF ratificada y ampliada con retención y bitácora (DEC-021) |
-| D-05 | Matriz de estados; editar en SIN_ENVIAR, PENDIENTE y REQUIERE_CAMBIOS; APROBADA bloqueada; reactivar → PENDIENTE | ✏️ **Modificado:** no se edita en PENDIENTE (DEC-016); la aprobada edita sus datos públicos (DEC-017); reactivar → APROBADA (suspendida) o REQUIERE_CAMBIOS (rechazada) (DEC-022); se puede suspender desde REQUIERE_CAMBIOS (DEC-026) · ✅ orígenes de rechazar y suspender definidos (DEC-047) |
+| D-05 | Matriz de estados; editar en SIN_ENVIAR, PENDIENTE y REQUIERE_CAMBIOS; APROBADA bloqueada; reactivar → PENDIENTE | ✏️ **Modificado:** no se edita en PENDIENTE (DEC-016); la aprobada edita sus datos públicos (DEC-017); reactivar → estado de origen de la suspensión (DEC-063) o REQUIERE_CAMBIOS (rechazada) (DEC-022); se puede suspender desde REQUIERE_CAMBIOS (DEC-026) · ✅ orígenes de rechazar y suspender definidos (DEC-047) |
 | D-06 | Gracia de 5 min; mensajes de 1000 caracteres; ocultar terminadas a 30 días; snapshot | ✅ gracia ratificada (DEC-038) · ✅ 1000 caracteres (DEC-040) · ✏️ **Modificado:** a los 30 días salen de "Todas" pero siguen en su pestaña (DEC-041) · ✅ snapshot ratificado, con el CV guardado una sola vez (DEC-042) |
 | D-07 | Solo cifras verificables en portada; testimonios diferidos | ⚪ Fuera del núcleo · hoy la portada muestra cifras fijas (HZ-82); los testimonios siguen como están (DEC-058) |
 | D-08 | Formulario de ayuda conectado a notificaciones de admin | ✏️ **Modificado:** las consultas llegan a una bandeja del panel admin, con campana y correo a los admins (DEC-056); hoy no le llegan a nadie (HZ-68) |

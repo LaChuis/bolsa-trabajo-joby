@@ -117,7 +117,7 @@ Decidido: ver RN-EMP-07 (DEC-019, DEC-026, DEC-029, DEC-064).
 ## 2. Reglas
 
 ### RN-EMP-01 · Solo una empresa aprobada puede publicar vacantes y decidir candidatos
-Decisión: 🟢 Aprobada (DEC-073) · Código: ✅ Cumple
+Decisión: 🟢 Aprobada (DEC-073) · Código: 🟠 Parcial (la parte base se cumple; la excepción de correcciones no existe y "Cerrar recepción" y editar no revisan el estado, HZ-28, HZ-42)
 Evidencia: `src/actions/vacantes.ts:160-164`, `src/actions/postulaciones.ts:451,545`. Excepción decidida: en
 REQUIERE_CAMBIOS después de haber estado aprobada puede marcar EN_REVISION, rechazar y usar "Cerrar
 vacante" (DEC-033), pero no seleccionar (DEC-019); si reenvía su solicitud (PENDIENTE), solo ve (DEC-029).
@@ -184,6 +184,8 @@ Decisión: 🟢 Aprobada (correcciones: DEC-019 · suspendida: DEC-026 · web y 
 - **Entonces** sus vacantes ABIERTA pasan a PAUSADA
 - **Cuando** la reaprueban
 - **Entonces** sus vacantes siguen PAUSADA y la empresa las reabre a mano
+- **Cuando** el admin la suspende (DEC-026)
+- **Entonces** sus vacantes ABIERTA pasan a PAUSADA
 - Aplica igual en la web y en la app (`/api/v1`) (DEC-064).
 
 ### RN-EMP-09 · Cuando una empresa deja de estar aprobada, sus postulantes reciben una respuesta
@@ -194,7 +196,8 @@ Decisión: 🟢 Aprobada (DEC-019, DEC-023, DEC-026, DEC-031, DEC-033, DEC-071) 
   (DEC-031, RN-VAC-07), aunque la empresa esté en correcciones o en revisión (DEC-071).
 - **Suspendida (DEC-026):** todos sus candidatos en proceso, de cualquier vacante, quedan congelados con
   aviso neutro. Si la suspensión se levanta antes de 30 días, continúan; si no, pasan a RECHAZADA con
-  mensaje neutro y aviso. Las vacantes que ya cerró con "Cerrar vacante" no tienen pendientes: se
+  mensaje neutro y aviso. Cada suspensión cuenta su propio plazo de 30 días desde su fecha de inicio,
+  que se guarda (DEC-026). Las vacantes que ya cerró con "Cerrar vacante" no tienen pendientes: se
   resolvieron en el momento (DEC-033).
 - **Rechazada (DEC-023) o desactivada (DEC-011):** sus candidatos en proceso pasan a RECHAZADA con
   mensaje neutro y aviso, de inmediato.
@@ -269,10 +272,11 @@ Decisión: 🟢 Aprobada (DEC-018; pantalla del admin: DEC-045) · Código: ⬜ 
 - Todo cambio queda en el historial de la empresa.
 
 ### RN-EMP-17 · El estudiante ve un aviso neutro cuando la empresa no puede avanzar su proceso
-Decisión: 🟢 Aprobada (correcciones: DEC-019 · suspendida: DEC-026 · web y app: DEC-064) · Código: ⬜ No existe (solo la etiqueta "Convocatoria pausada")
+Decisión: 🟢 Aprobada (correcciones: DEC-019 · en revisión tras correcciones: DEC-029 · suspendida: DEC-026 · web y app: DEC-064) · Código: ⬜ No existe (solo la etiqueta "Convocatoria pausada")
 - **Dado** una postulación cuya vacante se pausó porque la empresa está en correcciones
 - **Entonces** el estudiante ve: "La empresa está actualizando su información con la UT. Por ahora la
   vacante no recibe postulaciones; tu postulación sigue activa."
+- **En revisión tras reenviar sus correcciones (DEC-029):** el estudiante sigue viendo ese mismo aviso.
 - **Suspendida:** "La empresa no está disponible por ahora. Si no se resuelve en 30 días, tu postulación
   se cerrará y te avisaremos."
 - Nunca se muestra ni se envía al navegador el motivo que escribió el admin (HZ-04).
@@ -288,8 +292,8 @@ Decisión: 🟢 Aprobada (DEC-020) · Código: ❌ No cumple (el dictamen no cam
 ### RN-EMP-19 · El rechazo no deja candidatos sin respuesta y la empresa sabe a quién acudir
 Decisión: 🟢 Aprobada (DEC-023) · Código: ❌ No cumple (rechazar no toca vacantes ni postulaciones; sin enlace de contacto)
 - **Dado** una empresa que se rechaza con candidatos en proceso (posible si antes estuvo aprobada)
-- **Entonces** sus vacantes se cierran y sus postulaciones en proceso pasan a RECHAZADA con un mensaje
-  neutro, con aviso al estudiante
+- **Entonces** sus postulaciones en proceso pasan a RECHAZADA con un mensaje neutro, con aviso al
+  estudiante (DEC-023)
 - La empresa rechazada no puede reenviar su solicitud; su panel enlaza al Centro de ayuda
 - El modal del admin no dice "veredicto final" sin aclarar que la escuela puede reabrirla
 

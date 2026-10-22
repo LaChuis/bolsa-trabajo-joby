@@ -157,7 +157,7 @@ Decisión: 🟢 Aprobada (DEC-039) · Código: ❌ No cumple (exige 100 % con fo
 - Si falta algo, el aviso enumera solo lo que le falta.
 
 ### RN-POS-03 · Un estudiante postula una sola vez por vacante
-Decisión: 🟢 Aprobada (DEC-038) · Código: ✅ Cumple
+Decisión: 🟢 Aprobada (DEC-038) · Código: 🟠 Parcial (la baja borra las postulaciones y permite volver a postular, HZ-31; se corrige con RN-CTA-12)
 Dentro de los 5 minutos de gracia puede cancelar y reactivar; después no puede volver a postular.
 
 ### RN-POS-04 · El estudiante puede editar o cancelar su postulación solo durante 5 minutos
@@ -179,6 +179,7 @@ Decisión: 🟢 Aprobada (DEC-019, DEC-029) · Código: 🟠 Hoy solo la empresa
 
 ### RN-POS-07 · ACEPTADA, RECHAZADA y CANCELADA son estados finales
 Decisión: 🟢 Aprobada (DEC-073; regla "D09" de `ANALISIS_FLUJO_POSTULACION_CHAT_VACANTES.md`) · Código: ✅ Cumple
+Excepción: una postulación CANCELADA dentro de su ventana de gracia se puede reactivar (DEC-038, RN-POS-04).
 
 ### RN-POS-08 · "Seleccionada" (ACEPTADA) es el estado final dentro de Joby: la empresa quiere continuar con el estudiante
 Decisión: 🟢 Aprobada (DEC-024, DEC-030, DEC-033) · Código: ❌ Hoy crea una reserva que el estudiante debe confirmar, avisa "¡Felicidades! Has sido seleccionado/a" y crea una experiencia laboral (HZ-61)
@@ -234,9 +235,11 @@ Decisión: 🟢 Aprobada (DEC-037) · Código: ⬜ No existe (HZ-64)
 - Antes de seleccionar no los ve.
 - El teléfono es un campo opcional nuevo del perfil del estudiante.
 - El modal de postular avisa: "Si la empresa te selecciona, verá tu correo y tu teléfono".
+- Si la cuenta del estudiante está dada de baja o desactivada, la empresa deja de verlos (DEC-037,
+  DEC-069).
 
 ### RN-POS-16 · En vacantes de estadía se avisa de los trámites en Vinculación antes de postular (D-03)
-Decisión: 🟢 Aprobada (DEC-044) · Código: ✅ Cumple en web (la API móvil no lo pide; "Acerca de" contradice D-03)
+Decisión: 🟢 Aprobada (DEC-044) · Código: 🟠 Parcial (solo lo exige el navegador: el servidor y la API móvil no lo piden, y el modal de edición no lo muestra, HZ-85; "Acerca de" contradice D-03)
 
 ## 3. Preguntas abiertas de este dominio
 

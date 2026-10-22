@@ -145,8 +145,8 @@ Decisión: 🟢 Aprobada (DEC-031, DEC-071) · Código: ⬜ No existe (HZ-27)
 - **Dado** una vacante (abierta o pausada) cuya fecha límite pasó con postulaciones ENVIADA, VISTA o
   EN_REVISION
 - **Cuando** pasan 15 días y cuando faltan 3 para el día 30
-- **Entonces** la empresa recibe un recordatorio por correo con el número de candidatos sin respuesta
-  (DEC-053)
+- **Entonces** la empresa recibe un recordatorio por correo (DEC-053): "Tienes N candidatos sin
+  respuesta en «vacante»"
 - **Cuando** se cumplen 30 días
 - **Entonces** esas postulaciones pasan a RECHAZADA con el mensaje de Joby "La convocatoria terminó sin
   una respuesta de la empresa. Te invitamos a seguir postulando", y el estudiante recibe aviso

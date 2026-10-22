@@ -145,7 +145,8 @@ Decisión: 🟢 Aprobada (DEC-052, DEC-061, DEC-067) · Código: ❌ No cumple (
   correos fallidos.
 - No resuelve las postulaciones en gracia de una vacante cerrada o retirada: se resuelven en el momento
   del cierre (DEC-067).
-- Corre entre la 1:00 y las 2:00 a.m. de Chetumal (DEC-061).
+- Corre entre la 1:00 y las 2:00 a.m. de Chetumal; un plazo de N días se cumple en la primera corrida
+  cuya fecha sea igual o posterior a la de inicio más N días (DEC-061, RN-GEN-04).
 
 ### RN-NOT-10 · Las consultas del Centro de ayuda llegan a una bandeja del panel admin
 Decisión: 🟢 Aprobada (DEC-056) · Código: ❌ No cumple (HZ-68)
@@ -153,7 +154,7 @@ Con el correo de quien escribió, para responderle; se pueden marcar como atendi
 avisa por correo y en la campana a todos los admins.
 
 ### RN-NOT-11 · Cada mensaje de chat no leído en el último minuto manda un correo
-Decisión: 🟢 Aprobada (DEC-053; el chat se queda como está, DEC-058) · Código: ✅ Cumple
+Decisión: 🟢 Aprobada (DEC-053; el chat se queda como está, DEC-058) · Código: 🟠 Parcial (compartir un documento crea un mensaje sin correo, `src/actions/chat/documentos.ts:259`; el envío corre sin esperar el resultado, `src/actions/chat/mensajes.ts:203`, y no está verificado que termine en Vercel)
 Riesgo aceptado: no tiene límite y puede agotar la cuota diaria de correos (HZ-70).
 
 ## 3. Preguntas abiertas de este dominio

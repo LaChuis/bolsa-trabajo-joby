@@ -36,14 +36,14 @@ varios hallazgos (DEC-062), así que los títulos de **Ticket** son orientativos
 | HZ-18 | ⚪ Bajo | 0 | ADM | Detalles del panel admin (ruta inexistente, pestaña inválida, sin paginación) | ✅ DEC-046 (tarjeta de vacantes) | — |
 | HZ-19 | ⚪ Bajo | 0 | ADM | Permisos de superadmin incompletos y contraseña por defecto del admin | ✅ DEC-048 | — |
 | HZ-20 | ⚪ Bajo | 0 | CTA | La contraseña queda en `sessionStorage` durante el registro | — | — |
-| HZ-21 | ⚪ Bajo | 0 | CTA | Configuración valida la matrícula pero no la guarda | — | — |
+| HZ-21 | ⚪ Bajo | 0 | CTA | Configuración valida la matrícula pero no la guarda | ✅ DEC-013 (solo la escuela la corrige) | — |
 | HZ-22 | 🟠 Alto | 2 | GEN | El panel del estudiante depende de comunidad y chat | DEC-058 (se define después) | — |
 | HZ-23 | 🟠 Alto | 2 | POS | Aceptar a un candidato crea perfiles de comunidad y una invitación de chat | ✅ DEC-037 | — |
 | HZ-24 | 🟡 Medio | 2 | GEN | El chat en tiempo real no funciona entre instancias de Vercel | DEC-058 (se define después) | — |
 | HZ-25 | 🟡 Medio | 0 | GEN | App móvil no lista para producción y API duplicada expuesta | ✅ DEC-058 (sigue activa) · DEC-064 | — |
 | HZ-26 | 🟡 Medio | 2 | ADM | Acciones de moderación sin efecto | ✅ DEC-049 (se documenta y se resuelve después) · DEC-058 | — |
 | HZ-27 | 🔴 Crítico | 3-4 | POS/EMP | Postulaciones que nunca reciben respuesta | ✅ DEC-019, DEC-023, DEC-026, DEC-031, DEC-033 | — |
-| HZ-28 | 🟠 Alto | 3-4 | EMP | Empresa suspendida o rechazada sigue viendo CVs y escribiendo por chat | ✅ DEC-019, DEC-026, DEC-064 | — |
+| HZ-28 | 🟠 Alto | 3-4 | EMP | Empresa suspendida o rechazada sigue viendo CVs y escribiendo por chat | ✅ DEC-019, DEC-026, DEC-029, DEC-064 | — |
 | HZ-29 | 🟠 Alto | 3-4 | EMP | Devolver una empresa aprobada a correcciones no pausa sus vacantes | ✅ DEC-019 | — |
 | HZ-30 | 🟠 Alto | 3-4 | EMP | Perfil público de empresa visible en cualquier estado | ✅ DEC-027 | — |
 | HZ-31 | 🟠 Alto | 3-4 | CTA | La baja del estudiante borra sus postulaciones | ✅ DEC-009 | — |
@@ -51,12 +51,12 @@ varios hallazgos (DEC-062), así que los títulos de **Ticket** son orientativos
 | HZ-33 | 🟠 Alto | 3-4 | POS | La reserva de plaza es opaca para ambos lados | ✅ DEC-024 (se retira) | — |
 | HZ-34 | 🟡 Medio | 3-4 | ADM | El admin no puede suspender ni rechazar desde REQUIERE_CAMBIOS o SIN_ENVIAR | ✅ DEC-047 | — |
 | HZ-35 | 🟡 Medio | 3-4 | EMP | Revisión de CSF frágil y sin aviso | ✅ DEC-016, DEC-020, DEC-022 | — |
-| HZ-36 | 🟡 Medio | 3-4 | ADM | Auditoría administrativa incompleta | ✅ DEC-050 | — |
-| HZ-37 | 🟡 Medio | 3-4 | CTA | El borrado de cuentas probablemente falla por relaciones | ✅ DEC-009, DEC-010, DEC-012 | — |
+| HZ-36 | 🟡 Medio | 3-4 | ADM | Auditoría administrativa incompleta | ✅ DEC-021, DEC-050 | — |
+| HZ-37 | 🟠 Alto | 3-4 | CTA | El borrado de cuentas probablemente falla por relaciones | ✅ DEC-009, DEC-010, DEC-012 | — |
 | HZ-38 | 🟡 Medio | 3-4 | CTA | Los registros sin verificar nunca se eliminan | ✅ DEC-006 | — |
 | HZ-39 | 🟡 Medio | 3-4 | CTA | El retorno a la vacante tras registrarse (D-01) funciona a medias | ✅ DEC-008 | — |
 | HZ-40 | ⚪ Bajo | 3-4 | POS | Los requisitos para postular contradicen D-03 | ✅ DEC-013, DEC-039 | — |
-| HZ-41 | ⚪ Bajo | 3-4 | CTA | El perfil público de un estudiante dado de baja sigue visible | ✅ DEC-069 | — |
+| HZ-41 | ⚪ Bajo | 3-4 | CTA | El perfil público de un estudiante dado de baja sigue visible | ✅ DEC-009, DEC-069 | — |
 | HZ-42 | ⚪ Bajo | 3-4 | VAC | Editar una vacante no exige empresa aprobada | ✅ DEC-034, DEC-035 | — |
 | HZ-43 | 🟡 Medio | 3-4 | POS | El estudiante no puede retirarse pasados 5 minutos | ✅ DEC-038 (no se corrige) | — |
 | HZ-44 | 🟡 Medio | 3-4 | ADM | La escuela no puede administrar estudiantes ni vacantes | ✅ DEC-045, DEC-046 | — |
@@ -67,8 +67,8 @@ varios hallazgos (DEC-062), así que los títulos de **Ticket** son orientativos
 | HZ-49 | 🟡 Medio | 3-4 | GEN | Las direcciones públicas se pueden recorrer (ID reversible o numérico) | ✅ DEC-027 (mitiga) | — |
 | HZ-50 | 🟡 Medio | 0 | VAC | Las recomendaciones muestran vacantes de empresas no aprobadas y vencidas | — | — |
 | HZ-51 | ⚪ Bajo | 3-4 | EMP | La ubicación cuenta como capturada por valores por defecto | ✅ DEC-028 | — |
-| HZ-52 | 🟡 Medio | 3-4 | EMP/CTA | Nadie puede cambiar el nombre comercial ni el correo de una cuenta | ✅ DEC-018 | — |
-| HZ-53 | 🟡 Medio | 3-4 | EMP | La CSF no se borra si nunca se envía, su revisión se sobrescribe y no se registra quién la descarga | ✅ DEC-021 | — |
+| HZ-52 | 🟡 Medio | 3-4 | EMP/CTA | Nadie puede cambiar el nombre comercial ni el correo de una cuenta | ✅ DEC-018, DEC-045 | — |
+| HZ-53 | 🟡 Medio | 3-4 | EMP | La CSF no se borra si nunca se envía, su revisión se sobrescribe y no se registra quién la descarga | ✅ DEC-021, DEC-050 | — |
 | HZ-54 | ⚪ Bajo | 3-4 | EMP/ADM | Textos de pantalla que contradicen el comportamiento | ✅ DEC-023, DEC-026, DEC-040, DEC-044 | — |
 | HZ-55 | ⚪ Bajo | 0 | ADM | El modal "Pedir nuevos cambios" no se cierra al confirmar | — | — |
 | HZ-56 | ⚪ Bajo | 0 | GEN | `/test-slide` es una página pública en producción | ✅ DEC-058 (`/test-slide` se retira) | — |
@@ -80,10 +80,10 @@ varios hallazgos (DEC-062), así que los títulos de **Ticket** son orientativos
 | HZ-62 | 🟡 Medio | 3-4 | VAC/POS | El estudiante ve la vacante actual, no las condiciones con las que postuló | ✅ DEC-034 | — |
 | HZ-63 | 🟠 Alto | 0 | GEN | El perfil público de la empresa muestra nombre y foto de estudiantes sin respetar su visibilidad en Internet | — | — |
 | HZ-64 | 🟠 Alto | 3-4 | POS | La empresa no tiene ningún dato de contacto del estudiante fuera del chat | ✅ DEC-037 | — |
-| HZ-65 | 🟠 Alto | 0 | CTA | El borrado definitivo de un estudiante con chat o invitaciones fallaría | — | — |
+| HZ-65 | 🟠 Alto | 0 | CTA | El borrado definitivo de un estudiante con chat o invitaciones fallaría (duplicado de HZ-37) | — | — |
 | HZ-66 | ⚪ Bajo | 0 | POS | Tras cancelar dentro de la gracia, la vacante muestra "Solicitud Enviada con Éxito" | ✅ DEC-038 | — |
 | HZ-67 | ⚪ Bajo | 0 | POS | "Mensaje de la empresa" muestra textos del sistema y del estudiante | ✅ DEC-031 | — |
-| HZ-68 | 🟠 Alto | 0 | ADM/NOT | Las consultas del Centro de ayuda no le llegan a nadie | ✅ DEC-056 | — |
+| HZ-68 | 🟠 Alto | 0 | ADM/NOT | Las consultas del Centro de ayuda no le llegan a nadie | ✅ DEC-056 · DEC-066 (límite de envíos, por determinar) | — |
 | HZ-69 | ⚪ Bajo | 2 | GEN | Controles de comunidad que no hacen lo que dicen | DEC-049 · DEC-058 (se define después) | — |
 | HZ-70 | 🟠 Alto | 2 | NOT | Cada mensaje de chat manda un correo, sin límite | DEC-053 (riesgo aceptado) · DEC-066 (por determinar) | — |
 | HZ-71 | 🟠 Alto | 0 | NOT | Los correos insertan textos de usuarios sin escapar HTML | — | — |
@@ -99,6 +99,8 @@ varios hallazgos (DEC-062), así que los títulos de **Ticket** son orientativos
 | HZ-81 | 🟡 Medio | 0 | GEN | El generador de CV guarda cualquier archivo como CV | — | — |
 | HZ-82 | ⚪ Bajo | 0 | GEN | La portada muestra cifras fijas o que incluyen cuentas sin verificar | — (D-07) | — |
 | HZ-83 | ⚪ Bajo | 2 | GEN | El catálogo de frases de testimonios podría estar vacío | DEC-058 (se define después) | — |
+| HZ-84 | 🟡 Medio | 0 | CTA | El login acepta cualquier valor de `tipo` y deja entrar a cualquier rol | — | — |
+| HZ-85 | ⚪ Bajo | 0 | POS | El aviso de estadía solo lo exige el navegador | ✅ DEC-044, DEC-064 | — |
 
 ---
 
@@ -242,6 +244,7 @@ varios hallazgos (DEC-062), así que los títulos de **Ticket** son orientativos
 - **Evidencia:** `cv_url_snapshot` guarda el CV en base64 (hasta 5 MB) y se envía a componentes
   cliente en la tabla de candidatos y en "Mis postulaciones".
 - **Ticket:** `[HZ-16] Servir el CV de la postulación por enlace, no incrustado` (DEC-042)
+- **Relacionado:** HZ-58 (lista de candidatos), que es el mismo efecto del lado de la empresa.
 
 ### HZ-17 · Rutas de prueba públicas y archivos sin uso
 - **Severidad:** ⚪ Bajo · **Verificado**
@@ -253,7 +256,7 @@ varios hallazgos (DEC-062), así que los títulos de **Ticket** son orientativos
 
 ### HZ-18 · Detalles del panel admin
 - **Severidad:** ⚪ Bajo · **Verificado**
-- **Evidencia:** `revalidatePath("/admin/dashboard")` apunta a una ruta inexistente; una pestaña
+- **Evidencia:** `revalidatePath("/admin/dashboard")` apunta a una ruta inexistente (detalle en HZ-57); una pestaña
   inválida en `/admin/empresas` provoca un error; la lista no se pagina
   (`admin/(dashboard)/empresas/page.tsx:18-33`).
 - **Más detalles (2026-10-21):**
@@ -262,7 +265,7 @@ varios hallazgos (DEC-062), así que los títulos de **Ticket** son orientativos
     (`admin/(dashboard)/page.tsx:20,74`; `src/app/vacantes/page.tsx:67-73`). DEC-046 la conecta a la
     lista de vacantes.
   - No hay pestaña ni tarjeta para empresas SIN_ENVIAR (`empresas/page.tsx:36-43`).
-  - El modal "Pedir nuevos cambios" no se cierra al terminar (`RevisionWizardClient.tsx:142-146`).
+  - El modal "Pedir nuevos cambios" no se cierra al terminar: es HZ-55.
   - El "Volver" de `/perfil-estudiante-snapshot/[id]` lleva a `/admin/vacantes`, que no existe
     (`:78`).
 - **Ticket:** `[HZ-18] Corregir revalidación, pestañas y paginación del panel admin`
@@ -290,7 +293,8 @@ varios hallazgos (DEC-062), así que los títulos de **Ticket** son orientativos
 ### HZ-21 · Configuración valida la matrícula pero no la guarda
 - **Severidad:** ⚪ Bajo · **Verificado**
 - **Evidencia:** `src/actions/perfil/cuenta.ts:24-52` frente a `:83-88`.
-- **Ticket:** `[HZ-21] Guardar o quitar la matrícula del formulario de configuración`
+- **Decisión:** DEC-013: el estudiante no cambia su matrícula; solo la escuela la corrige (RN-ADM-09).
+- **Ticket:** `[HZ-21] Quitar la edición de matrícula del formulario de configuración`
 
 ### HZ-25 · App móvil no lista para producción y API duplicada expuesta
 - **Severidad:** 🟡 Medio · **Verificado**
@@ -335,6 +339,7 @@ varios hallazgos (DEC-062), así que los títulos de **Ticket** son orientativos
   (`perfil-publico-empresa/[id]/page.tsx:150-174`) y se muestra el botón "Postular" (`:551-564`), que
   luego falla en el servidor. Pasa también con empresas aprobadas. La lista de vacantes de la empresa se
   calcula (`:176`) pero nunca se muestra.
+- **Decisión:** DEC-027 (el perfil público solo se muestra si la empresa está aprobada).
 - **Ticket:** `[HZ-47] La vacante destacada indica si ya no recibe postulaciones`
 
 ### HZ-48 · Abrir el perfil público crea un perfil de comunidad activo
@@ -376,6 +381,7 @@ varios hallazgos (DEC-062), así que los títulos de **Ticket** son orientativos
 - **Impacto:** páginas pesadas y datos personales de más en el navegador. Es el equivalente, del lado de
   la empresa, de HZ-04.
 - **Ticket:** `[HZ-58] La lista de candidatos solo envía los campos que muestra`
+- **Relacionado:** HZ-16 (copia del CV en cada postulación).
 
 ### HZ-63 · El perfil público de la empresa muestra nombre y foto de estudiantes sin respetar su visibilidad en Internet
 - **Severidad:** 🟠 Alto · **Verificado**
@@ -400,6 +406,7 @@ varios hallazgos (DEC-062), así que los títulos de **Ticket** son orientativos
   (`src/app/api/cron/cleanup-users/route.ts:34-52`).
 - **Impacto:** DEC-010 (borrar la cuenta a los 15 días) no se cumpliría.
 - **Ticket:** `[HZ-65] El borrado de cuentas no se bloquea por chat ni invitaciones`
+- **Duplicado de HZ-37:** mismo problema; se conserva por el detalle de las líneas. Un solo ticket.
 
 ### HZ-66 · Tras cancelar dentro de la gracia, la vacante muestra "Solicitud Enviada con Éxito"
 - **Severidad:** ⚪ Bajo · **Verificado**
@@ -415,6 +422,7 @@ varios hallazgos (DEC-062), así que los títulos de **Ticket** son orientativos
   (`src/app/(dashboard)/mis-postulaciones/PostulacionCard.tsx:212,382-389`), así que puede mostrar
   "Postulación actualizada por el estudiante…" (`postulaciones.ts:198-200`) o el cierre automático, que
   además se registra con actor EMPRESA (`procesarCierreVacante.ts:152-164`).
+- **Decisión:** DEC-031 (los cierres los firma Joby, no la empresa).
 - **Ticket:** `[HZ-67] Distinguir los mensajes de la empresa, de Joby y del estudiante`
 
 ### HZ-68 · Las consultas del Centro de ayuda no le llegan a nadie
@@ -467,6 +475,7 @@ varios hallazgos (DEC-062), así que los títulos de **Ticket** son orientativos
   vector de un enlace válido cambia el número descifrado, lo que permitiría fabricar enlaces a otros
   estudiantes con perfil público. Además, el enlace cambia en cada visita a `/perfil`.
 - **Ticket:** `[HZ-76] Usar un identificador firmado o aleatorio para el perfil público`
+- **Relacionado:** HZ-49 (IDs reversibles del perfil de empresa).
 
 ### HZ-81 · El generador de CV guarda cualquier archivo como CV
 - **Severidad:** 🟡 Medio · **Verificado en código**
@@ -483,6 +492,23 @@ varios hallazgos (DEC-062), así que los títulos de **Ticket** son orientativos
   fijo (`:235,282`); el conteo de estudiantes incluye cuentas sin verificar o dadas de baja
   (`src/lib/indicadoresPublicos.ts:12`). Contradice D-07 ("solo cifras verificables en portada").
 - **Ticket:** `[HZ-82] Mostrar en la portada solo cifras reales`
+
+### HZ-84 · El login acepta cualquier valor de `tipo` y deja entrar a cualquier rol
+- **Severidad:** 🟡 Medio · **Verificado en código** (no se ejecutó)
+- **Evidencia:** `loginAction` toma `tipo` del formulario sin validarlo (`src/actions/auth.ts:17`) y solo
+  compara el rol cuando `tipo` es `admin`, `empresa` o `estudiante` (`src/actions/auth.ts:31-39`). Con otro
+  valor, cualquier rol obtiene sesión desde cualquier pantalla de acceso. `/api/v1/auth/login` entrega
+  sesión a empresas y admins (HZ-25).
+- **Ticket:** `[HZ-84] Validar el tipo de acceso en el login`
+
+### HZ-85 · El aviso de estadía solo lo exige el navegador
+- **Severidad:** ⚪ Bajo · **Verificado en código**
+- **Evidencia:** el modal muestra el aviso y la casilla "Entiendo que…"
+  (`src/components/ModalPostulacion.tsx:49-58,103-127`), pero `postularVacanteAction` no recibe ni revisa
+  esa confirmación (`src/actions/postulaciones.ts:28-250`); `POST /api/v1/postulaciones` tampoco la pide
+  (`src/app/api/v1/postulaciones/route.ts:109-170`) y el modal de edición no recibe `tipoContrato`
+  (`src/app/(dashboard)/mis-postulaciones/PostulacionCard.tsx:501-507`).
+- **Decisión:** DEC-044 (se mantiene el aviso); DEC-064 (las reglas del núcleo aplican igual en `/api/v1`).
 
 ## Etapa 2 · Funciones extra (congelar o definir después, DEC-058)
 
@@ -524,6 +550,7 @@ varios hallazgos (DEC-062), así que los títulos de **Ticket** son orientativos
 - **Evidencia:** `src/actions/experiencias/acreditaciones.ts:155-170` pasa una experiencia a
   `ACREDITACION_AUTOMATICA` tras 3 recordatorios o 45 días, sin revisar el estado de la empresa; los
   recordatorios tampoco lo revisan (`:226-290`).
+- **Decisión:** DEC-026 (empresa suspendida) y DEC-058 (experiencias se definen después).
 - **Ticket:** `[HZ-59] Detener recordatorios y acreditación automática con la empresa suspendida`
 
 ### HZ-60 · Una empresa no aprobada puede comentar y dar "me gusta" en comunidad
@@ -633,12 +660,14 @@ cuando el PM lo pida (DEC-062).
   `vacantes.ts:401`); el admin no tiene acciones sobre vacantes; pausar, vencer y cerrar recepción no
   resuelven nada; concluir depende del cron (HZ-02).
 - **Impacto:** el estudiante ve "en proceso" indefinidamente. Ver [`07-matriz-eventos.md`](07-matriz-eventos.md).
+- **Decisión:** DEC-019, DEC-023, DEC-026, DEC-031 y DEC-033 dan respuesta en cada caso (RN-POS-10).
 
 ### HZ-28 · Empresa suspendida o rechazada sigue viendo CVs y escribiendo por chat
 - **Severidad:** 🟠 Alto · **Verificado**
 - **Evidencia:** la página de candidatos (`candidatos/[vacanteHashId]/page.tsx:17-19`), el snapshot y
   `enviarMensajeAction` (`chat/mensajes.ts:22-90`) no revisan el estado de la empresa. El panel admin
   dice "Penalizadas sin acceso" (`admin/(dashboard)/page.tsx:54`).
+- **Decisión:** DEC-019, DEC-026 y DEC-029 definen qué hace cada estado; DEC-064 lo extiende a chat y comunidad.
 
 ### HZ-29 · Devolver una empresa aprobada a correcciones no pausa sus vacantes
 - **Severidad:** 🟠 Alto · **Verificado**
@@ -663,6 +692,7 @@ cuando el PM lo pida (DEC-062).
 - **Evidencia:** nada asigna `User.activo = false`; el login no lo revisa; la sesión dura 7 días y no
   se puede revocar; `(dashboard)/layout.tsx`, `admin/(dashboard)/layout.tsx` y `perfil/_shared.ts`
   solo leen la cookie.
+- **Decisión:** DEC-007 y DEC-011; la pantalla para desactivar es DEC-045.
 
 ### HZ-33 · La reserva de plaza es opaca para ambos lados
 - **Severidad:** 🟠 Alto · **Verificado**
@@ -706,10 +736,12 @@ cuando el PM lo pida (DEC-062).
 - **Decisión:** DEC-050 (bitácora completa).
 
 ### HZ-37 · El borrado de cuentas probablemente falla por relaciones
-- **Severidad:** 🟡 Medio · **Sospecha** (análisis del esquema, no probado contra una base)
+- **Severidad:** 🟠 Alto (ver HZ-65) · **Sospecha** (análisis del esquema, no probado contra una base)
 - **Evidencia:** relaciones `Restrict` en `SolicitudContacto`, `Mensaje`, `Reporte` y
   `PermisoDocumento`; aceptar a un candidato siempre crea una `SolicitudContacto`; `cleanup-users`
   aborta el lote al primer error.
+- **Decisión:** DEC-009 y DEC-010 (borrado a los 15 días); DEC-012 (la empresa no se da de baja sola, así que solo aplica a estudiantes).
+- **Duplicado:** HZ-65 describe el mismo problema con las líneas exactas del esquema; se atiende en un solo ticket.
 
 ### HZ-38 · Los registros sin verificar nunca se eliminan
 - **Severidad:** 🟡 Medio · **Verificado**
@@ -733,6 +765,7 @@ cuando el PM lo pida (DEC-062).
 ### HZ-42 · Editar una vacante no exige empresa aprobada
 - **Severidad:** ⚪ Bajo · **Verificado en código**
 - **Evidencia:** `src/actions/vacantes.ts:205-271`.
+- **Decisión:** DEC-034 y DEC-035 (editar y eliminar exigen empresa aprobada).
 
 ### HZ-43 · El estudiante no puede retirarse pasados 5 minutos
 - **Severidad:** 🟡 Medio · **Verificado**
@@ -753,6 +786,7 @@ cuando el PM lo pida (DEC-062).
   también números directos (`:61-66`). Se pueden recorrer `/perfil-publico-empresa/1..N`.
 - **Impacto:** hoy revela todas las empresas, incluidas rechazadas y sin enviar. Con DEC-027 solo
   quedarían visibles las aprobadas.
+- **Relacionado:** HZ-76 (el enlace cifrado de `/p` también se podría recorrer).
 
 ### HZ-51 · La ubicación cuenta como capturada por valores por defecto
 - **Severidad:** ⚪ Bajo · **Verificado**
@@ -766,6 +800,7 @@ cuando el PM lo pida (DEC-062).
   ninguna acción actualiza `User.correo`; la empresa no tiene pantalla de configuración.
 - **Impacto:** si el reclutador deja la empresa, conserva el acceso a los CVs y la empresa no puede
   abrir otra cuenta (RFC único).
+- **Decisión:** DEC-018 (cambio de correo y de nombre comercial); pantalla del admin en DEC-045.
 
 ### HZ-53 · La CSF no se borra si nunca se envía, su revisión se sobrescribe y no se registra quién la descarga
 - **Severidad:** 🟡 Medio · **Verificado**
@@ -775,6 +810,7 @@ cuando el PM lo pida (DEC-062).
   sobrescriben en cada ciclo. La ruta de descarga
   (`src/app/api/admin/empresas/[id]/constancia-fiscal/route.ts`) no registra quién descarga.
 - **Impacto:** el aviso de privacidad promete otra cosa (`src/app/aviso-de-privacidad/page.tsx:118`).
+- **Decisión:** DEC-021 (retención, historial y registro de descargas de la CSF); bitácora en DEC-050.
 
 ### HZ-54 · Textos de pantalla que contradicen el comportamiento
 - **Severidad:** ⚪ Bajo · **Verificado**

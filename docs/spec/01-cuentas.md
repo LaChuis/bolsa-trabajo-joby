@@ -96,8 +96,8 @@ estado: el registro deja de existir.
 | `BAJA_SOLICITADA` | El estudiante se da de baja | Solo para reactivar (15 días) | `ACTIVA` · borrada el día 15 (RN-CTA-19) · `DESACTIVADA` (cancela el borrado) |
 | `DESACTIVADA` | La escuela la desactiva con motivo | No | `ACTIVA` (la escuela la reactiva) |
 
-Junto a la columna se guardan las fechas de cada cambio y, en la desactivación, quién y por qué
-(RN-ADM-07). Si la escuela desactiva una cuenta que estaba en `BAJA_SOLICITADA`, la desactivación
+Junto a la columna se guardan las fechas y el motivo de cada cambio (DEC-014); quién hizo cada cambio
+administrativo queda en la bitácora (RN-ADM-07). Si la escuela desactiva una cuenta que estaba en `BAJA_SOLICITADA`, la desactivación
 manda: el borrado del día 15 se cancela y la escuela decide después (DEC-011).
 
 ## 3. Reglas
@@ -115,7 +115,7 @@ Decisión: 🟢 Aprobada (DEC-005) · Código: ❌ No cumple (HZ-01)
 - **Entonces** puede continuar y recibe su código de verificación
 
 ### RN-CTA-03 · Toda cuenta debe verificar su correo antes de usar la plataforma
-Decisión: 🟢 Aprobada (DEC-073) · Código: ✅ Cumple (login redirige a verificar)
+Decisión: 🟢 Aprobada (DEC-073) · Código: ✅ Cumple (login redirige a verificar; las cuentas admin no verifican su correo hasta RN-ADM-02, DEC-048)
 
 ### RN-CTA-04 · El código de verificación vence a los 15 minutos y admite 5 intentos fallidos
 Decisión: 🟢 Aprobada (DEC-007) · Código: 🟠 Parcial (sin límite de intentos fallidos, HZ-06)
@@ -137,7 +137,7 @@ Decisión: 🟢 Aprobada (DEC-073) · Código: ❌ No cumple (HZ-10)
 Contraseña mínima de 8 caracteres, matrícula de 10 dígitos, estatus permitido, correo en minúsculas.
 
 ### RN-CTA-08 · Cada rol inicia sesión en su propio acceso
-Decisión: 🟢 Aprobada (DEC-073) · Código: ✅ Cumple
+Decisión: 🟢 Aprobada (DEC-073) · Código: 🟠 Parcial (el login no valida el valor de `tipo`, HZ-84; `/api/v1` da sesión a empresas y admins, HZ-25)
 Un correo de empresa no entra por el acceso de estudiante y viceversa; el admin tiene `/admin/login`.
 
 ### RN-CTA-09 · Después de iniciar sesión solo se redirige a rutas internas
@@ -149,6 +149,7 @@ Incluye las sesiones ya abiertas en otros dispositivos: la siguiente acción que
 login con un mensaje claro.
 Una empresa suspendida no pierde el acceso: puede entrar para ver su aviso y el motivo, con las
 restricciones de RN-EMP-07 (DEC-026).
+- Aplica igual en la app (`/api/v1`) (DEC-064).
 
 ### RN-CTA-11 · La escuela puede desactivar y reactivar cuentas de estudiantes y empresas
 Decisión: 🟢 Aprobada (DEC-011, DEC-014, DEC-069; pantalla: DEC-045, RN-ADM-09) · Código: ⬜ No existe (HZ-32)
@@ -163,13 +164,15 @@ Decisión: 🟢 Aprobada (DEC-011, DEC-014, DEC-069; pantalla: DEC-045, RN-ADM-0
 - **Cuando** la escuela la reactiva
 - **Entonces** puede volver a entrar; lo cancelado o cerrado sigue así
 Ver también RN-ADM-05.
+- Aplica igual en la app (`/api/v1`) (DEC-064).
 
 ### RN-CTA-12 · La baja del estudiante no borra el historial de postulaciones de las empresas
 Decisión: 🟢 Aprobada (DEC-009) · Código: ❌ No cumple (borra todas sus postulaciones, HZ-31)
 - **Dado** un estudiante con postulaciones en proceso y terminadas
 - **Cuando** se da de baja
 - **Entonces** las que estaban en proceso pasan a CANCELADA con el motivo "el estudiante se dio de
-  baja", las terminadas se conservan y la empresa sigue viéndolas
+  baja", las terminadas se conservan y la empresa sigue viéndolas, con el estudiante como "Usuario no
+  disponible" (DEC-069)
 - **Y si** tenía postulaciones en "Seleccionada", se conservan y se avisa a la empresa (DEC-024: ya
   no hay plazas que liberar)
 - **Y cuando** la cuenta se borra definitivamente (RN-CTA-19), sus postulaciones se conservan sin
@@ -216,6 +219,7 @@ Decisión: 🟢 Aprobada (DEC-007) · Código: ⬜ No existe (HZ-11)
 - No se bloquea una conexión completa: en el campus muchos alumnos comparten la misma IP.
 - El mensaje de error no revela si el correo existe.
 - Los contadores se guardan en la base de datos, no en memoria (HZ-45).
+- Aplica igual en la app (`/api/v1`) (DEC-064).
 
 ### RN-CTA-19 · La baja del estudiante se puede revertir durante 15 días; después es definitiva
 Decisión: 🟢 Aprobada (DEC-010, DEC-014) · Código: 🟠 Parcial (la reactivación funciona; el borrado no ocurre, HZ-02, HZ-37)

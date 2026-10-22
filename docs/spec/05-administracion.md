@@ -176,7 +176,7 @@ Desde la ficha del estudiante (RN-ADM-09) y la ficha de la empresa.
 
 ### RN-ADM-06 · La escuela ve todas las vacantes y puede retirar una
 Decisión: 🟢 Aprobada (DEC-046, DEC-067) · Código: ⬜ No existe (HZ-44)
-- **Dado** un admin en la lista de vacantes o en la ficha de una empresa
+- **Dado** un admin en la lista de vacantes (con filtro por empresa y estado) o en la ficha de una empresa
 - **Cuando** retira una vacante con un motivo
 - **Entonces** la vacante queda CERRADA y la empresa no puede reabrirla
 - **Y** sus candidatos en proceso pasan a RECHAZADA con el mensaje "La vacante ya no está disponible.

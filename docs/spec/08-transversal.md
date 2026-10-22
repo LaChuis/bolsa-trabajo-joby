@@ -90,6 +90,9 @@ Decisión: 🟢 Aprobada (DEC-061) · Código: ❌ No cumple (HZ-12)
 `America/Cancun` para el catálogo, postular, el vencimiento, el "mínimo mañana" de la fecha límite,
 las fechas en pantallas y correos, y la tarea diaria. La fecha límite incluye el día completo
 (RN-VAC-04).
+- Los plazos en días (DEC-006, DEC-010, DEC-021, DEC-026, DEC-031) se cuentan en fechas de Chetumal y
+  se cumplen en la primera corrida diaria cuya fecha sea igual o posterior a la de inicio más N días;
+  hasta esa corrida siguen valiendo la reactivación y el levantamiento de la suspensión (DEC-061).
 
 ### RN-GEN-05 · Una cuenta desactivada o dada de baja no se muestra en ninguna pantalla
 Decisión: 🟢 Aprobada (DEC-069) · Código: ❌ No cumple (HZ-41, HZ-63)
