@@ -215,6 +215,9 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 - **Motivo:** sin edición, una empresa aprobada sin logo nunca podría publicar (DEC-015); impedir quitar
   logo y descripción evita que quede incompleta después de aprobada.
 - **Detalle (2026-10-21, DEC-070):** tampoco puede borrar su última foto.
+- **Confirmada (2026-10-23):** el PM la revisó frente a dejarla como hoy y la mantiene: hoy la empresa
+  aprobada no tiene un camino dentro de Joby para pedir la revisión (no hay botón y el Centro de ayuda
+  no le llega a nadie, HZ-68), y regresarla a correcciones pausa sus vacantes.
 - **Alternativas descartadas:** permitir quitarlos y bloquear vacantes nuevas; todo bloqueado (hoy).
 - **Reglas afectadas:** RN-EMP-11, RN-EMP-15.
 
@@ -525,6 +528,8 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
   publicar otra ante cambios grandes; bloquear es lo más simple y evita que un estudiante vea, sin
   aviso, un sueldo o una modalidad distintos (HZ-62).
 - **Alternativas descartadas:** editar todo y avisar mostrando las condiciones originales; como hoy.
+- **Confirmada (2026-10-23):** el PM la revisó frente a dejarla como hoy y la mantiene: el bloqueo del
+  tipo de contrato ya existe y extenderlo a las demás condiciones es poco trabajo.
 - **Reglas afectadas:** RN-VAC-01, RN-VAC-09. Corrige HZ-42 y HZ-62.
 
 ### DEC-035 · Una vacante se elimina solo si no tiene historial
@@ -1100,6 +1105,39 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
   mostrar notas internas) o de funcionamiento ya decidido en otras reglas (estados finales, solo la
   empresa aprobada decide, motivo visible).
 - **Reglas afectadas:** las listadas.
+
+### DEC-074 · Un registro pendiente con el código vencido libera su matrícula o RFC
+- **Fecha:** 2026-10-23 · **Decidió:** PM · **Estado:** Vigente
+- **Pregunta:** — (aclaración de RN-CTA-06, que venía de la ratificación DEC-073 sin pregunta)
+- **Decisión:**
+  - Nadie más que el dueño del correo cambia la contraseña o los datos de un registro sin verificar,
+    ni lo cancela. Hoy se puede volviendo a registrarse con el mismo correo o cancelando con solo
+    saber el correo (HZ-07).
+  - Se conserva, como hoy, una excepción: si el código del registro pendiente ya venció, registrarse
+    con su misma matrícula (estudiante) o RFC (empresa) borra ese registro y deja continuar al nuevo
+    (`registro.ts:139-145`, `registroEmpresa.ts:119-124`).
+  - Mientras el código no vence, el nuevo registro no continúa.
+- **Motivo:** una matrícula o un RFC mal escritos no deben bloquear al dueño real hasta la purga de
+  7 días (DEC-006). Quien pierde un registro sin terminar solo vuelve a registrarse.
+- **Alternativas descartadas:** bloquear la matrícula o el RFC hasta la purga o hasta que la escuela lo
+  corrija.
+- **Reglas afectadas:** RN-CTA-06. Precisa HZ-07.
+
+### DEC-075 · El aviso de acceso equivocado solo se muestra con la contraseña correcta
+- **Fecha:** 2026-10-23 · **Decidió:** PM · **Estado:** Vigente
+- **Pregunta:** — (aclaración de RN-CTA-18: la línea "el mensaje no revela si el correo existe" venía
+  de HZ-11, no de DEC-007)
+- **Decisión:** el login revisa la contraseña antes que el acceso elegido.
+  - Con un correo inexistente o una contraseña incorrecta, el mensaje es siempre "Credenciales
+    incorrectas".
+  - Con la contraseña correcta en el acceso equivocado se muestra, como hoy, el aviso "Este correo no
+    está registrado como empresa. ¿Intentaste iniciar sesión como estudiante?" (o al revés), y en el
+    acceso de admin, "Este correo no tiene permisos de administrador".
+- **Motivo:** conserva la ayuda para quien se equivoca de pestaña sin que alguien pueda averiguar, con
+  contraseñas inventadas, qué correos usan Joby.
+- **Alternativas descartadas:** quitar el aviso siempre; dejarlo como hoy (sale aunque la contraseña
+  sea incorrecta).
+- **Reglas afectadas:** RN-CTA-08, RN-CTA-18. Precisa HZ-11.
 
 ## Acuerdos heredados por ratificar
 

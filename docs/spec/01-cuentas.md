@@ -13,7 +13,8 @@ cuentas para los tres roles.
 - No existe la baja de empresa ni de admin.
 
 **Decisiones (2026-10-20):** las 10 preguntas de este dominio están respondidas (DEC-004 a DEC-014).
-Las reglas pasaron a 🟢 (las que estaban por ratificar, con DEC-073). Queda por confirmar con
+Las reglas pasaron a 🟢 (las que estaban por ratificar, con DEC-073). El 2026-10-23 se aclararon
+RN-CTA-06 (DEC-074) y el aviso de acceso equivocado (DEC-075). Queda por confirmar con
 Vinculación si la UT desactiva los correos de egresados (DEC-004, P-GEN-04).
 
 ## 1. Cómo funciona hoy
@@ -130,15 +131,21 @@ Decisión: 🟢 Aprobada (DEC-006) · Código: ⬜ No existe (HZ-38; requiere la
 - **Entonces** la cuenta y sus datos se eliminan, y el correo y la matrícula quedan libres
 
 ### RN-CTA-06 · Un registro pendiente no puede ser modificado ni borrado por otra persona
-Decisión: 🟢 Aprobada (DEC-073) · Código: ❌ No cumple (HZ-07)
+Decisión: 🟢 Aprobada (DEC-073, DEC-074) · Código: ❌ No cumple (HZ-07)
+- Nadie más que el dueño del correo cambia la contraseña o los datos de un registro sin verificar, ni
+  lo cancela.
+- **Excepción, como hoy (DEC-074):** si el código de un registro pendiente ya venció, registrarse con
+  su misma matrícula o RFC borra ese registro y deja continuar al nuevo. Mientras el código no vence,
+  el nuevo registro no continúa.
 
 ### RN-CTA-07 · El servidor valida todos los datos del registro
 Decisión: 🟢 Aprobada (DEC-073) · Código: ❌ No cumple (HZ-10)
 Contraseña mínima de 8 caracteres, matrícula de 10 dígitos, estatus permitido, correo en minúsculas.
 
 ### RN-CTA-08 · Cada rol inicia sesión en su propio acceso
-Decisión: 🟢 Aprobada (DEC-073) · Código: 🟠 Parcial (el login no valida el valor de `tipo`, HZ-84; `/api/v1` da sesión a empresas y admins, HZ-25)
+Decisión: 🟢 Aprobada (DEC-073, DEC-075) · Código: 🟠 Parcial (el login no valida el valor de `tipo`, HZ-84; `/api/v1` da sesión a empresas y admins, HZ-25)
 Un correo de empresa no entra por el acceso de estudiante y viceversa; el admin tiene `/admin/login`.
+El aviso de acceso equivocado solo se muestra si la contraseña es correcta (DEC-075, RN-CTA-18).
 
 ### RN-CTA-09 · Después de iniciar sesión solo se redirige a rutas internas
 Decisión: 🟢 Aprobada (DEC-073) · Código: ❌ No cumple (HZ-08)
@@ -209,7 +216,7 @@ Decisión: 🟢 Aprobada (DEC-007) · Código: ❌ No cumple (la sesión no se p
 - **Entonces** ambas sesiones dejan de servir y debe volver a entrar
 
 ### RN-CTA-18 · El login limita los intentos fallidos en dos niveles
-Decisión: 🟢 Aprobada (DEC-007) · Código: ⬜ No existe (HZ-11)
+Decisión: 🟢 Aprobada (DEC-007, DEC-075) · Código: ⬜ No existe (HZ-11)
 - **Nivel 1, cuenta + conexión (IP):** 10 intentos fallidos en 15 minutos desde la misma conexión
   hacen esperar 15 minutos para intentar esa cuenta desde esa conexión.
 - **Nivel 2, cuenta desde cualquier conexión:** 30 intentos fallidos en 1 hora bloquean la cuenta
@@ -217,7 +224,10 @@ Decisión: 🟢 Aprobada (DEC-007) · Código: ⬜ No existe (HZ-11)
   contraseña"). Restablecer la contraseña quita el bloqueo, así nadie puede dejar fuera al dueño a
   propósito.
 - No se bloquea una conexión completa: en el campus muchos alumnos comparten la misma IP.
-- El mensaje de error no revela si el correo existe.
+- El mensaje de error no revela si el correo existe: la contraseña se revisa antes que el acceso
+  elegido, y con un correo inexistente o una contraseña incorrecta siempre dice "Credenciales
+  incorrectas". El aviso de acceso equivocado ("¿Intentaste iniciar sesión como estudiante?") solo se
+  muestra con la contraseña correcta (DEC-075).
 - Los contadores se guardan en la base de datos, no en memoria (HZ-45).
 - Aplica igual en la app (`/api/v1`) (DEC-064).
 

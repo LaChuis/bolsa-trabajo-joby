@@ -22,11 +22,11 @@ varios hallazgos (DEC-062), así que los títulos de **Ticket** son orientativos
 | HZ-04 | 🟠 Alto | 0 | POS | El estudiante recibe notas internas y datos privados de la empresa | — | — |
 | HZ-05 | 🟠 Alto | 0 | CTA | Secretos con valor de respaldo en el código | — | — |
 | HZ-06 | 🟠 Alto | 0 | CTA | El código de verificación no limita intentos | ✅ DEC-007 | — |
-| HZ-07 | 🟠 Alto | 0 | CTA | Un tercero puede sobrescribir o borrar un registro pendiente | — | — |
+| HZ-07 | 🟠 Alto | 0 | CTA | Un tercero puede sobrescribir o borrar un registro pendiente | ✅ DEC-074 (se conserva liberar la matrícula o el RFC de un registro vencido) | — |
 | HZ-08 | 🟠 Alto | 0 | CTA | Redirección abierta después del login | — | — |
 | HZ-09 | 🟠 Alto | 0 | POS | La experiencia agregada en `/perfil` no cuenta para poder postular | ✅ DEC-039 (deja de bloquear; el indicador del perfil sigue contándola mal) | — |
 | HZ-10 | 🟡 Medio | 0 | CTA | El servidor no valida los datos del registro | — | — |
-| HZ-11 | 🟡 Medio | 0 | CTA | Login y reactivación sin límite de intentos; se puede saber qué correos existen | ✅ DEC-007 | — |
+| HZ-11 | 🟡 Medio | 0 | CTA | Login y reactivación sin límite de intentos; se puede saber qué correos existen | ✅ DEC-007, DEC-075 | — |
 | HZ-12 | 🟡 Medio | 0 | VAC | El vencimiento de vacantes es perezoso y hay desfase de zona horaria | ✅ DEC-061, DEC-031 | — |
 | HZ-13 | 🟡 Medio | 0 | POS | El servidor exige mensaje al decidir; el formulario no | ✅ DEC-030, DEC-040 | — |
 | HZ-14 | 🟡 Medio | 0 | CTA | Bucle de redirecciones con la cookie de registro pendiente | — | — |
@@ -177,6 +177,11 @@ varios hallazgos (DEC-062), así que los títulos de **Ticket** son orientativos
   registro sin verificar; `registro.ts:56-65` borra el registro indicado en `correoAnterior` sin
   autenticación; `auth.ts:354-384` permite borrar registros pendientes.
 - **Impacto:** cuando la víctima verifica su correo, la cuenta queda con la contraseña del atacante.
+  Además, si alguien escribe la matrícula o el RFC de un registro pendiente con el código vigente, se
+  le manda a verificar el correo del otro, que aparece en la dirección (`registro.ts:147-149`,
+  `registroEmpresa.ts:127-129`).
+- **Decisión:** DEC-074 (nadie más modifica ni cancela un registro pendiente; se conserva, como hoy,
+  que un registro con el código vencido libere su matrícula o RFC, `registro.ts:139-145`).
 - **Ticket:** `[HZ-07] Proteger los registros pendientes contra modificaciones de terceros`
 
 ### HZ-08 · Redirección abierta después del login
@@ -208,6 +213,8 @@ varios hallazgos (DEC-062), así que los títulos de **Ticket** son orientativos
 - **Severidad:** 🟡 Medio · **Verificado**
 - **Evidencia:** `auth.ts:31-39` revisa el rol antes que la contraseña; `auth.ts:306` (reactivar) y
   `recovery.ts:49-53` delatan si un correo existe; `src/lib/rateLimit.ts` solo se usa en comunidad.
+- **Decisión:** DEC-007 (límites de intentos) y DEC-075 (la contraseña se revisa antes que el acceso;
+  el aviso de acceso equivocado solo sale con la contraseña correcta).
 - **Ticket:** `[HZ-11] Limitar intentos de login y unificar mensajes de error`
 
 ### HZ-12 · Vencimiento perezoso y desfase de zona horaria

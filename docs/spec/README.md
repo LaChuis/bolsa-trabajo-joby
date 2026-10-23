@@ -4,15 +4,16 @@
 > no coinciden, uno de los dos está mal y se abre un ticket.
 > **Dueño:** el PM del proyecto (aprueba o rechaza reglas).
 > **Base del análisis:** código de `develop` en `3b8c1da` (2026-10-20), idéntico a `main`.
-> **Estado:** decisiones tomadas (52 de 53 preguntas; queda P-GEN-04) y verificación de consistencia
-> del 2026-10-21 (DEC-063 a DEC-073). Describe el comportamiento actual y las reglas aprobadas; lo
-> pendiente queda marcado con ❓.
+> **Estado:** decisiones tomadas (52 de 53 preguntas; queda P-GEN-04), verificación de consistencia
+> del 2026-10-21 (DEC-063 a DEC-073) y aclaraciones del 2026-10-23 (DEC-074, DEC-075). Describe el
+> comportamiento actual y las reglas aprobadas; lo pendiente queda marcado con ❓.
 > **Sesiones de decisión:** Cuentas ✅ (2026-10-20, DEC-004 a DEC-014) · Empresa ✅ (2026-10-20,
 > DEC-015 a DEC-029, incluido el retiro del sistema de plazas) · Postulación: significado de
 > "Seleccionada" (DEC-030) · Vacante ✅ (2026-10-20, DEC-031 a DEC-036) · Postulación ✅ (2026-10-20,
 > DEC-030 y DEC-037 a DEC-044) · Administración ✅ (2026-10-21, DEC-045 a DEC-051) · Notificaciones ✅
 > (2026-10-21, DEC-052 a DEC-057) · General (2026-10-21, DEC-058 a DEC-062; queda P-GEN-04) ·
-> Verificación de consistencia (2026-10-21, DEC-063 a DEC-073).
+> Verificación de consistencia (2026-10-21, DEC-063 a DEC-073) · Aclaraciones de Cuentas (2026-10-23,
+> DEC-074 y DEC-075).
 
 ## Por qué existe
 
