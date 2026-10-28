@@ -108,9 +108,9 @@ Decisión: 🟢 Aprobada (DEC-069) · Código: ❌ No cumple (HZ-41, HZ-63)
 
 ## 4. Preguntas abiertas de este dominio
 
-P-GEN-01 a P-GEN-05 en [`preguntas-abiertas.md`](preguntas-abiertas.md#general). La validación con
-Vinculación (P-GEN-04) se pospuso (DEC-076). Queda abierta P-GEN-05 (si el chat entra en la versión
-final).
+P-GEN-01 a P-GEN-06 en [`preguntas-abiertas.md`](preguntas-abiertas.md#general). La validación con
+Vinculación (P-GEN-04) se pospuso (DEC-076). Quedan abiertas P-GEN-05 (si el chat entra en la versión
+final) y P-GEN-06 (dónde se aloja Joby en producción y cuánto cuesta).
 
 ## 5. Hallazgos relacionados
 

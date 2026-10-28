@@ -12,7 +12,7 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
 
 ## Resumen
 
-**Progreso:** 53 de 54 respondidas · Cuentas ✅ · Empresa ✅ · Vacante ✅ · Postulación ✅ (2026-10-20) · Administración ✅ · Notificaciones ✅ · General (2026-10-21; P-GEN-04 pospuesta el 2026-10-28; queda P-GEN-05) · Verificación de consistencia (DEC-063 a DEC-073).
+**Progreso:** 53 de 55 respondidas · Cuentas ✅ · Empresa ✅ · Vacante ✅ · Postulación ✅ (2026-10-20) · Administración ✅ · Notificaciones ✅ · General (2026-10-21; P-GEN-04 pospuesta el 2026-10-28; quedan P-GEN-05 y P-GEN-06) · Verificación de consistencia (DEC-063 a DEC-073).
 
 | ID | Pregunta | Prioridad |
 |---|---|---|
@@ -21,6 +21,7 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
 | P-GEN-03 | ✅ Zona horaria y fecha límite | 🟠 |
 | P-GEN-04 | ✅ Quién valida las reglas con la escuela (pospuesta) | 🟠 |
 | P-GEN-05 | Si el chat entra en la versión final | 🟠 |
+| P-GEN-06 | Dónde se aloja Joby en producción y cuánto cuesta | 🔴 |
 | P-CTA-01 | ✅ Egresados y correo institucional | ⚪ |
 | P-CTA-02 | ✅ Dominio del correo de empresas | 🔴 |
 | P-CTA-03 | ✅ Purga de registros sin verificar | 🟠 |
@@ -147,6 +148,44 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
 - **Afecta:** RN-NOT-11; la columna "Escribir por chat" de RN-EMP-07; la parte del chat de DEC-064;
   HZ-70, HZ-80.
 - **Respuesta:** ❓ (se define al completar el MVP)
+
+### P-GEN-06 · ¿Dónde se aloja Joby en producción y cuánto cuesta? 🔴
+- **Hoy:** Joby está en Vercel porque la escuela pidió verlo en producción para una presentación; el
+  PM indica que probablemente se cambie (2026-10-28). La universidad quizá quiere alojarlo en su propio
+  servidor. Presupuesto: unos US$20 al mes para todo (DEC-066), y lo menos posible si paga la escuela.
+- **Qué usa Joby (verificado en el código, 2026-10-28):**
+  - **Web y servidor:** Next.js. No usa nada exclusivo de Vercel: corre en cualquier servidor con
+    Node.js (`next build` y `next start`). Solo hay que definir `NEXT_PUBLIC_APP_URL`, porque hay
+    respaldos a `VERCEL_URL`.
+  - **Base de datos:** PostgreSQL (`prisma/schema.prisma:8-11`); desde el repositorio no se ve dónde
+    está.
+  - **Archivos (fotos, logos, CV, constancia fiscal, documentos del chat):** no hay un servicio de
+    archivos; se guardan como texto base64 dentro de la base de datos (`src/lib/uploadService.ts:22-25`,
+    `src/actions/cv.ts:35-41`), un tercio más grandes que el original. Cada postulación guarda otra
+    copia del CV (`cv_url_snapshot`, hasta 5 MB). La base de datos crece rápido con el uso.
+  - **Correos:** ZeptoMail por API (DEC-066); no depende de dónde se aloje.
+  - **IA del CV:** MiniMax y Gemini por API, pago por uso; no depende de dónde se aloje (DEC-060).
+  - **Tarea diaria:** no está programada (HZ-02). En Vercel sería Vercel Cron; en un servidor propio, el
+    cron del sistema llamando a la misma ruta.
+  - **Chat en tiempo real:** conexión abierta y memoria del proceso (HZ-24). En un solo servidor sí
+    funciona; en Vercel no. En el plan gratuito de Vercel (topes mensuales de llamadas, CPU y memoria;
+    al llegar a uno el sitio se detiene hasta el mes siguiente), la ventana del chat en cada página del
+    panel es lo que más gasta (P-GEN-05).
+  - **Dominio:** `jobychetumal.online`. La app Android apunta a una dirección fija
+    (`capacitor.config.json`).
+- **Opciones:** A) todo en el servidor de la escuela (web, base de datos y archivos) · B) servicios en
+  la nube con planes gratuitos (web, base de datos y correo por separado) · C) un servidor virtual
+  barato con todo junto · D) mezcla: servidor de la escuela con correo e IA como servicios externos.
+- **Qué preguntarle a la escuela:** si el servidor es accesible desde internet con HTTPS y con qué
+  dominio; sistema operativo, versión de Node.js y si tiene PostgreSQL; quién lo mantiene, hace
+  respaldos y aplica actualizaciones; cómo se sube una nueva versión; si hay límite de espacio en
+  disco.
+- **Afecta:** dónde se guardan los archivos (seguir en la base de datos o pasarlos a disco o a un
+  servicio de archivos), cómo corre la tarea diaria (DEC-052), el chat (P-GEN-05) y la configuración del
+  correo (DEC-066).
+- **Recomendación:** decidirlo antes de implementar la tarea diaria y cualquier cambio en el manejo de
+  archivos, para no hacer ese trabajo dos veces.
+- **Respuesta:** ❓
 
 ---
 

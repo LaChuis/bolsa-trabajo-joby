@@ -4,7 +4,7 @@
 > no coinciden, uno de los dos está mal y se abre un ticket.
 > **Dueño:** el PM del proyecto (aprueba o rechaza reglas).
 > **Base del análisis:** código de `develop` en `3b8c1da` (2026-10-20), idéntico a `main`.
-> **Estado:** decisiones tomadas (53 de 54 preguntas; P-GEN-04 pospuesta, DEC-076; queda P-GEN-05, el chat), verificación de
+> **Estado:** decisiones tomadas (53 de 55 preguntas; P-GEN-04 pospuesta, DEC-076; quedan P-GEN-05, el chat, y P-GEN-06, el alojamiento), verificación de
 > consistencia del 2026-10-21 (DEC-063 a DEC-073) y aclaraciones del 2026-10-23 (DEC-074, DEC-075). Describe el
 > comportamiento actual y las reglas aprobadas; lo pendiente queda marcado con ❓.
 > **Sesiones de decisión:** Cuentas ✅ (2026-10-20, DEC-004 a DEC-014) · Empresa ✅ (2026-10-20,
@@ -36,7 +36,7 @@ debe pasar** antes de seguir escribiendo código.
 | [`06-notificaciones.md`](06-notificaciones.md) | Avisos en la app, correos y procesos automáticos (cron) |
 | [`07-matriz-eventos.md`](07-matriz-eventos.md) | **Qué le pasa al estudiante y a la empresa ante cada evento** |
 | [`08-transversal.md`](08-transversal.md) | Zona horaria y estado de las funciones extra (activas, congeladas, por definir) |
-| [`preguntas-abiertas.md`](preguntas-abiertas.md) | **Las preguntas de negocio**, con contexto, opciones, recomendación y respuesta (queda P-GEN-05, el chat) |
+| [`preguntas-abiertas.md`](preguntas-abiertas.md) | **Las preguntas de negocio**, con contexto, opciones, recomendación y respuesta (quedan P-GEN-05, el chat, y P-GEN-06, el alojamiento) |
 | [`hallazgos.md`](hallazgos.md) | Bugs, huecos de seguridad e infraestructura verificados, listos para ticket |
 | [`decisiones.md`](decisiones.md) | Registro de decisiones tomadas (quién, cuándo, por qué) |
 
@@ -156,7 +156,7 @@ un mes. Los tickets se crean cuando el PM lo pida.
 | **5 · Pruebas de punta a punta** | Probar el flujo completo por rol | Casos de QA desde este spec, base de staging | — |
 
 Orden de sesiones de decisión: **Cuentas → Empresa → Vacante → Postulación → Administración →
-Notificaciones → General** (todas hechas; la validación con Vinculación, P-GEN-04, se pospuso: DEC-076; queda P-GEN-05, si el chat entra en la versión final).
+Notificaciones → General** (todas hechas; la validación con Vinculación, P-GEN-04, se pospuso: DEC-076; quedan P-GEN-05, si el chat entra en la versión final, y P-GEN-06, dónde se aloja Joby).
 
 ## Documentos anteriores
 
