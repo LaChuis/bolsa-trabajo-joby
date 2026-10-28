@@ -190,7 +190,8 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
   aprobar; el estudiante siempre ve quién es la empresa antes de postularse.
 - **Alternativas descartadas:** solo datos de verificación sin exigir logo ni descripción; 100 % como
   hoy.
-- **Pendiente:** qué pasa si después quita el logo o la descripción (P-EMP-02).
+- **Pendiente:** qué pasa si después quita el logo o la descripción (P-EMP-02). **Resuelto
+  (2026-10-20):** no los puede quitar (DEC-017, DEC-070).
 - **Reglas afectadas:** RN-EMP-03, RN-EMP-15.
 
 ### DEC-016 · La empresa no edita su perfil mientras está en revisión
@@ -1049,9 +1050,11 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 - **Motivo:** el proyecto tiene un presupuesto de unos US$20 al mes para todos sus servicios. El plan
   gratuito de Resend (100 al día, compartidos con los códigos de registro) no alcanza para un día con
   muchos registros, y Resend Pro cuesta US$20 al mes por sí solo.
-- **Pendiente:** confirmar el precio del crédito y si el tope de 100 al día desaparece después de la
-  revisión (la documentación de Zoho no lo dice); límite de envíos del formulario del Centro de ayuda
-  (HZ-68), porque cada correo cuesta.
+- **Después de la revisión (2026-10-28):** según la ayuda de Zoho, no hay tope por hora ni por día
+  (solo se restringe si se violan sus términos). Cada agente de envío acepta un tope diario propio
+  ("Sending limits"), útil para no gastar de más si algo falla.
+- **Pendiente:** confirmar el precio del crédito al comprarlo; límite de envíos del formulario del
+  Centro de ayuda (HZ-68), porque cada correo cuesta.
 - **Alternativas descartadas:** Resend Pro (US$20 al mes); seguir en el plan gratuito de Resend; Brevo
   gratuito (300 al día, sigue con tope diario); Amazon SES (más configuración).
 - **Reglas afectadas:** ninguna (cambia el proveedor, no qué se envía). Relacionado: HZ-68, HZ-70; el
