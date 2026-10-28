@@ -12,14 +12,15 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
 
 ## Resumen
 
-**Progreso:** 52 de 53 respondidas · Cuentas ✅ · Empresa ✅ · Vacante ✅ · Postulación ✅ (2026-10-20) · Administración ✅ · Notificaciones ✅ · General (2026-10-21; queda P-GEN-04) · Verificación de consistencia (DEC-063 a DEC-073).
+**Progreso:** 53 de 54 respondidas · Cuentas ✅ · Empresa ✅ · Vacante ✅ · Postulación ✅ (2026-10-20) · Administración ✅ · Notificaciones ✅ · General (2026-10-21; P-GEN-04 pospuesta el 2026-10-28; queda P-GEN-05) · Verificación de consistencia (DEC-063 a DEC-073).
 
 | ID | Pregunta | Prioridad |
 |---|---|---|
 | P-GEN-01 | ✅ Estructura de tickets en Jira | ⚪ |
 | P-GEN-02 | ✅ Qué features extra se congelan | 🔴 |
 | P-GEN-03 | ✅ Zona horaria y fecha límite | 🟠 |
-| P-GEN-04 | Quién valida las reglas con la escuela | 🟠 |
+| P-GEN-04 | ✅ Quién valida las reglas con la escuela (pospuesta) | 🟠 |
+| P-GEN-05 | Si el chat entra en la versión final | 🟠 |
 | P-CTA-01 | ✅ Egresados y correo institucional | ⚪ |
 | P-CTA-02 | ✅ Dominio del correo de empresas | 🔴 |
 | P-CTA-03 | ✅ Purga de registros sin verificar | 🟠 |
@@ -99,7 +100,7 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
   (DEC-058, DEC-059, DEC-060; detalle en [`08-transversal.md`](08-transversal.md)).
 - **Actualización (2026-10-21):** "como están" significa sin funciones nuevas; chat y comunidad sí
   aplican las restricciones por estado de la empresa y de la cuenta, en la web y en la app (DEC-064). La
-  creación automática de experiencias queda por determinar y debería eliminarse (DEC-065). El riesgo de
+  creación automática de experiencias se elimina (DEC-065, decidida el 2026-10-28). El riesgo de
   la cuota de correos (chat, Centro de ayuda, cierres masivos) queda por determinar (DEC-066).
 
 ### P-GEN-03 · ¿Cuál es la zona horaria oficial y la fecha límite incluye el día completo? 🟠
@@ -126,7 +127,26 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
   (DEC-048, DEC-051, DEC-055, DEC-056).
 - **Nota (2026-10-21):** la validación será entre el PM y Vinculación; el mecanismo está por
   determinarse.
-- **Respuesta:** ❓
+- **Respuesta (2026-10-28):** se pospone. El PM decide y se avanza con el núcleo; los temas de
+  arriba se revisan con Vinculación más adelante → DEC-076.
+
+### P-GEN-05 · ¿El chat entra en la versión final? 🟠
+- **Hoy:** el chat existe y funciona: mensajes entre empresa y estudiante con invitación ("Invitar a
+  Conversar") y documentos con permiso, en el menú "Mensajes", el chat flotante y la app. Manda un
+  correo por cada mensaje que el otro no leyó en el último minuto (HZ-70). DEC-058 lo dejó "como está,
+  se define después" y DEC-064 le aplica las restricciones por estado de la empresa.
+- **Nota del PM (2026-10-28):** probablemente no esté en la versión final; se define al completar el
+  MVP. Hay que ahorrar costos: con ZeptoMail cada correo se paga (DEC-066).
+- **Sin chat:** la empresa contacta al seleccionado por el correo y el teléfono opcional que ve al
+  seleccionarlo (DEC-037); seleccionar ya no depende del chat (RN-POS-13).
+- **Opciones:** A) se apaga con su interruptor y el código se conserva, como el reloj (DEC-058) ·
+  B) se queda, con un correo por conversación hasta que se abra · C) se retira del código.
+- **Recomendación:** mientras se define, no invertir trabajo en el chat (ni sus restricciones de
+  DEC-064 ni sus correos) y crear solo su interruptor, junto con los del reloj y las suscripciones,
+  para poder lanzar con el chat apagado si sigue sin definirse.
+- **Afecta:** RN-NOT-11; la columna "Escribir por chat" de RN-EMP-07; la parte del chat de DEC-064;
+  HZ-70, HZ-80.
+- **Respuesta:** ❓ (se define al completar el MVP)
 
 ---
 

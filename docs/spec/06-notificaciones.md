@@ -4,7 +4,7 @@ Avisos dentro de la app, correos y tareas programadas (cron).
 
 ## Resumen
 
-- Hay **dos canales**: aviso en la app (la campana) y correo (Resend).
+- Hay **dos canales**: aviso en la app (la campana) y correo (hoy Resend; se cambia a ZeptoMail, DEC-066).
 - Los correos de **cuenta** (código de verificación, recuperación, baja) y los de **chat** se envían
   directo y funcionan.
 - Los correos del **flujo** (postulación, decisión, estado de la empresa) van a una cola que procesa un
@@ -33,7 +33,7 @@ Avisos dentro de la app, correos y tareas programadas (cron).
 - La plantilla inserta título y mensaje sin escapar HTML (`mail.ts:59-67`, HZ-71). No hay versión en
   texto plano ni enlace para darse de baja.
 - No pude verificar qué planes de Vercel y Resend usa Joby. Plan gratuito de Resend: 100 correos al día
-  y 3,000 al mes, compartidos por todos los correos.
+  y 3,000 al mes, compartidos por todos los correos. Se cambia a ZeptoMail, de pago por uso (DEC-066).
 
 ### 1.2 Dónde ve cada rol sus avisos
 
@@ -154,8 +154,8 @@ Con el correo de quien escribió, para responderle; se pueden marcar como atendi
 avisa por correo y en la campana a todos los admins.
 
 ### RN-NOT-11 · Cada mensaje de chat no leído en el último minuto manda un correo
-Decisión: 🟢 Aprobada (DEC-053; el chat se queda como está, DEC-058) · Código: 🟠 Parcial (compartir un documento crea un mensaje sin correo, `src/actions/chat/documentos.ts:259`; el envío corre sin esperar el resultado, `src/actions/chat/mensajes.ts:203`, y no está verificado que termine en Vercel)
-Riesgo aceptado: no tiene límite y puede agotar la cuota diaria de correos (HZ-70).
+Decisión: ❓ Abierta (P-GEN-05: el chat se define al completar el MVP; antes DEC-053) · Código: 🟠 Parcial (compartir un documento crea un mensaje sin correo, `src/actions/chat/documentos.ts:259`; el envío corre sin esperar el resultado, `src/actions/chat/mensajes.ts:203`, y no está verificado que termine en Vercel)
+Riesgo aceptado mientras exista: no tiene límite y, con ZeptoMail (DEC-066), cada correo se paga (HZ-70).
 
 ## 3. Preguntas abiertas de este dominio
 

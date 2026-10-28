@@ -176,6 +176,8 @@ Solo tiene candidatos si alguna vez estuvo aprobada: crear o reabrir vacantes ex
 - **Sin haber sido aprobada** (SIN_ENVIAR, PENDIENTE o RECHAZADA sin historial): no tiene candidatos.
 - Estas restricciones aplican también al chat y a la comunidad, en la web y en la app (`/api/v1`)
   (DEC-064).
+- La columna "Escribir por chat" y las restricciones del chat quedan en pausa hasta P-GEN-05
+  (2026-10-28): el chat se define al completar el MVP.
 
 ### RN-EMP-08 · Cuando una empresa deja de estar aprobada, sus vacantes dejan de recibir postulaciones y de mostrarse
 Decisión: 🟢 Aprobada (correcciones: DEC-019 · suspendida: DEC-026 · web y app: DEC-064) · Código: 🟠 Parcial (suspender pausa; correcciones no, HZ-29; la vacante destacada por enlace o QR se sigue mostrando, HZ-30)

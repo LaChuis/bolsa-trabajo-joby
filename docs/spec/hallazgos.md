@@ -76,16 +76,16 @@ varios hallazgos (DEC-062), así que los títulos de **Ticket** son orientativos
 | HZ-58 | 🟡 Medio | 0 | POS | La lista de candidatos manda el CV completo de cada postulante al navegador | ✅ DEC-042 | — |
 | HZ-59 | 🟡 Medio | 2 | GEN | Las estadías se acreditan solas aunque la empresa esté suspendida | DEC-058 (se define después) · DEC-026 | — |
 | HZ-60 | ⚪ Bajo | 2 | GEN | Una empresa no aprobada puede comentar y dar "me gusta" en comunidad | DEC-058 (se define después) · DEC-026, DEC-064 | — |
-| HZ-61 | 🟡 Medio | 2 | POS | Seleccionar a un candidato le crea una experiencia laboral "actual" en su perfil | ✅ DEC-030 · DEC-058 (se define después) · DEC-065 (por determinar) | — |
+| HZ-61 | 🟡 Medio | 2 | POS | Seleccionar a un candidato le crea una experiencia laboral "actual" en su perfil | ✅ DEC-030 · DEC-065 (se elimina la creación automática) | — |
 | HZ-62 | 🟡 Medio | 3-4 | VAC/POS | El estudiante ve la vacante actual, no las condiciones con las que postuló | ✅ DEC-034 | — |
 | HZ-63 | 🟠 Alto | 0 | GEN | El perfil público de la empresa muestra nombre y foto de estudiantes sin respetar su visibilidad en Internet | — | — |
 | HZ-64 | 🟠 Alto | 3-4 | POS | La empresa no tiene ningún dato de contacto del estudiante fuera del chat | ✅ DEC-037 | — |
 | HZ-65 | 🟠 Alto | 0 | CTA | El borrado definitivo de un estudiante con chat o invitaciones fallaría (duplicado de HZ-37) | — | — |
 | HZ-66 | ⚪ Bajo | 0 | POS | Tras cancelar dentro de la gracia, la vacante muestra "Solicitud Enviada con Éxito" | ✅ DEC-038 | — |
 | HZ-67 | ⚪ Bajo | 0 | POS | "Mensaje de la empresa" muestra textos del sistema y del estudiante | ✅ DEC-031 | — |
-| HZ-68 | 🟠 Alto | 0 | ADM/NOT | Las consultas del Centro de ayuda no le llegan a nadie | ✅ DEC-056 · DEC-066 (límite de envíos, por determinar) | — |
+| HZ-68 | 🟠 Alto | 0 | ADM/NOT | Las consultas del Centro de ayuda no le llegan a nadie | ✅ DEC-056 · límite de envíos pendiente (DEC-066) | — |
 | HZ-69 | ⚪ Bajo | 2 | GEN | Controles de comunidad que no hacen lo que dicen | DEC-049 · DEC-058 (se define después) | — |
-| HZ-70 | 🟠 Alto | 2 | NOT | Cada mensaje de chat manda un correo, sin límite | DEC-053 (riesgo aceptado) · DEC-066 (por determinar) | — |
+| HZ-70 | 🟠 Alto | 2 | NOT | Cada mensaje de chat manda un correo, sin límite | P-GEN-05 (chat por definir) · DEC-066 (ZeptoMail) | — |
 | HZ-71 | 🟠 Alto | 0 | NOT | Los correos insertan textos de usuarios sin escapar HTML | — | — |
 | HZ-72 | 🟡 Medio | 3-4 | NOT | La empresa y el admin no tienen campana | ✅ DEC-053, DEC-055 | — |
 | HZ-73 | ⚪ Bajo | 3-4 | NOT | Interruptor de alertas activado por defecto que no hace nada | ✅ DEC-057 | — |
@@ -94,7 +94,7 @@ varios hallazgos (DEC-062), así que los títulos de **Ticket** son orientativos
 | HZ-76 | 🟡 Medio | 0 | GEN | El enlace del perfil público se podría falsificar | — | — |
 | HZ-77 | 🟠 Alto | 3-4 | GEN | CV con IA sin límite de uso, sin control de rol y con borrado de datos del perfil | DEC-060 (pendiente al trabajarlo) | — |
 | HZ-78 | 🟡 Medio | 2 | GEN | El reloj no funciona y sus APIs públicas permiten probar códigos | ✅ DEC-058 (se congela) | — |
-| HZ-79 | 🟡 Medio | 2 | GEN | Insignias y tarjetas de logro que no reflejan una acreditación real | DEC-058 (se define después) · DEC-065 (por determinar) | — |
+| HZ-79 | 🟡 Medio | 2 | GEN | Insignias y tarjetas de logro que no reflejan una acreditación real | DEC-058 (se define después) · DEC-065 (sin acreditación automática) | — |
 | HZ-80 | ⚪ Bajo | 2 | GEN | Detalles del chat: descarga rota, invitación sin aviso y texto de monitoreo falso | DEC-058 (se define después) | — |
 | HZ-81 | 🟡 Medio | 0 | GEN | El generador de CV guarda cualquier archivo como CV | — | — |
 | HZ-82 | ⚪ Bajo | 0 | GEN | La portada muestra cifras fijas o que incluyen cuentas sin verificar | — (D-07) | — |
@@ -577,8 +577,8 @@ varios hallazgos (DEC-062), así que los títulos de **Ticket** son orientativos
   (`acreditaciones.ts:50-110`) y, tras 3 recordatorios sin respuesta, se acredita sola (HZ-59).
 - **Impacto:** "Seleccionada" significa que la empresa quiere continuar con el estudiante, no que lo
   contrató (DEC-030); un seleccionado al que no contrataron acaba con una experiencia en esa empresa.
-- **Decisión:** DEC-065 (por determinar): se deja como está y se decide al final; el PM indica que
-  debería eliminarse. Mientras tanto DEC-030 se cumple solo en parte.
+- **Decisión:** DEC-065 (2026-10-28): se elimina la creación automática de experiencias y la
+  acreditación automática; la experiencia la crea el estudiante.
 - **Ticket:** `[HZ-61] Dejar de crear experiencias laborales al seleccionar candidatos`
 
 ### HZ-69 · Controles de comunidad que no hacen lo que dicen
@@ -604,9 +604,8 @@ varios hallazgos (DEC-062), así que los títulos de **Ticket** son orientativos
 - **Impacto:** el plan gratuito de Resend permite 100 correos al día compartidos con los códigos de
   registro y recuperación; una conversación activa puede agotarlos y dejar a nuevos usuarios sin poder
   verificar su cuenta.
-- **Decisión:** DEC-053 mantiene el comportamiento (riesgo aceptado); el chat se queda como está y se
-  define después (DEC-058). El riesgo para la cuota de correos queda por determinar; lo más probable es
-  apagar el chat con su interruptor (DEC-066).
+- **Decisión:** el chat se define al completar el MVP (P-GEN-05); mientras, RN-NOT-11 queda abierta.
+  Los correos pasan a ZeptoMail, de pago por uso (DEC-066).
 
 ### HZ-78 · El reloj no funciona y sus APIs públicas permiten probar códigos
 - **Severidad:** 🟡 Medio · **Verificado en código**
@@ -633,7 +632,7 @@ varios hallazgos (DEC-062), así que los títulos de **Ticket** son orientativos
   - `ConfirmacionExperiencia` es `Restrict` sobre el usuario que confirmó (`prisma/schema.prisma:1299`):
     borrar esa cuenta fallaría (como HZ-65).
 - **Decisión:** DEC-058 (se define después). La creación automática de experiencias al abrir `/perfil`
-  queda por determinar y debería eliminarse (DEC-065).
+  y la acreditación automática se eliminan (DEC-065).
 
 ### HZ-80 · Detalles del chat: descarga rota, invitación sin aviso y texto de monitoreo falso
 - **Severidad:** ⚪ Bajo · **Verificado en código**

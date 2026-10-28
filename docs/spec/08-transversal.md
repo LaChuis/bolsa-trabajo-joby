@@ -57,9 +57,9 @@ Tamaños aproximados en líneas de código. Ninguna tiene interruptor.
 | Función | Qué es y cómo se llega | Costo externo | Acoplamiento con el núcleo | Defectos |
 |---|---|---|---|---|
 | **Comunidad** | Muro, comentarios, "me gusta", seguir, conexiones y grupos por carrera; menú "Comunidad". ~7,500 líneas, 14 modelos | Ninguno | El panel del estudiante crea su perfil de comunidad en cada carga (HZ-22); chat, experiencias e importación con IA usan `PerfilComunidad` | Moderación (HZ-26, DEC-049), HZ-60, HZ-63, HZ-69 |
-| **Chat** | Mensajes empresa–estudiante con invitación ("Invitar a Conversar") y documentos con permiso; menú "Mensajes" y chat flotante. ~4,700 líneas, 6 modelos | Un correo por mensaje (HZ-70); conexión abierta en Vercel y consulta cada 20 s; probablemente con interruptor si no se lanza (DEC-066) | El panel del estudiante lo consulta en cada carga (HZ-22); seleccionar crea una invitación (HZ-23, DEC-037 la retira); borrar una vacante con chats falla | HZ-24, HZ-65, HZ-71, HZ-74, HZ-80 |
+| **Chat** | Mensajes empresa–estudiante con invitación ("Invitar a Conversar") y documentos con permiso; menú "Mensajes" y chat flotante. ~4,700 líneas, 6 modelos | Un correo por mensaje (HZ-70); conexión abierta en Vercel y consulta cada 20 s; se define al completar el MVP si entra en la versión final (P-GEN-05) | El panel del estudiante lo consulta en cada carga (HZ-22); seleccionar crea una invitación (HZ-23, DEC-037 la retira); borrar una vacante con chats falla | HZ-24, HZ-65, HZ-71, HZ-74, HZ-80 |
 | **Testimonios** | Reseña con estrellas y frases de catálogo en el perfil público de la empresa. ~950 líneas | Ninguno | Depende de una experiencia acreditada | HZ-63, HZ-83 |
-| **Experiencias e insignias** | Estadías creadas al seleccionar o al abrir `/perfil`, acreditación por la empresa, insignias y tarjeta de logro; menú "Acreditaciones" (empresa). ~4,000 líneas | Correos en cola | `ExperienciaEstudiante` también es la "Trayectoria laboral" del CV, la copia al postular y la importación con IA: el modelo no se puede quitar | HZ-59, HZ-61, HZ-79. La creación automática de experiencias queda por determinar; el PM anotó que debería eliminarse (DEC-065) |
+| **Experiencias e insignias** | Estadías creadas al seleccionar o al abrir `/perfil`, acreditación por la empresa, insignias y tarjeta de logro; menú "Acreditaciones" (empresa). ~4,000 líneas | Correos en cola | `ExperienciaEstudiante` también es la "Trayectoria laboral" del CV, la copia al postular y la importación con IA: el modelo no se puede quitar | HZ-59, HZ-61, HZ-79. Se elimina la creación y la acreditación automática de experiencias (DEC-065) |
 | **Recomendaciones de vacantes** | Widget de vacantes afines en `/inicio` del estudiante. ~300 líneas | Ninguno | Solo lee | Muestra vacantes de empresas no aprobadas (HZ-29, HZ-50) |
 
 ## 3. Reglas
@@ -72,10 +72,11 @@ Decisión: 🟢 Aprobada (DEC-058) · Código: ⬜ No existe
 - El código se conserva y la función se reactiva cambiando su interruptor (variable de entorno).
 
 ### RN-GEN-02 · El CV con IA se puede apagar con un interruptor
-Decisión: 🟢 Aprobada (DEC-060) · límite de uso: pendiente en DEC-060 · Código: ⬜ No existe
+Decisión: 🟢 Aprobada (DEC-060) · límite de uso: se decide al encenderlo · Código: ⬜ No existe
 Con el interruptor apagado, los botones de importar CV, el asistente y "optimizar" no aparecen y sus
 APIs se niegan; subir un PDF y el generador de CV siguen funcionando.
-Estado inicial del interruptor: por determinar (DEC-060).
+Estado al lanzar: encendido si se termina de corregir a tiempo (es de lo último del MVP); si no, apagado
+(DEC-060, 2026-10-28).
 
 ### RN-GEN-03 · El perfil público nunca muestra la matrícula; el CV solo si el estudiante lo elige
 Decisión: 🟢 Aprobada (DEC-059, DEC-069, DEC-072) · Código: ❌ No cumple (HZ-75)
@@ -107,8 +108,9 @@ Decisión: 🟢 Aprobada (DEC-069) · Código: ❌ No cumple (HZ-41, HZ-63)
 
 ## 4. Preguntas abiertas de este dominio
 
-P-GEN-01 a P-GEN-04 en [`preguntas-abiertas.md`](preguntas-abiertas.md#general). Queda abierta
-P-GEN-04 (validación con Vinculación).
+P-GEN-01 a P-GEN-05 en [`preguntas-abiertas.md`](preguntas-abiertas.md#general). La validación con
+Vinculación (P-GEN-04) se pospuso (DEC-076). Queda abierta P-GEN-05 (si el chat entra en la versión
+final).
 
 ## 5. Hallazgos relacionados
 

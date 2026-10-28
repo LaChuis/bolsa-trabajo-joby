@@ -834,7 +834,7 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
       desactivada), la vacante retirada por la escuela (DEC-046) y los recordatorios de candidatos sin
       respuesta (DEC-031).
   - **Chat:** como hoy, un correo por mensaje si el destinatario no lo leyó en el último minuto (si el
-    chat sigue en el MVP, P-GEN-02).
+    chat sigue; se define en P-GEN-05).
   - **Admins:** DEC-055 y DEC-056.
 - **Motivo:** el estudiante recibe por correo lo que cambia su situación; la empresa no recibe un
   correo por cada postulación, lo que cuida la cuota de Resend (plan gratuito: 100 al día y 3,000 al
@@ -938,10 +938,14 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
   (HZ-77).
 - **Motivo:** decisión del PM; el interruptor permite cortar el costo o un problema sin desplegar
   código.
-- **Pendiente:** si el interruptor arranca encendido o apagado (importar puede dejar vacías la
-  biografía y las habilidades y bloquear la postulación, HZ-77); límite de uso; mencionar al proveedor de
-  IA en el aviso de privacidad (con
-  Vinculación, P-GEN-04).
+- **Precisión (2026-10-28):** el interruptor (encendido/apagado) entra al MVP desde el principio; hoy
+  no existe y el CV con IA está siempre encendido. Corregir el CV con IA es de lo último del MVP, con la
+  meta de lanzarlo **encendido**; si no da tiempo, se lanza **apagado**. Antes de encenderlo se valoran
+  su costo, lo pesado que es para el servidor y los datos del estudiante que envía al proveedor de IA, y
+  se corrigen los defectos de HZ-77 (sin límite de uso, sin control de rol, vacía la biografía y las
+  habilidades).
+- **Pendiente para cuando se encienda:** límite de uso; mencionar al proveedor de IA en el aviso de
+  privacidad (con Vinculación, DEC-076).
 - **Alternativas consideradas:** límite mensual (3 importaciones al mes y 20 mensajes del asistente al
   día); sin límite midiendo el consumo; como hoy.
 - **Reglas afectadas:** RN-GEN-02. Relacionado: HZ-77.
@@ -1003,30 +1007,55 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 - **Motivo:** sin esto, las decisiones sobre empresas no aprobadas no se cumplirían en las funciones
   que siguen abiertas.
 - **Alternativas descartadas:** diferir esas restricciones hasta definir chat y comunidad.
+- **Precisión (2026-10-28):** la parte del chat queda en pausa hasta P-GEN-05 (el chat se define al
+  completar el MVP); la de comunidad sigue.
 - **Reglas afectadas:** RN-EMP-07, RN-EMP-08, RN-EMP-17, RN-CTA-10, RN-CTA-11, RN-CTA-18. Relacionado:
   HZ-25, HZ-28, HZ-60.
 
-### DEC-065 · La creación automática de experiencias queda por determinar; debería eliminarse
-- **Fecha:** 2026-10-21 · **Decidió:** PM · **Estado:** Por determinar
+### DEC-065 · Joby no crea ni acredita experiencias por su cuenta
+- **Fecha:** 2026-10-21 (decidida el 2026-10-28) · **Decidió:** PM · **Estado:** Vigente
 - **Pregunta:** — (verificación de consistencia: DEC-030 contra DEC-058)
-- **Decisión:** se deja como está y se decide al final. Hoy, al abrir `/perfil` (y al abrir la empresa
-  "Acreditaciones"), Joby crea una experiencia laboral "actual" por cada postulación seleccionada
-  (HZ-61, HZ-79), aunque seleccionar no significa que lo contrataron (DEC-030).
-- **Nota del PM:** esas funciones se deberían eliminar.
-- **Consecuencia:** mientras tanto, DEC-030 se cumple solo en parte: la selección en sí no crea la
-  experiencia, pero esas pantallas sí.
-- **Reglas afectadas:** ninguna por ahora. Relacionado: HZ-61, HZ-79.
+- **Decisión (2026-10-28):** se elimina la creación automática de experiencias.
+  - Seleccionar a un candidato solo deja registro de que fue seleccionado (el estado de la postulación
+    y su historial). El proceso en Joby termina ahí (DEC-030); Joby no maneja los pasos que siguen.
+  - La experiencia la crea el estudiante si quiere, y puede pedirle a la empresa que la confirme
+    (`solicitarConfirmacionEmpresaAction`, como hoy).
+  - Nada se acredita solo: sin la confirmación de la empresa o de la escuela, una experiencia no recibe
+    insignia.
+  - Se quita la creación al abrir "Acreditaciones" de la empresa (`confirmacion.ts:213-258`), la
+    creación al abrir `/perfil` (`acreditaciones.ts:116-139`) y la acreditación automática tras 3
+    recordatorios (`acreditaciones.ts:158-170`), que hoy solo aplica a esas experiencias. El modelo
+    `ExperienciaEstudiante` se conserva: también es la trayectoria del CV y la copia al postular.
+- **Antes (2026-10-21):** se dejó como estaba para decidir al final; el PM anotó que debería eliminarse.
+  La función ya estaba en el código (desde 2026-09-22) y no se había aprobado.
+- **Motivo:** "Seleccionada" no significa contratado. Un seleccionado al que no contrataron acababa con
+  una experiencia "actual" en esa empresa y, hacia el día 34, acreditada sin que nadie la confirmara.
+- **Alternativas descartadas:** dejarlo como hoy hasta redefinir experiencias.
+- **Reglas afectadas:** RN-POS-08, RN-POS-11 (completa DEC-030). Corrige HZ-61; precisa HZ-79.
 
-### DEC-066 · El riesgo de la cuota de correos queda por determinar
-- **Fecha:** 2026-10-21 · **Decidió:** PM · **Estado:** Por determinar
+### DEC-066 · Los correos se envían con ZeptoMail, de pago por uso
+- **Fecha:** 2026-10-21 (decidida el 2026-10-28) · **Decidió:** PM · **Estado:** Vigente
 - **Pregunta:** — (verificación de consistencia: DEC-053 y DEC-056 contra la cuota de Resend)
-- **Decisión:** se documenta el riesgo y se decide después. Los códigos de registro y recuperación
-  comparten la cuota con los correos de chat (sin límite, HZ-70), las consultas del Centro de ayuda
-  (sin límite de envíos, HZ-68) y los cierres masivos (un correo por candidato). Lo más probable es que
-  el chat y las funciones extra que más correos mandan se apaguen con su interruptor, porque quizá no se
-  lancen en el MVP.
-- **Pendiente:** confirmar el plan real de Resend.
-- **Reglas afectadas:** ninguna por ahora. Relacionado: HZ-68, HZ-70.
+- **Decisión (2026-10-28):** Joby deja Resend y envía sus correos con ZeptoMail (Zoho).
+  - Pago por uso, sin mensualidad: un crédito son 10,000 correos y dura 6 meses. Sitios de terceros lo
+    listan en unos US$2.50; el precio se confirma al comprar.
+  - Al crear la cuenta da un crédito gratis válido 1 mes, con tope de 100 correos al día. Para seguir
+    enviando y comprar créditos, Zoho revisa la cuenta (formulario de validación; según su comunidad,
+    unos 2 días hábiles). La revisión y la compra del primer crédito se hacen antes del lanzamiento.
+  - Hay que verificar el dominio `jobychetumal.online` en ZeptoMail (registros DNS) y cambiar el envío
+    en `src/lib/mail.ts` y en `src/actions/registroEmpresa.ts:181`, que llama a Resend directo.
+  - Cada destinatario cuenta como un correo: un aviso a 3 admins gasta 3.
+- **Antes (2026-10-21):** se documentó el riesgo de la cuota y se dejó para después.
+- **Motivo:** el proyecto tiene un presupuesto de unos US$20 al mes para todos sus servicios. El plan
+  gratuito de Resend (100 al día, compartidos con los códigos de registro) no alcanza para un día con
+  muchos registros, y Resend Pro cuesta US$20 al mes por sí solo.
+- **Pendiente:** confirmar el precio del crédito y si el tope de 100 al día desaparece después de la
+  revisión (la documentación de Zoho no lo dice); límite de envíos del formulario del Centro de ayuda
+  (HZ-68), porque cada correo cuesta.
+- **Alternativas descartadas:** Resend Pro (US$20 al mes); seguir en el plan gratuito de Resend; Brevo
+  gratuito (300 al día, sigue con tope diario); Amazon SES (más configuración).
+- **Reglas afectadas:** ninguna (cambia el proveedor, no qué se envía). Relacionado: HZ-68, HZ-70; el
+  chat se define en P-GEN-05.
 
 ### DEC-067 · Las postulaciones en gracia se resuelven al cerrar o retirar la vacante
 - **Fecha:** 2026-10-21 · **Decidió:** PM · **Estado:** Vigente
@@ -1138,6 +1167,20 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 - **Alternativas descartadas:** quitar el aviso siempre; dejarlo como hoy (sale aunque la contraseña
   sea incorrecta).
 - **Reglas afectadas:** RN-CTA-08, RN-CTA-18. Precisa HZ-11.
+
+### DEC-076 · La validación con Vinculación se pospone; el PM decide y se avanza con el núcleo
+- **Fecha:** 2026-10-28 · **Decidió:** PM · **Estado:** Vigente
+- **Pregunta:** P-GEN-04
+- **Decisión:** por ahora no se valida con Vinculación. Las reglas que decidió el PM rigen la
+  implementación del núcleo, y los temas institucionales listados en P-GEN-04 se revisan con
+  Vinculación más adelante. El mecanismo de esa revisión sigue por determinarse.
+- **Consecuencia:** los textos que dependen de Vinculación (aviso de privacidad y términos, aviso de
+  estadías) se quedan como hoy hasta esa revisión, aunque hoy el aviso de privacidad promete cosas que
+  Joby no hace (alertas de vacantes, HZ-73; borrado de la CSF, HZ-53).
+- **Motivo:** no frenar la implementación por una validación que no tiene fecha.
+- **Alternativas descartadas:** que Vinculación apruebe cada dominio antes de implementarlo.
+- **Reglas afectadas:** todas las 🟢 cuyo tema está en P-GEN-04. Relacionado: DEC-004, DEC-021,
+  DEC-028, DEC-044, DEC-046, DEC-048, DEC-051, DEC-055 a DEC-057, DEC-060.
 
 ## Acuerdos heredados por ratificar
 
