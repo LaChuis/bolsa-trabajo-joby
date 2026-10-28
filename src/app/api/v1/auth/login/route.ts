@@ -31,7 +31,15 @@ export async function POST(request: Request) {
 
         const user = await prisma.user.findUnique({
             where: { correo: email },
-            include: { estudiante: true, empresa: true },
+            include: {
+                estudiante: {
+                    include: {
+                        carrera: true,
+                        universidad: true,
+                    },
+                },
+                empresa: true,
+            },
         });
 
         if (!user) {
@@ -102,6 +110,43 @@ export async function POST(request: Request) {
 
         const token = await signSessionToken(user.id);
 
+        const tipoPeriodoTexto = user.estudiante?.universidad?.tipo_periodo
+            ? user.estudiante.universidad.tipo_periodo.toLowerCase()
+            : "cuatrimestre";
+
+        const estudianteData = user.estudiante
+            ? {
+                  id: user.estudiante.id,
+                  nombre: user.estudiante.nombre,
+                  apellidoPaterno: user.estudiante.apellidoPaterno,
+                  apellidoMaterno: user.estudiante.apellidoMaterno,
+                  nombreCompleto: `${user.estudiante.nombre} ${user.estudiante.apellidoPaterno}${
+                      user.estudiante.apellidoMaterno ? ` ${user.estudiante.apellidoMaterno}` : ""
+                  }`.trim(),
+                  matricula: user.estudiante.matricula,
+                  periodo_academico: user.estudiante.periodo_academico,
+                  periodo_academico_texto: user.estudiante.periodo_academico
+                      ? `${user.estudiante.periodo_academico}° ${tipoPeriodoTexto}`
+                      : null,
+                  carrera: user.estudiante.carrera
+                      ? {
+                            id: user.estudiante.carrera.id,
+                            nombre: user.estudiante.carrera.nombre,
+                        }
+                      : null,
+                  universidad: user.estudiante.universidad
+                      ? {
+                            id: user.estudiante.universidad.id,
+                            nombre: user.estudiante.universidad.nombre,
+                            siglas: user.estudiante.universidad.siglas,
+                            tipo_periodo: user.estudiante.universidad.tipo_periodo,
+                        }
+                      : null,
+                  foto_perfil_url: user.estudiante.foto_perfil_url,
+                  estatus_academico: user.estudiante.estatus_academico,
+              }
+            : null;
+
         return NextResponse.json({
             success: true,
             token,
@@ -115,6 +160,7 @@ export async function POST(request: Request) {
                     user.estudiante
                         ? `${user.estudiante.nombre} ${user.estudiante.apellidoPaterno}`
                         : user.empresa?.nombre_comercial ?? null,
+                estudiante: estudianteData,
             },
         });
     } catch (error) {
