@@ -1,8 +1,9 @@
 # Hallazgos
 
 Problemas encontrados en el análisis del 2026-10-20 sobre `develop` @ `3b8c1da`. Cada uno es
-candidato a ticket en Jira (proyecto **KAN**); los tickets se agrupan por sección y pueden abarcar
-varios hallazgos (DEC-062), así que los títulos de **Ticket** son orientativos.
+candidato a ticket en Jira (proyecto **KAN**). Los tickets son uno por funcionalidad y agrupan varios
+hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.md), así que los títulos de
+**Ticket** de abajo son orientativos.
 
 - **Verificado:** comprobado leyendo el código (y en HZ-01, ejecutándolo).
 - **Sospecha:** depende de algo fuera del repositorio o no se probó.
@@ -537,7 +538,7 @@ varios hallazgos (DEC-062), así que los títulos de **Ticket** son orientativos
 - **Severidad:** 🟡 Medio · **Verificado en código**
 - **Evidencia:** `src/lib/chatPubSub.ts` usa memoria del proceso; `FloatingMessagingDock.tsx:156-193`
   abre una conexión y consulta cada 20 s en cada página.
-- **Ticket:** se define después (DEC-058); sin épicas (DEC-062).
+- **Ticket:** se define después (DEC-058).
 
 ### HZ-26 · Acciones de moderación sin efecto
 - **Severidad:** 🟡 Medio · **Verificado en código**
@@ -658,7 +659,7 @@ varios hallazgos (DEC-062), así que los títulos de **Ticket** son orientativos
 ## Etapas 3-4 · Derivados de las decisiones
 
 Sus preguntas ya están respondidas; los tickets se redactan a partir de las decisiones y se crean
-cuando el PM lo pida (DEC-062).
+cuando el PM lo pida (DEC-077).
 
 ### HZ-27 · Postulaciones que nunca reciben respuesta
 - **Severidad:** 🔴 Crítico · **Verificado**

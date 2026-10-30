@@ -14,6 +14,7 @@ changes relate to it.
 | `docs/spec/07-matriz-eventos.md` | Event → impact on student/company matrix |
 | `docs/spec/preguntas-abiertas.md` | Pending decisions (`P-…`) with options and recommendation |
 | `docs/spec/hallazgos.md` | Verified bugs/security/infra findings (`HZ-…`), ready for tickets |
+| `docs/spec/tickets.md` | The MVP tickets (one per feature), the ticket template and the parallel-work rules |
 | `docs/spec/decisiones.md` | Decision log (`DEC-…`) |
 
 IDs: `RN-<DOM>-NN` rule · `P-<DOM>-NN` open question · `HZ-NN` finding · `DEC-NNN` decision.
@@ -39,9 +40,11 @@ Domains: `CTA` cuentas · `EMP` empresa · `VAC` vacante · `POS` postulación �
 
 ## Tickets (Jira)
 
-Tickets live in Jira, project **KAN** (`bolsa-trabajo.atlassian.net`). They are grouped by section or
-feature (DEC-062): the title names the section (`[Empresa] …`) and the description lists every rule and
-finding ID it covers and how to proceed, following the template in `docs/spec/README.md`. Do not create, edit or transition Jira issues unless the user asks.
+Tickets live in Jira, project **KAN** (`bolsa-trabajo.atlassian.net`). Each ticket covers one complete
+feature with all its rules and findings (DEC-077); the list, the template (plain Spanish, with steps to
+reproduce in each role's UI) and the rules for working in parallel are in `docs/spec/tickets.md`. When a
+ticket is created, add its key there and in `hallazgos.md`. Do not create, edit or transition Jira
+issues unless the user asks.
 
 ## Summary
 

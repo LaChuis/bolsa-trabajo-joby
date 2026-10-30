@@ -6,14 +6,15 @@
 > **Base del análisis:** código de `develop` en `3b8c1da` (2026-10-20), idéntico a `main`.
 > **Estado:** decisiones tomadas (53 de 55 preguntas; P-GEN-04 pospuesta, DEC-076; quedan P-GEN-05, el chat, y P-GEN-06, el alojamiento), verificación de
 > consistencia del 2026-10-21 (DEC-063 a DEC-073) y aclaraciones del 2026-10-23 (DEC-074, DEC-075). Describe el
-> comportamiento actual y las reglas aprobadas; lo pendiente queda marcado con ❓.
+> comportamiento actual y las reglas aprobadas; lo pendiente queda marcado con ❓. Los 27 tickets del MVP
+> están en [`tickets.md`](tickets.md) (DEC-077).
 > **Sesiones de decisión:** Cuentas ✅ (2026-10-20, DEC-004 a DEC-014) · Empresa ✅ (2026-10-20,
 > DEC-015 a DEC-029, incluido el retiro del sistema de plazas) · Postulación: significado de
 > "Seleccionada" (DEC-030) · Vacante ✅ (2026-10-20, DEC-031 a DEC-036) · Postulación ✅ (2026-10-20,
 > DEC-030 y DEC-037 a DEC-044) · Administración ✅ (2026-10-21, DEC-045 a DEC-051) · Notificaciones ✅
 > (2026-10-21, DEC-052 a DEC-057) · General (2026-10-21, DEC-058 a DEC-062; P-GEN-04 pospuesta el
 > 2026-10-28, DEC-076) · Verificación de consistencia (2026-10-21, DEC-063 a DEC-073) · Aclaraciones
-> de Cuentas (2026-10-23, DEC-074 y DEC-075).
+> de Cuentas (2026-10-23, DEC-074 y DEC-075) · Tickets del MVP (2026-10-29, DEC-077).
 
 ## Por qué existe
 
@@ -38,6 +39,7 @@ debe pasar** antes de seguir escribiendo código.
 | [`08-transversal.md`](08-transversal.md) | Zona horaria y estado de las funciones extra (activas, congeladas, por definir) |
 | [`preguntas-abiertas.md`](preguntas-abiertas.md) | **Las preguntas de negocio**, con contexto, opciones, recomendación y respuesta (quedan P-GEN-05, el chat, y P-GEN-06, el alojamiento) |
 | [`hallazgos.md`](hallazgos.md) | Bugs, huecos de seguridad e infraestructura verificados, listos para ticket |
+| [`tickets.md`](tickets.md) | **Los tickets del MVP**: uno por funcionalidad, cómo escribirlos y cómo repartirlos sin chocar |
 | [`decisiones.md`](decisiones.md) | Registro de decisiones tomadas (quién, cuándo, por qué) |
 
 Orden de lectura recomendado: glosario → matriz de eventos → preguntas abiertas → el dominio que
@@ -113,8 +115,8 @@ flowchart LR
    `preguntas-abiertas.md`. La respuesta se anota en la ficha y en `decisiones.md`, y las reglas
    afectadas pasan a 🟢 Aprobada.
 2. **Derivar tickets.** Se compara la regla aprobada con el código. Las diferencias y los hallazgos
-   (`HZ-…`) relacionados se agrupan en tickets por sección o función en Jira (proyecto **KAN**), que se
-   crean cuando el PM lo pida (DEC-062).
+   (`HZ-…`) relacionados se agrupan en un ticket por funcionalidad completa, listados en
+   [`tickets.md`](tickets.md). Se crean en Jira (proyecto **KAN**) cuando el PM lo pida (DEC-077).
 3. **Implementar.** Una rama por ticket, MR a `develop`. Las reglas de código de
    `.claude/docs/rules/` se aplican igual que siempre.
 4. **Cerrar.** El MR incluye un test cuyo nombre contiene el ID de la regla y actualiza su estado de
@@ -125,26 +127,21 @@ regla, primero se abre un MR al spec y el PM lo aprueba.
 
 ### Plantilla de ticket (Jira KAN)
 
-```text
-Título:  [Empresa] Verificación: requisitos, transiciones y avisos
-Tipo:    Tarea (o Historia si agrega comportamiento nuevo visible)
-Descripción:
-  Reglas y hallazgos: RN-EMP-03, RN-EMP-04, RN-ADM-03 · HZ-34 (docs/spec/02-empresa.md)
-  Contexto: <qué cambia y por qué, 2-5 líneas>
-  Cómo proceder: <pasos concretos, archivos y orden sugerido>
-  Criterios de aceptación: <los Dado/Cuando/Entonces de cada regla>
-  Hecho cuando:
-   - tests que incluyen el ID de cada regla en su nombre
-   - npm run lint y npm run build sin errores nuevos
-   - estado de las reglas actualizado en docs/spec en el mismo MR
-```
+La plantilla, las reglas para trabajar en paralelo y el reparto por sección están en
+[`tickets.md`](tickets.md). En resumen (DEC-077): cada ticket encierra una funcionalidad completa y se
+escribe en lenguaje sencillo, con qué queremos, por qué, cómo reproducirlo en la pantalla de cada rol,
+cómo debe quedar, cómo comprobarlo, dónde está el código, con qué se cruza y los IDs de reglas y
+hallazgos. Hecho cuando:
 
-Estructura en Jira (DEC-062): sin épicas por ahora. Los tickets se agrupan por sección o función y
-cada uno puede abarcar varias reglas y hallazgos relacionados (guía: 3 a 4 tickets por función, no es
-regla); se detalla en cada ticket cómo proceder en vez de subdividirlo. Meta: terminar en alrededor de
-un mes. Los tickets se crean cuando el PM lo pida.
+- hay pruebas con el ID de cada regla en su nombre;
+- `npm run lint` y `npm run build` no dan errores nuevos;
+- el estado de las reglas está actualizado en `docs/spec` en el mismo MR.
+
+No hay fecha límite ni plan obligatorio. Los tickets se crean cuando el PM lo pida.
 
 ## Plan por etapas
+
+Referencia, sin fechas (DEC-077). El orden de trabajo está en el reparto de [`tickets.md`](tickets.md).
 
 | Etapa | Objetivo | Contenido | ¿Necesita decisiones? |
 |---|---|---|---|

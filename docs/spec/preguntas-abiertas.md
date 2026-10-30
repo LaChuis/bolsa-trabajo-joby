@@ -85,6 +85,8 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
 - **Respuesta:** ✅ 2026-10-21 · Ninguna por ahora: tickets por sección o función, que agrupan varias
   reglas y hallazgos (guía de 3 a 4 por función), con más detalle de cómo proceder en cada uno; sin
   épicas. Meta: terminar en alrededor de un mes. Los tickets se crean cuando el PM lo pida (DEC-062).
+  **Actualizada 2026-10-29:** un ticket por funcionalidad completa, en lenguaje sencillo y sin fecha
+  límite; los 27 tickets están en [`tickets.md`](tickets.md) (DEC-077).
 
 ### P-GEN-02 · ¿Qué features extra se congelan para el MVP? 🔴
 - **Hoy:** están activas y acopladas al núcleo: comunidad, chat con documentos, experiencias
