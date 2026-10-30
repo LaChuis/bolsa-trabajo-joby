@@ -57,7 +57,8 @@ Start at `.claude/docs/rules/README.md` for the full index.
 **`docs/spec/`** is the source of truth for *what* Joby must do (registration, companies, vacancies,
 applications, admin, notifications). Start at `docs/spec/README.md`. Rules have IDs (`RN-…`); pending
 decisions (`P-…`, marked ❓) must not be decided by the implementer — ask the user. Findings ready for
-tickets are in `docs/spec/hallazgos.md`. Tickets live in Jira, project **KAN**. See `spec.md`.
+tickets are in `docs/spec/hallazgos.md`; the MVP tickets (one per feature) are in `docs/spec/tickets.md`.
+Tickets live in Jira, project **KAN**. See `spec.md`.
 
 ## Workflow commands & templates
 

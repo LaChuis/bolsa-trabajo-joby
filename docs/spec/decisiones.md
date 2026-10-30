@@ -37,7 +37,8 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 - **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Vigente
 - **Decisión:** los tickets derivados del spec se crean en `bolsa-trabajo.atlassian.net`, proyecto
   **KAN**. La estructura de épicas queda pendiente (P-GEN-01). **Resuelto (2026-10-21):** tickets por
-  sección, sin épicas por ahora (DEC-062).
+  sección, sin épicas por ahora (DEC-062). **Desde el 2026-10-29:** un ticket por funcionalidad
+  completa (DEC-077).
 
 ### DEC-004 · Estudiantes y egresados se registran con el correo institucional
 - **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Vigente
@@ -972,7 +973,7 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 - **Reglas afectadas:** RN-VAC-04, RN-NOT-09, RN-GEN-04. Corrige HZ-12.
 
 ### DEC-062 · Tickets por sección, pocos y detallados; sin épicas por ahora
-- **Fecha:** 2026-10-21 · **Decidió:** PM · **Estado:** Vigente
+- **Fecha:** 2026-10-21 · **Decidió:** PM · **Estado:** Reemplazada por DEC-077
 - **Pregunta:** P-GEN-01
 - **Decisión:** la meta es terminar en alrededor de un mes. Los tickets se agrupan por sección o
   función: cada uno puede abarcar varias reglas y hallazgos relacionados, con una guía aproximada de
@@ -1053,6 +1054,10 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 - **Después de la revisión (2026-10-28):** según la ayuda de Zoho, no hay tope por hora ni por día
   (solo se restringe si se violan sus términos). Cada agente de envío acepta un tope diario propio
   ("Sending limits"), útil para no gastar de más si algo falla.
+- **Durante el desarrollo (2026-10-29):** se sigue con Resend. Todo correo nuevo usa `sendEmail` de
+  `src/lib/mail.ts`, para que el cambio a ZeptoMail (ticket 4 de [`tickets.md`](tickets.md)) solo toque
+  ese archivo y el envío directo de `registroEmpresa.ts:181`. El cambio se hace antes de que haya
+  usuarios reales.
 - **Pendiente:** confirmar el precio del crédito al comprarlo; límite de envíos del formulario del
   Centro de ayuda (HZ-68), porque cada correo cuesta.
 - **Alternativas descartadas:** Resend Pro (US$20 al mes); seguir en el plan gratuito de Resend; Brevo
@@ -1184,6 +1189,26 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 - **Alternativas descartadas:** que Vinculación apruebe cada dominio antes de implementarlo.
 - **Reglas afectadas:** todas las 🟢 cuyo tema está en P-GEN-04. Relacionado: DEC-004, DEC-021,
   DEC-028, DEC-044, DEC-046, DEC-048, DEC-051, DEC-055 a DEC-057, DEC-060.
+
+### DEC-077 · Un ticket por funcionalidad completa, en lenguaje sencillo y sin fecha límite
+- **Fecha:** 2026-10-29 · **Decidió:** PM · **Estado:** Vigente
+- **Pregunta:** P-GEN-01 (reemplaza DEC-062)
+- **Decisión:**
+  - Cada ticket encierra una funcionalidad completa, con todas las reglas y hallazgos que la implican.
+    Por ejemplo, cerrar una vacante incluye la respuesta a sus candidatos. Son pocos: 27 para el MVP, en
+    [`tickets.md`](tickets.md).
+  - Se escriben en lenguaje sencillo: qué queremos, por qué, cómo reproducirlo en la pantalla de cada
+    rol, cómo debe quedar, cómo comprobarlo, dónde está el código y con qué otros tickets se cruza.
+  - En Jira son tickets normales (Historia o Tarea), sin subtareas.
+  - No hay fecha límite ni plan obligatorio. El plan por etapas del `README.md` queda como referencia.
+  - Se trabaja en paralelo por sección: una persona por sección, con las reglas de `tickets.md` para no
+    chocar (por ejemplo, nadie cambia la estructura de la base hasta ordenar las migraciones).
+  - Los tickets anteriores de KAN (KAN-1 a KAN-25) se descartan.
+  - Los tickets se crean cuando el PM lo pida.
+- **Motivo:** quien toma un ticket no conoce todo el sistema. Un ticket por funcionalidad evita que dos
+  personas toquen lo mismo y hace directa la implementación.
+- **Alternativas descartadas:** 3 a 4 tickets por función (DEC-062); una meta de un mes.
+- **Reglas afectadas:** proceso (`tickets.md` y la plantilla de ticket del `README.md`).
 
 ## Acuerdos heredados por ratificar
 
