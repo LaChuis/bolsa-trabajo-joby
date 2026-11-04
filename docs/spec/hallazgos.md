@@ -53,7 +53,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-34 | 🟡 Medio | 3-4 | ADM | El admin no puede suspender ni rechazar desde REQUIERE_CAMBIOS o SIN_ENVIAR | ✅ DEC-047 | KAN-36 |
 | HZ-35 | 🟡 Medio | 3-4 | EMP | Revisión de CSF frágil y sin aviso | ✅ DEC-016, DEC-020, DEC-022 | KAN-36 |
 | HZ-36 | 🟡 Medio | 3-4 | ADM | Auditoría administrativa incompleta | ✅ DEC-021, DEC-050 | KAN-47 |
-| HZ-37 | 🟠 Alto | 3-4 | CTA | El borrado de cuentas probablemente falla por relaciones | ✅ DEC-009, DEC-010, DEC-012 | KAN-34 |
+| HZ-37 | 🟠 Alto | 3-4 | CTA | El borrado de cuentas probablemente falla por relaciones | ✅ DEC-009, DEC-010, DEC-012 | KAN-28 🟠, KAN-34 |
 | HZ-38 | 🟡 Medio | 3-4 | CTA | Los registros sin verificar nunca se eliminan | ✅ DEC-006 | KAN-28 ✅ |
 | HZ-39 | 🟡 Medio | 3-4 | CTA | El retorno a la vacante tras registrarse (D-01) funciona a medias | ✅ DEC-008 | KAN-33 |
 | HZ-40 | ⚪ Bajo | 3-4 | POS | Los requisitos para postular contradicen D-03 | ✅ DEC-013, DEC-039 | KAN-51 |
@@ -81,7 +81,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-62 | 🟡 Medio | 3-4 | VAC/POS | El estudiante ve la vacante actual, no las condiciones con las que postuló | ✅ DEC-034 | KAN-42 |
 | HZ-63 | 🟠 Alto | 0 | GEN | El perfil público de la empresa muestra nombre y foto de estudiantes sin respetar su visibilidad en Internet | — | KAN-39 |
 | HZ-64 | 🟠 Alto | 3-4 | POS | La empresa no tiene ningún dato de contacto del estudiante fuera del chat | ✅ DEC-037 | KAN-41 |
-| HZ-65 | 🟠 Alto | 0 | CTA | El borrado definitivo de un estudiante con chat o invitaciones fallaría (duplicado de HZ-37) | — | KAN-34 |
+| HZ-65 | 🟠 Alto | 0 | CTA | El borrado definitivo de un estudiante con chat o invitaciones fallaría (duplicado de HZ-37) | — | KAN-28 🟠, KAN-34 |
 | HZ-66 | ⚪ Bajo | 0 | POS | Tras cancelar dentro de la gracia, la vacante muestra "Solicitud Enviada con Éxito" | ✅ DEC-038 | KAN-42 |
 | HZ-67 | ⚪ Bajo | 0 | POS | "Mensaje de la empresa" muestra textos del sistema y del estudiante | ✅ DEC-031 | KAN-42 |
 | HZ-68 | 🟠 Alto | 0 | ADM/NOT | Las consultas del Centro de ayuda no le llegan a nadie | ✅ DEC-056 · límite de envíos pendiente (DEC-066) | KAN-44 |
@@ -103,6 +103,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-84 | 🟡 Medio | 0 | CTA | El login acepta cualquier valor de `tipo` y deja entrar a cualquier rol | — | KAN-52 |
 | HZ-85 | ⚪ Bajo | 0 | POS | El aviso de estadía solo lo exige el navegador | ✅ DEC-044, DEC-064 | KAN-51 |
 | HZ-86 | ⚪ Bajo | 0 | EMP | Una prueba de integración de la cola de correos falla siempre | — | — |
+| HZ-87 | 🟡 Medio | 0 | NOT | Sin `RESEND_API_KEY`, `npm run build` falla y la tarea diaria no corre | — | KAN-29 |
 
 ---
 
@@ -425,6 +426,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 - **Impacto:** DEC-010 (borrar la cuenta a los 15 días) no se cumpliría.
 - **Ticket:** `[HZ-65] El borrado de cuentas no se bloquea por chat ni invitaciones`
 - **Duplicado de HZ-37:** mismo problema; se conserva por el detalle de las líneas. Un solo ticket.
+- **Resuelto en parte (2026-11-03, KAN-28):** el borrado de las cuentas dadas de baja ya no se detiene en el primer error: cada cuenta se borra por separado y las demás siguen. Qué se borra y las relaciones que lo bloquean siguen en KAN-34.
 
 ### HZ-66 · Tras cancelar dentro de la gracia, la vacante muestra "Solicitud Enviada con Éxito"
 - **Severidad:** ⚪ Bajo · **Verificado**
@@ -539,6 +541,17 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
   anterior a eso.
 - **Impacto:** ninguno en producción; la prueba no protege lo que dice.
 
+
+### HZ-87 · Sin `RESEND_API_KEY`, `npm run build` falla y la tarea diaria no corre
+- **Severidad:** 🟡 Medio · **Verificado** (2026-11-03)
+- **Evidencia:** el cliente de Resend se crea al cargar el módulo (`src/lib/mail.ts:3`,
+  `src/actions/registro.ts:15`, `src/actions/registroEmpresa.ts:11`), y `new Resend(undefined)` lanza
+  "Missing API key". Con la clave vacía, `npm run build` falla en "Collecting page data", y
+  `/api/cron/diaria` responde 500 sin correr ningún trabajo, porque su módulo de correo no carga.
+- **Impacto:** quien no tenga una clave de Resend no puede compilar en local; si la clave faltara en
+  Vercel, el despliegue fallaría y la tarea diaria no correría.
+- **Ticket:** KAN-29, que cambia `mail.ts` y el envío de `registroEmpresa.ts`: crear el cliente al enviar,
+  no al cargar el módulo.
 ## Etapa 2 · Funciones extra (congelar o definir después, DEC-058)
 
 ### HZ-22 · El panel del estudiante depende de comunidad y chat
@@ -774,6 +787,7 @@ cuando el PM lo pida (DEC-077).
   aborta el lote al primer error.
 - **Decisión:** DEC-009 y DEC-010 (borrado a los 15 días); DEC-012 (la empresa no se da de baja sola, así que solo aplica a estudiantes).
 - **Duplicado:** HZ-65 describe el mismo problema con las líneas exactas del esquema; se atiende en un solo ticket.
+- **Resuelto en parte (2026-11-03, KAN-28):** el borrado de las cuentas dadas de baja ya no se detiene en el primer error: cada cuenta se borra por separado y las demás siguen. Qué se borra y las relaciones que lo bloquean siguen en KAN-34.
 
 ### HZ-38 · Los registros sin verificar nunca se eliminan
 - **Severidad:** 🟡 Medio · **Verificado**

@@ -80,7 +80,7 @@ Si son tres personas, la fila de vacante y postulación la toma quien termine pr
 | 1 | [Base] Ordenar las migraciones de la base de datos | — | HZ-03 | Va primero: mientras no esté, nadie cambia la estructura de la base. Las migraciones de producción las aplica el PM, a mano | KAN-26 |
 | 2 | [Base] Todas las fechas en hora de Chetumal | RN-GEN-04, RN-VAC-04 · DEC-061 | HZ-12 | Corto; lo usan el 3 y el 15 | KAN-27 |
 | 3 | [Base] Tarea diaria: vencimientos, cierres a 30 días, recordatorios y limpieza | RN-NOT-09, RN-VAC-07, RN-CTA-05 · DEC-006, DEC-031, DEC-052, DEC-061 | HZ-02, HZ-38, HZ-27 (parte) | La lógica se puede hacer ya; cómo se programa depende de dónde se aloje Joby (P-GEN-06) | KAN-28 |
-| 4 | [Base] Correos: que salgan al momento, con ZeptoMail y sin código HTML inseguro | RN-NOT-01 · DEC-052, DEC-066 | HZ-71, HZ-02 (envío al momento) | ZeptoMail antes de que haya usuarios reales, con tope de 1,000 correos al día; incluye el envío directo de `registroEmpresa.ts:181` | KAN-29 |
+| 4 | [Base] Correos: que salgan al momento, con ZeptoMail y sin código HTML inseguro | RN-NOT-01 · DEC-052, DEC-066 | HZ-71, HZ-02 (envío al momento), HZ-87 | ZeptoMail antes de que haya usuarios reales, con tope de 1,000 correos al día; incluye el envío directo de `registroEmpresa.ts:181` | KAN-29 |
 | 5 | [Base] Interruptores para el reloj, las suscripciones y el CV con IA, y quitar las páginas de prueba | RN-GEN-01, RN-GEN-02 · DEC-058, DEC-060 | HZ-17, HZ-56, HZ-78 | El chat no se incluye (P-GEN-05) | KAN-30 |
 | 6 | [Seguridad] Claves secretas obligatorias y sin contraseña de admin por defecto | RN-CTA-15 | HZ-05, HZ-19 (contraseña por defecto) | Los permisos de superadmin de HZ-19 van en el 22 | KAN-31 |
 
