@@ -72,8 +72,8 @@ En Jira cada ticket es un ticket normal (Historia o Tarea), sin subtareas. KAN t
 
 | Fila | Empieza con | Sigue con | Después |
 |---|---|---|---|
-| Base y arquitectura (PM) | 1 ✅, 2 | 4, 5 ✅, 3 ✅, 28 (producción) | 18, 19 y, al final, 23 |
-| Cuentas | 6 ✅, 7 | 27 y 20, 8, 9, 10 | 24 |
+| Base y arquitectura (PM) | 1 ✅, 2 ✅ | 4, 5 ✅, 3 ✅, 28 (producción) | 18, 19 y, al final, 23 |
+| Cuentas | 6 ✅, 7 ✅ | 27 ✅ y 20, 8, 9, 10 | 24 |
 | Empresa | 13, 11 | 12 | 14, 22 |
 | Vacante y postulación | 25, 26 | 15, 16, 17 | 21 |
 
@@ -91,17 +91,17 @@ Si son tres personas, la fila de vacante y postulación la toma quien termine pr
 | 4 | [Base] Correos: que salgan al momento, con ZeptoMail y sin código HTML inseguro | RN-NOT-01 · DEC-052, DEC-066 | HZ-71, HZ-02 (envío al momento), HZ-87, HZ-96 | ZeptoMail antes de que haya usuarios reales, con tope de 1,000 correos al día; incluye el envío directo de `registroEmpresa.ts:181` | KAN-29 |
 | 5 | [Base] Interruptores para el reloj, las suscripciones y el CV con IA, y quitar las páginas de prueba | RN-GEN-01, RN-GEN-02 · DEC-058, DEC-060 | HZ-17, HZ-56, HZ-78 | ✅ En `develop` (MR !16, 2026-11-03). Los tres vienen encendidos (PM, 2026-11-03). El chat no se incluye (P-GEN-05) | KAN-30 |
 | 6 | [Seguridad] Claves secretas obligatorias y sin contraseña de admin por defecto | RN-CTA-15 | HZ-05, HZ-19 (contraseña por defecto) | ✅ En `develop` (MR !18, 2026-11-03). Poner las claves en Vercel y cambiar la contraseña por defecto en producción va en el 28. Los permisos de superadmin de HZ-19 van en el 22 | KAN-31 |
-| 28 | [Producción] Poner en producción la base, las claves y la tarea diaria | RN-CTA-15, RN-NOT-09, RN-GEN-01 | HZ-03, HZ-05, HZ-19 (contraseña en producción), HZ-02 (programar la tarea) | Lo hace el PM, a mano: claves en Vercel, alinear la base de producción y marcar la migración base, y pasar `develop` a `main`. No decide dónde se aloja Joby (P-GEN-06) | por crear |
+| 28 | [Producción] Poner en producción la base, las claves y la tarea diaria | RN-CTA-15, RN-NOT-09, RN-GEN-01 | HZ-03, HZ-05, HZ-19 (contraseña en producción), HZ-02 (programar la tarea) | Lo hace el PM, a mano: claves en Vercel, alinear la base de producción y marcar la migración base, aplicar las migraciones siguientes con `npx prisma migrate deploy` (desde el 2026-11-04, la de KAN-52) y pasar `develop` a `main`. No decide dónde se aloja Joby (P-GEN-06) | por crear |
 
 ### Cuentas
 
 | # | Ticket | Reglas y decisiones | Hallazgos | Notas | Jira |
 |---|---|---|---|---|---|
-| 7 | [Cuentas] Registro: correo de empresa, validaciones y registros pendientes | RN-CTA-02, RN-CTA-06, RN-CTA-07, RN-EMP-02 · DEC-005, DEC-074 | HZ-01, HZ-07, HZ-10, HZ-14, HZ-20 | ✅ En `develop` (MR !21, 2026-11-03). Dos textos provisionales esperan al PM (ver Detalles por definir). El límite de intentos del código va en el 27 | KAN-32 |
+| 7 | [Cuentas] Registro: correo de empresa, validaciones y registros pendientes | RN-CTA-02, RN-CTA-06, RN-CTA-07, RN-EMP-02 · DEC-005, DEC-074 | HZ-01, HZ-07, HZ-10, HZ-14, HZ-20 | ✅ En `develop` (MR !21, 2026-11-03). Dos textos provisionales esperan al PM (ver Detalles por definir). El límite de intentos del código quedó en el 27 (KAN-52) | KAN-32 |
 | 8 | [Cuentas] Recuperar la contraseña y volver a la vacante después de entrar | RN-CTA-14, RN-CTA-16 · DEC-008 | HZ-39, HZ-11 (mensaje de recuperación) | Cortar las sesiones al restablecer usa lo que crea el 20 | KAN-33 |
 | 9 | [Cuentas] Dar de baja al estudiante sin borrar su historial | RN-CTA-12, RN-CTA-19, RN-POS-03 · DEC-009 | HZ-31, HZ-37, HZ-41, HZ-65, HZ-89 | Corrige que, tras la baja, se pueda volver a postular a la misma vacante. Cambia la base, con su migración | KAN-34 |
 | 10 | [Cuentas] Matrícula y estatus académico del estudiante | RN-CTA-20, RN-CTA-21 · DEC-013 | HZ-21 | Quita el estatus "inactivo": cambia la base, con su migración | KAN-35 |
-| 27 | [Cuentas] Iniciar sesión y código de verificación: cada quien por su acceso y con límite de intentos | RN-CTA-04, RN-CTA-06, RN-CTA-08, RN-CTA-09, RN-CTA-18 · DEC-007, DEC-073, DEC-075, DEC-078, DEC-079 | HZ-06, HZ-08, HZ-11, HZ-45, HZ-84, HZ-93, HZ-94, HZ-95, HZ-97 | [Redactado completo](#tickets-redactados-completos); tabla nueva, con su migración | KAN-52 |
+| 27 | [Cuentas] Iniciar sesión y código de verificación: cada quien por su acceso y con límite de intentos | RN-CTA-04, RN-CTA-06, RN-CTA-08, RN-CTA-09, RN-CTA-18 · DEC-007, DEC-073, DEC-075, DEC-078, DEC-079 | HZ-06, HZ-08, HZ-11, HZ-45, HZ-84, HZ-93, HZ-94, HZ-95, HZ-97 | ✅ En `develop` (MR !22 y !23, 2026-11-04): límite de intentos en la tabla `ContadorIntentos`, 5 intentos del código, reenvíos a las 24 horas y pantalla del código solo para el dueño. Textos provisionales esperan al PM (ver Detalles por definir). Aplicar su migración en producción va en el 28. [Redactado completo](#tickets-redactados-completos) | KAN-52 |
 
 ### Empresa
 
