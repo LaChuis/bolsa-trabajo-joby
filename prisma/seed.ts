@@ -1,9 +1,17 @@
 import { PrismaClient } from '@prisma/client'
 import * as bcrypt from 'bcryptjs'
+import { leerVariablesObligatorias } from '../src/lib/env'
 
 const prisma = new PrismaClient()
 
+// Contraseñas de las cuentas sembradas: vienen del entorno, nunca del código (KAN-31).
+const VARIABLES_SEED = ['ADMIN_PASSWORD', 'SEED_EMPRESAS_PASSWORD'] as const
+
 async function main() {
+  // Antes de escribir nada: si falta una variable, el seed se detiene sin tocar la base.
+  const { ADMIN_PASSWORD: adminPassword, SEED_EMPRESAS_PASSWORD: empresasPassword } =
+    leerVariablesObligatorias(VARIABLES_SEED)
+
   console.log('🌱 Iniciando la siembra de datos...')
 
   // 1. Crear la Universidad (Si no existe, la crea. Si existe, no hace nada)
@@ -39,14 +47,13 @@ async function main() {
     }
   }
 
-  // 3. Crear el Súper Administrador por defecto
+  // 3. Crear el Súper Administrador con la contraseña de ADMIN_PASSWORD
   const adminEmail = 'admin@utchetumal.edu.mx'
   const adminExistente = await prisma.user.findUnique({ where: { correo: adminEmail } })
 
   if (!adminExistente) {
-    const defaultPassword = 'AdminUtch2026'
     const salt = await bcrypt.genSalt(10)
-    const hash = await bcrypt.hash(defaultPassword, salt)
+    const hash = await bcrypt.hash(adminPassword, salt)
 
     await prisma.user.create({
       data: {
@@ -70,7 +77,7 @@ async function main() {
   // 4. Crear Empresas de Prueba
   console.log('🌱 Creando empresas de prueba...')
   const passwordSalt = await bcrypt.genSalt(10)
-  const companyPasswordHash = await bcrypt.hash('EmpresaUtch2026', passwordSalt)
+  const companyPasswordHash = await bcrypt.hash(empresasPassword, passwordSalt)
 
   const empresasData = [
     {
