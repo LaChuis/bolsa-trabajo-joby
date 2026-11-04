@@ -41,20 +41,25 @@ DATABASE_URL="postgresql://postgres:tu_password@localhost:5432/jobby_db?schema=p
 ```
 
 ### 4. Configurar la Base de Datos (Prisma)
-Ejecuta estos 3 comandos estrictamente en este orden para preparar la base de datos:
+La estructura de la base se crea **solo con migraciones** (`prisma/migrations/`). No uses `npx prisma db push`:
+cambia la base sin dejar migración y desalinea a todo el equipo.
 
 ```bash
-# 1. Genera el cliente de Prisma (Actualiza la conexión en node_modules)
-npx prisma generate
+# 1. Crea las tablas con las migraciones y genera el cliente de Prisma
+npx prisma migrate dev
 
-# 2. Crea las tablas reales en tu base de datos PostgreSQL
-npx prisma db push
-
-# 3. Llena la base de datos con información de prueba (Usuarios, Estudiantes, etc.)
+# 2. Llena la base con información de prueba (Usuarios, Empresas, Vacantes)
 npx prisma db seed
 ```
 
 *Si el seed fue exitoso, verás un mensaje verde en la consola.*
+
+Si tu base local se creó antes con `db push` o no coincide con las migraciones, `migrate dev` te pedirá
+reiniciarla. Para hacerlo directo (borra los datos de tu base local y vuelve a llenarla):
+
+```bash
+npx prisma migrate reset
+```
 
 ### 5. Iniciar el Servidor de Desarrollo
 ```bash
@@ -73,7 +78,18 @@ npm run dev
 ---
 
 ## 💡 Notas Importantes para el Equipo
-* **Cambios en la Base de Datos:** Si alguien del equipo modifica el archivo `schema.prisma`, debes hacer un `git pull` y luego ejecutar `npx prisma db push` y `npx prisma generate` en tu terminal para sincronizar tu entorno.
+* **Cambiar la estructura de la base:** edita `prisma/schema.prisma` y corre
+  `npx prisma migrate dev --name <cambio>` (por ejemplo, `--name telefono_estudiante`). Eso crea la
+  migración en `prisma/migrations/`, la aplica en tu base y regenera el cliente. La migración se sube en
+  el mismo MR que el cambio del esquema.
+* **Después de un `git pull` con migraciones nuevas:** corre `npx prisma migrate dev` para aplicarlas en
+  tu base local.
+* **Producción:** las migraciones de producción las aplica el PM, a mano, con
+  `npx prisma migrate deploy`; no se corren solas al desplegar. Nadie corre `migrate reset`, `migrate dev`
+  ni `db push` contra producción.
+* **Migración base (KAN-26):** las migraciones anteriores al 2026-11-03 se reemplazaron por una sola,
+  `20261103000000_migracion_base`, que crea toda la base desde cero. Las anteriores quedan en el
+  historial de git.
 
 
 

@@ -25,8 +25,10 @@ if (process.env.NODE_ENV !== "production") globalForPrisma.prisma = prisma;
 - Enums come from `@prisma/client` (`EstatusVacante`, `RolUsuario`, `TipoContrato`, …). Import them,
   don't re-declare string unions.
 - Schema lives in `prisma/schema.prisma`; the generated client is emitted to `src/generated/prisma`.
-  After changing the schema: `npx prisma migrate dev` (dev) and `npx prisma generate`. Seed via
-  `npm run` (seed script is `tsx prisma/seed.ts`).
+  After changing the schema: `npx prisma migrate dev --name <cambio>` (creates and applies the
+  migration, then runs `prisma generate`); commit the migration with the schema change. Never
+  `prisma db push`. Production migrations are applied by the PM with `npx prisma migrate deploy`.
+  Seed via `npx prisma db seed` (seed script is `tsx prisma/seed.ts`).
 - Models are PascalCase (`Vacante`, `Postulacion`, `Estudiante`, `Empresa`, `User`, `AIUsageLog`);
   scalar fields follow the DB (`password_hash`, `intentos_reenvio`, `verifiedAt`) — match the schema.
 
