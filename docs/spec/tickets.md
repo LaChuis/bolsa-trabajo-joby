@@ -5,11 +5,14 @@ Lista de tickets para terminar el MVP, sacada de las reglas aprobadas (`01` a `0
 hallazgos (DEC-077). Se crearon en Jira (proyecto **KAN**) el 2026-10-30, de KAN-26 a KAN-52: la clave de
 cada uno está en la columna **Jira** de su sección y en la de `hallazgos.md`.
 
-- **Total:** 27 tickets. Cubren las 84 reglas con trabajo pendiente y los hallazgos que ya tienen
-  decisión. Lo que espera una pregunta abierta o se define después está en [Pendientes](#pendientes).
-- **Números:** el ticket N es KAN-(25 + N); por ejemplo, el 1 es KAN-26 y el 27 es KAN-52. No indican
-  orden: el orden está en el [reparto](#reparto-por-sección).
+- **Total:** 28 tickets. Los 27 primeros cubren las 84 reglas con trabajo pendiente y los hallazgos que
+  ya tienen decisión; el 28 (2026-11-03) junta los pasos en producción de los que ya están en `develop`.
+  Lo que espera una pregunta abierta o se define después está en [Pendientes](#pendientes).
+- **Números:** del 1 al 27, el ticket N es KAN-(25 + N); por ejemplo, el 1 es KAN-26 y el 27 es KAN-52.
+  No indican orden: el orden está en el [reparto](#reparto-por-sección).
 - **Sin fechas:** no hay fecha límite ni plan obligatorio (DEC-077).
+- **Estado (2026-11-03):** en `develop` están el 1 (MR !15), el 3 (!17), el 5 (!16) y el 6 (!18), marcados
+  con ✅ en su fila. Sus pasos en producción van en el 28.
 
 ## Cómo se escribe un ticket
 
@@ -42,21 +45,26 @@ En Jira cada ticket es un ticket normal (Historia o Tarea), sin subtareas. KAN t
 
 1. **Una sección por persona.** Cada quien sigue el orden de su fila en el reparto. Una fila no se
    reparte entre dos personas, porque sus tickets tocan los mismos archivos.
-2. **Nadie cambia `prisma/schema.prisma` hasta que el ticket 1 esté en `develop`.** Hoy las
-   migraciones no coinciden con la base de datos (HZ-03), y dos cambios de estructura en paralelo
-   chocarían. Cuando el 1 esté en `develop`, cada quien reinicia su base local una vez
-   (`npx prisma migrate reset`) y, desde ahí, cada cambio del esquema va con su migración
-   (`npx prisma migrate dev --name <cambio>`), como explica el `README.md`. Los que seguro cambian la base esperan al 1 o empiezan por la parte que no la toca:
-   27 (tabla de intentos), 10 (quita el estatus "inactivo"), 16 (teléfono del estudiante), 17 (guarda el
-   CV una sola vez), 19 (bandeja de consultas), 9 (conserva las postulaciones al borrar la cuenta) y 20
-   (estado de la cuenta y corte de sesiones). Probablemente también 8 y 21.
+2. **Cada cambio de `prisma/schema.prisma` va con su migración.** El ticket 1 ya está en `develop`
+   (2026-11-03): las migraciones crean la base desde cero (`20261103000000_migracion_base`).
+   - **Una vez, al traer `develop`:** alinea tu base local con `npx prisma migrate dev`. Si te pide
+     reiniciarla, `npx prisma migrate reset` borra tus datos locales y vuelve a llenarla.
+   - **En cada cambio:** `npx prisma migrate dev --name <cambio>` y la migración se sube en el mismo MR,
+     como explica el `README.md`. Nunca `db push`.
+   - **Dos MR con migración a la vez:** el segundo en fusionarse se actualiza con `develop` y corre
+     `npx prisma migrate dev` antes de fusionar, para comprobar que las dos se aplican en orden.
+   - Los que cambian la base ya se pueden hacer completos: 27 (tabla de intentos), 10 (quita el
+     estatus "inactivo"), 16 (teléfono del estudiante), 17 (guarda el CV una sola vez), 19 (bandeja de
+     consultas), 9 (conserva las postulaciones al borrar la cuenta) y 20 (estado de la cuenta y corte de
+     sesiones). Probablemente también 8 y 21.
 3. **Todo correo nuevo usa `sendEmail` de `src/lib/mail.ts`;** nadie llama a Resend directo. Así el
    cambio de proveedor (ticket 4) solo toca `mail.ts` y el envío del código del registro de empresa
    (`src/actions/registroEmpresa.ts:181`), que hoy llama a Resend directo y le toca al 4.
 4. **Mientras se desarrolla se sigue con Resend.** Su plan gratis da 100 correos al día, compartidos por
    todos los que prueban con la misma clave. ZeptoMail entra antes de que haya usuarios reales
    (DEC-066).
-5. **Fechas:** el ticket 2 deja la forma de calcular en hora de Chetumal; el 3 y el 15 la usan.
+5. **Fechas:** el ticket 2 deja la forma de calcular en hora de Chetumal; el 15 la usa. El 3 ya dejó lo
+   mínimo que necesitaba en `src/lib/fechasChetumal.ts`; el 2 lo amplía en vez de crear otro módulo.
 6. **Permisos de la empresa:** el ticket 12 define qué puede hacer una empresa según su estado. Hasta
    que esté listo, el 15 y el 25 dejan la revisión de hoy (solo empresa aprobada) y lo avisan en su MR.
 
@@ -64,8 +72,8 @@ En Jira cada ticket es un ticket normal (Historia o Tarea), sin subtareas. KAN t
 
 | Fila | Empieza con | Sigue con | Después |
 |---|---|---|---|
-| Base y arquitectura (PM) | 1, 2 | 4, 5, 3 | 18, 19 y, al final, 23 |
-| Cuentas | 6, 7 | 27 y 20 (cuando esté el 1), 8, 9, 10 | 24 |
+| Base y arquitectura (PM) | 1 ✅, 2 | 4, 5 ✅, 3 ✅, 28 (producción) | 18, 19 y, al final, 23 |
+| Cuentas | 6 ✅, 7 | 27 y 20, 8, 9, 10 | 24 |
 | Empresa | 13, 11 | 12 | 14, 22 |
 | Vacante y postulación | 25, 26 | 15, 16, 17 | 21 |
 
@@ -77,12 +85,13 @@ Si son tres personas, la fila de vacante y postulación la toma quien termine pr
 
 | # | Ticket | Reglas y decisiones | Hallazgos | Notas | Jira |
 |---|---|---|---|---|---|
-| 1 | [Base] Ordenar las migraciones de la base de datos | — | HZ-03 | Va primero: mientras no esté, nadie cambia la estructura de la base. Las migraciones de producción las aplica el PM, a mano | KAN-26 |
+| 1 | [Base] Ordenar las migraciones de la base de datos | — | HZ-03 | ✅ En `develop` (MR !15, 2026-11-03). Las migraciones de producción las aplica el PM, a mano; alinear la base de producción va en el 28 | KAN-26 |
 | 2 | [Base] Todas las fechas en hora de Chetumal | RN-GEN-04, RN-VAC-04 · DEC-061 | HZ-12 | Corto; lo usan el 3 y el 15 | KAN-27 |
-| 3 | [Base] Tarea diaria: vencimientos, cierres a 30 días, recordatorios y limpieza | RN-NOT-09, RN-VAC-07, RN-CTA-05 · DEC-006, DEC-031, DEC-052, DEC-061 | HZ-02, HZ-38, HZ-27 (parte) | La lógica se puede hacer ya; cómo se programa depende de dónde se aloje Joby (P-GEN-06) | KAN-28 |
+| 3 | [Base] Tarea diaria: vencimientos, cierres a 30 días, recordatorios y limpieza | RN-NOT-09, RN-VAC-07, RN-CTA-05 · DEC-006, DEC-031, DEC-052, DEC-061 | HZ-02, HZ-38, HZ-27 (parte) | ✅ En `develop` (MR !17, 2026-11-03): `/api/cron/diaria` con Vercel Cron a las 06:00 UTC (`vercel.json`). Si Joby se muda (P-GEN-06), otro programador llama a la misma ruta. Que corra en producción va en el 28 | KAN-28 |
 | 4 | [Base] Correos: que salgan al momento, con ZeptoMail y sin código HTML inseguro | RN-NOT-01 · DEC-052, DEC-066 | HZ-71, HZ-02 (envío al momento), HZ-87 | ZeptoMail antes de que haya usuarios reales, con tope de 1,000 correos al día; incluye el envío directo de `registroEmpresa.ts:181` | KAN-29 |
-| 5 | [Base] Interruptores para el reloj, las suscripciones y el CV con IA, y quitar las páginas de prueba | RN-GEN-01, RN-GEN-02 · DEC-058, DEC-060 | HZ-17, HZ-56, HZ-78 | El chat no se incluye (P-GEN-05) | KAN-30 |
-| 6 | [Seguridad] Claves secretas obligatorias y sin contraseña de admin por defecto | RN-CTA-15 | HZ-05, HZ-19 (contraseña por defecto) | Los permisos de superadmin de HZ-19 van en el 22 | KAN-31 |
+| 5 | [Base] Interruptores para el reloj, las suscripciones y el CV con IA, y quitar las páginas de prueba | RN-GEN-01, RN-GEN-02 · DEC-058, DEC-060 | HZ-17, HZ-56, HZ-78 | ✅ En `develop` (MR !16, 2026-11-03). Los tres vienen encendidos (PM, 2026-11-03). El chat no se incluye (P-GEN-05) | KAN-30 |
+| 6 | [Seguridad] Claves secretas obligatorias y sin contraseña de admin por defecto | RN-CTA-15 | HZ-05, HZ-19 (contraseña por defecto) | ✅ En `develop` (MR !18, 2026-11-03). Poner las claves en Vercel y cambiar la contraseña por defecto en producción va en el 28. Los permisos de superadmin de HZ-19 van en el 22 | KAN-31 |
+| 28 | [Producción] Poner en producción la base, las claves y la tarea diaria | RN-CTA-15, RN-NOT-09, RN-GEN-01 | HZ-03, HZ-05, HZ-19 (contraseña en producción), HZ-02 (programar la tarea) | Lo hace el PM, a mano: claves en Vercel, alinear la base de producción y marcar la migración base, y pasar `develop` a `main`. No decide dónde se aloja Joby (P-GEN-06) | por crear |
 
 ### Cuentas
 
@@ -90,9 +99,9 @@ Si son tres personas, la fila de vacante y postulación la toma quien termine pr
 |---|---|---|---|---|---|
 | 7 | [Cuentas] Registro: correo de empresa, validaciones y registros pendientes | RN-CTA-02, RN-CTA-06, RN-CTA-07, RN-EMP-02 · DEC-005, DEC-074 | HZ-01, HZ-07, HZ-10, HZ-14, HZ-20 | El límite de intentos del código va en el 27; no toca el envío de `registroEmpresa.ts:181` (es del 4) | KAN-32 |
 | 8 | [Cuentas] Recuperar la contraseña y volver a la vacante después de entrar | RN-CTA-14, RN-CTA-16 · DEC-008 | HZ-39, HZ-11 (mensaje de recuperación) | Cortar las sesiones al restablecer usa lo que crea el 20 | KAN-33 |
-| 9 | [Cuentas] Dar de baja al estudiante sin borrar su historial | RN-CTA-12, RN-CTA-19, RN-POS-03 · DEC-009 | HZ-31, HZ-37, HZ-41, HZ-65 | Corrige que, tras la baja, se pueda volver a postular a la misma vacante. Cambia la base: espera al 1 | KAN-34 |
-| 10 | [Cuentas] Matrícula y estatus académico del estudiante | RN-CTA-20, RN-CTA-21 · DEC-013 | HZ-21 | Quita el estatus "inactivo": cambia la base, espera al 1 | KAN-35 |
-| 27 | [Cuentas] Iniciar sesión y código de verificación: cada quien por su acceso y con límite de intentos | RN-CTA-04, RN-CTA-08, RN-CTA-09, RN-CTA-18 · DEC-007, DEC-073, DEC-075 | HZ-06, HZ-08, HZ-11, HZ-45, HZ-84 | [Redactado completo](#tickets-redactados-completos); tabla nueva: espera al 1 | KAN-52 |
+| 9 | [Cuentas] Dar de baja al estudiante sin borrar su historial | RN-CTA-12, RN-CTA-19, RN-POS-03 · DEC-009 | HZ-31, HZ-37, HZ-41, HZ-65 | Corrige que, tras la baja, se pueda volver a postular a la misma vacante. Cambia la base, con su migración | KAN-34 |
+| 10 | [Cuentas] Matrícula y estatus académico del estudiante | RN-CTA-20, RN-CTA-21 · DEC-013 | HZ-21 | Quita el estatus "inactivo": cambia la base, con su migración | KAN-35 |
+| 27 | [Cuentas] Iniciar sesión y código de verificación: cada quien por su acceso y con límite de intentos | RN-CTA-04, RN-CTA-08, RN-CTA-09, RN-CTA-18 · DEC-007, DEC-073, DEC-075 | HZ-06, HZ-08, HZ-11, HZ-45, HZ-84 | [Redactado completo](#tickets-redactados-completos); tabla nueva, con su migración | KAN-52 |
 
 ### Empresa
 
@@ -110,22 +119,22 @@ Si son tres personas, la fila de vacante y postulación la toma quien termine pr
 | 25 | [Vacante] Cerrar una vacante le da respuesta a todos sus candidatos | RN-VAC-06, RN-POS-10 · DEC-033, DEC-053, DEC-067 | HZ-27 (parte) | [Redactado completo](#tickets-redactados-completos) | KAN-50 |
 | 26 | [Postulación] Para postular solo se pide lo necesario | RN-POS-01, RN-POS-02, RN-POS-16 · DEC-039, DEC-044 | HZ-09, HZ-40, HZ-85, HZ-54 (texto de "Acerca de") | [Redactado completo](#tickets-redactados-completos) | KAN-51 |
 | 15 | [Vacante] Crear, editar y eliminar vacantes con sus límites | RN-VAC-01, RN-VAC-02, RN-VAC-03, RN-VAC-08, RN-VAC-09, RN-VAC-11 | HZ-42 | Usa la hora de Chetumal del 2 y los permisos del 12 | KAN-40 |
-| 16 | [Postulación] Seleccionar a un candidato: sin reservas, sin chat y sin experiencias automáticas | RN-POS-08, RN-POS-09, RN-POS-11, RN-POS-13, RN-POS-15, RN-VAC-10 (retirada: su código se deja de usar, DEC-024) · DEC-024, DEC-037, DEC-065 | HZ-13, HZ-23, HZ-33, HZ-59, HZ-61, HZ-64, HZ-79, HZ-54 (correo con "EN_REVISION") | Las plazas se dejan de usar, sin borrar su código (DEC-024). Agrega el teléfono del estudiante: esa parte espera al 1 | KAN-41 |
-| 17 | [Postulación] Lo que ve cada lado de una postulación | RN-POS-05, RN-POS-12, RN-POS-14 · DEC-042 | HZ-04, HZ-15, HZ-16, HZ-58, HZ-62, HZ-66, HZ-67, HZ-81 | Guarda el CV una sola vez: cambia la base, espera al 1. Incluye el generador de CV, que no usa IA | KAN-42 |
-| 21 | [Escuela] Ver todas las vacantes y retirar una | RN-ADM-06, RN-VAC-12 | HZ-44 (vacantes) | Reutiliza el cierre del 25. Si guarda el motivo y el admin en la base, esa parte espera al 1 | KAN-46 |
+| 16 | [Postulación] Seleccionar a un candidato: sin reservas, sin chat y sin experiencias automáticas | RN-POS-08, RN-POS-09, RN-POS-11, RN-POS-13, RN-POS-15, RN-VAC-10 (retirada: su código se deja de usar, DEC-024) · DEC-024, DEC-037, DEC-065 | HZ-13, HZ-23, HZ-33, HZ-59, HZ-61, HZ-64, HZ-79, HZ-54 (correo con "EN_REVISION") | Las plazas se dejan de usar, sin borrar su código (DEC-024). Agrega el teléfono del estudiante: cambia la base, con su migración | KAN-41 |
+| 17 | [Postulación] Lo que ve cada lado de una postulación | RN-POS-05, RN-POS-12, RN-POS-14 · DEC-042 | HZ-04, HZ-15, HZ-16, HZ-58, HZ-62, HZ-66, HZ-67, HZ-81 | Guarda el CV una sola vez: cambia la base, con su migración. Incluye el generador de CV, que no usa IA | KAN-42 |
+| 21 | [Escuela] Ver todas las vacantes y retirar una | RN-ADM-06, RN-VAC-12 | HZ-44 (vacantes) | Reutiliza el cierre del 25. Si guarda el motivo y el admin en la base, esa parte va con su migración | KAN-46 |
 
 ### Avisos
 
 | # | Ticket | Reglas y decisiones | Hallazgos | Notas | Jira |
 |---|---|---|---|---|---|
 | 18 | [Avisos] Campana para la empresa y el admin, y qué avisos van por correo | RN-NOT-02, RN-NOT-03, RN-NOT-04, RN-NOT-05, RN-NOT-07, RN-NOT-08, RN-EMP-06, RN-ADM-08 | HZ-72, HZ-73 | Los correos usan `sendEmail` | KAN-43 |
-| 19 | [Avisos] Centro de ayuda: las consultas llegan a una bandeja del admin | RN-NOT-10 · DEC-056 | HZ-68 | Necesita un límite de envíos, porque cada correo cuesta; el número está por decidir (DEC-066). Puede usar los contadores en la base del 27. Bandeja nueva: espera al 1 | KAN-44 |
+| 19 | [Avisos] Centro de ayuda: las consultas llegan a una bandeja del admin | RN-NOT-10 · DEC-056 | HZ-68 | Necesita un límite de envíos, porque cada correo cuesta; el número está por decidir (DEC-066). Puede usar los contadores en la base del 27. Bandeja nueva, con su migración | KAN-44 |
 
 ### Escuela
 
 | # | Ticket | Reglas y decisiones | Hallazgos | Notas | Jira |
 |---|---|---|---|---|---|
-| 20 | [Escuela] Desactivar cuentas y cerrar sus sesiones | RN-CTA-10, RN-CTA-11, RN-CTA-17, RN-ADM-05, RN-ADM-09, RN-GEN-05 · DEC-014, DEC-045 | HZ-32, HZ-44 (estudiantes) | Toca la sesión y el login: va en la fila de cuentas. Crea la forma de cortar sesiones que usa el 8. Cambia la base: espera al 1 | KAN-45 |
+| 20 | [Escuela] Desactivar cuentas y cerrar sus sesiones | RN-CTA-10, RN-CTA-11, RN-CTA-17, RN-ADM-05, RN-ADM-09, RN-GEN-05 · DEC-014, DEC-045 | HZ-32, HZ-44 (estudiantes) | Toca la sesión y el login: va en la fila de cuentas. Crea la forma de cortar sesiones que usa el 8. Cambia la base, con su migración | KAN-45 |
 | 22 | [Escuela] Admins, superadmin y registro de acciones de los admins | RN-ADM-02, RN-ADM-07, RN-ADM-10 · DEC-048, DEC-050 | HZ-18, HZ-19 (permisos de superadmin), HZ-36, HZ-57 | Toca `adminEmpresas.ts`, igual que el 11 y el 12: va en la fila de empresa | KAN-47 |
 
 ### Al final y app
@@ -383,8 +392,9 @@ ticket los confirma con el PM antes de esa parte, y la respuesta se anota en el 
 
 | # | Qué falta definir |
 |---|---|
+| 3 | Ya en `develop`; el PM confirma lo que se resolvió al implementarlo (KAN-28): "sin respuesta" son las postulaciones Enviada, Vista y En revisión (RN-VAC-07); los candidatos de una vacante cerrada con "Cerrar recepción" no reciben respuesta automática hasta el 25; si la tarea no corre un día, solo sale el recordatorio más reciente (15 o 27), no los dos; el cierre a los 30 días lo firma Joby como `ADMIN` sin usuario, como el vencimiento de reservas. |
 | 5 | Si la variable del CV con IA no está definida, ¿queda encendido, como hoy, o apagado? ¿Se borra `opencode.json`? (Configura una herramienta del equipo; `skills-lock.json` no se borra.) **Respuesta (PM, 2026-11-03):** encendido, como hoy; también el reloj y las suscripciones vienen encendidos y se congelan poniendo su variable en apagado (DEC-058 y DEC-060, precisiones del 2026-11-03). `opencode.json` no se borra. |
-| 6 | ¿Las claves obligatorias también se exigen con `npm run dev` y con `npm run build` sin `.env`? ¿Cómo se crea el primer superadmin sin contraseña por defecto? |
+| 6 | ¿Las claves obligatorias también se exigen con `npm run dev` y con `npm run build` sin `.env`? ¿Cómo se crea el primer superadmin sin contraseña por defecto? **Respuesta (PM, 2026-11-03):** se exigen siempre; solo las pruebas usan valores ficticios. El primer superadmin se crea con `npx tsx --env-file=.env src/scripts/seed-admin.ts`, que exige `ADMIN_EMAIL` y `ADMIN_PASSWORD` y no muestra la contraseña. |
 | 7 | Mensaje cuando la matrícula o el RFC pertenecen a un registro pendiente con el código vigente. ¿"Modificar correo" puede borrar el registro anterior si lo hace el mismo navegador que lo creó (DEC-074)? |
 | 8 | ¿Cuánto dura la vacante guardada para volver a ella (hoy, 45 minutos)? ¿Qué responde Joby si el correo de recuperación no se puede enviar? |
 | 9 | Texto del aviso a la empresa cuando un seleccionado se da de baja. Qué pasa al borrado con chats, mensajes y publicaciones de comunidad. Durante los 15 días, ¿la empresa ve el CV y la copia del perfil? ¿Ve las postulaciones canceladas por la baja? |
@@ -412,7 +422,7 @@ No son ticket todavía.
 | Tema | Qué falta | Reglas y hallazgos |
 |---|---|---|
 | Chat | Decidir si entra en la versión final (P-GEN-05). Será un ticket: corregirlo o apagarlo con un interruptor | RN-NOT-11 · HZ-22, HZ-24, HZ-70, HZ-74, HZ-80 |
-| Producción | Decidir dónde se aloja Joby (P-GEN-06). Será un ticket: sacar imágenes y PDFs de la base de datos, programar la tarea diaria, etc. | — |
+| Producción | Decidir dónde se aloja Joby (P-GEN-06). Será un ticket: sacar imágenes y PDFs de la base de datos, mover las claves y la tarea diaria al nuevo servidor, etc. Los pasos en Vercel de lo que ya está en `develop` van en el 28 | — |
 | Comunidad, testimonios, experiencias e insignias | Se definen después (DEC-058). Lo que sí entra al MVP de HZ-59 y HZ-79 está en el 16, y lo de HZ-60 para empresas suspendidas, en el 12 | HZ-26, HZ-69, HZ-83; resto de HZ-59, HZ-60 y HZ-79 |
 | Retirarse después de 5 minutos | No se corrige (DEC-038) | HZ-43 |
 
