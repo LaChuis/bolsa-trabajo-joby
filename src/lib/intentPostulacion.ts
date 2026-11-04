@@ -1,16 +1,11 @@
 import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
+import { getSecreto } from "@/lib/env";
 
-const intentSecret =
-    process.env.POSTULAR_INTENT_SECRET ||
-    process.env.SESSION_SECRET ||
-    "joby-utch-postular-intent-secret-key-2026";
-if (!process.env.POSTULAR_INTENT_SECRET && !process.env.SESSION_SECRET && process.env.NODE_ENV === "production") {
-    console.warn(
-        "ADVERTENCIA DE SEGURIDAD: POSTULAR_INTENT_SECRET/SESSION_SECRET no están definidos. Se usa clave de respaldo.",
-    );
+// Clave propia de la intención de postular: no toma SESSION_SECRET ni tiene valor de respaldo (RN-CTA-15).
+function getClaveIntencion() {
+    return new TextEncoder().encode(getSecreto("POSTULAR_INTENT_SECRET"));
 }
-const intentKey = new TextEncoder().encode(intentSecret);
 
 const COOKIE = "postular_intent";
 const MAX_AGE_SECONDS = 45 * 60;
@@ -31,7 +26,7 @@ export async function crearIntencionPostular(payload: PostularIntentPayload): Pr
         .setProtectedHeader({ alg: "HS256" })
         .setIssuedAt()
         .setExpirationTime(expiraEn)
-        .sign(intentKey);
+        .sign(getClaveIntencion());
 
     const cookieStore = await cookies();
     cookieStore.set(COOKIE, token, {
@@ -47,8 +42,10 @@ export async function leerIntencionPostular(): Promise<PostularIntentPayload | n
     const cookieStore = await cookies();
     const token = cookieStore.get(COOKIE)?.value;
     if (!token) return null;
+    // Fuera del try: si falta la clave debe fallar, no pasar por intención inválida.
+    const clave = getClaveIntencion();
     try {
-        const { payload } = await jwtVerify(token, intentKey, { algorithms: ["HS256"] });
+        const { payload } = await jwtVerify(token, clave, { algorithms: ["HS256"] });
         const vacanteId = Number(payload.vacanteId);
         const redirect = typeof payload.redirect === "string" ? payload.redirect : "";
         if (!Number.isInteger(vacanteId) || vacanteId < 1) return null;

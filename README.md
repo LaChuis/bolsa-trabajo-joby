@@ -32,13 +32,41 @@ npm install
 *(Nota: Al ejecutar `npm install`, todas las librerías como shadcn, Prisma y Tailwind se instalarán automáticamente. No es necesario configurarlas de cero).*
 
 ### 3. Configurar Variables de Entorno
-Crea un archivo llamado `.env` en la raíz del proyecto (al mismo nivel que el `package.json`).
-Pega lo siguiente y reemplaza los valores con tus credenciales locales de PostgreSQL:
+Copia `.env.example` como `.env` en la raíz del proyecto (al mismo nivel que el `package.json`) y llena
+los valores. Cada variable trae un comentario que dice para qué sirve. Nunca subas tu `.env` al repositorio.
 
-```env
-# Ejemplo: postgresql://USUARIO:CONTRASEÑA@localhost:5432/NOMBRE_BD?schema=public
-DATABASE_URL="postgresql://postgres:tu_password@localhost:5432/jobby_db?schema=public"
+```bash
+cp .env.example .env
 ```
+
+**Claves secretas obligatorias.** Sin cualquiera de estas tres, `npm run dev`, `npm run build` y
+`npm run start` se detienen con un error que dice cuál falta. No hay valores de respaldo en el código
+(RN-CTA-15). En Vercel deben existir en Production y en Preview.
+
+| Variable | Para qué sirve | Cómo generarla |
+|---|---|---|
+| `SESSION_SECRET` | Firma la cookie de sesión | `openssl rand -hex 32` |
+| `ENCRYPTION_KEY` | Cifra el enlace del perfil público del estudiante. **Exactamente 32 caracteres** | `openssl rand -hex 16` |
+| `POSTULAR_INTENT_SECRET` | Firma la vacante a la que alguien quería postularse. Distinta de `SESSION_SECRET` | `openssl rand -hex 32` |
+
+**Las demás variables de la app:**
+
+| Variable | Para qué sirve |
+|---|---|
+| `DATABASE_URL` | Conexión a PostgreSQL, por ejemplo `postgresql://USUARIO:CONTRASEÑA@localhost:5432/jobby_db?schema=public` |
+| `NEXT_PUBLIC_APP_URL` | URL base de los enlaces absolutos (correos, QR, perfiles públicos); en local `http://localhost:3000` |
+| `RESEND_API_KEY` | Envío de correos con Resend. Hoy `npm run build` falla si está vacía |
+| `MINIMAX_API_KEY` | CV con IA. Si está vacía, el código manda `GEMINI_API_KEY` en su lugar |
+| `CRON_SECRET` | Token que exigen las rutas `/api/cron/*` |
+
+**Variables de los scripts de datos** (no las usa la app):
+
+| Variable | Para qué sirve |
+|---|---|
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | `src/scripts/seed-admin.ts` exige las dos para crear el primer superadmin. `npx prisma db seed` usa `ADMIN_PASSWORD` para `admin@utchetumal.edu.mx` |
+| `SEED_EMPRESAS_PASSWORD` | Contraseña de las empresas de prueba de `npx prisma db seed` |
+| `SEED_STRESS_PASSWORD` | Opcional; cuentas de `npm run seed:stress` (solo bases locales) |
+| `JOBY_TEST_DATABASE_URL` | Opcional; base local exclusiva para las pruebas de integración |
 
 #### Interruptores de funciones extra (opcionales)
 Apagan una función completa sin cambiar código (RN-GEN-01, RN-GEN-02 en `docs/spec/08-transversal.md`).
@@ -73,7 +101,12 @@ npx prisma migrate dev
 npx prisma db seed
 ```
 
-*Si el seed fue exitoso, verás un mensaje verde en la consola.*
+*Si el seed fue exitoso, verás un mensaje verde en la consola.* El seed no trae contraseñas fijas:
+necesita `ADMIN_PASSWORD` y `SEED_EMPRESAS_PASSWORD` en tu `.env`, y sin ellas se detiene sin escribir nada.
+
+Para crear el primer superadmin en una base sin datos de prueba (por ejemplo, producción), usa
+`npx tsx --env-file=.env src/scripts/seed-admin.ts` con `ADMIN_EMAIL` y `ADMIN_PASSWORD` definidas.
+La contraseña nunca se muestra en pantalla.
 
 Si tu base local se creó antes con `db push` o no coincide con las migraciones, `migrate dev` te pedirá
 reiniciarla. Para hacerlo directo (borra los datos de tu base local y vuelve a llenarla):

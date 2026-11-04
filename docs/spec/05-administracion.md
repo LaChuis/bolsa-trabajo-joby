@@ -133,8 +133,9 @@ historial se borra con ella.
 - `/admin/configuracion` no revisa el permiso: cualquier admin ve la lista de admins con su correo
   (HZ-19).
 - Los admins se crean solo por script (`src/scripts/seed-admin.ts`, `prisma/seed.ts`), siempre como
-  superadmin, con la contraseña `AdminUtch2026` si no se configura otra (fija en `prisma/seed.ts`), y
-  el script la imprime. No hay forma de desactivar a un admin.
+  superadmin. No hay contraseña por defecto (KAN-31): `seed-admin.ts` exige `ADMIN_EMAIL` y
+  `ADMIN_PASSWORD` y no muestra la contraseña; `prisma/seed.ts` (datos de prueba) usa `ADMIN_PASSWORD`.
+  Sin esas variables no crean nada. No hay forma de desactivar a un admin.
 
 ### 1.8 Plazo de revisión
 

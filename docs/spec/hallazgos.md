@@ -21,7 +21,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-02 | 🔴 Crítico | 0 | NOT | Ningún cron está programado | ✅ DEC-052 | KAN-28 🟠, KAN-29 |
 | HZ-03 | 🔴 Crítico | 0 | GEN | Las migraciones no reflejan la base de datos | — | KAN-26 🟠 |
 | HZ-04 | 🟠 Alto | 0 | POS | El estudiante recibe notas internas y datos privados de la empresa | — | KAN-42 |
-| HZ-05 | 🟠 Alto | 0 | CTA | Secretos con valor de respaldo en el código | — | KAN-31 |
+| HZ-05 | 🟠 Alto | 0 | CTA | Secretos con valor de respaldo en el código | — | KAN-31 ✅ |
 | HZ-06 | 🟠 Alto | 0 | CTA | El código de verificación no limita intentos | ✅ DEC-007 | KAN-52 |
 | HZ-07 | 🟠 Alto | 0 | CTA | Un tercero puede sobrescribir o borrar un registro pendiente | ✅ DEC-074 (se conserva liberar la matrícula o el RFC de un registro vencido) | KAN-32 |
 | HZ-08 | 🟠 Alto | 0 | CTA | Redirección abierta después del login | — | KAN-52 |
@@ -35,7 +35,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-16 | 🟡 Medio | 0 | POS | El CV se copia completo en cada postulación y viaja al navegador | ✅ DEC-042 | KAN-42 |
 | HZ-17 | ⚪ Bajo | 0 | GEN | Rutas de prueba públicas y archivos sin uso versionados | ✅ DEC-058 (`/tv` se queda; `/test-slide` se retira) | KAN-30 ✅ |
 | HZ-18 | ⚪ Bajo | 0 | ADM | Detalles del panel admin (ruta inexistente, pestaña inválida, sin paginación) | ✅ DEC-046 (tarjeta de vacantes) | KAN-47 |
-| HZ-19 | ⚪ Bajo | 0 | ADM | Permisos de superadmin incompletos y contraseña por defecto del admin | ✅ DEC-048 | KAN-31, KAN-47 |
+| HZ-19 | ⚪ Bajo | 0 | ADM | Permisos de superadmin incompletos y contraseña por defecto del admin | ✅ DEC-048 | KAN-31 🟠, KAN-47 |
 | HZ-20 | ⚪ Bajo | 0 | CTA | La contraseña queda en `sessionStorage` durante el registro | — | KAN-32 |
 | HZ-21 | ⚪ Bajo | 0 | CTA | Configuración valida la matrícula pero no la guarda | ✅ DEC-013 (solo la escuela la corrige) | KAN-35 |
 | HZ-22 | 🟠 Alto | 2 | GEN | El panel del estudiante depende de comunidad y chat | DEC-058 (se define después) | — |
@@ -174,6 +174,10 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 - **Impacto:** si falta `SESSION_SECRET` en producción, cualquiera puede fabricar una sesión, incluida
   la de un admin.
 - **Ticket:** `[HZ-05] La aplicación falla al arrancar si faltan secretos obligatorios`
+- **Resuelto (2026-11-03, KAN-31):** las tres claves son obligatorias siempre y sin valor de respaldo
+  (`src/lib/env.ts`, `next.config.ts`, `src/instrumentation.ts`): sin una, `npm run dev`, `build` y
+  `start` se detienen nombrándola, y `ENCRYPTION_KEY` debe tener 32 caracteres; antes de fusionar, el
+  PM confirma que las tres existen en Vercel (Production y Preview).
 
 ### HZ-06 · El código de verificación no limita intentos
 - **Severidad:** 🟠 Alto · **Verificado**
@@ -306,6 +310,9 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
   - No hay forma de crear un admin normal ni de quitarle el acceso a un admin.
 - **Decisión:** DEC-048.
 - **Ticket:** `[HZ-19] Aplicar permisos de superadmin en configuración y quitar la contraseña por defecto`
+- **Resuelto en parte (2026-11-03, KAN-31):** ya no hay contraseña por defecto: `seed-admin.ts` exige
+  `ADMIN_EMAIL` y `ADMIN_PASSWORD` y no la muestra, y `prisma/seed.ts` usa `ADMIN_PASSWORD`; los
+  permisos de "Personal y Config", el alta y la baja de admins siguen en KAN-47.
 
 ### HZ-20 · La contraseña queda en `sessionStorage` durante el registro
 - **Severidad:** ⚪ Bajo · **Verificado**
@@ -496,7 +503,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 ### HZ-76 · El enlace del perfil público se podría falsificar
 - **Severidad:** 🟡 Medio · **Sospecha** (análisis del código, no probado)
 - **Evidencia:** el id del enlace se cifra con AES-256-CBC con vector aleatorio y sin firma
-  (`src/lib/utils/encryption.ts:1-31`), con clave de respaldo en el código (HZ-05). En CBC, alterar el
+  (`src/lib/utils/encryption.ts:1-31`), con clave de respaldo en el código (HZ-05; quitada en KAN-31, 2026-11-03). En CBC, alterar el
   vector de un enlace válido cambia el número descifrado, lo que permitiría fabricar enlaces a otros
   estudiantes con perfil público. Además, el enlace cambia en cada visita a `/perfil`.
 - **Ticket:** `[HZ-76] Usar un identificador firmado o aleatorio para el perfil público`

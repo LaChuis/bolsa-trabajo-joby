@@ -27,8 +27,11 @@ const session = await getSession();     // -> { userId: number } | null
 if (!session) redirect("/login");
 ```
 
-- The signing key is `process.env.SESSION_SECRET` (set it in `.env`; the code has a dev fallback —
-  **do not rely on the fallback in production**).
+- The signing key is `process.env.SESSION_SECRET`, read through `getSecreto` from `@/lib/env`. It is
+  **required and has no fallback** (RN-CTA-15), like `ENCRYPTION_KEY` (exactly 32 chars) and
+  `POSTULAR_INTENT_SECRET`: without any of them `next dev`, `next build` and `next start` stop
+  (`next.config.ts` + `src/instrumentation.ts`). Copy `.env.example` to `.env`. Tests get dummy values
+  from `vitest.config.ts`.
 - The cookie is `httpOnly`, `sameSite: "lax"`, `secure` in production, `path: "/"`.
 - `getSession()` returns only `{ userId }`. To get the role or profile, query Prisma:
   `prisma.user.findUnique({ where: { id: session.userId }, include: { estudiante: true, empresa: true } })`.
