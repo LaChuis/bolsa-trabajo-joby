@@ -32,11 +32,11 @@ advertencias) y con la suite en `TZ=UTC` y en `TZ=America/Cancun`. `npm run buil
   - [x] 4.3 Instantes en componentes de cliente (inventario D)
   - [x] 4.4 "Hoy" y año (inventario E)
   - [x] 4.5 Pruebas: `configuracionEstudiante` y una búsqueda sin formatos sin zona en `src`
-- [ ] 5.0 Spec, hallazgos y cierre
-  - [ ] 5.1 RN-GEN-04 ✅ y RN-VAC-04 ✅ con la precisión de 2026-11-03; precisión en DEC-061
-  - [ ] 5.2 "Cómo funciona hoy" en `03-vacante.md` y `08-transversal.md`
-  - [ ] 5.3 HZ-12 resuelto (tabla y detalle)
-  - [ ] 5.4 Suite dos veces, lint, build; `review.md`
+- [x] 5.0 Spec, hallazgos y cierre
+  - [x] 5.1 RN-GEN-04 ✅ y RN-VAC-04 ✅ con la precisión de 2026-11-03; precisión en DEC-061
+  - [x] 5.2 "Cómo funciona hoy" en `03-vacante.md` y `08-transversal.md`
+  - [x] 5.3 HZ-12 resuelto (tabla y detalle)
+  - [x] 5.4 Suite dos veces, lint, build; `review.md`
 
 ## Execution Order
 
