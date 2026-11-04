@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 import type { NextRequest } from "next/server"
+import { RUTAS_CON_REGISTRO_PENDIENTE } from "@/lib/registro/registroPendiente"
 
 export function middleware(request: NextRequest) {
   const registroPendiente = request.cookies.get("registro_pendiente")?.value
@@ -23,10 +24,12 @@ export function middleware(request: NextRequest) {
 
   // 2. Interceptar rutas raíz (/), de login (/login) y de registro (/registro) si hay un registro pendiente
   if (registroPendiente) {
-    if (pathname === "/" || pathname === "/login" || pathname === "/registro") {
+    if ((RUTAS_CON_REGISTRO_PENDIENTE as readonly string[]).includes(pathname)) {
       const url = request.nextUrl.clone()
       url.pathname = "/verificar-correo"
       url.searchParams.set("email", registroPendiente)
+      // HZ-14: si el registro ya no aplica, /verificar-correo/limpiar borra la cookie y regresa aquí
+      url.searchParams.set("desde", `${pathname}${request.nextUrl.search}`)
       return NextResponse.redirect(url)
     }
   }

@@ -35,7 +35,6 @@ vi.mock("./_shared", () => ({ sincronizarHitoPerfilEstudiante: vi.fn() }));
 
 import { suspenderCuentaEstudiante } from "./cuenta";
 import { borrarCuentasProgramadas } from "@/lib/tareaDiaria/cuentasProgramadas";
-import { cancelarRegistroPendienteAction } from "@/actions/auth";
 import { registrarEstudiante } from "@/actions/registro";
 import { registrarEmpresa } from "@/actions/registroEmpresa";
 import { eliminarCuentaNoVerificada } from "@/lib/postulaciones/cascadasCuenta";
@@ -270,20 +269,6 @@ describe("RN-NOT-09 tarea diaria: cuentas dadas de baja con candidatos obsoletos
 });
 
 describe("borrado de registros pendientes", () => {
-    it("cancelacion no borra un usuario verificado despues de la lectura ni limpia cookie", async () => {
-        mocks.read.mockResolvedValue({ ...cuenta(), verifiedAt: null });
-        expect(await cancelarRegistroPendienteAction(cuenta().correo)).toHaveProperty("error");
-        expect(mocks.tx.user.deleteMany).not.toHaveBeenCalled();
-        expect(mocks.cookieDelete).not.toHaveBeenCalled();
-    });
-    it("cancelacion bloquea cascadas y borra solo el ID no verificado", async () => {
-        mocks.read.mockResolvedValue({ ...cuenta(), verifiedAt: null });
-        mocks.tx.user.findUnique.mockResolvedValue({ ...cuenta(), verifiedAt: null });
-        expect(await cancelarRegistroPendienteAction(cuenta().correo)).toMatchObject({ success: true });
-        expect(mocks.tx.$queryRaw).toHaveBeenCalledTimes(5);
-        expect(mocks.tx.user.deleteMany).toHaveBeenCalledWith({ where: { id: 7, verifiedAt: null } });
-        expect(mocks.cookieDelete).toHaveBeenCalledWith("registro_pendiente");
-    });
     it("conserva la expiracion OTP esperada y rechaza una renovacion concurrente", async () => {
         mocks.tx.user.findUnique.mockResolvedValue({ ...cuenta(), verifiedAt: null, otpExpiresAt: ahora });
         expect(await eliminarCuentaNoVerificada(7, cuenta().otpExpiresAt)).toBe(false);
@@ -294,24 +279,23 @@ describe("borrado de registros pendientes", () => {
             id: 7, verifiedAt: null, otpExpiresAt: { equals: cuenta().otpExpiresAt, lt: ahora },
         } });
     });
-    it("cancelacion con count cero devuelve conflicto sin limpiar cookie", async () => {
-        mocks.read.mockResolvedValue({ ...cuenta(), verifiedAt: null });
+    it("RN-CTA-06 un codigo borrado al vencer (null) libera el registro solo si sigue en null", async () => {
+        mocks.tx.user.findUnique.mockResolvedValue({ ...cuenta(), verifiedAt: null, otpExpiresAt: null });
+        expect(await eliminarCuentaNoVerificada(7, null)).toBe(true);
+        expect(mocks.tx.$queryRaw).toHaveBeenCalledTimes(5);
+        expect(mocks.tx.user.deleteMany).toHaveBeenCalledWith({ where: { id: 7, verifiedAt: null, otpExpiresAt: null } });
+    });
+    it("RN-CTA-06 no borra un pendiente cuyo codigo se renovo despues de la lectura", async () => {
+        const renovado = new Date("2026-10-04T12:10:00Z");
+        mocks.tx.user.findUnique.mockResolvedValue({ ...cuenta(), verifiedAt: null, otpExpiresAt: renovado });
+        expect(await eliminarCuentaNoVerificada(7, null)).toBe(false);
+        expect(await eliminarCuentaNoVerificada(7, renovado)).toBe(false);
+        expect(mocks.tx.user.deleteMany).not.toHaveBeenCalled();
+    });
+    it("borrado con count cero aborta con conflicto", async () => {
         mocks.tx.user.findUnique.mockResolvedValue({ ...cuenta(), verifiedAt: null });
         mocks.tx.user.deleteMany.mockResolvedValue({ count: 0 });
-        expect(await cancelarRegistroPendienteAction(cuenta().correo)).toEqual({ error: "El registro cambió. Vuelve a intentarlo." });
-        expect(mocks.cookieDelete).not.toHaveBeenCalled();
-    });
-    it.each(["estudiante", "empresa"])("registro %s no recrea tras verificacion concurrente del correo anterior", async (tipo) => {
-        mocks.read.mockResolvedValue({ ...cuenta(), verifiedAt: null });
-        const datos = {
-            correo: "nuevo@utchetumal.edu.mx", correoAnterior: cuenta().correo, aceptaTerminos: true,
-            password: "password", nombre_comercial: "Empresa", rfc: "RFC", nombre: "Ana", apellidoPaterno: "Perez", cargo_contacto: "RH",
-            matricula: "1234567890", estatus_academico: EstatusAcademico.ACTIVO, carreraId: "1",
-        };
-        const result = tipo === "estudiante" ? await registrarEstudiante(datos) : await registrarEmpresa(datos);
-        expect(result).toMatchObject({ success: false, error: expect.stringContaining("verificado") });
-        expect(mocks.create).not.toHaveBeenCalled();
-        expect(mocks.tx.user.deleteMany).not.toHaveBeenCalled();
+        await expect(eliminarCuentaNoVerificada(7, cuenta().otpExpiresAt)).rejects.toThrow("El registro cambió. Vuelve a intentarlo.");
     });
     it.each(["estudiante", "empresa"])("registro %s conserva la cuenta de matricula/RFC verificada concurrentemente", async (tipo) => {
         mocks.read.mockResolvedValue(null);
@@ -320,8 +304,8 @@ describe("borrado de registros pendientes", () => {
         mocks.rfc.mockResolvedValue({ usuario: pendiente });
         const datos = {
             correo: "nuevo@utchetumal.edu.mx", aceptaTerminos: true, matricula: "1234567890",
-            password: "password", nombre_comercial: "Empresa", rfc: "RFC", nombre: "Ana", apellidoPaterno: "Perez", cargo_contacto: "RH",
-            estatus_academico: EstatusAcademico.ACTIVO, carreraId: "1",
+            password: "password", nombre_comercial: "Empresa", rfc: "AAA010101AAA", nombre: "Ana", apellidoPaterno: "Perez", cargo_contacto: "RH",
+            estatus_academico: EstatusAcademico.ACTIVO, periodo_academico: "3", carreraId: "1",
         };
         const result = tipo === "estudiante" ? await registrarEstudiante(datos) : await registrarEmpresa(datos);
         expect(result).toMatchObject({ success: false, error: expect.stringContaining("verificado") });

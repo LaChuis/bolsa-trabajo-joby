@@ -2,12 +2,14 @@ import { redirect } from "next/navigation"
 import { cookies } from "next/headers"
 import OTPClient from "./OTPClient"
 import { prisma } from "@/lib/prisma"
+import { normalizarCorreo } from "@/lib/registro/esquemas"
 
 interface PageProps {
     searchParams: Promise<{
         email?: string
         redirect?: string
         status?: string
+        desde?: string
     }>
 }
 
@@ -33,6 +35,7 @@ export default async function VerificarCorreoPage({ searchParams }: PageProps) {
     if (!email) {
         redirect("/login")
     }
+    email = normalizarCorreo(email);
 
     const user = await prisma.user.findUnique({
         where: { correo: email },
@@ -40,8 +43,11 @@ export default async function VerificarCorreoPage({ searchParams }: PageProps) {
     });
 
     // SEGURIDAD: Si no existe el usuario o ya está verificado, no debe ver esta pantalla.
+    // HZ-14: una página no puede borrar cookies; el Route Handler borra `registro_pendiente` y
+    // regresa a la página de origen, para que el middleware no vuelva a mandar aquí.
     if (!user || user.verifiedAt) {
-        redirect("/login")
+        const desde = params.desde ? `?desde=${encodeURIComponent(params.desde)}` : ""
+        redirect(`/verificar-correo/limpiar${desde}`)
     }
 
     // Consultar el cooldown restante real en la base de datos

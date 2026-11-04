@@ -14,7 +14,7 @@ export async function POST(request: Request) {
         const body = await request.json().catch(() => null);
         const parsed = z
             .object({
-                email: z.string().email("Correo inválido"),
+                email: z.string().trim().toLowerCase().email("Correo inválido"),
                 otp: z.string().min(6, "Código inválido").max(6, "Código inválido"),
             })
             .safeParse(body);

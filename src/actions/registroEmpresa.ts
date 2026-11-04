@@ -2,104 +2,34 @@
 import { prisma } from "@/lib/prisma"
 import bcrypt from "bcryptjs"
 import { Resend } from "resend"
-import { reenviarOTPAction } from "./auth"
 import { toTitleCase } from "@/lib/toTitleCase"
-import { cookies } from "next/headers"
 import { eliminarCuentaNoVerificada } from "@/lib/postulaciones/cascadasCuenta"
 import { ErrorProcesoSeleccion } from "@/lib/postulaciones/transaccion"
 import { anioEnChetumal } from "@/lib/fechasChetumal"
+import { describirErroresRegistro, registroEmpresaSchema, type DatosRegistroEmpresa } from "@/lib/registro/esquemas"
+import { AVISO_RFC_PENDIENTE, codigoVencido } from "@/lib/registro/registroPendiente"
+import { establecerCookieRegistroPendiente, llevarAPantallaDeCodigo, type ResultadoRegistro } from "./_registroPendiente"
 
 const resend = new Resend(process.env.RESEND_API_KEY)
 
-export async function registrarEmpresa(datos: {
-    correo: string;
-    password: string;
-    nombre_comercial: string;
-    rfc: string;
-    nombre: string;
-    apellidoPaterno: string;
-    apellidoMaterno?: string;
-    cargo_contacto: string;
-    correoAnterior?: string;
-    aceptaTerminos?: boolean;
-    aceptaNotificacionesEmpleo?: boolean;
-}) {
+export async function registrarEmpresa(entrada: DatosRegistroEmpresa): Promise<ResultadoRegistro> {
     try {
-        // Validación obligatoria de términos y condiciones para empresas
-        if (!datos.aceptaTerminos) {
-            return {
-                success: false,
-                error: "La empresa debe aceptar el Aviso de Privacidad y los Términos del Servicio para registrarse."
-            };
+        // RN-CTA-07: el servidor revisa todo lo que revisa el formulario; si algo falla, no se crea nada.
+        // El correo puede ser de cualquier dominio y se guarda sin espacios y en minúsculas (RN-CTA-02).
+        const validacion = registroEmpresaSchema.safeParse(entrada)
+        if (!validacion.success) {
+            return { success: false, error: describirErroresRegistro(validacion.error) }
         }
-
-        // Si la empresa cambió su correo desde la pantalla de verificación, eliminamos el limbo anterior
-        if (datos.correoAnterior && datos.correoAnterior !== datos.correo) {
-            const oldUser = await prisma.user.findUnique({
-                where: { correo: datos.correoAnterior }
-            })
-            if (oldUser && !oldUser.verifiedAt) {
-                if (!await eliminarCuentaNoVerificada(oldUser.id)) {
-                    return { success: false, error: "El registro anterior cambió o ya fue verificado. Vuelve a intentarlo." }
-                }
-            }
-        }
+        const datos = validacion.data
 
         // 1. Verificar si el correo ya existe
         const usuarioExistente = await prisma.user.findUnique({
             where: { correo: datos.correo }
         })
 
-        // Edge Case: Limbo (Abandonó el OTP en intento previo)
+        // RN-CTA-06: un registro pendiente no se modifica; solo se lleva a la pantalla del código
         if (usuarioExistente && !usuarioExistente.verifiedAt) {
-            // Verificar si el código OTP existente aún es válido (no ha expirado)
-            const isOtpValid = usuarioExistente.otpCode && usuarioExistente.otpExpiresAt && new Date() < usuarioExistente.otpExpiresAt
-
-            // Encriptar la contraseña (por si la modificó)
-            const salt = await bcrypt.genSalt(10)
-            const hashedPassword = await bcrypt.hash(datos.password, salt)
-
-            // Actualizar datos de cuenta y perfil empresa por si modificó otros campos
-            await prisma.user.update({
-                where: { id: usuarioExistente.id },
-                data: {
-                    password_hash: hashedPassword,
-                    aceptaTerminos: true,
-                    terminosAceptadosAt: new Date(),
-                    aceptaNotificacionesEmpleo: Boolean(datos.aceptaNotificacionesEmpleo),
-                    empresa: {
-                        update: {
-                            nombre_comercial: datos.nombre_comercial,
-                            rfc: datos.rfc || null,
-                            nombre: toTitleCase(datos.nombre),
-                            apellidoPaterno: toTitleCase(datos.apellidoPaterno),
-                            apellidoMaterno: datos.apellidoMaterno ? toTitleCase(datos.apellidoMaterno) : null,
-                            cargo_contacto: toTitleCase(datos.cargo_contacto),
-                        }
-                    }
-                }
-            })
-
-            // Si el OTP sigue siendo válido, no generamos uno nuevo ni enviamos correo para evitar spam.
-            if (isOtpValid) {
-                const cookieStore = await cookies()
-                cookieStore.set("registro_pendiente", datos.correo, {
-                    httpOnly: true,
-                    secure: process.env.NODE_ENV === "production",
-                    maxAge: 15 * 60,
-                    sameSite: "lax",
-                    path: "/",
-                })
-                return { success: true, redirect: `/verificar-correo?email=${encodeURIComponent(datos.correo)}&status=already_sent` }
-            }
-
-            // Si ya expiró, entonces renovamos el OTP (pasando por el validador de cooldown)
-            const resReenviar = await reenviarOTPAction(datos.correo)
-            if (resReenviar.error) {
-                return { success: false, error: resReenviar.error }
-            }
-
-            return { success: true, redirect: `/verificar-correo?email=${encodeURIComponent(datos.correo)}` }
+            return llevarAPantallaDeCodigo(usuarioExistente)
         }
 
         if (usuarioExistente) {
@@ -113,22 +43,18 @@ export async function registrarEmpresa(datos: {
                 include: { usuario: true }
             })
 
+            if (rfcExistente?.usuario.verifiedAt) {
+                return { success: false, error: "Este RFC ya está registrado por otra empresa." }
+            }
             if (rfcExistente) {
-                if (rfcExistente.usuario.verifiedAt) {
-                    return { success: false, error: "Este RFC ya está registrado por otra empresa." }
-                } else {
-                    // RFC en limbo
-                    // Si ya expiró, eliminamos el usuario viejo para que lo puedan volver a registrar con este RFC
-                    if (rfcExistente.usuario.otpExpiresAt && new Date() > rfcExistente.usuario.otpExpiresAt) {
-                        if (!await eliminarCuentaNoVerificada(rfcExistente.usuario.id, rfcExistente.usuario.otpExpiresAt)) {
-                            return { success: false, error: "El registro de este RFC cambió o ya fue verificado. Vuelve a intentarlo." }
-                        }
-                    } else {
-                        // Si no ha expirado, reenviamos el OTP
-                        const resReenviar = await reenviarOTPAction(rfcExistente.usuario.correo)
-                        if (resReenviar.error) return { success: false, error: resReenviar.error }
-                        return { success: true, redirect: `/verificar-correo?email=${encodeURIComponent(rfcExistente.usuario.correo)}` }
-                    }
+                const pendiente = rfcExistente.usuario
+                // DEC-074: mientras su código no vence, el registro nuevo no continúa (sin reenviar ni mostrar el otro correo)
+                if (!codigoVencido(pendiente.otpExpiresAt)) {
+                    return { success: false, error: AVISO_RFC_PENDIENTE }
+                }
+                // Con el código vencido, se borra ese registro para liberar el RFC
+                if (!await eliminarCuentaNoVerificada(pendiente.id, pendiente.otpExpiresAt)) {
+                    return { success: false, error: "El registro de este RFC cambió o ya fue verificado. Vuelve a intentarlo." }
                 }
             }
         }
@@ -169,14 +95,7 @@ export async function registrarEmpresa(datos: {
         })
 
         // Establecer cookie registro_pendiente
-        const cookieStore = await cookies()
-        cookieStore.set("registro_pendiente", datos.correo, {
-            httpOnly: true,
-            secure: process.env.NODE_ENV === "production",
-            maxAge: 15 * 60,
-            sameSite: "lax",
-            path: "/",
-        })
+        await establecerCookieRegistroPendiente(datos.correo)
 
         // 5. Enviar Correo OTP (Diseño adaptado para Empresas)
         const { data: resendData, error: resendError } = await resend.emails.send({
