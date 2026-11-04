@@ -53,9 +53,11 @@ export const NIVEL_CONEXION = { intentos: 10, ventanaMs: 15 * MIN, bloqueoMs: 15
 export const NIVEL_CUENTA = { intentos: 30, ventanaMs: 60 * MIN, bloqueoMs: 60 * MIN };
 export type Bloqueo = { nivel: "conexion" | "cuenta"; hasta: Date };
 export function consultarBloqueoLogin(correo: string, ip: string, ahora?: Date): Promise<Bloqueo | null>;
-export function registrarFalloLogin(correo: string, ip: string, ahora?: Date): Promise<{ cuentaRecienBloqueada: boolean }>;
-export function limpiarFallosConexion(correo: string, ip: string): Promise<void>;
-export function quitarBloqueosLogin(correo: string): Promise<void>;
+export function reservarIntentoLogin(correo: string, ip: string, ahora?: Date): Promise<{ conexion: number; cuenta: number }>;
+export function nivelExcedido(reserva): "conexion" | "cuenta" | null;
+export function registrarFalloLogin(correo: string, ip: string, reserva, ahora?: Date): Promise<{ cuentaRecienBloqueada: boolean }>;
+export function devolverIntentoLogin(correo: string, ip: string): Promise<void>;
+export function quitarBloqueosLogin(correo: string): PrismaPromise; // va en la transacción del cambio de contraseña
 
 // credenciales.ts
 export type ResultadoCredenciales =
@@ -95,11 +97,21 @@ model ContadorIntentos {
 intentos_otp_fallidos Int @default(0)
 ```
 
-**Registro atómico de un fallo.** Es una sola sentencia `INSERT … ON CONFLICT ("clave") DO UPDATE` que
-suma 1 si la ventana sigue abierta, o reinicia en 1 si ya pasó, y devuelve `intentos`. Si llega al
-límite, un `UPDATE … WHERE "bloqueadoHasta" IS NULL OR "bloqueadoHasta" <= ahora` pone el bloqueo. Esa
-condición también decide quién envía el correo del nivel 2: solo la petición que puso el bloqueo, aunque
-lleguen varias a la vez. `vence` es `ahora + ventana + bloqueo`.
+**El intento se cuenta antes de comparar.** Con un bloqueo vigente se responde sin contar. Si no hay
+bloqueo, cada nivel suma 1 con una sola sentencia `INSERT … ON CONFLICT ("clave") DO UPDATE`: suma si la
+ventana sigue abierta o reinicia en 1 si ya pasó, y devuelve `intentos`.
+- Si un nivel pasó de su límite, se responde bloqueo sin llamar a bcrypt. Así, aunque lleguen muchas
+  peticiones a la vez, nunca se comparan más de 10 por conexión ni 30 por cuenta en cada ventana. La
+  revisión de KAN-52 lo encontró con una ráfaga en paralelo.
+- Si la contraseña falla, o el intento pasó del límite, los niveles que llegaron a su límite se bloquean
+  con `UPDATE … WHERE "bloqueadoHasta" IS NULL OR "bloqueadoHasta" <= ahora`. Esa condición también
+  decide quién envía el correo del nivel 2: solo la petición que puso el bloqueo. El correo sale con
+  `after()`, después de responder, así que el tiempo de respuesta no revela si la cuenta existe.
+- Si la contraseña es correcta, se borra la fila de la conexión y la cuenta recupera el intento
+  (`GREATEST("intentos" - 1, 0)`).
+- `vence` es `ahora + ventana + bloqueo`.
+- Las fechas del SQL directo van como texto ISO con `::timestamp`, en UTC como las de Prisma, sin
+  depender de la zona de la sesión de PostgreSQL.
 
 **Intento del código.** `updateMany({ where: { id, verifiedAt: null, intentos_otp_fallidos: { lt: 5 } },
 data: { intentos_otp_fallidos: { increment: 1 } } })` reserva el intento antes de comparar. PostgreSQL
@@ -126,12 +138,13 @@ borra al acertar. Cada código nuevo (registro o reenvío) pone el contador en 0
 
 ### Tokens firmados
 
-Son JWT HS256 con `jose`, con `sub` (id), `correo` y `uso`. Cada uso tiene su propia clave derivada, así
+Son JWT HS256 con `jose`, con `sub` (id), `uso` (`aud`) y una huella HMAC del correo (`h`). El token va
+firmado, no cifrado, así que no lleva el correo. Cada uso tiene su propia clave derivada, así
 que un token de un uso no sirve para otro ni como sesión:
 
 - **cookie:** 15 minutos, como la cookie de hoy;
 - **enlace del correo:** 7 días (RN-CTA-05);
-- **app:** 15 minutos.
+- **app:** 24 horas, para que la app pueda esperar la escalera de reenvío sin volver a pedir la contraseña.
 
 Al leer un token se comprueba que la cuenta exista, que tenga el mismo correo y que siga sin verificar.
 Así un enlace viejo no sirve para otro registro con el mismo correo.
@@ -235,8 +248,10 @@ Con `npm run dev` y una base temporal:
   en Vercel. Cada uso tiene su etiqueta, así que un token de un uso no sirve para otro. Las firmas solo
   se validan en el servidor de Node, no en el middleware de Edge.
 - **El paso 1 de la empresa recibe la contraseña** para no cambiarle al dueño lo que ya ve hoy.
-- **Volver a registrarse con otra contraseña dice "Este correo ya está registrado en Joby."**, como una
-  cuenta verificada, para no revelar qué registros están pendientes.
+- **Registrarse con un correo que ya existe siempre revisa la contraseña**, también si la cuenta está
+  verificada. Con otra contraseña dice "Este correo ya está registrado en Joby.", igual que una cuenta
+  verificada. Así el registro no revela qué correos están pendientes, ni por el mensaje, ni por el
+  tiempo, ni por el límite.
 - **El bloqueo de reenvíos (después del cuarto) se queda hasta la limpieza de los 7 días**, porque el
   login ya no lo reinicia. Va como pregunta al PM en la revisión.
 

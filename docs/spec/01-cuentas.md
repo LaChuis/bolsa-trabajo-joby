@@ -40,8 +40,11 @@ Vinculación si la UT desactiva los correos de egresados (DEC-004, P-GEN-04).
    - con la misma contraseña, lleva a la pantalla del código; si el código ya no sirve, pide uno nuevo
      con la espera de reenvío vigente;
    - con otra contraseña dice "Este correo ya está registrado en Joby.", como con una cuenta
-     verificada. No reenvía nada ni da acceso a la pantalla del código. Esa revisión cuenta en el límite
-     de intentos del login (RN-CTA-18).
+     verificada. No reenvía nada ni da acceso a la pantalla del código.
+
+   Con una cuenta verificada también se revisa la contraseña, y siempre dice lo mismo. Así un registro
+   pendiente y una cuenta verificada tardan lo mismo y cuentan igual en el límite del login
+   (RN-CTA-18); el registro no revela cuál es cuál.
 5. Si la matrícula es de otro registro sin verificar (RN-CTA-06, DEC-074):
    - con el código vencido, o ya borrado al vencer, borra esa cuenta y continúa;
    - con el código vigente, no continúa y muestra un aviso que no revela el otro correo.
@@ -351,11 +354,18 @@ Decisión: 🟢 Aprobada (DEC-007, DEC-075) · Código: ✅ Cumple (KAN-52)
 - Aplica igual en la app (`/api/v1`) (DEC-064).
 - **Cómo quedó (KAN-52):**
   - Se cuenta por el correo escrito, exista o no, así que el bloqueo tampoco revela cuentas.
+  - El intento se cuenta antes de comparar la contraseña. Si rebasa el límite, se responde bloqueo sin
+    compararla, así que ni con peticiones en paralelo se prueban más contraseñas de las permitidas.
   - Mientras dura el bloqueo, ni la contraseña correcta entra.
-  - Un login correcto borra el contador de su conexión; el de la cuenta vence solo.
+  - Un login correcto borra el contador de su conexión y devuelve su intento a la cuenta; los demás
+    fallos de la cuenta vencen solos.
+  - El correo al dueño sale después de responder, así que el tiempo de respuesta no revela si la cuenta
+    existe.
+  - Restablecer la contraseña quita los bloqueos en la misma transacción que la cambia.
   - La IP sale de `x-forwarded-for`, que en Vercel no se puede falsificar, y se guarda como HMAC.
-  - Cuentan igual el login de la web y de la app, "Reactivar cuenta" y volver a registrarse con el
-    correo de un registro pendiente, porque los cuatro revisan una contraseña.
+  - Cuentan igual el login de la web y de la app, "Reactivar cuenta" y registrarse con un correo que ya
+    existe, porque los cuatro revisan una contraseña. Cambiar la contraseña y darse de baja piden sesión
+    y todavía no cuentan (HZ-98).
   - Los mensajes de espera y el correo al dueño son provisionales, por confirmar con el PM (fila 27 de
     "Detalles por definir" en `tickets.md`).
   - La tarea diaria borra los contadores vencidos (`contadoresVencidos`).
@@ -399,4 +409,4 @@ P-CTA-01 a P-CTA-10 en [`preguntas-abiertas.md`](preguntas-abiertas.md#cuentas).
 ## 5. Hallazgos relacionados
 
 HZ-01, HZ-05, HZ-06, HZ-07, HZ-08, HZ-10, HZ-11, HZ-14, HZ-20, HZ-21, HZ-31, HZ-32, HZ-37, HZ-38,
-HZ-39, HZ-41, HZ-45, HZ-84, HZ-93, HZ-94, HZ-95 en [`hallazgos.md`](hallazgos.md).
+HZ-39, HZ-41, HZ-45, HZ-84, HZ-93, HZ-94, HZ-95, HZ-97, HZ-98 en [`hallazgos.md`](hallazgos.md).

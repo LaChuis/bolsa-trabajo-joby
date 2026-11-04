@@ -113,6 +113,8 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-94 | ⚪ Bajo | 0 | CTA | Dos acciones del registro revelan si un correo es de empresa o tiene un registro pendiente | — | KAN-52 ✅ |
 | HZ-95 | ⚪ Bajo | 0 | CTA | Un enlace con `?email=` pone a cualquiera en la pantalla del código de otro correo | — | KAN-52 ✅ |
 | HZ-96 | 🟡 Medio | 0 | EMP | El registro de empresa crea la cuenta antes de enviar el código y falla si el envío falla | — | KAN-29 |
+| HZ-97 | 🟡 Medio | 0 | CTA | Alguien puede registrar el correo de otra persona con su propia contraseña | Por decidir con el PM | — |
+| HZ-98 | ⚪ Bajo | 0 | CTA | Cambiar la contraseña y darse de baja revisan la contraseña sin límite de intentos | — | — |
 
 ---
 
@@ -654,6 +656,25 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 - **Cuándo pasa:** solo cuando el envío falla, por ejemplo al agotarse los 100 correos al día del plan
   gratis de Resend. ZeptoMail entra antes de que haya usuarios reales (DEC-066).
 - **Ticket:** KAN-29, que cambia ese envío.
+
+### HZ-97 · Alguien puede registrar el correo de otra persona con su propia contraseña
+- **Severidad:** 🟡 Medio · **Verificado en código** (2026-11-04, revisión de KAN-52; no es una regresión)
+- **Evidencia:** el registro (`src/actions/registro.ts`, `src/actions/registroEmpresa.ts`) acepta cualquier
+  correo con la contraseña que escriba quien se registra. El correo del código le llega al dueño del
+  correo, y el botón vale 7 días en cualquier navegador (`/verificar-correo/abrir`). Si el dueño lo abre
+  y escribe el código, la cuenta queda verificada con la contraseña del tercero, a nombre del dueño.
+  Antes de KAN-52 pasaba igual con el enlace `?email=`.
+- **Relacionado:** HZ-07 (resuelto en KAN-32), RN-CTA-06.
+- **Opciones para el PM:** pedir una contraseña nueva al verificar desde el botón del correo, o agregar al
+  correo "si no te registraste, ignora este correo".
+
+### HZ-98 · Cambiar la contraseña y darse de baja revisan la contraseña sin límite de intentos
+- **Severidad:** ⚪ Bajo · **Verificado en código** (2026-11-04, revisión de KAN-52)
+- **Evidencia:** `src/actions/perfil/cuenta.ts:161` (cambiar la contraseña) y `:207` (darse de baja)
+  comparan la contraseña actual con `bcrypt.compare`, sin `comprobarCredenciales`
+  (`src/lib/auth/credenciales.ts`), así que no cuentan en el límite de RN-CTA-18.
+- **Cuándo pasa:** solo con una sesión abierta, por ejemplo en una computadora compartida que alguien
+  dejó con la sesión iniciada.
 
 ## Etapa 2 · Funciones extra (congelar o definir después, DEC-058)
 

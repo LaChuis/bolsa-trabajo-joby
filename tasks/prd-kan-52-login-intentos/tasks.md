@@ -39,12 +39,12 @@ Detalle técnico en `techspec.md`. Puerta de cada tarea:
   - [x] 5.2 Pruebas de las rutas
 - [x] 6.0 Tarea diaria
   - [x] 6.1 Trabajo `contadoresVencidos` y su prueba
-- [ ] 7.0 Verificación y spec
+- [x] 7.0 Verificación y spec
   - [x] 7.1 `npx vitest run` (UTC y `America/Cancun`), `npx tsc --noEmit`, `npm run lint`,
         `npm run build`, `prisma migrate status`
   - [x] 7.2 Revisión en `npm run dev` con una base temporal
   - [x] 7.3 `01-cuentas.md`, `hallazgos.md`, `tickets.md`
-  - [ ] 7.4 `review.md`
+  - [x] 7.4 `review.md`
 
 ## Execution Order
 

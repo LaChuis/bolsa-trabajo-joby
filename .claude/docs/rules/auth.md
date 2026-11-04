@@ -55,9 +55,11 @@ Never store or log a plaintext password. The hash column is `user.password_hash`
 - Company area: `src/app/empresa/(dashboard)/*` — `rol === "EMPRESA"`; entity in `user.empresa`.
 - Admin area: `src/app/admin/(dashboard)/*` — `rol === "ADMIN"`.
 
-Every password check goes through `comprobarCredenciales` (`@/lib/auth/credenciales`): web and app login,
-"Reactivar cuenta" and re-registering with a pending email. It applies the two-level attempt limit
-stored in the `ContadorIntentos` table (`@/lib/auth/limiteIntentos`, RN-CTA-18). It also compares against
+Every password check without a session goes through `comprobarCredenciales` (`@/lib/auth/credenciales`):
+web and app login, "Reactivar cuenta" and registering with an existing email. Changing the password and
+deleting the account still compare directly (HZ-98). It applies the two-level attempt limit stored in the
+`ContadorIntentos` table (`@/lib/auth/limiteIntentos`, RN-CTA-18). It counts the attempt **before** the
+bcrypt compare, so parallel requests cannot test more passwords than the limit. It also compares against
 a dummy hash for unknown emails and always answers "Credenciales incorrectas." for unknown email or wrong
 password. Never compare a password with `bcrypt.compare` directly in a new endpoint.
 
