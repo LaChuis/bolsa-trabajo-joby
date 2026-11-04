@@ -70,6 +70,10 @@ defer to the rules above and the real code when they conflict.
 ## Conventions
 
 - Never commit secrets; build absolute URLs from `NEXT_PUBLIC_APP_URL` / `VERCEL_*`, not hardcoded hosts.
+- Env vars are listed in `.env.example` (copy it to `.env`). `SESSION_SECRET`, `ENCRYPTION_KEY` (32 chars) and
+  `POSTULAR_INTENT_SECRET` are required: without them `next dev/build/start` stop (RN-CTA-15, `src/lib/env.ts`).
+  Feature switches live in `src/lib/interruptores.ts` (RN-GEN-01/02). Scheduled work goes in the daily task
+  `/api/cron/diaria` (`src/lib/tareaDiaria/`, `vercel.json`), not in new cron routes.
 - Reuse `@/components/ui`; add missing primitives with `npx shadcn@latest add <name>`.
 - Run `npm run lint` and `npm run build` before considering a change done.
 - Schema changes always go with a migration: `npx prisma migrate dev --name <cambio>` (it also runs

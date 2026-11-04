@@ -145,9 +145,9 @@ Referencia, sin fechas (DEC-077). El orden de trabajo está en el reparto de [`t
 
 | Etapa | Objetivo | Contenido | ¿Necesita decisiones? |
 |---|---|---|---|
-| **0 · Estabilizar** | Que la base funcione y sea segura | Hallazgos `HZ-…` marcados como Etapa 0 en [`hallazgos.md`](hallazgos.md) | Ya decididas |
+| **0 · Estabilizar** | Que la base funcione y sea segura | Hallazgos `HZ-…` marcados como Etapa 0 en [`hallazgos.md`](hallazgos.md). En `develop` desde el 2026-11-03: migraciones (KAN-26), tarea diaria (KAN-28) y claves obligatorias (KAN-31); sus pasos en producción van en el ticket 28 | Ya decididas |
 | **1 · Reglas del MVP** | Responder las preguntas abiertas, dominio por dominio | [`preguntas-abiertas.md`](preguntas-abiertas.md) | Es la etapa |
-| **2 · Congelar extras** | Que las funciones extra no puedan romper el núcleo | Interruptores para reloj, suscripciones y CV con IA; cortes de acoplamiento (`HZ-…` Etapa 2). Comunidad, chat, testimonios, experiencias y recomendaciones se definen después (DEC-058) | ✅ DEC-058, DEC-060 |
+| **2 · Congelar extras** | Que las funciones extra no puedan romper el núcleo | Interruptores para reloj, suscripciones y CV con IA (✅ en `develop`, KAN-30, 2026-11-03); cortes de acoplamiento (`HZ-…` Etapa 2). Comunidad, chat, testimonios, experiencias y recomendaciones se definen después (DEC-058) | ✅ DEC-058, DEC-060 |
 | **3 · Simplificar el núcleo** | Aplicar las reglas aprobadas de cuentas, empresa, vacante, postulación y avisos | Tickets derivados de `01` a `04`, `06` y `08` | Ya decididas (Etapa 1) |
 | **4 · Herramientas de la escuela** | Que el admin pueda administrar estados sin dejar limbos | Tickets derivados de `05` y `07` | Ya decididas (Etapa 1) |
 | **5 · Pruebas de punta a punta** | Probar el flujo completo por rol | Casos de QA desde este spec, base de staging | — |
