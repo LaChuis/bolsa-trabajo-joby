@@ -19,13 +19,13 @@ advertencias) y con la suite en `TZ=UTC` y en `TZ=America/Cancun`. `npm run buil
   - [x] 2.4 `vacanteEstatus.server.ts` con el corte de Chetumal
   - [x] 2.5 `PostularButton` con `recibePostulaciones` y el perfil público que lo calcula
   - [x] 2.6 Pruebas: `vacanteEstatus`, intención, postular, vencimiento al abrir, botón
-- [ ] 3.0 "Como mínimo mañana" y cómo se guarda la fecha límite
-  - [ ] 3.1 `vacanteFechaLimite.ts` sobre el módulo; `fechaLimiteParaGuardar` (00:00Z)
-  - [ ] 3.2 `vacanteForm.ts`: `fechaLimiteParaFormulario`
-  - [ ] 3.3 `actions/vacantes.ts`: guardar y leer con el módulo
-  - [ ] 3.4 Aviso "Recibe postulaciones hasta el …, 23:59 (hora de Chetumal)" en `FormularioVacante`,
+- [x] 3.0 "Como mínimo mañana" y cómo se guarda la fecha límite
+  - [x] 3.1 `vacanteFechaLimite.ts` sobre el módulo; `fechaLimiteParaGuardar` (00:00Z)
+  - [x] 3.2 `vacanteForm.ts`: `fechaLimiteParaFormulario`
+  - [x] 3.3 `actions/vacantes.ts`: guardar y leer con el módulo
+  - [x] 3.4 Aviso "Recibe postulaciones hasta el …, 23:59 (hora de Chetumal)" en `FormularioVacante`,
         `ExtenderVacanteModal` y el detalle del estudiante
-  - [ ] 3.5 Pruebas: mínimo mañana a las 20:00, guardado a las 00:00Z, texto del aviso
+  - [x] 3.5 Pruebas: mínimo mañana a las 20:00, guardado a las 00:00Z, texto del aviso
 - [ ] 4.0 Fechas en pantallas y correos
   - [ ] 4.1 Fechas de calendario (inventario C)
   - [ ] 4.2 Instantes en servidor y correos (inventario D: acciones y `lib`)

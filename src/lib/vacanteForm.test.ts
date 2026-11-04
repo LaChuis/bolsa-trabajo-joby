@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import {
   parseSueldo,
-  formatFechaToLocalString,
+  fechaLimiteParaFormulario,
   vacanteFormSchema,
 } from "./vacanteForm";
 
@@ -23,36 +23,39 @@ describe("parseSueldo", () => {
   });
 });
 
-describe("formatFechaToLocalString", () => {
+describe("fechaLimiteParaFormulario", () => {
   beforeEach(() => {
     vi.useFakeTimers();
-    vi.setSystemTime(new Date(2026, 5, 15, 12, 0, 0));
+    vi.setSystemTime(new Date("2026-06-15T17:00:00.000Z")); // 15 jun, 12:00 en Chetumal
   });
 
   afterEach(() => {
     vi.useRealTimers();
   });
 
-  it("formatea un Date local a YYYY-MM-DD", () => {
-    expect(formatFechaToLocalString(new Date(2026, 5, 16))).toBe("2026-06-16");
-    expect(formatFechaToLocalString(new Date(2026, 0, 5))).toBe("2026-01-05");
+  it.each([
+    ["00:00Z (Vercel)", "2026-06-16T00:00:00.000Z"],
+    ["05:00Z (equipo en Chetumal)", "2026-06-16T05:00:00.000Z"],
+  ])("RN-VAC-04 lee la fecha límite guardada a las %s como la misma fecha de calendario", (_variante, guardada) => {
+    expect(fechaLimiteParaFormulario(new Date(guardada))).toBe("2026-06-16");
+    expect(fechaLimiteParaFormulario(guardada)).toBe("2026-06-16");
   });
 
   it("usa la fecha mínima (mañana) para null/undefined/vacío", () => {
-    expect(formatFechaToLocalString(null)).toBe("2026-06-16");
-    expect(formatFechaToLocalString(undefined)).toBe("2026-06-16");
-    expect(formatFechaToLocalString("")).toBe("2026-06-16");
+    expect(fechaLimiteParaFormulario(null)).toBe("2026-06-16");
+    expect(fechaLimiteParaFormulario(undefined)).toBe("2026-06-16");
+    expect(fechaLimiteParaFormulario("")).toBe("2026-06-16");
   });
 
   it("usa la fecha mínima para una entrada inválida", () => {
-    expect(formatFechaToLocalString("no-es-fecha")).toBe("2026-06-16");
+    expect(fechaLimiteParaFormulario("no-es-fecha")).toBe("2026-06-16");
   });
 });
 
 describe("vacanteFormSchema", () => {
   beforeEach(() => {
     vi.useFakeTimers();
-    vi.setSystemTime(new Date(2026, 5, 15, 12, 0, 0));
+    vi.setSystemTime(new Date("2026-06-15T17:00:00.000Z")); // 15 jun, 12:00 en Chetumal
   });
 
   afterEach(() => {
@@ -86,6 +89,12 @@ describe("vacanteFormSchema", () => {
 
   it("rechaza una fecha de cierre en el pasado", () => {
     expect(vacanteFormSchema.safeParse({ ...base, fecha_limite: "2026-06-10" }).success).toBe(false);
+  });
+
+  it("RN-GEN-04 a las 20:00 de Chetumal acepta mañana como fecha de cierre", () => {
+    vi.setSystemTime(new Date("2026-06-16T01:00:00.000Z")); // 15 jun, 20:00 en Chetumal; 16 jun en UTC
+    expect(vacanteFormSchema.safeParse({ ...base, fecha_limite: "2026-06-16" }).success).toBe(true);
+    expect(vacanteFormSchema.safeParse({ ...base, fecha_limite: "2026-06-15" }).success).toBe(false);
   });
 
   it("rechaza una fecha de calendario inexistente", () => {

@@ -4,7 +4,12 @@ import * as React from "react"
 import { Calendar, X } from "lucide-react"
 import { toast } from "sonner"
 import { extenderVacanteAction } from "@/actions/vacantes"
-import { getMinimaFechaCierreVacanteString } from "@/lib/vacanteFechaLimite"
+import {
+    esFechaCierreVacanteValida,
+    getMinimaFechaCierreVacanteString,
+    textoCierrePostulaciones,
+    TEXTO_CIERRE_POSTULACIONES_SIN_FECHA,
+} from "@/lib/vacanteFechaLimite"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -22,6 +27,9 @@ export default function ExtenderVacanteModal({
 }: ExtenderVacanteModalProps) {
     const [fecha, setFecha] = React.useState(getMinimaFechaCierreVacanteString())
     const [isPending, setIsPending] = React.useState(false)
+    const avisoCierre = esFechaCierreVacanteValida(fecha)
+        ? textoCierrePostulaciones(fecha)
+        : TEXTO_CIERRE_POSTULACIONES_SIN_FECHA
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault()
@@ -76,6 +84,7 @@ export default function ExtenderVacanteModal({
                         onChange={(e) => setFecha(e.target.value)}
                         required
                     />
+                    <p className="text-xs text-gray-600 font-medium">{avisoCierre}.</p>
                     <p className="text-xs text-gray-500">Solo fechas a partir de mañana. La vacante volverá a estado Abierta.</p>
                 </div>
 

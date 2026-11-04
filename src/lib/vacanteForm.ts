@@ -3,6 +3,7 @@ import {
   esFechaCierreVacanteValida,
   getMinimaFechaCierreVacanteString,
 } from "@/lib/vacanteFechaLimite";
+import { fechaGuardadaComoCalendario, type FechaCalendario } from "@/lib/fechasChetumal";
 
 /** Rango de horario "HH:MM - HH:MM" en formato 24h. */
 export const horarioRegex =
@@ -66,17 +67,14 @@ export function parseSueldo(raw: string | undefined): number | null {
 }
 
 /**
- * Formatea una fecha a "YYYY-MM-DD" en hora local. Si la entrada es vacía o
- * inválida, devuelve la fecha mínima permitida (mañana).
+ * Fecha límite guardada como "AAAA-MM-DD" para el input de fecha. Se lee la fecha de calendario (en
+ * UTC), no la del navegador, que la correría un día. Si la entrada es vacía o inválida, devuelve la
+ * fecha mínima permitida (mañana en Chetumal).
  */
-export function formatFechaToLocalString(
+export function fechaLimiteParaFormulario(
   fechaInput: Date | string | number | null | undefined,
-): string {
-  if (!fechaInput) return getMinimaFechaCierreVacanteString();
-  const d = new Date(fechaInput);
-  if (isNaN(d.getTime())) return getMinimaFechaCierreVacanteString();
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}-${m}-${day}`;
+): FechaCalendario {
+  if (fechaInput == null || fechaInput === "") return getMinimaFechaCierreVacanteString();
+  if (Number.isNaN(new Date(fechaInput).getTime())) return getMinimaFechaCierreVacanteString();
+  return fechaGuardadaComoCalendario(fechaInput);
 }

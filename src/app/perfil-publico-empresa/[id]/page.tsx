@@ -15,7 +15,8 @@ import {
     ExternalLink,
     CheckCircle2,
     Award,
-    BellRing
+    BellRing,
+    CalendarClock
 } from "lucide-react";
 import Link from "next/link";
 import ShareButton from "@/components/ShareButton";
@@ -34,6 +35,8 @@ import { obtenerTestimoniosEmpresaAction } from "@/actions/empresas/testimonios"
 import SeccionTestimoniosEmpresa from "@/components/empresa/SeccionTestimoniosEmpresa";
 import { leerIntencionPostular } from "@/lib/intentPostulacion";
 import { esVisibleParaEstudiantes, filtroFechaLimiteVigente } from "@/lib/vacanteEstatus";
+import { textoCierrePostulaciones } from "@/lib/vacanteFechaLimite";
+import { fechaGuardadaComoCalendario } from "@/lib/fechasChetumal";
 
 interface Params {
     params: Promise<{ id: string }>;
@@ -550,6 +553,14 @@ export default async function EmpresaPublicPage({ params, searchParams }: Params
                                             <span className="text-xs font-bold text-gray-700">{highlightedVacante.municipio || "Chetumal"}</span>
                                         </div>
                                     </div>
+
+                                    {/* RN-VAC-04: hasta cuándo recibe postulaciones, en la hora oficial */}
+                                    {highlightedVacante.fecha_limite && recibePostulaciones && (
+                                        <p className="flex items-center gap-2 text-sm font-bold text-teal-700 mb-6">
+                                            <CalendarClock className="w-4 h-4 shrink-0" aria-hidden="true" />
+                                            {textoCierrePostulaciones(fechaGuardadaComoCalendario(highlightedVacante.fecha_limite))}
+                                        </p>
+                                    )}
 
                                     {/* Descripción larga de la vacante */}
                                     <div className="bg-gray-50/50 rounded-3xl p-6 border border-gray-100 mb-8">

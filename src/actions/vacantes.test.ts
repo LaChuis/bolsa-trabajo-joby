@@ -224,6 +224,30 @@ describe("Phase2 vacantes", () => {
         expect((await crearVacanteAction({ ...datos, fecha_limite: "2099-02-30" })).success).toBe(false);
         expect(mocks.crearVacante).not.toHaveBeenCalled();
     });
+    it("RN-GEN-04 a las 20:00 de Chetumal acepta mañana y la guarda a las 00:00Z", async () => {
+        vi.useFakeTimers({ toFake: ["Date"] });
+        vi.setSystemTime(new Date("2026-11-04T01:00:00.000Z")); // 3 nov, 20:00 en Chetumal; 4 nov en UTC
+        try {
+            expect((await crearVacanteAction({ ...datos, fecha_limite: "2026-11-04" })).success).toBe(true);
+            expect(mocks.crearVacante).toHaveBeenCalledWith({
+                data: expect.objectContaining({ fecha_limite: new Date("2026-11-04T00:00:00.000Z") }),
+            });
+            expect((await crearVacanteAction({ ...datos, fecha_limite: "2026-11-03" })).success).toBe(false);
+            expect(await extenderVacanteAction(5, "2026-11-04")).toMatchObject({ success: true });
+            expect(mocks.actualizarVacante).toHaveBeenCalledWith(expect.objectContaining({
+                data: expect.objectContaining({ fecha_limite: new Date("2026-11-04T00:00:00.000Z") }),
+            }));
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+    it("RN-VAC-04 al editar conserva la fecha guardada a las 05:00Z como la misma fecha", async () => {
+        mocks.vacante.mockResolvedValue({ ...vacante, fecha_limite: new Date("2099-06-20T05:00:00.000Z") });
+        expect((await editarVacanteAction(5, datos)).success).toBe(true);
+        expect(mocks.actualizarVacante).toHaveBeenCalledWith(expect.objectContaining({
+            data: expect.objectContaining({ fecha_limite: new Date("2099-06-20T00:00:00.000Z") }),
+        }));
+    });
     it("exige fecha nueva cuando la original ya venció", async () => {
         mocks.vacante.mockResolvedValue({ ...vacante, fecha_limite: new Date(2020, 0, 1) });
         expect((await editarVacanteAction(5, { ...datos, fecha_limite: "2020-01-01" })).success).toBe(false);

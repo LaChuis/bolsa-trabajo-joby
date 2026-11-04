@@ -23,11 +23,16 @@ import SelectorEstadoMunicipio from "@/components/SelectorEstadoMunicipio"
 import SelectorHabilidades from "@/components/empresa/SelectorHabilidades"
 import SelectorIdiomas from "@/components/empresa/SelectorIdiomas"
 import { separarHabilidadesEIdiomas } from "@/lib/habilidadesVacante"
-import { getMinimaFechaCierreVacanteString } from "@/lib/vacanteFechaLimite"
+import {
+    getMinimaFechaCierreVacanteString,
+    textoCierrePostulaciones,
+    TEXTO_CIERRE_POSTULACIONES_SIN_FECHA,
+} from "@/lib/vacanteFechaLimite"
+import { esFechaCalendario } from "@/lib/fechasChetumal"
 import {
     vacanteFormSchema,
     parseSueldo,
-    formatFechaToLocalString,
+    fechaLimiteParaFormulario,
     horarioRegex,
     type VacanteFormValues,
 } from "@/lib/vacanteForm"
@@ -78,13 +83,18 @@ export default function FormularioVacante({ onSuccess, onCancel, vacanteAEditar 
             sueldo_min: vacanteAEditar?.sueldo_min != null ? String(vacanteAEditar.sueldo_min) : "",
             sueldo_max: vacanteAEditar?.sueldo_max != null ? String(vacanteAEditar.sueldo_max) : "",
             numPosiciones: vacanteAEditar?.numPosiciones != null ? vacanteAEditar.numPosiciones : 1,
-            fecha_limite: formatFechaToLocalString(vacanteAEditar?.fecha_limite),
+            fecha_limite: fechaLimiteParaFormulario(vacanteAEditar?.fecha_limite),
         },
     })
 
     const estadoActual = watch("estado")
     const municipioActual = watch("municipio")
     const tipoContrato = watch("tipo_contrato")
+    const fechaLimiteElegida = watch("fecha_limite")
+    // Una fecha conservada al editar puede no cumplir el mínimo; el aviso se muestra con la que sí es real.
+    const avisoCierre = esFechaCalendario(fechaLimiteElegida ?? "")
+        ? textoCierrePostulaciones(fechaLimiteElegida)
+        : TEXTO_CIERRE_POSTULACIONES_SIN_FECHA
 
     const onSubmit = async (data: VacanteFormValues) => {
         if (habilidadesSeleccionadas.length === 0 && idiomasSeleccionados.length === 0) {
@@ -402,7 +412,7 @@ export default function FormularioVacante({ onSuccess, onCancel, vacanteAEditar 
                                 min={(() => {
                                     const minima = getMinimaFechaCierreVacanteString()
                                     if (!vacanteAEditar?.fecha_limite) return minima
-                                    const original = formatFechaToLocalString(vacanteAEditar.fecha_limite)
+                                    const original = fechaLimiteParaFormulario(vacanteAEditar.fecha_limite)
                                     return original >= minima ? original : minima
                                 })()}
                                 className={cn(errors.fecha_limite && "border-red-500 focus-visible:ring-red-200")}
@@ -411,6 +421,7 @@ export default function FormularioVacante({ onSuccess, onCancel, vacanteAEditar 
                             {errors.fecha_limite && (
                                 <p className="text-xs text-red-500">{errors.fecha_limite.message}</p>
                             )}
+                            <p className="text-xs text-gray-600 font-medium">{avisoCierre}.</p>
                             <p className="text-xs text-gray-500">
                                 Solo puedes elegir fechas a partir de mañana.
                             </p>
