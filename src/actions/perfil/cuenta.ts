@@ -8,6 +8,7 @@ import bcrypt from "bcryptjs";
 import { sincronizarHitoPerfilEstudiante } from "./_shared";
 import { ErrorProcesoSeleccion, ejecutarTransaccionSeleccion } from "@/lib/postulaciones/transaccion";
 import { bloquearCuentaCascada, bloquearCascadasCuenta, liberarPlazasPorSuspensionEstudiante, omitirOutboxCuenta } from "@/lib/postulaciones/cascadasCuenta";
+import { formatearInstante } from "@/lib/fechasChetumal";
 
 export async function actualizarConfiguracionEstudiante(data: {
     nombre: string;
@@ -243,11 +244,7 @@ export async function suspenderCuentaEstudiante(data: {
         });
 
         // 3. Enviar correo de aviso
-        const fechaFormateada = fechaLimite.toLocaleDateString("es-MX", {
-            day: "numeric",
-            month: "long",
-            year: "numeric"
-        });
+        const fechaFormateada = formatearInstante(fechaLimite, "larga");
 
         await sendEmail({
             to: usuario.correo,

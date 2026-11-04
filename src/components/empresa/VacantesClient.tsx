@@ -27,6 +27,7 @@ import {
     clasesTarjetaVacanteEstatus,
     etiquetaEstatusVacante,
 } from "@/lib/vacanteEstatus"
+import { formatearFechaGuardada } from "@/lib/fechasChetumal"
 
 export type FiltroVacantes = "activas" | "vencidas" | "cerradas"
 
@@ -215,7 +216,7 @@ export default function VacantesClient({
                                             >
                                                 <AlertCircle className="w-4 h-4" />
                                                 Cierra el{" "}
-                                                {new Date(v.fecha_limite).toLocaleDateString()}
+                                                {formatearFechaGuardada(v.fecha_limite, "numerica")}
                                             </div>
                                         )}
                                     </div>

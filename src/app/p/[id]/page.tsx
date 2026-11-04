@@ -19,6 +19,7 @@ import {
     ExternalLink,
     Lock
 } from "lucide-react";
+import { formatearFechaGuardada } from "@/lib/fechasChetumal";
 
 interface PublicProfileProps {
     params: Promise<{ id: string }>;
@@ -352,7 +353,7 @@ export default async function PublicProfilePage({ params }: PublicProfileProps) 
                                             <h4 className="font-bold text-slate-800 text-sm">{exp.puestoFuncion}</h4>
                                             <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wide flex items-center gap-1">
                                                 <Calendar className="w-3 h-3 text-slate-300" />
-                                                {new Date(exp.fechaInicio).toLocaleDateString(undefined, { month: 'short', year: 'numeric' })} - {exp.fechaFin ? new Date(exp.fechaFin).toLocaleDateString(undefined, { month: 'short', year: 'numeric' }) : 'Actualidad'}
+                                                {formatearFechaGuardada(exp.fechaInicio, "mesAnio")} - {exp.fechaFin ? formatearFechaGuardada(exp.fechaFin, "mesAnio") : 'Actualidad'}
                                             </span>
                                         </div>
                                         <p className="text-xs text-slate-500 font-bold uppercase">{exp.empresaNombreExterno ?? "Empresa externa"}</p>
@@ -397,7 +398,7 @@ export default async function PublicProfilePage({ params }: PublicProfileProps) 
                                         </div>
                                         <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wide flex items-center gap-1 shrink-0">
                                             <Calendar className="w-3 h-3 text-slate-300" />
-                                            {new Date(proy.fechaInicio).toLocaleDateString(undefined, { month: 'short', year: 'numeric' })} - {proy.fechaFin ? new Date(proy.fechaFin).toLocaleDateString(undefined, { month: 'short', year: 'numeric' }) : 'En Desarrollo'}
+                                            {formatearFechaGuardada(proy.fechaInicio, "mesAnio")} - {proy.fechaFin ? formatearFechaGuardada(proy.fechaFin, "mesAnio") : 'En Desarrollo'}
                                         </span>
                                     </div>
                                     {proy.puntos_clave && proy.puntos_clave.length > 0 && (

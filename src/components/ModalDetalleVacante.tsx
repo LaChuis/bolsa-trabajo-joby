@@ -17,6 +17,7 @@ import { cn } from "@/lib/utils";
 import { useScrollLock } from "@/hooks/useScrollLock";
 import { urlCortaVacante } from "@/lib/vacanteUrls";
 import CompartirVacanteModal from "@/components/CompartirVacanteModal";
+import { formatearInstante } from "@/lib/fechasChetumal";
 
 
 interface ModalDetalleVacanteProps {
@@ -150,7 +151,7 @@ export default function ModalDetalleVacante({ vacante, onClose }: ModalDetalleVa
                         <div>
                             <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Fecha de Publicación</p>
                             <p className="text-sm font-bold text-slate-700">
-                                {new Date(vacante.createdAt).toLocaleDateString()}
+                                {formatearInstante(vacante.createdAt, "numerica")}
                             </p>
                         </div>
                     </div>

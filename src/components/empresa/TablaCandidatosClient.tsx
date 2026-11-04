@@ -10,6 +10,7 @@ import { useRouter } from "next/navigation";
 import { EstatusPostulacion } from "@prisma/client";
 import type { Prisma } from "@prisma/client";
 import { leerSnapshotPerfil } from "@/lib/postulaciones/snapshot";
+import { formatearInstante } from "@/lib/fechasChetumal";
 
 interface CandidatoItem {
     id: number;
@@ -182,7 +183,7 @@ export default function TablaCandidatosClient({
                                             </td>
 
                                             <td className="px-6 py-6 text-slate-400 font-bold text-[11px]">
-                                                {new Date(c.createdAt).toLocaleDateString()}
+                                                {formatearInstante(c.createdAt, "numerica")}
                                             </td>
 
                                             <td className="px-6 py-6 text-right">

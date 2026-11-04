@@ -11,6 +11,7 @@ import ModalReportar from "./ModalReportar";
 import SeccionComentarios from "./SeccionComentarios";
 import { TarjetaLogroPublicacion } from "./TarjetaLogroPublicacion";
 import { encodeId } from "@/lib/hash";
+import { formatearInstante } from "@/lib/fechasChetumal";
 
 interface PublicacionCardProps {
     publicacion: {
@@ -170,11 +171,7 @@ export default function PublicacionCard({ publicacion, onRetirada }: Publicacion
         setCompartirAbierto(false);
     }
 
-    const fechaFormateada = new Date(publicacion.createdAt).toLocaleDateString("es-MX", {
-        day: "numeric",
-        month: "short",
-        year: "numeric"
-    });
+    const fechaFormateada = formatearInstante(publicacion.createdAt, "corta");
 
     return (
         <article className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-5 sm:p-6 shadow-sm hover:shadow-md transition-all">

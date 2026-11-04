@@ -8,6 +8,7 @@ import {
     marcarTodasNotificacionesLeidasAction,
 } from "@/actions/notificaciones";
 import { toast } from "sonner";
+import { formatearInstante } from "@/lib/fechasChetumal";
 
 interface NotificacionItem {
     id: number;
@@ -166,13 +167,7 @@ export default function NotificacionesCliente({
                                     {n.mensaje}
                                 </p>
                                 <p className="text-[10px] text-stone-400 mt-1">
-                                    {new Date(n.createdAt).toLocaleString("es-MX", {
-                                        day: "numeric",
-                                        month: "short",
-                                        year: "numeric",
-                                        hour: "2-digit",
-                                        minute: "2-digit",
-                                    })}
+                                    {formatearInstante(n.createdAt, "fechaHora")}
                                 </p>
                             </div>
                         </button>

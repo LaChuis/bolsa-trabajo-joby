@@ -5,6 +5,7 @@ import { encodeId } from "@/lib/hash";
 import { ModalidadTrabajo, TipoContrato } from "@prisma/client";
 import type { Prisma } from "@prisma/client";
 import { filtroFechaLimiteVigente } from "@/lib/vacanteEstatus";
+import { formatearFechaGuardada } from "@/lib/fechasChetumal";
 
 interface SearchParams {
     q?: string;
@@ -44,8 +45,8 @@ const formatContrato = (valor: TipoContrato): string => {
     }
 };
 
-const formatFecha = (fecha: Date): string =>
-    fecha.toLocaleDateString("es-MX", { day: "2-digit", month: "short", year: "numeric" });
+// La fecha límite es una fecha de calendario: se muestra con su fecha guardada (RN-GEN-04).
+const formatFecha = (fecha: Date): string => formatearFechaGuardada(fecha, "corta");
 
 export const dynamic = "force-dynamic";
 

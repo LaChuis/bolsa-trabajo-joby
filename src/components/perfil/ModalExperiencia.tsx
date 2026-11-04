@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { crearExperienciaAction, editarExperienciaAction } from "@/actions/experiencias/gestion";
 import { TipoExperiencia } from "@prisma/client";
+import { fechaGuardadaComoCalendario } from "@/lib/fechasChetumal";
 
 interface EmpresaMin {
     id: number;
@@ -63,8 +64,8 @@ export function ModalExperiencia({
                 ""
             );
             setPuestoFuncion(experienciaAEditar.puestoFuncion || "");
-            setFechaInicio(experienciaAEditar.fechaInicio ? new Date(experienciaAEditar.fechaInicio).toISOString().split("T")[0] : "");
-            setFechaFin(experienciaAEditar.fechaFin ? new Date(experienciaAEditar.fechaFin).toISOString().split("T")[0] : "");
+            setFechaInicio(experienciaAEditar.fechaInicio ? fechaGuardadaComoCalendario(experienciaAEditar.fechaInicio) : "");
+            setFechaFin(experienciaAEditar.fechaFin ? fechaGuardadaComoCalendario(experienciaAEditar.fechaFin) : "");
             setEsActual(experienciaAEditar.esActual || false);
             setActividades(experienciaAEditar.actividades || "");
             setHabilidadesTexto(Array.isArray(experienciaAEditar.habilidades) ? experienciaAEditar.habilidades.join(", ") : "");

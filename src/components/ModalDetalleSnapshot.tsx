@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useScrollLock } from "@/hooks/useScrollLock";
+import { formatearInstante } from "@/lib/fechasChetumal";
 
 interface ModalDetalleSnapshotProps {
     postulacion: {
@@ -54,7 +55,7 @@ export default function ModalDetalleSnapshot({ postulacion, onClose }: ModalDeta
                         <div>
                             <h2 className="text-2xl font-black leading-tight text-slate-900">Tu Snapshot de Postulación</h2>
                             <p className="text-slate-400 text-xs font-bold uppercase tracking-widest">
-                                Información congelada al {new Date(postulacion.createdAt).toLocaleString()}
+                                Información congelada al {formatearInstante(postulacion.createdAt, "fechaHora")}
                             </p>
                         </div>
                     </div>

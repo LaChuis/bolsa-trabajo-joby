@@ -7,6 +7,7 @@ import { notFound, redirect } from "next/navigation";
 import { ChevronLeft, Calendar } from "lucide-react";
 import Link from "next/link";
 import TablaCandidatosClient from "@/components/empresa/TablaCandidatosClient";
+import { formatearInstante } from "@/lib/fechasChetumal";
 
 export default async function CandidatosVacantePage({ params }: { params: Promise<{ vacanteHashId: string }> }) {
     const { vacanteHashId } = await params;
@@ -77,7 +78,7 @@ export default async function CandidatosVacantePage({ params }: { params: Promis
                         </span>
                         <span className="text-xs font-bold text-gray-400 flex items-center gap-1">
                             <Calendar className="w-3.5 h-3.5" />
-                            Publicado el {new Date(vacante.createdAt).toLocaleDateString()}
+                            Publicado el {formatearInstante(vacante.createdAt, "numerica")}
                         </span>
                     </div>
                     <h1 className="text-3xl md:text-4xl font-black text-gray-900 tracking-tight leading-none">

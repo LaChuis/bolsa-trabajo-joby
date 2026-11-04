@@ -23,6 +23,7 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { encodeId, decodeId } from "@/lib/utils/hash";
 import ExpedienteDecisionBar from "@/components/empresa/ExpedienteDecisionBar";
+import { formatearFechaGuardada, formatearInstante } from "@/lib/fechasChetumal";
 
 export default async function PerfilSnapshotPage({ params }: { params: Promise<{ id: string }> }) {
     const { id } = await params;
@@ -181,7 +182,7 @@ export default async function PerfilSnapshotPage({ params }: { params: Promise<{
                         <p className="text-[10px] text-slate-400 font-black uppercase tracking-widest">Fecha de Envío</p>
                         <p className="text-sm font-black text-slate-800 pt-0.5 flex items-center gap-1.5">
                             <Calendar className="w-4 h-4 text-slate-400" />
-                            {new Date(postulacion.createdAt).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })}
+                            {formatearInstante(postulacion.createdAt, "larga")}
                         </p>
                     </div>
                 </div>
@@ -312,7 +313,7 @@ export default async function PerfilSnapshotPage({ params }: { params: Promise<{
                                         <h4 className="font-bold text-slate-800 text-sm">{exp.puesto}</h4>
                                         <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wide flex items-center gap-1">
                                             <Calendar className="w-3 h-3 text-slate-300" />
-                                            {new Date(exp.fechaInicio).toLocaleDateString(undefined, { month: 'short', year: 'numeric' })} - {exp.fechaFin ? new Date(exp.fechaFin).toLocaleDateString(undefined, { month: 'short', year: 'numeric' }) : 'Actualidad'}
+                                            {formatearFechaGuardada(exp.fechaInicio, "mesAnio")} - {exp.fechaFin ? formatearFechaGuardada(exp.fechaFin, "mesAnio") : 'Actualidad'}
                                         </span>
                                     </div>
                                     <p className="text-xs text-slate-500 font-bold uppercase">{exp.empresa}</p>
@@ -356,7 +357,7 @@ export default async function PerfilSnapshotPage({ params }: { params: Promise<{
                                         </div>
                                         <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wide flex items-center gap-1 shrink-0">
                                             <Calendar className="w-3 h-3 text-slate-300" />
-                                            {new Date(proy.fechaInicio).toLocaleDateString(undefined, { month: 'short', year: 'numeric' })} - {proy.fechaFin ? new Date(proy.fechaFin).toLocaleDateString(undefined, { month: 'short', year: 'numeric' }) : 'En Desarrollo'}
+                                            {formatearFechaGuardada(proy.fechaInicio, "mesAnio")} - {proy.fechaFin ? formatearFechaGuardada(proy.fechaFin, "mesAnio") : 'En Desarrollo'}
                                         </span>
                                     </div>
                                     {proy.puntos_clave && proy.puntos_clave.length > 0 && (

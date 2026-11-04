@@ -28,6 +28,7 @@ import {
     eliminarConexionAction
 } from "@/actions/comunidad/conexiones";
 import { iniciarChatConexionAction } from "@/actions/chat/chatEstudiante";
+import { formatearInstante } from "@/lib/fechasChetumal";
 
 interface EstudianteMin {
     id: number;
@@ -427,7 +428,7 @@ export function RedEstudiantilClient({
                                                     {carrera}
                                                 </p>
                                                 <span className="text-[10px] text-gray-400 block mt-1">
-                                                    Conectados desde {new Date(c.createdAt).toLocaleDateString([], { month: "short", day: "numeric" })}
+                                                    Conectados desde {formatearInstante(c.createdAt, "diaMes")}
                                                 </span>
                                             </div>
                                         </div>
@@ -504,7 +505,7 @@ export function RedEstudiantilClient({
                                                         {carrera}
                                                     </p>
                                                     <span className="text-[10px] text-gray-400 block mt-1">
-                                                        {new Date(sol.createdAt).toLocaleDateString([], { month: "short", day: "numeric" })}
+                                                        {formatearInstante(sol.createdAt, "diaMes")}
                                                     </span>
                                                 </div>
                                             </div>

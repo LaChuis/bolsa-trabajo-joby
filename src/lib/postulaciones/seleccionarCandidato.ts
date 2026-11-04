@@ -1,6 +1,7 @@
 import { getUsuarioAutenticado } from "@/lib/auth/requireUser";
 import { EstatusPostulacion, RolUsuario } from "@prisma/client";
 import { bloquearCuentaActor, bloquearPostulacion, contarOcupacionVigente, ejecutarTransaccionSeleccion, ErrorProcesoSeleccion } from "./transaccion";
+import { formatearInstante } from "@/lib/fechasChetumal";
 
 export interface SeleccionarCandidatoInput {
     postulacionId: number;
@@ -211,11 +212,7 @@ export async function seleccionarCandidatoService(
             `;
 
             // 8. Crear Notificacion in-app para el estudiante
-            const fechaLimiteStr = expiraAt.toLocaleDateString("es-MX", {
-                day: "numeric",
-                month: "short",
-                year: "numeric"
-            });
+            const fechaLimiteStr = formatearInstante(expiraAt, "corta");
 
             await tx.notificacion.create({
                 data: {

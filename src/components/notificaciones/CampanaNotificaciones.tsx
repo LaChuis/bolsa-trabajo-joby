@@ -7,6 +7,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { marcarNotificacionLeidaAction, marcarTodasNotificacionesLeidasAction } from "@/actions/notificaciones";
 import { toast } from "sonner";
 import Link from "next/link";
+import { formatearInstante } from "@/lib/fechasChetumal";
 
 interface NotificacionReciente {
     id: number;
@@ -184,12 +185,7 @@ export function NotificacionesBellRoot({ children }: { children: React.ReactNode
                                                 {n.mensaje}
                                             </p>
                                             <p className="text-[10px] text-stone-400 mt-1">
-                                                {new Date(n.createdAt).toLocaleDateString("es-MX", {
-                                                    day: "numeric",
-                                                    month: "short",
-                                                    hour: "2-digit",
-                                                    minute: "2-digit",
-                                                })}
+                                                {formatearInstante(n.createdAt, "diaMesHora")}
                                             </p>
                                         </div>
                                     </button>
