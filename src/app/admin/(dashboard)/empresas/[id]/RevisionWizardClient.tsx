@@ -6,6 +6,7 @@ import { aprobarEmpresa, rechazarEmpresa, solicitarCorreccion, suspenderEmpresa,
 import { toast } from "sonner"
 import { useRouter } from "next/navigation"
 import type { Prisma } from "@prisma/client"
+import { formatearInstante } from "@/lib/fechasChetumal"
 
 type EmpresaRevision = Prisma.EmpresaGetPayload<{
     include: {
@@ -276,7 +277,7 @@ export default function RevisionWizardClient({ empresa, enlaces, constanciaFisca
                                             <Download className="w-4 h-4" /> Descargar PDF privado
                                         </a>
                                         <span className="text-xs text-gray-500">
-                                            Cargada{constanciaFiscal.subidaAt ? ` el ${new Date(constanciaFiscal.subidaAt).toLocaleDateString("es-MX")}` : ""}.
+                                            Cargada{constanciaFiscal.subidaAt ? ` el ${formatearInstante(constanciaFiscal.subidaAt, "numerica")}` : ""}.
                                         </span>
                                     </div>
                                 ) : constanciaFiscal.disponible ? (
@@ -285,7 +286,7 @@ export default function RevisionWizardClient({ empresa, enlaces, constanciaFisca
                                     </p>
                                 ) : constanciaFiscalValidada ? (
                                     <p className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
-                                        Constancia revisada{constanciaFiscal.revisadaAt ? ` el ${new Date(constanciaFiscal.revisadaAt).toLocaleDateString("es-MX")}` : ""}. El archivo ya fue eliminado.
+                                        Constancia revisada{constanciaFiscal.revisadaAt ? ` el ${formatearInstante(constanciaFiscal.revisadaAt, "numerica")}` : ""}. El archivo ya fue eliminado.
                                     </p>
                                 ) : constanciaFiscal.resultado === "CORRECCION_REQUERIDA" ? (
                                     <p className="rounded-xl border border-orange-200 bg-orange-50 p-3 text-sm text-orange-800">
@@ -344,7 +345,7 @@ export default function RevisionWizardClient({ empresa, enlaces, constanciaFisca
                                     <p className="text-sm text-gray-400 mb-1 mt-6">Autorización para gestionar vacantes</p>
                                     <p className={`font-semibold ${empresa.contactoAutorizado ? "text-emerald-700" : "text-red-700"}`}>
                                         {empresa.contactoAutorizado
-                                            ? `Confirmada${empresa.contactoAutorizadoAt ? ` el ${new Date(empresa.contactoAutorizadoAt).toLocaleDateString("es-MX")}` : ""}`
+                                            ? `Confirmada${empresa.contactoAutorizadoAt ? ` el ${formatearInstante(empresa.contactoAutorizadoAt, "numerica")}` : ""}`
                                             : "No confirmada"}
                                     </p>
 
@@ -471,7 +472,7 @@ export default function RevisionWizardClient({ empresa, enlaces, constanciaFisca
                                             {com.admin.nombre}
                                         </div>
                                         <span className="text-[10px] text-gray-400 whitespace-nowrap">
-                                            {new Date(com.createdAt).toLocaleDateString('es-MX', {day:'2-digit', month:'short'})}
+                                            {formatearInstante(com.createdAt, "diaMes")}
                                         </span>
                                     </div>
                                 </div>

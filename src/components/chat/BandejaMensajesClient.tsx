@@ -30,14 +30,11 @@ import {
     X,
     Loader2
 } from "lucide-react";
-
-const MESES_ABREV = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+import { formatearInstante } from "@/lib/fechasChetumal";
 
 function formatearFechaCorta(fechaInput: string | Date) {
     if (!fechaInput) return "";
-    const d = new Date(fechaInput);
-    if (isNaN(d.getTime())) return "";
-    return `${d.getDate()} ${MESES_ABREV[d.getMonth()]}`;
+    return formatearInstante(fechaInput, "diaMes");
 }
 
 function reproducirSonidoNotificacion() {
@@ -719,7 +716,7 @@ export function BandejaMensajesClient({
                                             <span suppressHydrationWarning className="text-[11px] text-stone-500 font-medium flex items-center gap-1.5 bg-stone-100 dark:bg-stone-800 px-2 py-0.5 rounded-md">
                                                 <span className="w-1.5 h-1.5 rounded-full bg-stone-400" />
                                                 {contraparteUltimaLecturaAt
-                                                    ? `Visto ${new Date(contraparteUltimaLecturaAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`
+                                                    ? `Visto ${formatearInstante(contraparteUltimaLecturaAt, "hora")}`
                                                     : "Desconectado"}
                                             </span>
                                         )}
@@ -845,7 +842,7 @@ export function BandejaMensajesClient({
                                                         esMio ? "text-teal-100" : "text-gray-400"
                                                     }`}
                                                 >
-                                                    <span suppressHydrationWarning>{new Date(msg.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
+                                                    <span suppressHydrationWarning>{formatearInstante(msg.createdAt, "hora")}</span>
                                                     {esMio && (
                                                         msg.secuencia <= contraparteLecturaSecuencia ? (
                                                             <span title="Visto por el destinatario" className="flex items-center gap-0.5 font-bold text-cyan-200">

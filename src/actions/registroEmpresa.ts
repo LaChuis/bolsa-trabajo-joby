@@ -7,6 +7,7 @@ import { toTitleCase } from "@/lib/toTitleCase"
 import { cookies } from "next/headers"
 import { eliminarCuentaNoVerificada } from "@/lib/postulaciones/cascadasCuenta"
 import { ErrorProcesoSeleccion } from "@/lib/postulaciones/transaccion"
+import { anioEnChetumal } from "@/lib/fechasChetumal"
 
 const resend = new Resend(process.env.RESEND_API_KEY)
 
@@ -231,7 +232,7 @@ export async function registrarEmpresa(datos: {
                     <td style="background-color:#f8fafc; padding:20px 30px; text-align:center; border-top:1px solid #e2e8f0;">
                       <p style="color:#94a3b8; font-size:12px; margin:0; line-height:1.5;">
                         Si usted no solicitó este registro, por favor ignore este correo.<br/><br/>
-                        &copy; ${new Date().getFullYear()} Joby. Plataforma Oficial UT Chetumal.
+                        &copy; ${anioEnChetumal()} Joby. Plataforma Oficial UT Chetumal.
                       </p>
                     </td>
                   </tr>

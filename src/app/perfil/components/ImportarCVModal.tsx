@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { useScrollLock } from "@/hooks/useScrollLock";
 import { JobyButton } from "@/components/joby";
+import { anioEnChetumal, hoyEnChetumal } from "@/lib/fechasChetumal";
 
 interface Experiencia {
   empresa: string;
@@ -246,7 +247,7 @@ export default function ImportarCVModal({ onClose }: ImportarCVModalProps) {
       empresa: "Nueva Empresa",
       puesto: "Nuevo Puesto",
       logros: [],
-      fechaInicio: new Date().toISOString().split("T")[0],
+      fechaInicio: hoyEnChetumal(),
       fechaFin: "",
       esActual: true
     };
@@ -309,7 +310,7 @@ export default function ImportarCVModal({ onClose }: ImportarCVModalProps) {
     const nuevaEdu: Educacion = {
       titulo: "Nueva Carrera o Certificación",
       institucion: "Nueva Institución",
-      año: new Date().getFullYear()
+      año: anioEnChetumal()
     };
     setCvData(prev => ({
       ...prev,

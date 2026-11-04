@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import VacantesCarousel from "@/components/VacantesCarousel";
 import { Metadata } from "next";
+import { filtroFechaLimiteVigente } from "@/lib/vacanteEstatus";
 
 export const dynamic = "force-dynamic";
 
@@ -17,10 +18,7 @@ export default async function TVDisplayPage() {
             empresa: {
                 estatus_verificacion: "APROBADA",
             },
-            OR: [
-                { fecha_limite: null },
-                { fecha_limite: { gte: new Date() } },
-            ],
+            AND: [filtroFechaLimiteVigente()],
         },
         include: {
             empresa: {

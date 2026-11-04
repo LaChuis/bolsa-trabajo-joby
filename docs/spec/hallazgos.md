@@ -28,7 +28,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-09 | 🟠 Alto | 0 | POS | La experiencia agregada en `/perfil` no cuenta para poder postular | ✅ DEC-039 (deja de bloquear; el indicador del perfil sigue contándola mal) | KAN-51 |
 | HZ-10 | 🟡 Medio | 0 | CTA | El servidor no valida los datos del registro | — | KAN-32 |
 | HZ-11 | 🟡 Medio | 0 | CTA | Login y reactivación sin límite de intentos; se puede saber qué correos existen | ✅ DEC-007, DEC-075 | KAN-33, KAN-52 |
-| HZ-12 | 🟡 Medio | 0 | VAC | El vencimiento de vacantes es perezoso y hay desfase de zona horaria | ✅ DEC-061, DEC-031 | KAN-27 |
+| HZ-12 | 🟡 Medio | 0 | VAC | El vencimiento de vacantes es perezoso y hay desfase de zona horaria | ✅ DEC-061, DEC-031 | KAN-27 ✅ |
 | HZ-13 | 🟡 Medio | 0 | POS | El servidor exige mensaje al decidir; el formulario no | ✅ DEC-030, DEC-040 | KAN-41 |
 | HZ-14 | 🟡 Medio | 0 | CTA | Bucle de redirecciones con la cookie de registro pendiente | — | KAN-32 |
 | HZ-15 | 🟡 Medio | 0 | POS | La paginación de "Mis postulaciones" deja pestañas vacías | ✅ DEC-041 | KAN-42 |
@@ -242,6 +242,10 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 - **Decisión:** DEC-061 (hora de Chetumal; la fecha límite incluye el día completo) y DEC-031 (la
   tarea diaria marca las vacantes vencidas).
 - **Ticket:** `[HZ-12] Calcular el vencimiento de vacantes con una sola regla de fecha`
+- **Resuelto (2026-11-03, KAN-27):** el catálogo, el inicio, `GET /api/vacantes`, el botón y la acción de
+  postular, el vencimiento al abrir `/empresa/vacantes` y la tarea diaria (KAN-28) deciden con una sola
+  regla en hora de Chetumal (`src/lib/fechasChetumal.ts`): la vacante recibe postulaciones hasta las
+  23:59:59 de su fecha límite.
 
 ### HZ-13 · El servidor exige mensaje al decidir; el formulario no
 - **Severidad:** 🟡 Medio · **Verificado**

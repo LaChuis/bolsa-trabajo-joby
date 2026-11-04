@@ -15,7 +15,8 @@ import {
     ExternalLink,
     CheckCircle2,
     Award,
-    BellRing
+    BellRing,
+    CalendarClock
 } from "lucide-react";
 import Link from "next/link";
 import ShareButton from "@/components/ShareButton";
@@ -33,6 +34,9 @@ import PublicacionCard from "@/components/comunidad/PublicacionCard";
 import { obtenerTestimoniosEmpresaAction } from "@/actions/empresas/testimonios";
 import SeccionTestimoniosEmpresa from "@/components/empresa/SeccionTestimoniosEmpresa";
 import { leerIntencionPostular } from "@/lib/intentPostulacion";
+import { esVisibleParaEstudiantes, filtroFechaLimiteVigente } from "@/lib/vacanteEstatus";
+import { textoCierrePostulaciones } from "@/lib/vacanteFechaLimite";
+import { fechaGuardadaComoCalendario } from "@/lib/fechasChetumal";
 
 interface Params {
     params: Promise<{ id: string }>;
@@ -103,10 +107,11 @@ export default async function EmpresaPublicPage({ params, searchParams }: Params
             estado: true,
             enlaces: true,
             fotos_empresa: true,
+            estatus_verificacion: true,
             vacantes: {
                 where: {
                     estatus: "ABIERTA",
-                    OR: [{ fecha_limite: null }, { fecha_limite: { gte: new Date() } }],
+                    AND: [filtroFechaLimiteVigente()],
                 },
                 select: {
                     id: true,
@@ -118,6 +123,8 @@ export default async function EmpresaPublicPage({ params, searchParams }: Params
                     sueldo_min: true,
                     sueldo_max: true,
                     horario: true,
+                    estatus: true,
+                    fecha_limite: true,
                     createdAt: true
                 },
                 orderBy: { createdAt: "desc" }
@@ -165,6 +172,8 @@ export default async function EmpresaPublicPage({ params, searchParams }: Params
                 sueldo_min: true,
                 sueldo_max: true,
                 horario: true,
+                estatus: true,
+                fecha_limite: true,
                 createdAt: true
             }
         });
@@ -176,6 +185,11 @@ export default async function EmpresaPublicPage({ params, searchParams }: Params
     const otrasVacantes = highlightedVacante
         ? empresa.vacantes.filter(v => v.id !== highlightedVacante.id)
         : empresa.vacantes;
+
+    // RN-VAC-04: el botón decide con la misma regla que la acción de postular.
+    const recibePostulaciones = highlightedVacante
+        ? esVisibleParaEstudiantes({ ...highlightedVacante, empresa })
+        : false;
 
     const session = await getSession();
     const intentActivo = await leerIntencionPostular();
@@ -540,6 +554,14 @@ export default async function EmpresaPublicPage({ params, searchParams }: Params
                                         </div>
                                     </div>
 
+                                    {/* RN-VAC-04: hasta cuándo recibe postulaciones, en la hora oficial */}
+                                    {highlightedVacante.fecha_limite && recibePostulaciones && (
+                                        <p className="flex items-center gap-2 text-sm font-bold text-teal-700 mb-6">
+                                            <CalendarClock className="w-4 h-4 shrink-0" aria-hidden="true" />
+                                            {textoCierrePostulaciones(fechaGuardadaComoCalendario(highlightedVacante.fecha_limite))}
+                                        </p>
+                                    )}
+
                                     {/* Descripción larga de la vacante */}
                                     <div className="bg-gray-50/50 rounded-3xl p-6 border border-gray-100 mb-8">
                                         <p className="text-gray-600 text-sm font-semibold leading-relaxed whitespace-pre-line">
@@ -556,6 +578,7 @@ export default async function EmpresaPublicPage({ params, searchParams }: Params
                                             tieneCVPerfil={tieneCVPerfil}
                                             tipoContrato={highlightedVacante.tipo_contrato}
                                             yaPostulado={yaPostulado}
+                                            recibePostulaciones={recibePostulaciones}
                                             isLoggedIn={!!session}
                                             esPerfilCompleto={esPerfilCompleto}
                                             autoAbrirModal={intentParaEstaVacante && esPerfilCompleto && !!session}

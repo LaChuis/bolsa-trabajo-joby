@@ -7,8 +7,9 @@ Creación, publicación, pausa, vencimiento, cierre y eliminación de vacantes.
 - Crear vacantes exige empresa `APROBADA` (correcto); editar y eliminar no lo exigen (HZ-42).
 - Hay **dos acciones de cierre** con efectos distintos y poco claros; se dejan solo "Pausar" y
   "Cerrar vacante" (DEC-033).
-- El vencimiento por fecha límite lo registra la tarea diaria cada noche (KAN-28); el catálogo y postular
-  aún usan la hora del servidor (HZ-12). La fecha límite no tiene máximo; se limita a 90 días (DEC-032).
+- El vencimiento por fecha límite lo registra la tarea diaria cada noche (KAN-28); el catálogo, postular y
+  la tarea deciden con la misma regla en hora de Chetumal (KAN-27). La fecha límite no tiene máximo; se
+  limita a 90 días (DEC-032).
 - Los postulantes sin respuesta de una vacante vencida se cierran a los 30 días de la fecha límite, con
   recordatorios a la empresa los días 15 y 27 (DEC-031, KAN-28). "Concluir selección" se resuelve en la
   tarea diaria, no al momento, hasta que lo haga "Cerrar vacante" (HZ-27, KAN-50).
@@ -23,8 +24,9 @@ Verificado el 2026-10-20 sobre `develop`.
 Título (5–100), descripción (mín. 20, sin máximo), tipo de contrato (`ESTADIA`, `MEDIO_TIEMPO`,
 `TIEMPO_COMPLETO`), modalidad (`PRESENCIAL`, `HIBRIDO`, `REMOTO`), estado y municipio, horario
 (`HH:mm - HH:mm`), al menos una habilidad o un idioma, sueldo mínimo y máximo opcionales, **plazas**
-(1–99, se retiran por DEC-025) y **fecha límite** obligatoria: mínimo mañana, **sin máximo**
-(`vacanteForm.ts:41-46`).
+(1–99, se retiran por DEC-025) y **fecha límite** obligatoria: mínimo mañana en Chetumal, **sin máximo**
+(`vacanteForm.ts:41-46`, `vacanteFechaLimite.ts`). Se guarda a las 00:00Z de la fecha elegida y el
+formulario avisa "Recibe postulaciones hasta el …, 23:59 (hora de Chetumal)".
 
 ### 1.2 Dónde la gestiona la empresa
 Panel de empresa → menú **"Vacantes"** (`/empresa/vacantes`). Pestañas *Activas* (ABIERTA y PAUSADA),
@@ -40,7 +42,7 @@ recordatorios (`vacanteEmpresa.ts:28` carga el conteo y no lo usa).
 | (nueva) → `ABIERTA` | Empresa aprobada | `vacantes.ts:160` | — |
 | `ABIERTA` → `PAUSADA` | Empresa (cualquier estado) o admin al suspenderla | — | Ninguno; siguen evaluables |
 | `PAUSADA` → `ABIERTA` | Empresa aprobada | No concluida y fecha vigente | — |
-| `ABIERTA`/`PAUSADA` → `VENCIDA` | Automático, **solo al abrir la empresa `/empresa/vacantes`** (`vacantes/page.tsx:39-43`) | Pasó la fecha límite | Ninguno (HZ-12) |
+| `ABIERTA`/`PAUSADA` → `VENCIDA` | Automático: la tarea diaria cada noche (KAN-28) y al abrir la empresa `/empresa/vacantes` | Terminó el día de la fecha límite, hora de Chetumal (RN-VAC-04) | Ninguno |
 | `VENCIDA`/`ABIERTA`/`PAUSADA` → `ABIERTA` ("Extender convocatoria") | Empresa aprobada | No `CERRADA` ni concluida; fecha desde mañana | — |
 | → `CERRADA` ("Cerrar recepción") | Empresa en **cualquier** estado (`vacantes.ts:373-396`) | — | Ninguno; siguen evaluables; nadie avisa. **Irreversible** |
 | → `CERRADA` + concluida ("Concluir selección") | Empresa aprobada (`vacantes.ts:398-442`) | — | Crea un `TrabajoCierre`; los pendientes pasan a RECHAZADA **solo si corre el cron** (HZ-02). Mientras tanto la empresa ya no puede decidir |
@@ -73,14 +75,15 @@ recordatorios (`vacanteEmpresa.ts:28` carga el conteo y no lo usa).
   con búsqueda y filtros (`vacantes/page.tsx:67-95`). Se llega desde el buscador de la portada y el pie
   de página; dice "No necesitas cuenta para verlas; sí la necesitas para postularte" (`:151`).
 - **Detalle:** no hay página propia; es el perfil público de la empresa con la vacante resaltada
-  (sueldo, horario, modalidad, descripción) (`perfil-publico-empresa/[id]/page.tsx:495-567`).
+  (sueldo, horario, modalidad, descripción y "Recibe postulaciones hasta el …, 23:59 (hora de
+  Chetumal)") (`perfil-publico-empresa/[id]/page.tsx`). Si ya no recibe postulaciones, el botón lo dice y
+  no abre el formulario.
 - **Postular sin sesión:** abre el inicio de sesión en la misma página y regresa a la vacante; el
   registro y la verificación conservan el regreso; completar el perfil no (HZ-39).
 - **Buscadores:** no hay `robots`, sitemap ni `noindex`; nada impide indexar las vacantes.
 - `GET /api/vacantes` es pública, entrega hasta 100 por consulta y no tiene límite de peticiones.
-- ⚠️ El catálogo compara la fecha límite contra la hora actual y postular contra el día completo; con
-  el servidor en UTC la vacante desaparece antes de terminar el día en Chetumal (HZ-12). Decidido
-  (DEC-061): hora de Chetumal y día completo.
+- El catálogo, el inicio, `GET /api/vacantes`, el botón "Postular" y la acción de postular usan la misma
+  regla: hasta las 23:59:59 de la fecha límite, hora de Chetumal (RN-VAC-04, KAN-27).
 - ⚠️ Fuera del catálogo se ven vacantes de empresas no aprobadas o cerradas: recomendaciones, enlace o
   QR, comunidad (HZ-29, HZ-30, HZ-47, HZ-50).
 - ⚠️ El perfil público muestra nombre, apellido y foto de estudiantes que compartieron su experiencia,
@@ -122,8 +125,10 @@ Decisión: 🟢 Aprobada (D-01, DEC-036, DEC-072) · Código: 🟠 Públicas y c
 - La portada sí se indexa.
 
 ### RN-VAC-04 · Una vacante vence al terminar el día de su fecha límite (hora de Chetumal)
-Decisión: 🟢 Aprobada (DEC-061; regla general en RN-GEN-04) · Código: 🟠 Parcial (la tarea diaria la vence cada noche en fecha de Chetumal, KAN-28; el catálogo y postular aún usan la hora del servidor, HZ-12)
+Decisión: 🟢 Aprobada (DEC-061; regla general en RN-GEN-04) · Código: ✅ Cumple (catálogo, inicio, API, botón y acción de postular, KAN-27; la tarea diaria la vence cada noche, KAN-28)
 Recibe postulaciones hasta las 23:59:59 de su fecha límite, hora de Chetumal (`America/Cancun`).
+- **Precisión (2026-11-03):** una sola hora oficial aunque la empresa o el estudiante estén en otra
+  ciudad; junto a la fecha límite se indica «hora de Chetumal» (por confirmar con el PM).
 
 ### RN-VAC-05 · Pausar detiene las postulaciones nuevas sin afectar las existentes
 Decisión: 🟢 Aprobada (DEC-033; sin aviso al estudiante, solo la etiqueta en su postulación, DEC-054) · Código: ✅ Cumple

@@ -4,6 +4,7 @@ import TableRowAcciones from "./TableRowAcciones";
 import SaludBadge from "@/components/SaludBadge";
 import { calcularSaludEmpresa } from "@/lib/saludEmpresa";
 import { Search } from "lucide-react";
+import { formatearInstante } from "@/lib/fechasChetumal";
 
 export default async function GestionEmpresasPage({
     searchParams
@@ -158,7 +159,7 @@ export default async function GestionEmpresasPage({
                                                 )}
                                             </td>
                                             <td className="px-6 py-4 text-gray-500 text-xs">
-                                                {empresa.updatedAt.toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' })}
+                                                {formatearInstante(empresa.updatedAt, "corta")}
                                             </td>
                                             <td className="px-6 py-4 text-right">
                                                 <TableRowAcciones empresaId={empresa.id} estatus={empresa.estatus_verificacion} />

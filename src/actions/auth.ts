@@ -9,6 +9,7 @@ import { leerIntencionPostular } from "@/lib/intentPostulacion"
 import { esRutaInternaPermitida } from "@/lib/intentPostulacion"
 import { eliminarCuentaNoVerificada } from "@/lib/postulaciones/cascadasCuenta"
 import { ErrorProcesoSeleccion } from "@/lib/postulaciones/transaccion"
+import { formatearInstante } from "@/lib/fechasChetumal"
 
 
 export async function loginAction(formData: FormData) {
@@ -44,11 +45,7 @@ export async function loginAction(formData: FormData) {
     // Interceptar si la cuenta está suspendida por eliminación
     if (user.deletedAt) {
       const scheduledDate = user.scheduledDeletionAt ? new Date(user.scheduledDeletionAt) : new Date(Date.now() + 15 * 24 * 60 * 60 * 1000);
-      const fechaLimite = scheduledDate.toLocaleDateString("es-MX", {
-        day: "numeric",
-        month: "long",
-        year: "numeric"
-      });
+      const fechaLimite = formatearInstante(scheduledDate, "larga");
 
       return {
         suspended: true,

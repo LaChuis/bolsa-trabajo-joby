@@ -10,6 +10,7 @@ import {
 } from "@/actions/comunidad/comentarios";
 import { Send, Trash2, User, Building2, Loader2, AlertCircle, CornerDownRight, X } from "lucide-react";
 import ModalReportar from "./ModalReportar";
+import { formatearInstante } from "@/lib/fechasChetumal";
 
 interface SeccionComentariosProps {
     publicacionId: number;
@@ -351,12 +352,7 @@ export default function SeccionComentarios({
 
                                         <div className="flex items-center gap-3 mt-1.5">
                                             <span className="text-[10px] text-stone-400">
-                                                {new Date(c.createdAt).toLocaleDateString([], {
-                                                    month: "short",
-                                                    day: "numeric",
-                                                    hour: "2-digit",
-                                                    minute: "2-digit"
-                                                })}
+                                                {formatearInstante(c.createdAt, "diaMesHora")}
                                             </span>
                                             <button
                                                 type="button"
@@ -431,12 +427,7 @@ export default function SeccionComentarios({
                                                         </div>
                                                     </div>
                                                     <span className="text-[10px] text-stone-400 mt-1 block">
-                                                        {new Date(r.createdAt).toLocaleDateString([], {
-                                                            month: "short",
-                                                            day: "numeric",
-                                                            hour: "2-digit",
-                                                            minute: "2-digit"
-                                                        })}
+                                                        {formatearInstante(r.createdAt, "diaMesHora")}
                                                     </span>
                                                 </div>
                                             </div>

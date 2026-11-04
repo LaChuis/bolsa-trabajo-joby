@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { crearIntencionPostular } from "@/lib/intentPostulacion";
 import { encodeId } from "@/lib/hash";
 import { prisma } from "@/lib/prisma";
+import { fechaLimiteVigente } from "@/lib/fechasChetumal";
 
 const inputSchema = z.object({
     vacanteId: z.number().int().positive(),
@@ -36,7 +37,8 @@ export async function iniciarIntencionPostularAction(input: {
     if (vacante.estatus !== "ABIERTA" || vacante.empresa.estatus_verificacion !== "APROBADA") {
         return { error: "Esta vacante no está abierta para postulaciones." };
     }
-    if (vacante.fecha_limite && vacante.fecha_limite < new Date()) {
+    // RN-VAC-04: hasta las 23:59:59 de la fecha límite, hora de Chetumal.
+    if (!fechaLimiteVigente(vacante.fecha_limite)) {
         return { error: "La vacante ya cerró." };
     }
 

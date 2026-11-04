@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { getUsuarioAutenticado } from "@/lib/auth/requireUser";
 import { obtenerOCrearPerfilComunidad } from "@/actions/comunidad/helpers";
 import { revalidatePath } from "next/cache";
+import { formatearFechaGuardada } from "@/lib/fechasChetumal";
 
 /**
  * Publicación voluntaria de una tarjeta de logro en el muro de comunidad.
@@ -41,10 +42,10 @@ export async function publicarTarjetaLogroAction(input: {
     }
 
     const nombreEmpresa = exp.empresa?.nombre_comercial || exp.empresaNombreExterno || "Empresa";
-    const fechaInicioStr = new Date(exp.fechaInicio).toLocaleDateString([], { month: "short", year: "numeric" });
+    const fechaInicioStr = formatearFechaGuardada(exp.fechaInicio, "mesAnio");
     const fechaFinStr = exp.esActual
         ? "Presente"
-        : (exp.fechaFin ? new Date(exp.fechaFin).toLocaleDateString([], { month: "short", year: "numeric" }) : "");
+        : (exp.fechaFin ? formatearFechaGuardada(exp.fechaFin, "mesAnio") : "");
 
     // Mensaje descriptivo del logro profesional
     let textoCuerpo = (input.mensajePersonal || "").trim();

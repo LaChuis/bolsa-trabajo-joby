@@ -39,6 +39,7 @@ import {
 import { urlCortaVacante } from "@/lib/vacanteUrls"
 import { separarHabilidadesEIdiomas } from "@/lib/habilidadesVacante"
 import CompartirVacanteModal from "@/components/CompartirVacanteModal"
+import { formatearFechaGuardada, formatearInstante } from "@/lib/fechasChetumal"
 
 
 interface DetalleVacanteModalProps {
@@ -334,7 +335,7 @@ export default function DetalleVacanteModal({
                         </h3>
                         <div className="space-y-2 text-sm">
                             <p className="text-xs text-gray-500 font-medium tracking-tight">
-                                Publicada el: {new Date(vacante.createdAt).toLocaleDateString()}
+                                Publicada el: {formatearInstante(vacante.createdAt, "numerica")}
                             </p>
                             {vacante.fecha_limite && (
                                 <p
@@ -344,12 +345,12 @@ export default function DetalleVacanteModal({
                                     )}
                                 >
                                     Límite de postulación:{" "}
-                                    {new Date(vacante.fecha_limite).toLocaleDateString()}
+                                    {formatearFechaGuardada(vacante.fecha_limite, "numerica")}
                                 </p>
                             )}
                             {vacante.cerrada_en && (
                                 <p className="text-xs text-slate-600 font-medium">
-                                    Cerrada el: {new Date(vacante.cerrada_en).toLocaleDateString()}
+                                    Cerrada el: {formatearInstante(vacante.cerrada_en, "numerica")}
                                 </p>
                             )}
                         </div>

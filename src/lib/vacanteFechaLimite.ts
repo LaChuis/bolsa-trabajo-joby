@@ -1,39 +1,32 @@
-/** Fecha local YYYY-MM-DD del día siguiente a hoy (mínimo para cierre de vacante). */
-export function getMinimaFechaCierreVacanteString(): string {
-    const t = new Date()
-    t.setHours(0, 0, 0, 0)
-    t.setDate(t.getDate() + 1)
-    const y = t.getFullYear()
-    const m = String(t.getMonth() + 1).padStart(2, "0")
-    const d = String(t.getDate()).padStart(2, "0")
-    return `${y}-${m}-${d}`
+import {
+    compararFechas, esFechaCalendario, formatearFechaCalendario, instanteDeFechaGuardada, mananaEnChetumal,
+    type FechaCalendario,
+} from "@/lib/fechasChetumal"
+
+/** Fecha mínima de cierre de una vacante: mañana en Chetumal, "AAAA-MM-DD" (DEC-061). */
+export function getMinimaFechaCierreVacanteString(ahora: Date = new Date()): FechaCalendario {
+    return mananaEnChetumal(ahora)
 }
 
-export function parseFechaLimiteVacanteToLocalDate(isoDate: string): Date {
-    const [y, m, d] = isoDate.split("-").map(Number)
-    return new Date(y, m - 1, d)
+/** La fecha elegida debe ser real y como mínimo mañana en Chetumal (hoy y antes no son válidos). */
+export function esFechaCierreVacanteValida(fecha: string, ahora: Date = new Date()): boolean {
+    if (!fecha || !esFechaCalendario(fecha)) return false
+    return compararFechas(fecha, mananaEnChetumal(ahora)) >= 0
 }
 
-/** Comprueba que YYYY-MM-DD sea una fecha de calendario real (sin rodamiento). */
-export function esFechaCalendarioReal(isoDate: string): boolean {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return false
-    const [y, m, d] = isoDate.split("-").map(Number)
-    if (!Number.isInteger(y) || !Number.isInteger(m) || !Number.isInteger(d)) return false
-    const reconstruida = new Date(y, m - 1, d)
-    return (
-        reconstruida.getFullYear() === y &&
-        reconstruida.getMonth() === m - 1 &&
-        reconstruida.getDate() === d
-    )
+/** Cómo se guarda la fecha límite: las 00:00:00.000Z de la fecha elegida (se lee en UTC). */
+export function fechaLimiteParaGuardar(fecha: FechaCalendario): Date {
+    return instanteDeFechaGuardada(fecha)
 }
 
-/** La fecha elegida debe ser real y como mínimo mañana (hoy y antes no válidos). */
-export function esFechaCierreVacanteValida(isoDate: string): boolean {
-    if (!isoDate || !esFechaCalendarioReal(isoDate)) return false
-    const picked = parseFechaLimiteVacanteToLocalDate(isoDate)
-    picked.setHours(0, 0, 0, 0)
-    const tomorrow = new Date()
-    tomorrow.setHours(0, 0, 0, 0)
-    tomorrow.setDate(tomorrow.getDate() + 1)
-    return picked.getTime() >= tomorrow.getTime()
+/**
+ * Aviso de la hora oficial junto a la fecha límite (RN-VAC-04, precisión de 2026-11-03):
+ * "Recibe postulaciones hasta el 10 de noviembre, 23:59 (hora de Chetumal)".
+ */
+export function textoCierrePostulaciones(fecha: FechaCalendario): string {
+    return `Recibe postulaciones hasta el ${formatearFechaCalendario(fecha, "diaMesLargo")}, 23:59 (hora de Chetumal)`
 }
+
+/** Para cuando aún no hay una fecha válida elegida en el formulario. */
+export const TEXTO_CIERRE_POSTULACIONES_SIN_FECHA =
+    "Recibe postulaciones hasta las 23:59 de esa fecha (hora de Chetumal)"

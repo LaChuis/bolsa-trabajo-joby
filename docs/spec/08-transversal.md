@@ -7,7 +7,7 @@ decide).
 ## Resumen
 
 - **Zona horaria (DEC-061):** todo se calcula en hora de Chetumal (`America/Cancun`) y la fecha límite
-  incluye el día completo. Hoy el código usa la hora del servidor (HZ-12).
+  incluye el día completo. Desde KAN-27 el código lo cumple con un solo módulo de fechas (RN-GEN-04).
 - **Funciones extra (DEC-058):** el reloj, las suscripciones y el CV con IA tienen un interruptor
   (variable de entorno) que viene encendido; las demás no tienen (RN-GEN-01, RN-GEN-02).
 
@@ -19,14 +19,19 @@ decide).
 
 ## 1. Zona horaria — cómo funciona hoy
 
-- No hay manejo de zona horaria en `src`: ni `America/Cancun`, ni `TZ`, ni `Intl` con `timeZone`.
-- La fecha límite se guarda como medianoche del servidor (`src/lib/vacanteFechaLimite.ts:12-15`,
-  `src/actions/vacantes.ts:58`). En Vercel el servidor trabaja en UTC (no verificado en producción).
-- El catálogo y el botón "Postular" comparan contra el instante actual (`src/app/vacantes/page.tsx:71`,
-  `src/actions/intentPostulacion.ts:39`); la acción de postular usa el día completo del servidor
-  (`src/lib/vacanteEstatus.ts:10-21`). Con una fecha límite del 30 de octubre, la vacante desaparece
-  del catálogo el 29 a las 19:00 de Chetumal y la acción final la acepta hasta el 30 a las 18:59.
-- Las fechas en correos se formatean sin zona (`toLocaleDateString("es-MX")`).
+Verificado el 2026-11-03 (KAN-27).
+
+- Un solo módulo de fechas, `src/lib/fechasChetumal.ts`, en `America/Cancun`: fecha de hoy y de mañana
+  en Chetumal, fin del día de una fecha, la regla de la fecha límite y el formato. Sirve igual en el
+  servidor y en el navegador; el resultado no depende de `TZ`.
+- **Fecha de calendario e instante.** La fecha límite y el inicio y fin de experiencias y proyectos son
+  fechas de calendario: se guardan a las 00:00Z (o 12:00Z en `perfil/*`) y se leen y muestran con su
+  fecha UTC, sin pasar por Chetumal. Las filas anteriores con 05:00Z se leen igual. Los instantes
+  (`createdAt`, envío de mensajes, reservas, eliminación de cuenta) se muestran en hora de Chetumal.
+- El catálogo, el inicio, `GET /api/vacantes`, el perfil público, la pantalla TV, los indicadores, el
+  botón "Postular", la intención de postular, la acción de postular, el vencimiento al abrir
+  `/empresa/vacantes` y la tarea diaria deciden con la misma regla (RN-VAC-04).
+- Pantallas y correos formatean con `formatearInstante` o `formatearFechaGuardada` (es-MX, 24 horas).
 - **Decidido (DEC-061, convención):** los plazos en días (DEC-006, DEC-010, DEC-021, DEC-026, DEC-031)
   se cuentan en fechas de Chetumal y se cumplen en la primera corrida diaria cuya fecha sea igual o
   posterior a la de inicio más N días; hasta esa corrida siguen valiendo la reactivación y el
@@ -110,13 +115,17 @@ Decisión: 🟢 Aprobada (DEC-059, DEC-069, DEC-072) · Código: ❌ No cumple (
 - El texto de Configuración describe lo que de verdad se publica.
 
 ### RN-GEN-04 · Todas las fechas se calculan en hora de Chetumal
-Decisión: 🟢 Aprobada (DEC-061) · Código: ❌ No cumple (HZ-12)
+Decisión: 🟢 Aprobada (DEC-061) · Código: ✅ Cumple (KAN-27; `src/lib/fechasChetumal.ts`)
 `America/Cancun` para el catálogo, postular, el vencimiento, el "mínimo mañana" de la fecha límite,
 las fechas en pantallas y correos, y la tarea diaria. La fecha límite incluye el día completo
 (RN-VAC-04).
 - Los plazos en días (DEC-006, DEC-010, DEC-021, DEC-026, DEC-031) se cuentan en fechas de Chetumal y
   se cumplen en la primera corrida diaria cuya fecha sea igual o posterior a la de inicio más N días;
   hasta esa corrida siguen valiendo la reactivación y el levantamiento de la suspensión (DEC-061).
+- Una fecha de calendario (como la fecha límite) se muestra con su fecha guardada; un instante, en hora
+  de Chetumal.
+- **Precisión (2026-11-03):** una sola hora oficial aunque la empresa o el estudiante estén en otra
+  ciudad; junto a la fecha límite se indica «hora de Chetumal» (por confirmar con el PM).
 
 ### RN-GEN-05 · Una cuenta desactivada o dada de baja no se muestra en ninguna pantalla
 Decisión: 🟢 Aprobada (DEC-069) · Código: ❌ No cumple (HZ-41, HZ-63)

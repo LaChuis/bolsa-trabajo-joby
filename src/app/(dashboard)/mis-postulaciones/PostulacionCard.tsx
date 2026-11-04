@@ -48,6 +48,7 @@ import ModalDetalleSnapshot from "@/components/ModalDetalleSnapshot";
 import ModalPostulacion from "@/components/ModalPostulacion";
 import ModalDetalleVacante from "@/components/ModalDetalleVacante";
 import { EstatusPostulacion } from "@prisma/client";
+import { formatearInstante } from "@/lib/fechasChetumal";
 
 interface PostulacionCardProps {
     postulacion: any;
@@ -305,13 +306,7 @@ export default function PostulacionCard({ postulacion, index = 0 }: PostulacionC
                                         <p className="text-xs text-emerald-800 dark:text-emerald-300/90 font-semibold mt-0.5">
                                             La empresa te ha seleccionado. Tienes hasta el{" "}
                                             <span className="font-bold underline">
-                                                {new Date(asignacion.expiraAt).toLocaleDateString("es-MX", {
-                                                    day: 'numeric',
-                                                    month: 'short',
-                                                    year: 'numeric',
-                                                    hour: '2-digit',
-                                                    minute: '2-digit'
-                                                })}
+                                                {formatearInstante(asignacion.expiraAt, "fechaHora")}
                                             </span>{" "}
                                             para confirmar tu aceptación o declinar la plaza.
                                         </p>
@@ -403,7 +398,7 @@ export default function PostulacionCard({ postulacion, index = 0 }: PostulacionC
 
                         <div className="text-[10px] font-bold text-muted-foreground flex items-center gap-1 bg-muted/60 px-2 py-1 rounded-lg">
                             <Calendar className="w-3 h-3" />
-                            Enviada el {new Date(postulacion.createdAt).toLocaleDateString()}
+                            Enviada el {formatearInstante(postulacion.createdAt, "numerica")}
                         </div>
 
                         <div className="flex flex-wrap items-center gap-2">

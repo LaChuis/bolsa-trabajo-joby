@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Empresa, Prisma, Vacante } from "@prisma/client";
 import type { bloquearCuentaActor } from "@/lib/postulaciones/transaccion";
 import type { getSession } from "@/lib/session";
@@ -223,6 +223,30 @@ describe("Phase2 vacantes", () => {
     it("rechaza fechas de calendario inexistentes al crear", async () => {
         expect((await crearVacanteAction({ ...datos, fecha_limite: "2099-02-30" })).success).toBe(false);
         expect(mocks.crearVacante).not.toHaveBeenCalled();
+    });
+    it("RN-GEN-04 a las 20:00 de Chetumal acepta mañana y la guarda a las 00:00Z", async () => {
+        vi.useFakeTimers({ toFake: ["Date"] });
+        vi.setSystemTime(new Date("2026-11-04T01:00:00.000Z")); // 3 nov, 20:00 en Chetumal; 4 nov en UTC
+        try {
+            expect((await crearVacanteAction({ ...datos, fecha_limite: "2026-11-04" })).success).toBe(true);
+            expect(mocks.crearVacante).toHaveBeenCalledWith({
+                data: expect.objectContaining({ fecha_limite: new Date("2026-11-04T00:00:00.000Z") }),
+            });
+            expect((await crearVacanteAction({ ...datos, fecha_limite: "2026-11-03" })).success).toBe(false);
+            expect(await extenderVacanteAction(5, "2026-11-04")).toMatchObject({ success: true });
+            expect(mocks.actualizarVacante).toHaveBeenCalledWith(expect.objectContaining({
+                data: expect.objectContaining({ fecha_limite: new Date("2026-11-04T00:00:00.000Z") }),
+            }));
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+    it("RN-VAC-04 al editar conserva la fecha guardada a las 05:00Z como la misma fecha", async () => {
+        mocks.vacante.mockResolvedValue({ ...vacante, fecha_limite: new Date("2099-06-20T05:00:00.000Z") });
+        expect((await editarVacanteAction(5, datos)).success).toBe(true);
+        expect(mocks.actualizarVacante).toHaveBeenCalledWith(expect.objectContaining({
+            data: expect.objectContaining({ fecha_limite: new Date("2099-06-20T00:00:00.000Z") }),
+        }));
     });
     it("exige fecha nueva cuando la original ya venció", async () => {
         mocks.vacante.mockResolvedValue({ ...vacante, fecha_limite: new Date(2020, 0, 1) });
@@ -568,10 +592,16 @@ describe("Phase2 admin", () => {
 });
 
 describe("Phase2 vencimiento lazy", () => {
-    it("conserva el mismo dia local y las vacantes terminales al releer", async () => {
-        const hoy = new Date();
-        mocks.vacante.mockResolvedValue({ ...vacante, fecha_limite: new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate()) });
-        await sincronizarVacantesVencidas(19);
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+    it("RN-VAC-04 conserva la vacante hasta las 23:59 de su fecha límite y las terminales al releer", async () => {
+        vi.useFakeTimers({ toFake: ["Date"] });
+        vi.setSystemTime(new Date("2026-11-11T04:59:00.000Z")); // 10 nov, 23:59 en Chetumal
+        for (const limite of ["2026-11-10T00:00:00.000Z", "2026-11-10T05:00:00.000Z"]) {
+            mocks.vacante.mockResolvedValue({ ...vacante, fecha_limite: new Date(limite) });
+            await sincronizarVacantesVencidas(19);
+        }
         mocks.vacante.mockResolvedValue({ ...vacante, estatus: "CERRADA", fecha_limite: new Date(2000, 0, 1) });
         await sincronizarVacantesVencidas(19);
         expect(mocks.actualizarVacante).not.toHaveBeenCalled();
@@ -581,14 +611,16 @@ describe("Phase2 vencimiento lazy", () => {
         expect(mocks.actualizarVacante).not.toHaveBeenCalled();
         expect(mocks.empresas).toHaveBeenCalledWith({ where: { id: 19 }, select: { id: true }, orderBy: { id: "asc" } });
     });
-    it("vence solo intake con CAS y limite local del dia", async () => {
-        mocks.vacante.mockResolvedValue({ ...vacante, fecha_limite: new Date(2000, 0, 1), estatus: "PAUSADA" });
+    it("RN-VAC-04 a las 00:00 de Chetumal vence con CAS y el corte de la tarea diaria", async () => {
+        vi.useFakeTimers({ toFake: ["Date"] });
+        vi.setSystemTime(new Date("2026-11-11T05:00:00.000Z")); // 11 nov, 00:00 en Chetumal
+        mocks.vacante.mockResolvedValue({ ...vacante, fecha_limite: new Date("2026-11-10T05:00:00.000Z"), estatus: "PAUSADA" });
         await sincronizarVacantesVencidas();
         const cambio = mocks.actualizarVacante.mock.calls[0][0];
         expect(cambio.data).toEqual({ estatus: "VENCIDA" });
         expect(cambio.where).toEqual({ id: 5, empresaId: 19, updatedAt: fecha, estatus: "PAUSADA", procesoConcluidoAt: null,
-            fecha_limite: { lt: expect.any(Date) } });
+            fecha_limite: { lt: new Date("2026-11-11T00:00:00.000Z") } });
         const filtro = mocks.vacantes.mock.calls[0][0].where?.fecha_limite;
-        expect(filtro).toEqual({ lt: new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate()) });
+        expect(filtro).toEqual({ lt: new Date("2026-11-11T00:00:00.000Z") });
     });
 });

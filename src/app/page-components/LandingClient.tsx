@@ -33,6 +33,7 @@ import {
     Cpu,
 } from "lucide-react";
 import { AnimatedCounter } from "@/components/AnimatedCounter";
+import { anioEnChetumal } from "@/lib/fechasChetumal";
 
 interface LandingClientProps {
     indicadoresCargadosEn?: string;
@@ -566,7 +567,7 @@ export default function LandingClient({ estudiantes, empresasVerificadas, vacant
                     </div>
                 </div>
                 <div className="container mx-auto px-6 mt-10 pt-6 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3">
-                    <p>© {new Date().getFullYear()} Joby · Plataforma oficial UT Chetumal.</p>
+                    <p>© {anioEnChetumal()} Joby · Plataforma oficial UT Chetumal.</p>
                     <p className="text-xs">Hecho con enfoque institucional para la comunidad UTCH.</p>
                 </div>
             </footer>

@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { filtroFechaLimiteVigente } from "@/lib/vacanteEstatus";
 
 export type IndicadoresPublicos = {
     estudiantesRegistrados: number;
@@ -15,7 +16,7 @@ export async function obtenerIndicadoresPublicos(): Promise<IndicadoresPublicos>
             where: {
                 estatus: "ABIERTA",
                 empresa: { estatus_verificacion: "APROBADA" },
-                OR: [{ fecha_limite: null }, { fecha_limite: { gte: new Date() } }],
+                AND: [filtroFechaLimiteVigente()],
             },
         }),
     ]);

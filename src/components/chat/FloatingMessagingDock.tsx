@@ -33,23 +33,15 @@ import {
     Loader2,
     Sparkles
 } from "lucide-react";
-
-const MESES_ABREV = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+import { fechaEnChetumal, formatearInstante, hoyEnChetumal } from "@/lib/fechasChetumal";
 
 function formatearFechaCorta(fechaInput: string | Date | null | undefined) {
     if (!fechaInput) return "";
     const d = new Date(fechaInput);
     if (isNaN(d.getTime())) return "";
-    const hoy = new Date();
-    const esMismoDia =
-        d.getDate() === hoy.getDate() &&
-        d.getMonth() === hoy.getMonth() &&
-        d.getFullYear() === hoy.getFullYear();
-
-    if (esMismoDia) {
-        return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-    }
-    return `${d.getDate()} ${MESES_ABREV[d.getMonth()]}`;
+    // "Hoy" es el día de Chetumal, igual en el servidor y en el navegador (RN-GEN-04).
+    if (fechaEnChetumal(d) === hoyEnChetumal()) return formatearInstante(d, "hora");
+    return formatearInstante(d, "diaMes");
 }
 
 function reproducirSonidoNotificacion() {
@@ -543,7 +535,7 @@ export function FloatingMessagingDock({ chatInicial }: FloatingMessagingDockProp
                                     ) : contraparteUltimaLecturaAt ? (
                                         <span suppressHydrationWarning className="inline-flex items-center gap-1 text-slate-400 shrink-0">
                                             <span>•</span>
-                                            Visto {new Date(contraparteUltimaLecturaAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                                            Visto {formatearInstante(contraparteUltimaLecturaAt, "hora")}
                                         </span>
                                     ) : (
                                         <span className="inline-flex items-center gap-1 text-slate-400 shrink-0">

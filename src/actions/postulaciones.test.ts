@@ -444,6 +444,42 @@ describe("mutaciones de estudiante", () => {
         ]);
     });
 
+    describe("RN-VAC-04 postular con fecha límite del 10 de noviembre (hora de Chetumal)", () => {
+        async function postularA(ahora: string, fechaLimite: Date) {
+            vi.useFakeTimers({ toFake: ["Date"] });
+            vi.setSystemTime(new Date(ahora));
+            try {
+                usarEstudiante();
+                const conFecha = { ...vacante, fecha_limite: fechaLimite };
+                mocks.vacante.mockResolvedValue(conFecha);
+                mocks.tx.vacante.findUnique.mockResolvedValue(conFecha);
+                mocks.post.mockResolvedValue(null);
+                mocks.tx.postulacion.findUnique.mockResolvedValue(null);
+                return await postularVacanteAction(formulario());
+            } finally {
+                vi.useRealTimers();
+            }
+        }
+
+        it.each([
+            ["00:00Z", new Date("2026-11-10T00:00:00.000Z")],
+            ["05:00Z", new Date("2026-11-10T05:00:00.000Z")],
+        ])("con la fecha guardada a las %s acepta a las 19:00 del día anterior y a las 23:59", async (_variante, limite) => {
+            expect(await postularA("2026-11-10T00:00:00.000Z", limite)).toMatchObject({ success: true });
+            expect(await postularA("2026-11-11T04:59:00.000Z", limite)).toMatchObject({ success: true });
+        });
+
+        it.each([
+            ["00:00Z", new Date("2026-11-10T00:00:00.000Z")],
+            ["05:00Z", new Date("2026-11-10T05:00:00.000Z")],
+        ])("con la fecha guardada a las %s rechaza a las 00:00 del día siguiente", async (_variante, limite) => {
+            expect(await postularA("2026-11-11T05:00:00.000Z", limite)).toEqual({
+                error: "Esta convocatoria ya no acepta postulaciones (cerrada, pausada o vencida).",
+            });
+            expect(mocks.tx.postulacion.create).not.toHaveBeenCalled();
+        });
+    });
+
     it("editar conserva plazo original y usa snapshots frescos bajo lock", async () => {
         usarEstudiante();
         const editableHasta = new Date(Date.now() + 60000);

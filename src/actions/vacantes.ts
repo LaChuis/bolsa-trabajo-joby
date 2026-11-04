@@ -5,8 +5,8 @@ import { z } from "zod"
 import { EstatusVacante, type Empresa, type Prisma, type Vacante } from "@prisma/client"
 import { getSession } from "@/lib/session"
 import { bloquearCuentaActor, contarOcupacionVigente, ejecutarTransaccionSeleccion, ErrorProcesoSeleccion } from "@/lib/postulaciones/transaccion"
-import { esFechaCierreVacanteValida, parseFechaLimiteVacanteToLocalDate } from "@/lib/vacanteFechaLimite"
-import { fechaLimiteVigente } from "@/lib/vacanteEstatus"
+import { esFechaCierreVacanteValida, fechaLimiteParaGuardar } from "@/lib/vacanteFechaLimite"
+import { fechaGuardadaComoCalendario, fechaLimiteVigente } from "@/lib/fechasChetumal"
 import { encodeId } from "@/lib/hash"
 import { urlCortaVacante, urlPerfilPublicoVacante } from "@/lib/vacanteUrls"
 
@@ -41,9 +41,9 @@ const vacanteCamposComunes = {
 }
 
 /**
- * Fecha de cierre compartida por creación, edición y extensión.
- * Si se conserva la fecha original de la vacante, se acepta tal cual solo
- * cuando sigue vigente; una fecha original ya vencida obliga a elegir una nueva.
+ * Fecha de cierre compartida por creación, edición y extensión: como mínimo mañana en Chetumal y se
+ * guarda a las 00:00Z (RN-VAC-04). Si se conserva la fecha original de la vacante, se acepta tal cual
+ * solo cuando aún cumple ese mínimo; una fecha original ya vencida obliga a elegir una nueva.
  */
 function schemaFechaCierre(fechaLimiteConservable?: string | null) {
     return z
@@ -55,7 +55,7 @@ function schemaFechaCierre(fechaLimiteConservable?: string | null) {
         }, {
             message: "La fecha de cierre debe ser como mínimo mañana",
         })
-        .transform((val) => parseFechaLimiteVacanteToLocalDate(val))
+        .transform((val) => fechaLimiteParaGuardar(val))
 }
 
 type DatosVacanteValidada = {
@@ -106,15 +106,6 @@ function crearSchemaEdicion(fechaLimiteOriginal?: string | null) {
 
 export type CrearVacanteInput = z.input<typeof vacanteSchema>
 export type { VacanteEmpresaDTO as VacanteItemConPostulaciones } from "@/lib/vacanteEmpresa";
-
-function formatToLocalDateString(date: Date | null | undefined): string | null {
-    if (!date) return null
-    const d = new Date(date)
-    const y = d.getFullYear()
-    const m = String(d.getMonth() + 1).padStart(2, "0")
-    const day = String(d.getDate()).padStart(2, "0")
-    return `${y}-${m}-${day}`
-}
 
 async function conEmpresa<T>(operacion: (tx: Prisma.TransactionClient, empresa: Empresa) => Promise<T>) {
     const session = await getSession()
@@ -221,7 +212,9 @@ export async function editarVacanteAction(id: number, datos: unknown) {
                 )
             }
 
-            const fechaLimiteOriginal = formatToLocalDateString(vacanteExistente.fecha_limite)
+            const fechaLimiteOriginal = vacanteExistente.fecha_limite
+                ? fechaGuardadaComoCalendario(vacanteExistente.fecha_limite)
+                : null
             // Solo se conserva la fecha original si sigue vigente; si ya venció,
             // la edición debe traer una fecha nueva (no se reinterpreta el pasado).
             const originalVigente =
