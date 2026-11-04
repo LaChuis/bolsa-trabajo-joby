@@ -7,6 +7,7 @@ import { toast } from "sonner"
 import { ArrowLeft, Loader2, Mail } from "lucide-react"
 import Link from "next/link"
 import { useCountdown } from "@/hooks/useCountdown"
+import { CACHE_REGISTRO_EMPRESA, CACHE_REGISTRO_ESTUDIANTE } from "@/lib/registro/cacheRegistro"
 
 interface OTPClientProps {
     email: string
@@ -109,20 +110,8 @@ export default function OTPClient({
             toast.error(res.error)
             setIsVerifying(false)
         } else {
-            // Guardar el correo actual como correoAnterior en el cache de sesión
-            if (typeof window !== "undefined") {
-                const cacheKey = res.rol === "EMPRESA" ? "registro_empresa_cache" : "registro_estudiante_cache"
-                const cacheRaw = sessionStorage.getItem(cacheKey)
-                if (cacheRaw) {
-                    try {
-                        const cache = JSON.parse(cacheRaw)
-                        cache.correoAnterior = email
-                        sessionStorage.setItem(cacheKey, JSON.stringify(cache))
-                    } catch (e) {
-                        console.error(e)
-                    }
-                }
-            }
+            // "Modificar correo" no borra el registro anterior (RN-CTA-06): el formulario se llena con
+            // el borrador guardado, sin la contraseña (HZ-20)
             const target = res.rol === "EMPRESA" ? "/registro?tipo=empresa" : "/registro?tipo=estudiante"
             router.push(target)
         }
@@ -149,8 +138,8 @@ export default function OTPClient({
         } else {
             toast.success("¡Cuenta verificada exitosamente!", { id: idCarga })
             if (typeof window !== "undefined") {
-                sessionStorage.removeItem("registro_estudiante_cache")
-                sessionStorage.removeItem("registro_empresa_cache")
+                sessionStorage.removeItem(CACHE_REGISTRO_ESTUDIANTE)
+                sessionStorage.removeItem(CACHE_REGISTRO_EMPRESA)
             }
             // Redirigimos al inicio según el rol o al redirect url
             if (redirect) {

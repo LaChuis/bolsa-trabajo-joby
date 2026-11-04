@@ -29,65 +29,40 @@ import { registrarEstudiante, verificarCorreoDisponibleRegistro } from "@/action
 import { registrarEmpresa } from "@/actions/registroEmpresa"
 import { useRouter, useSearchParams } from "next/navigation"
 import { toast } from "sonner"
+import {
+    camposRegistroEmpresa,
+    camposRegistroEstudiante,
+    CUATRIMESTRE_MAXIMO,
+    validarPeriodoAcademico,
+} from "@/lib/registro/esquemas"
+import {
+    CACHE_REGISTRO_EMPRESA,
+    CACHE_REGISTRO_ESTUDIANTE,
+    leerBorradorRegistro,
+    prepararBorradorRegistro,
+} from "@/lib/registro/cacheRegistro"
 
 // ============================================================================
-// ESQUEMAS DE VALIDACIÓN CONFORMES A LFPDPPP Y REGLAS DE NEGOCIO
+// ESQUEMAS DE VALIDACIÓN: las reglas viven en @/lib/registro/esquemas y el servidor usa las mismas
+// (RN-CTA-07). Aquí solo se agrega la confirmación de la contraseña.
 // ============================================================================
 
-const registroEstudianteSchema = z.object({
-    correo: z.string()
-        .trim().toLowerCase()
-        .email("Correo inválido")
-        .endsWith("@utchetumal.edu.mx", "Obligatorio: Usa tu correo institucional"),
-    password: z.string().min(8, "La contraseña debe tener al menos 8 caracteres"),
+const registroEstudianteSchema = camposRegistroEstudiante.extend({
     confirmPassword: z.string(),
-    nombre: z.string().trim().min(2, "Tu nombre es requerido"),
-    apellidoPaterno: z.string().trim().min(2, "Tu apellido paterno es requerido"),
-    apellidoMaterno: z.string().trim().optional(),
-    matricula: z.string().trim().regex(/^\d{10}$/, "La matrícula debe tener exactamente 10 números"),
-    carreraId: z.string().min(1, "Selecciona tu carrera"),
-    estatus_academico: z.enum(["ACTIVO", "EGRESADO"]),
-    periodo_academico: z.string().optional(),
-    correoAnterior: z.string().optional(),
-    // Validación obligatoria de Términos y Aviso de Privacidad
-    aceptaTerminos: z.boolean().refine(val => val === true, {
-        message: "Debes aceptar el Aviso de Privacidad y Términos para crear tu cuenta"
-    }),
-    // Consentimiento secundario voluntario para alertas inteligentes de empleo (>=50% match)
-    aceptaNotificacionesEmpleo: z.boolean(),
 }).superRefine((data, ctx) => {
     if (data.password !== data.confirmPassword) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Las contraseñas no coinciden", path: ["confirmPassword"] })
+        ctx.addIssue({ code: "custom", message: "Las contraseñas no coinciden", path: ["confirmPassword"] })
     }
-    if (data.estatus_academico === "ACTIVO" && !data.periodo_academico) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Selecciona en qué cuatrimestre estás", path: ["periodo_academico"] })
-    }
+    validarPeriodoAcademico(data, ctx)
 })
 
 type RegistroEstudianteValues = z.infer<typeof registroEstudianteSchema>
 
-const registroEmpresaSchema = z.object({
-    correo: z.string().trim().toLowerCase().email("Correo inválido"),
-    password: z.string().min(8, "La contraseña debe tener al menos 8 caracteres"),
+const registroEmpresaSchema = camposRegistroEmpresa.extend({
     confirmPassword: z.string(),
-    nombre_comercial: z.string().trim().min(2, "El nombre comercial es requerido"),
-    rfc: z.string().trim().toUpperCase()
-        .regex(/^[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}$/, "RFC inválido (Ej: XAXX010101000)")
-        .or(z.literal("")),
-    nombre: z.string().trim().min(2, "El nombre del contacto es requerido"),
-    apellidoPaterno: z.string().trim().min(2, "El apellido paterno es requerido"),
-    apellidoMaterno: z.string().trim().optional(),
-    cargo_contacto: z.string().trim().min(2, "El cargo es requerido"),
-    correoAnterior: z.string().optional(),
-    // Validación obligatoria de Términos y Aviso de Privacidad para Empresas
-    aceptaTerminos: z.boolean().refine(val => val === true, {
-        message: "La empresa debe aceptar el Aviso de Privacidad y los Términos del Servicio"
-    }),
-    // Consentimiento para avisos de postulantes afines
-    aceptaNotificacionesEmpleo: z.boolean(),
 }).superRefine((data, ctx) => {
     if (data.password !== data.confirmPassword) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Las contraseñas no coinciden", path: ["confirmPassword"] })
+        ctx.addIssue({ code: "custom", message: "Las contraseñas no coinciden", path: ["confirmPassword"] })
     }
 })
 
@@ -106,6 +81,17 @@ const PASOS_EMPRESA = [
     { id: 1, titulo: "Acceso", subtitulo: "Cuenta corporativa", campos: ["correo", "password", "confirmPassword"] },
     { id: 2, titulo: "Empresa & Privacidad", subtitulo: "Datos fiscales y consentimiento", campos: ["nombre_comercial", "rfc", "nombre", "apellidoPaterno", "apellidoMaterno", "cargo_contacto", "aceptaTerminos"] },
 ]
+
+/**
+ * Lee el borrador del formulario sin contraseñas y lo vuelve a guardar así, por si una versión
+ * anterior las dejó en el navegador (HZ-20).
+ */
+function recuperarBorrador(clave: string) {
+    const borrador = leerBorradorRegistro(sessionStorage.getItem(clave))
+    if (borrador) sessionStorage.setItem(clave, JSON.stringify(borrador))
+    else sessionStorage.removeItem(clave)
+    return borrador
+}
 
 function RegistroContent() {
     const searchParams = useSearchParams()
@@ -149,37 +135,21 @@ function RegistroContent() {
     const aceptaTerminosValor = watch("aceptaTerminos")
     const aceptaNotificacionesValor = watch("aceptaNotificacionesEmpleo")
 
-    // Sincronizar cache de navegación
+    // Sincronizar borrador de navegación: nunca trae la contraseña, se vuelve a escribir (HZ-20)
     useEffect(() => {
         setPasoActual(1)
         if (typeof window !== "undefined") {
             if (tipoRegistro === "estudiante") {
-                const cacheRaw = sessionStorage.getItem("registro_estudiante_cache")
-                if (cacheRaw) {
-                    try {
-                        const cache = JSON.parse(cacheRaw)
-                        cache.confirmPassword = cache.password
-                        formEstudiante.reset({ ...cache, aceptaTerminos: false })
-                    } catch {
-                        formEstudiante.reset({ estatus_academico: "ACTIVO", aceptaNotificacionesEmpleo: true })
-                    }
-                } else {
-                    formEstudiante.reset({ estatus_academico: "ACTIVO", aceptaNotificacionesEmpleo: true })
-                }
+                const borrador = recuperarBorrador(CACHE_REGISTRO_ESTUDIANTE) as Partial<RegistroEstudianteValues> | null
+                formEstudiante.reset(borrador
+                    ? { ...borrador, aceptaTerminos: false }
+                    : { estatus_academico: "ACTIVO", aceptaNotificacionesEmpleo: true })
                 formEmpresa.reset({ aceptaNotificacionesEmpleo: true })
             } else {
-                const cacheRaw = sessionStorage.getItem("registro_empresa_cache")
-                if (cacheRaw) {
-                    try {
-                        const cache = JSON.parse(cacheRaw)
-                        cache.confirmPassword = cache.password
-                        formEmpresa.reset({ ...cache, aceptaTerminos: false })
-                    } catch {
-                        formEmpresa.reset({ aceptaNotificacionesEmpleo: true })
-                    }
-                } else {
-                    formEmpresa.reset({ aceptaNotificacionesEmpleo: true })
-                }
+                const borrador = recuperarBorrador(CACHE_REGISTRO_EMPRESA) as Partial<RegistroEmpresaValues> | null
+                formEmpresa.reset(borrador
+                    ? { ...borrador, aceptaTerminos: false }
+                    : { aceptaNotificacionesEmpleo: true })
                 formEstudiante.reset({ estatus_academico: "ACTIVO", aceptaNotificacionesEmpleo: true })
             }
         }
@@ -271,7 +241,7 @@ function RegistroContent() {
 
             if (respuesta.redirect) {
                 if (typeof window !== "undefined") {
-                    sessionStorage.setItem("registro_estudiante_cache", JSON.stringify(data))
+                    sessionStorage.setItem(CACHE_REGISTRO_ESTUDIANTE, JSON.stringify(prepararBorradorRegistro(data)))
                 }
                 router.push(respuesta.redirect)
             } else {
@@ -306,7 +276,7 @@ function RegistroContent() {
 
             if (respuesta.redirect) {
                 if (typeof window !== "undefined") {
-                    sessionStorage.setItem("registro_empresa_cache", JSON.stringify(data))
+                    sessionStorage.setItem(CACHE_REGISTRO_EMPRESA, JSON.stringify(prepararBorradorRegistro(data)))
                 }
                 router.push(respuesta.redirect)
             } else {
@@ -456,7 +426,6 @@ function RegistroContent() {
 
                     {/* ===== FORMULARIO INTERACTIVO ===== */}
                     <form key={tipoRegistro} onSubmit={manejarSubmit} className="space-y-6">
-                        <input type="hidden" {...register("correoAnterior")} />
 
                         {/* ======================================================== */}
                         {/* PASO 1: CUENTA Y ACCESO */}
@@ -608,7 +577,7 @@ function RegistroContent() {
                                                 className="flex h-11 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
                                             >
                                                 <option value="">Selecciona...</option>
-                                                {[...Array(11)].map((_, i) => (
+                                                {[...Array(CUATRIMESTRE_MAXIMO)].map((_, i) => (
                                                     <option key={i + 1} value={i + 1}>{i + 1}º Cuatrimestre</option>
                                                 ))}
                                             </select>
