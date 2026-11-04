@@ -101,7 +101,7 @@ Si son tres personas, la fila de vacante y postulación la toma quien termine pr
 | 8 | [Cuentas] Recuperar la contraseña y volver a la vacante después de entrar | RN-CTA-14, RN-CTA-16 · DEC-008 | HZ-39, HZ-11 (mensaje de recuperación) | Cortar las sesiones al restablecer usa lo que crea el 20 | KAN-33 |
 | 9 | [Cuentas] Dar de baja al estudiante sin borrar su historial | RN-CTA-12, RN-CTA-19, RN-POS-03 · DEC-009 | HZ-31, HZ-37, HZ-41, HZ-65, HZ-89 | Corrige que, tras la baja, se pueda volver a postular a la misma vacante. Cambia la base, con su migración | KAN-34 |
 | 10 | [Cuentas] Matrícula y estatus académico del estudiante | RN-CTA-20, RN-CTA-21 · DEC-013 | HZ-21 | Quita el estatus "inactivo": cambia la base, con su migración | KAN-35 |
-| 27 | [Cuentas] Iniciar sesión y código de verificación: cada quien por su acceso y con límite de intentos | RN-CTA-04, RN-CTA-08, RN-CTA-09, RN-CTA-18 · DEC-007, DEC-073, DEC-075 | HZ-06, HZ-08, HZ-11, HZ-45, HZ-84, HZ-93, HZ-94, HZ-95 | [Redactado completo](#tickets-redactados-completos); tabla nueva, con su migración | KAN-52 |
+| 27 | [Cuentas] Iniciar sesión y código de verificación: cada quien por su acceso y con límite de intentos | RN-CTA-04, RN-CTA-06, RN-CTA-08, RN-CTA-09, RN-CTA-18 · DEC-007, DEC-073, DEC-075 | HZ-06, HZ-08, HZ-11, HZ-45, HZ-84, HZ-93, HZ-94, HZ-95 | [Redactado completo](#tickets-redactados-completos); tabla nueva, con su migración | KAN-52 |
 
 ### Empresa
 
@@ -302,10 +302,11 @@ Que entrar a Joby sea seguro:
 - cada rol entra por su propio acceso;
 - los intentos fallidos tienen límite, al iniciar sesión y al escribir el código de verificación;
 - los errores no revelan qué correos están registrados;
-- al entrar, Joby solo lleva a páginas propias.
+- al entrar, Joby solo lleva a páginas propias;
+- la pantalla del código de verificación solo la usa el dueño del registro.
 
 **Por qué**
-Hoy hay cinco huecos:
+Hoy hay seis huecos:
 - El error revela si un correo está registrado y con qué rol, aunque la contraseña sea inventada.
 - No hay límite de intentos al iniciar sesión, así que se pueden probar contraseñas sin fin.
 - El código de verificación de 6 dígitos tampoco tiene límite: alguien podría adivinarlo y saltarse la
@@ -314,6 +315,9 @@ Hoy hay cinco huecos:
 - Si alguien altera el formulario, cualquier rol puede entrar por cualquier acceso.
 - Un enlace de inicio de sesión preparado puede mandar al usuario a un sitio falso justo después de
   entrar.
+- La pantalla del código se abre con solo saber el correo, sin contraseña. Desde ahí cualquiera puede
+  gastar los reenvíos de otra persona y dejarla sin código. Además, dos acciones de esa pantalla
+  revelan si un correo es de empresa o tiene un registro pendiente.
 
 **Cómo está hoy (para reproducirlo)**
 1. Ve a `/login`, pestaña Empresa. Escribe el correo de un estudiante y una contraseña inventada.
@@ -323,6 +327,8 @@ Hoy hay cinco huecos:
 3. Regístrate y, en la pantalla del código, escribe un código incorrecto muchas veces: el código nunca
    deja de servir.
 4. Abre `/login?redirect=https://google.com` y entra con datos correctos: te manda fuera de Joby.
+5. Regístrate y no escribas el código. En otro navegador abre `/verificar-correo?email=` con ese
+   correo: aparece su pantalla del código sin pedir contraseña, y "Reenviar código" gasta sus reenvíos.
 
 **Cómo debe quedar**
 1. Primero se revisa la contraseña. Si el correo no existe o la contraseña es incorrecta, el mensaje
@@ -346,14 +352,24 @@ Hoy hay cinco huecos:
 7. Después de entrar, solo se redirige a páginas de Joby (direcciones que empiezan con "/"). Cualquier
    otra dirección lleva al inicio de su rol. Lo mismo en la pantalla del código de verificación.
 8. "Reactivar cuenta" tampoco revela si un correo existe.
-9. Todo aplica igual en la app.
+9. A la pantalla del código solo llega quien demuestra que el registro es suyo:
+   - desde el navegador donde se registró o inició sesión;
+   - con el botón del correo que le enviamos;
+   - o iniciando sesión con su contraseña.
+
+   Con solo el correo, Joby pide iniciar sesión. Lo mismo vale para reenviar el código. Volver a
+   registrarse con el correo de un registro pendiente lleva a su pantalla del código solo con la misma
+   contraseña; si no, dice que el correo ya está registrado.
+10. Ninguna acción de esa pantalla revela el rol de un correo ni si tiene un registro pendiente.
+11. Todo aplica igual en la app.
 
 **Cómo comprobarlo**
 1. Repite los pasos de "Cómo está hoy":
    - el paso 1 debe decir "Credenciales incorrectas.";
    - en el paso 2, al intento 11 pide esperar;
    - en el paso 3, al quinto código incorrecto pide uno nuevo;
-   - en el paso 4, te deja dentro de Joby.
+   - en el paso 4, te deja dentro de Joby;
+   - en el paso 5, Joby pide iniciar sesión y no se gasta ningún reenvío.
 2. Con la contraseña correcta en la pestaña equivocada, sí aparece el aviso.
 3. Tras 30 intentos fallidos a la misma cuenta, se bloquea y llega el correo al dueño. Después de
    restablecer la contraseña, puede entrar.
@@ -362,9 +378,14 @@ Hoy hay cinco huecos:
 - `src/actions/auth.ts`: `loginAction` (los mensajes están en las líneas 28-42; el reinicio de la espera
   con un código vencido, en las 64-74), `verificarOTPAction` (línea 135) y `reactivarCuentaAction`
   (línea 306).
+- Pantalla del código: `reenviarOTPAction`, `establecerCookieRegistroPendienteAction` y
+  `prepararModificacionCorreoAction` (`src/actions/auth.ts`); la cookie que pone cualquier `?email=`,
+  en `src/middleware.ts`; volver a registrarse con un correo pendiente, en
+  `src/actions/_registroPendiente.ts` y `verificarCorreoDisponibleRegistro` (`src/actions/registro.ts`).
 - Pantallas: `src/app/login/page.tsx` (la redirección está en las líneas 53-83),
   `src/app/admin/login/page.tsx` y `src/app/verificar-correo/OTPClient.tsx` (línea 157).
-- App: `src/app/api/v1/auth/login/route.ts` y `src/app/api/v1/auth/verify-otp/route.ts`.
+- App: `src/app/api/v1/auth/login/route.ts`, `src/app/api/v1/auth/verify-otp/route.ts` y
+  `src/app/api/v1/auth/verify-otp/reenviar/route.ts`.
 - Los contadores necesitan una tabla nueva en la base de datos.
 
 **Con qué se cruza**
@@ -377,8 +398,8 @@ Hoy hay cinco huecos:
   se toca la sesión.
 - **24 · App móvil:** ahí se limita la app a estudiantes.
 
-**Reglas y hallazgos:** RN-CTA-04, RN-CTA-08, RN-CTA-09, RN-CTA-18 · DEC-007, DEC-073, DEC-075 ·
-HZ-06, HZ-08, HZ-11, HZ-45, HZ-84
+**Reglas y hallazgos:** RN-CTA-04, RN-CTA-06, RN-CTA-08, RN-CTA-09, RN-CTA-18 · DEC-007, DEC-073,
+DEC-075 · HZ-06, HZ-08, HZ-11, HZ-45, HZ-84, HZ-93, HZ-94, HZ-95
 
 **Hecho cuando:**
 - hay pruebas con el ID de cada regla en su nombre;
@@ -415,6 +436,7 @@ ticket los confirma con el PM antes de esa parte, y la respuesta se anota en el 
 | 23 | Qué cuenta como un uso de la IA, cuántos y en qué periodo (RN-GEN-02). ¿Importar reemplaza o agrega experiencias y educación? ¿Se quita `cv-optimize`, que ninguna pantalla usa? |
 | 24 | Si alguien que no es estudiante verifica su código desde la app, ¿se verifica la cuenta sin darle sesión o se rechaza? ¿Se quiere versión iOS o publicar en tiendas? Sin chat ni comunidad, la app queda casi vacía. |
 | 25 | El texto del mensaje al cerrar una vacante: se usa el de hoy salvo que el PM elija otro. |
+| 27 | **Avance (KAN-52, 2026-11-04):** se usan textos provisionales. Login bloqueado: «Demasiados intentos fallidos. Espera N minutos para volver a intentarlo.» y «Esta cuenta está bloqueada por demasiados intentos fallidos. Vuelve a intentarlo en N minutos o restablece tu contraseña para entrar.». Correo al dueño: «Bloqueamos el acceso a tu cuenta por 1 hora», con un botón a cambiar la contraseña. Código: «El código dejó de servir después de 5 intentos. Pide uno nuevo.» y «Te quedan N intentos.». Sin acceso a la pantalla del código: «Inicia sesión para terminar de verificar tu correo.». Por confirmar: como el login ya no reinicia la espera de reenvío, quien pide 4 reenvíos queda sin poder pedir otro código hasta la limpieza de los 7 días; ¿se queda así o la espera se reinicia sola después de un tiempo? |
 
 ## Pendientes
 
