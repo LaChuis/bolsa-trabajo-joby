@@ -1,0 +1,43 @@
+// Reglas puras de los registros pendientes de verificar (RN-CTA-06, DEC-074) y de la cookie
+// `registro_pendiente` (HZ-14).
+
+export const COOKIE_REGISTRO_PENDIENTE = "registro_pendiente";
+export const MINUTOS_COOKIE_REGISTRO_PENDIENTE = 15;
+
+/**
+ * El código de un registro pendiente ya venció. `null` también cuenta: el login y la verificación
+ * borran la expiración cuando el código vence, y ese registro no tiene un código que usar.
+ */
+export function codigoVencido(otpExpiresAt: Date | null, ahora: Date = new Date()): boolean {
+    return !otpExpiresAt || otpExpiresAt < ahora;
+}
+
+// Texto provisional, por confirmar con el PM (KAN-32, fila 7 de "Detalles por definir"). No debe
+// revelar el correo del otro registro.
+export const AVISO_MATRICULA_PENDIENTE =
+    "Esta matrícula tiene un registro pendiente de verificación. Si es tuya, termínalo con el código que " +
+    "enviamos al correo de ese registro, o vuelve a intentarlo en unos minutos.";
+export const AVISO_RFC_PENDIENTE =
+    "Este RFC tiene un registro pendiente de verificación. Si es de tu empresa, termínalo con el código que " +
+    "enviamos al correo de ese registro, o vuelve a intentarlo en unos minutos.";
+
+/** Páginas que el middleware manda a verificar mientras hay un registro pendiente. */
+export const RUTAS_CON_REGISTRO_PENDIENTE = ["/", "/login", "/registro"] as const;
+const DESTINO_POR_DEFECTO = "/login";
+
+/**
+ * A dónde volver después de borrar una cookie `registro_pendiente` que ya no aplica: la página de
+ * origen si es una de las que interceptó el middleware (con su query), o `/login`.
+ */
+export function destinoTrasLimpiarCookie(desde: string | null, origen: string): string {
+    if (!desde || !desde.startsWith("/") || desde.startsWith("//")) return DESTINO_POR_DEFECTO;
+    let url: URL;
+    try {
+        url = new URL(desde, origen);
+    } catch {
+        return DESTINO_POR_DEFECTO;
+    }
+    const permitida = (RUTAS_CON_REGISTRO_PENDIENTE as readonly string[]).includes(url.pathname);
+    if (url.origin !== new URL(origen).origin || !permitida) return DESTINO_POR_DEFECTO;
+    return `${url.pathname}${url.search}`;
+}
