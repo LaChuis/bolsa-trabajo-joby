@@ -491,7 +491,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 ### HZ-76 · El enlace del perfil público se podría falsificar
 - **Severidad:** 🟡 Medio · **Sospecha** (análisis del código, no probado)
 - **Evidencia:** el id del enlace se cifra con AES-256-CBC con vector aleatorio y sin firma
-  (`src/lib/utils/encryption.ts:1-31`), con clave de respaldo en el código (HZ-05). En CBC, alterar el
+  (`src/lib/utils/encryption.ts:1-31`), con clave de respaldo en el código (HZ-05; quitada en KAN-31, 2026-11-03). En CBC, alterar el
   vector de un enlace válido cambia el número descifrado, lo que permitiría fabricar enlaces a otros
   estudiantes con perfil público. Además, el enlace cambia en cada visita a `/perfil`.
 - **Ticket:** `[HZ-76] Usar un identificador firmado o aleatorio para el perfil público`
