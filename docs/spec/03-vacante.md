@@ -7,10 +7,11 @@ Creación, publicación, pausa, vencimiento, cierre y eliminación de vacantes.
 - Crear vacantes exige empresa `APROBADA` (correcto); editar y eliminar no lo exigen (HZ-42).
 - Hay **dos acciones de cierre** con efectos distintos y poco claros; se dejan solo "Pausar" y
   "Cerrar vacante" (DEC-033).
-- El vencimiento por fecha límite solo se registra cuando la empresa abre su panel (HZ-12), y la fecha
-  límite no tiene máximo; se limita a 90 días (DEC-032).
-- **Nada resuelve a los postulantes de una vacante vencida o abandonada**, y "Concluir selección"
-  depende de un cron que no corre (HZ-02, HZ-27); se cierran a los 30 días de la fecha límite (DEC-031).
+- El vencimiento por fecha límite lo registra la tarea diaria cada noche (KAN-28); el catálogo y postular
+  aún usan la hora del servidor (HZ-12). La fecha límite no tiene máximo; se limita a 90 días (DEC-032).
+- Los postulantes sin respuesta de una vacante vencida se cierran a los 30 días de la fecha límite, con
+  recordatorios a la empresa los días 15 y 27 (DEC-031, KAN-28). "Concluir selección" se resuelve en la
+  tarea diaria, no al momento, hasta que lo haga "Cerrar vacante" (HZ-27, KAN-50).
 - El estudiante ve la vacante **actual**, no las condiciones con las que postuló (HZ-62); con
   postulantes, las condiciones dejan de poder editarse (DEC-034).
 
@@ -121,7 +122,7 @@ Decisión: 🟢 Aprobada (D-01, DEC-036, DEC-072) · Código: 🟠 Públicas y c
 - La portada sí se indexa.
 
 ### RN-VAC-04 · Una vacante vence al terminar el día de su fecha límite (hora de Chetumal)
-Decisión: 🟢 Aprobada (DEC-061; regla general en RN-GEN-04) · Código: 🟠 Parcial (vencimiento perezoso y desfase de zona horaria, HZ-12)
+Decisión: 🟢 Aprobada (DEC-061; regla general en RN-GEN-04) · Código: 🟠 Parcial (la tarea diaria la vence cada noche en fecha de Chetumal, KAN-28; el catálogo y postular aún usan la hora del servidor, HZ-12)
 Recibe postulaciones hasta las 23:59:59 de su fecha límite, hora de Chetumal (`America/Cancun`).
 
 ### RN-VAC-05 · Pausar detiene las postulaciones nuevas sin afectar las existentes
@@ -141,7 +142,7 @@ Decisión: 🟢 Aprobada (DEC-033, DEC-067) · Código: ❌ No cumple (hay dos c
 - "Cerrar recepción" se retira; CERRADA siempre significa que todos tienen respuesta.
 
 ### RN-VAC-07 · Los pendientes de una vacante vencida se cierran a los 30 días de su fecha límite
-Decisión: 🟢 Aprobada (DEC-031, DEC-071) · Código: ⬜ No existe (HZ-27)
+Decisión: 🟢 Aprobada (DEC-031, DEC-071) · Código: ✅ Cumple (tarea diaria, KAN-28; lo de empresas suspendidas llega con RN-EMP-09, KAN-37)
 - **Dado** una vacante (abierta o pausada) cuya fecha límite pasó con postulaciones ENVIADA, VISTA o
   EN_REVISION
 - **Cuando** pasan 15 días y cuando faltan 3 para el día 30
@@ -155,7 +156,16 @@ Decisión: 🟢 Aprobada (DEC-031, DEC-071) · Código: ⬜ No existe (HZ-27)
 - Si la empresa está suspendida aplica también RN-EMP-09 (DEC-026); se cumple el primer plazo que
   llegue.
 - El plazo no se detiene si la empresa está en revisión de la escuela (DEC-029, DEC-071).
-- Requiere la tarea automática diaria (HZ-02), que también marca las vacantes vencidas (HZ-12).
+- Lo hace la tarea diaria (RN-NOT-09), que también marca las vacantes vencidas (HZ-12).
+- Los días se cuentan en fechas de Chetumal desde la fecha límite (DEC-061). Si la tarea no corrió el día
+  15, el recordatorio sale en la primera corrida posterior; si ya toca el del día 27, sale solo ese.
+- El cierre lo firma Joby: el evento queda sin actor (`actorRol` ADMIN y `actorId` nulo, como el
+  vencimiento automático de reservas) y con `motivoResolucion` `SIN_RESPUESTA_EMPRESA`.
+
+Evidencia: `src/lib/tareaDiaria/candidatosSinRespuesta.ts`; cada recordatorio lleva la clave
+`sin-respuesta:<vacante>:d<15|27>:<fecha límite>` en `OutboxEvento.claveDeduplicacion`, así que una
+segunda corrida no lo repite y una extensión de la vacante reinicia los plazos. Pruebas en
+`candidatosSinRespuesta.test.ts`.
 
 ### RN-VAC-08 · Una vacante se elimina solo si no tiene historial
 Decisión: 🟢 Aprobada (DEC-035) · Código: 🟠 La regla se cumple; el botón aparece cuando no se puede y no exige empresa aprobada

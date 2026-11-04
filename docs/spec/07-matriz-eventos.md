@@ -32,9 +32,9 @@ Columnas:
 | Evento | Hoy | Aviso | Estado | Propuesta |
 |---|---|---|---|---|
 | Empresa **pausa** | Postulaciones siguen evaluables | No | 🟠 | **Decidido (DEC-033):** se mantiene como la forma de dejar de recibir y seguir evaluando · sin aviso; el estudiante ve la etiqueta en su postulación (DEC-054) |
-| **Vence** la fecha límite | Postulaciones siguen "en proceso"; VENCIDA solo se marca si la empresa abre su panel; la fecha límite no tiene máximo | No | 🔴 | **Decidido (DEC-031, DEC-032):** recordatorios a la empresa a los 15 días y 3 días antes; al día 30, RECHAZADA con mensaje de Joby y aviso; si la empresa la extiende antes del día 30, el plazo se reinicia con la nueva fecha, y después las ya cerradas siguen cerradas (DEC-031); un solo plazo de 30 días, también si la empresa está en revisión (DEC-071); fecha límite máxima de 90 días |
+| **Vence** la fecha límite | Desde KAN-28, la tarea diaria la marca VENCIDA, recuerda a la empresa los días 15 y 27 y al día 30 pasa los pendientes a RECHAZADA con mensaje de Joby, aviso y correo; la fecha límite aún no tiene máximo | Sí, al día 30 | 🟠 | **Decidido (DEC-031, DEC-032):** recordatorios a la empresa a los 15 días y 3 días antes; al día 30, RECHAZADA con mensaje de Joby y aviso; si la empresa la extiende antes del día 30, el plazo se reinicia con la nueva fecha, y después las ya cerradas siguen cerradas (DEC-031); un solo plazo de 30 días, también si la empresa está en revisión (DEC-071); fecha límite máxima de 90 días |
 | Empresa **cierra recepción** | Postulaciones siguen "en proceso"; irreversible | No | ⚫ | **Decidido (DEC-033):** se retira; para dejar de recibir y seguir evaluando se usa "Pausar" |
-| Empresa **concluye selección** | Pendientes → RECHAZADA **solo si corre el cron** (no corre) | Solo si corre el cron | 🔴 | **Decidido (DEC-033):** pasa a llamarse "Cerrar vacante" y resuelve a los pendientes en la misma operación, con aviso, incluidas las postulaciones que siguen en su gracia (DEC-067) |
+| Empresa **concluye selección** | Pendientes → RECHAZADA en la siguiente corrida de la tarea diaria (KAN-28), no al momento | Sí, en la tarea diaria | 🟠 | **Decidido (DEC-033):** pasa a llamarse "Cerrar vacante" y resuelve a los pendientes en la misma operación, con aviso, incluidas las postulaciones que siguen en su gracia (DEC-067) |
 | **Se cubren las plazas** | Igual que concluir; cuenta solo plazas confirmadas | Solo si corre el cron | ⚫ | **Decidido (DEC-024, DEC-025):** se retiran las plazas y el número de plazas; la empresa cierra con "Cerrar vacante" (DEC-033) |
 | Empresa **edita** la vacante | Puede cambiar sueldo, modalidad y ubicación aunque haya postulantes; el estudiante ve la vacante actual, no las condiciones con las que postuló (HZ-62) | No | 🔴 | **Decidido (DEC-034):** con postulantes no cambian las condiciones; exige empresa aprobada |
 | Empresa **elimina** la vacante | Solo si no tiene historial; el botón aparece aunque falle | — | 🟠 | **Decidido (DEC-035):** mantener; ocultar el botón cuando no se pueda; exige empresa aprobada |
@@ -72,5 +72,5 @@ o lo rechace a mano.** Todos los 🔴 se resuelven con las mismas tres decisione
 3. Qué pasa con los procesos de una empresa que deja de estar aprobada (P-EMP-03, P-ADM-03) → ✅ DEC-019,
    DEC-023, DEC-026, DEC-029.
 
-Las tres están decididas (2026-10-20); falta implementarlas, empezando por la tarea automática diaria
-(HZ-02), de la que dependen DEC-026 y DEC-031.
+Las tres están decididas (2026-10-20). La tarea automática diaria ya existe (KAN-28) y aplica DEC-031;
+DEC-026 le agrega su trabajo con KAN-37.

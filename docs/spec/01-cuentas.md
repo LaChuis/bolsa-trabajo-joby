@@ -67,8 +67,10 @@ solicitudes. No cierra otras sesiones abiertas.
 | Admin | ⬜ No hay baja. Los admins se crean solo con `src/scripts/seed-admin.ts` (contraseña por defecto `AdminUtch2026` si no se define otra) |
 | La escuela sobre otros | ⬜ No puede desactivar ni dar de baja a nadie |
 
-El borrado definitivo lo haría `/api/cron/cleanup-users`, pero **ningún cron está programado**
-(HZ-02) y probablemente fallaría por relaciones que impiden borrar (HZ-37).
+El borrado definitivo lo hace la tarea diaria (`/api/cron/diaria`, RN-NOT-09) en la primera corrida
+cuya fecha de Chetumal es la de la baja programada; cada cuenta se borra por separado, así que una que
+falla no detiene a las demás (KAN-28). Probablemente falla para estudiantes con relaciones que impiden
+borrar (HZ-37, KAN-34).
 
 ## 2. Estados de una cuenta
 
@@ -76,10 +78,10 @@ El borrado definitivo lo haría `/api/cron/cleanup-users`, pero **ningún cron e
 
 | Estado | Cómo se llega | Puede iniciar sesión | Qué puede hacer |
 |---|---|---|---|
-| Registro pendiente | Se registró y no verificó | Lo manda a verificar | Reenviar código. ⚠️ Un tercero puede sobrescribir o borrar el registro (HZ-07) |
+| Registro pendiente | Se registró y no verificó | Lo manda a verificar | Reenviar código. Se borra a los 7 días del último código (RN-CTA-05). ⚠️ Un tercero puede sobrescribir o borrar el registro (HZ-07) |
 | Verificada y activa | Verificó el OTP | Sí | Todo lo de su rol |
 | Estudiante suspendido | Se dio de baja | Ofrece reactivar | Con una sesión ya abierta aún navega su panel; no puede postular ni usar chat |
-| Borrado | Cron a los 15 días | — | ⚠️ No ocurre hoy (HZ-02) |
+| Borrado | Tarea diaria, el día 15 | — | Desde KAN-28; puede fallar por relaciones (HZ-37) |
 | `activo = false` | ⬜ Nada lo asigna | ⚠️ Sí entra | Comportamiento inconsistente por pantalla (HZ-32) |
 
 Hoy no existe una columna de estado: se deduce de `verifiedAt`, `deletedAt`, `scheduledDeletionAt` y
@@ -125,10 +127,15 @@ Decisión: 🟢 Aprobada (DEC-007) · Código: 🟠 Parcial (sin límite de inte
 - **Entonces** el código deja de servir y hay que pedir uno nuevo (con la espera de reenvío vigente)
 
 ### RN-CTA-05 · Los registros sin verificar se eliminan a los 7 días
-Decisión: 🟢 Aprobada (DEC-006) · Código: ⬜ No existe (HZ-38; requiere la tarea diaria, HZ-02)
+Decisión: 🟢 Aprobada (DEC-006) · Código: ✅ Cumple (tarea diaria, KAN-28)
 - **Dado** una cuenta de estudiante o empresa que no verificó su correo
 - **Cuando** pasan 7 días desde el último código enviado
 - **Entonces** la cuenta y sus datos se eliminan, y el correo y la matrícula quedan libres
+- El último código es `ultimo_reenvio_at` (lo guardan el registro y cada reenvío). Si el login lo borró
+  al vencer el código, se usa el último cambio de la cuenta, que nunca es anterior: así nadie se borra
+  antes de tiempo. Las cuentas admin nunca entran (RN-CTA-03).
+Evidencia: `src/lib/tareaDiaria/registrosSinVerificar.ts` (borra `User` con su `Estudiante` o `Empresa`
+en cascada y el token de recuperación de ese correo), pruebas en `registrosSinVerificar.test.ts`
 
 ### RN-CTA-06 · Un registro pendiente no puede ser modificado ni borrado por otra persona
 Decisión: 🟢 Aprobada (DEC-073, DEC-074) · Código: ❌ No cumple (HZ-07)

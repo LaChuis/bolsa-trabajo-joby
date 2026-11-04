@@ -22,11 +22,13 @@ async function intentarBloquearVacante(tx: Prisma.TransactionClient, vacanteId: 
  * - Solo resuelve candidaturas no seleccionadas; conserva ofertas y asignaciones sin cambios.
  * - Encola notificaciones in-app y correos Outbox deduplicados.
  * - Cancela invitaciones de chat pendientes huérfanas.
+ * - Con `trabajoId`, solo considera ese trabajo (la tarea diaria los recorre uno por uno).
  */
-export async function procesarLoteCierreVacante(limiteLote = 25): Promise<ResultadoLote> {
+export async function procesarLoteCierreVacante(limiteLote = 25, trabajoId?: number): Promise<ResultadoLote> {
     const rutas = await prisma.trabajoCierre.findMany({
         where: {
-            estado: { in: ["PENDIENTE", "EN_PROCESO"] }
+            estado: { in: ["PENDIENTE", "EN_PROCESO"] },
+            ...(trabajoId !== undefined ? { id: trabajoId } : {}),
         },
         orderBy: [{ updatedAt: "asc" }, { createdAt: "asc" }, { id: "asc" }],
         take: 25,

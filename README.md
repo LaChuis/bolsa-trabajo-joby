@@ -89,6 +89,32 @@ npm run dev
 
 ---
 
+## ⏰ Tarea diaria (`/api/cron/diaria`)
+Una sola ruta hace, una vez al día, lo que ninguna persona dispara (regla RN-NOT-09 en `docs/spec/06-notificaciones.md`).
+
+* **Programación:** `vercel.json` registra un Vercel Cron con `0 6 * * *`: 06:00 UTC, que es la 1:00 de Chetumal (`America/Cancun`, UTC−5 todo el año). En el plan Hobby, Vercel la corre una vez dentro de esa hora. Después de desplegar aparece en Vercel → Settings → Cron Jobs.
+* **Protección:** responde 401 si no recibe `Authorization: Bearer <CRON_SECRET>`. Vercel envía ese encabezado solo si `CRON_SECRET` está configurada en el proyecto. Si Joby cambia de servidor, basta con que otro programador llame a la misma ruta con ese encabezado.
+* **Trabajos, en orden** (`src/lib/tareaDiaria/ejecutarTareaDiaria.ts`):
+  1. `registrosSinVerificar`: borra los registros de estudiante o empresa sin verificar 7 días después del último código.
+  2. `cuentasProgramadas`: borra las cuentas cuya baja programada ya llegó.
+  3. `vacantesVencidas`: marca VENCIDA cada vacante abierta o pausada cuya fecha límite ya pasó.
+  4. `cierresPorLotes`: termina los cierres de "Concluir selección" y de cupo cubierto.
+  5. `reservasVencidas`: vence las reservas de plaza sin respuesta (se retira con KAN-41).
+  6. `recordatoriosSinRespuesta`: a los 15 y 27 días de la fecha límite, avisa por correo a la empresa de sus candidatos sin respuesta.
+  7. `cierresSinRespuesta`: a los 30 días, pasa esas postulaciones a "No seleccionada", con aviso y correo al estudiante.
+  8. `correos`: envía y reintenta la cola `OutboxEvento` con `sendEmail`, incluido lo que encolaron los trabajos anteriores.
+* **Garantías:** cada trabajo procesa todo lo pendiente por lotes. Si un elemento falla, se anota en los logs y los demás siguen. Si un trabajo falla, los demás corren igual. Correrla dos veces no duplica nada. Los plazos se cuentan en fechas de Chetumal (`src/lib/fechasChetumal.ts`).
+* **Tiempo:** la corrida dura como máximo unos 50 s, y los últimos 10 s se reservan para los correos. Si no termina, la respuesta trae `"completa": false`, los logs lo dicen y la siguiente corrida sigue con lo pendiente.
+* **Respuesta:** JSON con `ok`, `completa`, `fecha` y, por trabajo, `procesados`, `fallidos`, `omitidos` e `incompleto`. Responde 500 si algo falló. El mismo resumen queda en los logs con el prefijo `[tarea-diaria]`.
+* **Correrla a mano** (escribe en la base y envía correos; úsala solo con datos de prueba):
+  ```bash
+  curl -H "Authorization: Bearer $CRON_SECRET" http://localhost:3000/api/cron/diaria
+  ```
+  Necesita `CRON_SECRET` y una `RESEND_API_KEY` válida. Si esa clave está vacía, el módulo de correo no carga: la ruta sigue respondiendo 401 sin token, pero con token responde 500 sin correr ningún trabajo.
+* **Agregar un trabajo:** súmalo a la lista `TRABAJOS` de `ejecutarTareaDiaria.ts`, con `recorrerPorLotes` (`src/lib/tareaDiaria/lotes.ts`) y una prueba con el ID de su regla.
+
+---
+
 ## 📂 Estructura del Proyecto
 * `/src/app` - Páginas y rutas principales de Next.js (`/login`, `/registro`).
 * `/src/actions` - Server Actions (Lógica de backend, ej: `auth.ts`).
