@@ -168,11 +168,11 @@ describe("fechasChetumal", () => {
         });
 
         it.each([
-            ["a las 19:00 de Chetumal del día anterior", DIA_ANTERIOR_19_00, true],
-            ["a las 23:59 de Chetumal del día límite", DIA_LIMITE_23_59, true],
-            ["en el último milisegundo del día límite", DIA_LIMITE_23_59_59, true],
-            ["a las 00:00 de Chetumal del día siguiente", DIA_SIGUIENTE_00_00, false],
-        ])("%s recibe postulaciones: %s", (_momento, ahora, vigente) => {
+            ["a las 19:00 de Chetumal del día anterior", "recibe postulaciones", DIA_ANTERIOR_19_00, true],
+            ["a las 23:59 de Chetumal del día límite", "recibe postulaciones", DIA_LIMITE_23_59, true],
+            ["en el último milisegundo del día límite", "recibe postulaciones", DIA_LIMITE_23_59_59, true],
+            ["a las 00:00 de Chetumal del día siguiente", "ya no recibe postulaciones", DIA_SIGUIENTE_00_00, false],
+        ])("%s %s", (_momento, _resultado, ahora, vigente) => {
             vi.useFakeTimers();
             vi.setSystemTime(ahora);
             expect(fechaLimiteVigente(fechaLimite)).toBe(vigente);
