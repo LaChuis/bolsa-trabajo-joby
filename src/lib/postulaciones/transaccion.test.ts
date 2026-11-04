@@ -34,7 +34,7 @@ const ahora = new Date("2026-10-04T12:00:00Z");
 const usuario: User & Awaited<ReturnType<typeof bloquearCuentaActor>> = {
     id: 7, correo: "actor@example.test", password_hash: "unused", rol: "EMPRESA", activo: true,
     deletedAt: null, verifiedAt: ahora, otpCode: null, otpExpiresAt: null, ultimo_reenvio_at: null,
-    intentos_reenvio: 0, scheduledDeletionAt: null, aceptaTerminos: true,
+    intentos_reenvio: 0, intentos_otp_fallidos: 0, scheduledDeletionAt: null, aceptaTerminos: true,
     terminosAceptadosAt: ahora, aceptaNotificacionesEmpleo: false, createdAt: ahora, updatedAt: ahora,
     empresa: { id: 20 }, estudiante: null, admin: null,
 };

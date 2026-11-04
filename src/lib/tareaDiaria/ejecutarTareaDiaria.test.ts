@@ -4,9 +4,10 @@ import type { ContextoTrabajo, ResultadoTrabajo } from "./lotes";
 type Trabajo = (contexto: ContextoTrabajo) => Promise<ResultadoTrabajo>;
 
 const mocks = vi.hoisted(() => ({
-    registros: vi.fn<Trabajo>(), cuentas: vi.fn<Trabajo>(), vencidas: vi.fn<Trabajo>(), cierresLotes: vi.fn<Trabajo>(),
+    contadores: vi.fn<Trabajo>(), registros: vi.fn<Trabajo>(), cuentas: vi.fn<Trabajo>(), vencidas: vi.fn<Trabajo>(), cierresLotes: vi.fn<Trabajo>(),
     reservas: vi.fn<Trabajo>(), recordatorios: vi.fn<Trabajo>(), cierresSinRespuesta: vi.fn<Trabajo>(), correos: vi.fn<Trabajo>(),
 }));
+vi.mock("./contadoresVencidos", () => ({ borrarContadoresDeIntentosVencidos: mocks.contadores }));
 vi.mock("./registrosSinVerificar", () => ({ purgarRegistrosSinVerificar: mocks.registros }));
 vi.mock("./cuentasProgramadas", () => ({ borrarCuentasProgramadas: mocks.cuentas }));
 vi.mock("./vacantesVencidas", () => ({ vencerVacantes: mocks.vencidas }));
@@ -22,7 +23,7 @@ import { ejecutarTareaDiaria } from "./ejecutarTareaDiaria";
 const ahora = new Date("2026-11-03T06:00:00.000Z");
 const ok = (procesados = 1): ResultadoTrabajo => ({ procesados, fallidos: 0, omitidos: 0, incompleto: false });
 const ORDEN = [
-    "registrosSinVerificar", "cuentasProgramadas", "vacantesVencidas", "cierresPorLotes", "reservasVencidas",
+    "contadoresVencidos", "registrosSinVerificar", "cuentasProgramadas", "vacantesVencidas", "cierresPorLotes", "reservasVencidas",
     "recordatoriosSinRespuesta", "cierresSinRespuesta", "correos",
 ];
 

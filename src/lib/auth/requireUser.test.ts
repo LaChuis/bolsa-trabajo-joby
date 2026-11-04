@@ -29,7 +29,7 @@ function usuarioFixture(): UsuarioConPerfiles {
         otpCode: null,
         otpExpiresAt: null,
         ultimo_reenvio_at: null,
-        intentos_reenvio: 0,
+        intentos_reenvio: 0, intentos_otp_fallidos: 0,
         aceptaTerminos: true,
         terminosAceptadosAt: fecha,
         aceptaNotificacionesEmpleo: false,

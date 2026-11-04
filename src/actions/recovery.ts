@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma"
 import { generateSecureToken, hashToken } from "@/lib/utils/crypto"
 import { sendEmail } from "@/lib/mail"
 import bcrypt from "bcryptjs"
+import { quitarBloqueosLogin } from "@/lib/auth/limiteIntentos"
 
 const TOKEN_EXPIRY_MINUTES = 15;
 const RATE_LIMIT_MINUTES = 2; // Minutos a esperar para solicitar otro correo
@@ -172,6 +173,9 @@ export async function resetPasswordAction(token: string, passwordNueva: string) 
         where: { id: resetRecord.id }
       })
     ]);
+
+    // RN-CTA-18: restablecer la contraseña quita los bloqueos del login de esa cuenta
+    await quitarBloqueosLogin(resetRecord.email);
 
     return { success: true };
   } catch (error) {
