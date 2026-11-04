@@ -7,7 +7,7 @@ cuentas para los tres roles.
 
 - El registro de **estudiante** funciona en lo básico; el de **empresa está roto** en la web desde el
   2026-09-27 (HZ-01).
-- La seguridad del registro y el login tiene varios huecos (HZ-05 a HZ-11).
+- La seguridad del registro y el login tiene varios huecos (HZ-06 a HZ-11; HZ-05 se resolvió en KAN-31).
 - **La escuela no puede desactivar cuentas**: el campo existe pero nada lo usa (HZ-32).
 - Darse de baja como estudiante **borra sus postulaciones** (HZ-31).
 - No existe la baja de empresa ni de admin.
@@ -53,7 +53,8 @@ usa `?redirect` **sin validar** (HZ-08) o su panel por rol.
 - No se puede revocar: cerrar sesión solo borra la cookie del navegador actual.
 - `getUsuarioAutenticado` (`src/lib/auth/requireUser.ts`) relee de la base `activo`, `deletedAt`,
   `verifiedAt` y rol, pero varios layouts y acciones solo leen la cookie (HZ-32).
-- Si falta `SESSION_SECRET` se usa una clave escrita en el código (HZ-05).
+- La firma usa `SESSION_SECRET`, sin clave de respaldo: sin ella la app no compila ni arranca
+  (RN-CTA-15, KAN-31).
 
 ### 1.6 Recuperación de contraseña — `src/actions/recovery.ts`
 Token aleatorio guardado como hash, válido 15 minutos, un solo uso, espera de 2 minutos entre
@@ -64,7 +65,7 @@ solicitudes. No cierra otras sesiones abiertas.
 |---|---|
 | Estudiante | Puede **suspender** su cuenta con su contraseña (`perfil/cuenta.ts:188-266`): **borra sus postulaciones**, libera plazas, avisa a las empresas y programa el borrado definitivo a 15 días. Puede reactivar antes |
 | Empresa | ⬜ No puede darse de baja |
-| Admin | ⬜ No hay baja. Los admins se crean solo con `src/scripts/seed-admin.ts` (contraseña por defecto `AdminUtch2026` si no se define otra) |
+| Admin | ⬜ No hay baja. Los admins se crean solo con `src/scripts/seed-admin.ts`, que exige `ADMIN_EMAIL` y `ADMIN_PASSWORD`: no hay contraseña por defecto y no la muestra en pantalla (KAN-31) |
 | La escuela sobre otros | ⬜ No puede desactivar ni dar de baja a nadie |
 
 El borrado definitivo lo haría `/api/cron/cleanup-users`, pero **ningún cron está programado**
@@ -196,9 +197,16 @@ arrastra vacantes y postulaciones (HZ-37).
 Decisión: 🟢 Aprobada (enlace: DEC-073) · 🟢 cierre de sesiones (DEC-007) · Código: 🟠 Parcial (el enlace cumple; no cierra las demás sesiones)
 Al restablecer la contraseña se cierran todas las sesiones abiertas (ver RN-CTA-17).
 
-### RN-CTA-15 · Los secretos de la aplicación son obligatorios en producción
-Decisión: 🟢 Aprobada (DEC-073) · Código: ❌ No cumple (HZ-05)
+### RN-CTA-15 · Los secretos de la aplicación son obligatorios
+Decisión: 🟢 Aprobada (DEC-073; el PM la extendió a todos los entornos el 2026-11-03, KAN-31) · Código: ✅ Cumple
 Sin `SESSION_SECRET`, `ENCRYPTION_KEY` o `POSTULAR_INTENT_SECRET` la aplicación no debe arrancar.
+- Vale siempre, no solo en producción: `npm run dev`, `npm run build` y `npm run start` (y Vercel) se
+  detienen con un error que nombra la variable que falta. Solo las pruebas usan valores ficticios.
+- No hay claves de respaldo en el código y cada clave sirve solo para lo suyo:
+  `POSTULAR_INTENT_SECRET` no toma el valor de `SESSION_SECRET`.
+- `ENCRYPTION_KEY` debe tener exactamente 32 caracteres (AES-256), con su propio error.
+- Se revisa al cargar `next.config.ts`, al iniciar el servidor (`src/instrumentation.ts`) y en cada uso
+  (`src/lib/env.ts`).
 
 ### RN-CTA-16 · La intención de postularse sobrevive al login, registro, verificación y perfil
 Decisión: 🟢 Aprobada (DEC-008) · Código: 🟠 Parcial (HZ-39)
