@@ -146,7 +146,7 @@ Referencia, sin fechas (DEC-077). El orden de trabajo está en el reparto de [`t
 
 | Etapa | Objetivo | Contenido | ¿Necesita decisiones? |
 |---|---|---|---|
-| **0 · Estabilizar** | Que la base funcione y sea segura | Hallazgos `HZ-…` marcados como Etapa 0 en [`hallazgos.md`](hallazgos.md). En `develop` desde el 2026-11-03: migraciones (KAN-26), tarea diaria (KAN-28) y claves obligatorias (KAN-31); sus pasos en producción van en el ticket 28 | Ya decididas |
+| **0 · Estabilizar** | Que la base funcione y sea segura | Hallazgos `HZ-…` marcados como Etapa 0 en [`hallazgos.md`](hallazgos.md). En `develop`: migraciones (KAN-26), fechas en hora de Chetumal (KAN-27), tarea diaria (KAN-28), claves obligatorias (KAN-31) y registro (KAN-32), desde el 2026-11-03; login y código de verificación (KAN-52), desde el 2026-11-04. Sus pasos en producción van en el ticket 28 | Ya decididas |
 | **1 · Reglas del MVP** | Responder las preguntas abiertas, dominio por dominio | [`preguntas-abiertas.md`](preguntas-abiertas.md) | Es la etapa |
 | **2 · Congelar extras** | Que las funciones extra no puedan romper el núcleo | Interruptores para reloj, suscripciones y CV con IA (✅ en `develop`, KAN-30, 2026-11-03); cortes de acoplamiento (`HZ-…` Etapa 2). Comunidad, chat, testimonios, experiencias y recomendaciones se definen después (DEC-058) | ✅ DEC-058, DEC-060 |
 | **3 · Simplificar el núcleo** | Aplicar las reglas aprobadas de cuentas, empresa, vacante, postulación y avisos | Tickets derivados de `01` a `04`, `06` y `08` | Ya decididas (Etapa 1) |
