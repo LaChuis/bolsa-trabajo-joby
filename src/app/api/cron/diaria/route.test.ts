@@ -75,7 +75,9 @@ describe("RN-NOT-09 GET /api/cron/diaria", () => {
             expect(JSON.parse(cuerpo)).toEqual({ ok: false, error: "Error al ejecutar la tarea diaria." });
             expect(cuerpo).not.toContain("Resend");
         } finally {
-            vi.doUnmock("@/lib/tareaDiaria/ejecutarTareaDiaria");
+            // Se vuelve al mock del archivo, no al módulo real: si no, las pruebas siguientes correrían
+            // la tarea de verdad (y pasarían o fallarían según haya o no RESEND_API_KEY).
+            vi.doMock("@/lib/tareaDiaria/ejecutarTareaDiaria", () => ({ ejecutarTareaDiaria: ejecutar }));
         }
     });
 
