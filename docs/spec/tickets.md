@@ -44,7 +44,9 @@ En Jira cada ticket es un ticket normal (Historia o Tarea), sin subtareas. KAN t
    reparte entre dos personas, porque sus tickets tocan los mismos archivos.
 2. **Nadie cambia `prisma/schema.prisma` hasta que el ticket 1 esté en `develop`.** Hoy las
    migraciones no coinciden con la base de datos (HZ-03), y dos cambios de estructura en paralelo
-   chocarían. Los que seguro cambian la base esperan al 1 o empiezan por la parte que no la toca:
+   chocarían. Cuando el 1 esté en `develop`, cada quien reinicia su base local una vez
+   (`npx prisma migrate reset`) y, desde ahí, cada cambio del esquema va con su migración
+   (`npx prisma migrate dev --name <cambio>`), como explica el `README.md`. Los que seguro cambian la base esperan al 1 o empiezan por la parte que no la toca:
    27 (tabla de intentos), 10 (quita el estatus "inactivo"), 16 (teléfono del estudiante), 17 (guarda el
    CV una sola vez), 19 (bandeja de consultas), 9 (conserva las postulaciones al borrar la cuenta) y 20
    (estado de la cuenta y corte de sesiones). Probablemente también 8 y 21.

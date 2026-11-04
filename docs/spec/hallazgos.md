@@ -19,7 +19,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 |---|---|---|---|---|---|---|
 | HZ-01 | 🔴 Crítico | 0 | CTA/EMP | Las empresas no pueden registrarse con su correo | ✅ DEC-005 | KAN-32 |
 | HZ-02 | 🔴 Crítico | 0 | NOT | Ningún cron está programado | ✅ DEC-052 | KAN-28, KAN-29 |
-| HZ-03 | 🔴 Crítico | 0 | GEN | Las migraciones no reflejan la base de datos | — | KAN-26 |
+| HZ-03 | 🔴 Crítico | 0 | GEN | Las migraciones no reflejan la base de datos | — | KAN-26 🟠 |
 | HZ-04 | 🟠 Alto | 0 | POS | El estudiante recibe notas internas y datos privados de la empresa | — | KAN-42 |
 | HZ-05 | 🟠 Alto | 0 | CTA | Secretos con valor de respaldo en el código | — | KAN-31 |
 | HZ-06 | 🟠 Alto | 0 | CTA | El código de verificación no limita intentos | ✅ DEC-007 | KAN-52 |
@@ -102,6 +102,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-83 | ⚪ Bajo | 2 | GEN | El catálogo de frases de testimonios podría estar vacío | DEC-058 (se define después) | — |
 | HZ-84 | 🟡 Medio | 0 | CTA | El login acepta cualquier valor de `tipo` y deja entrar a cualquier rol | — | KAN-52 |
 | HZ-85 | ⚪ Bajo | 0 | POS | El aviso de estadía solo lo exige el navegador | ✅ DEC-044, DEC-064 | KAN-51 |
+| HZ-86 | ⚪ Bajo | 0 | EMP | Una prueba de integración de la cola de correos falla siempre | — | — |
 
 ---
 
@@ -147,6 +148,12 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
   producción (2026-10-20), lo que facilita generar una migración base.
 - **Impacto:** no se puede recrear la base desde cero ni saber si producción coincide con el código.
 - **Ticket:** `[HZ-03] Generar una migración base (baseline) contra la base de producción y dejar de usar db push`
+- **Resuelto en parte (2026-11-03, KAN-26):** las 11 migraciones y el SQL manual se reemplazaron por
+  `20261103000000_migracion_base`, que crea las 48 tablas en una base vacía y coincide con el esquema
+  (`migrate diff` sin diferencias). Conserva 3 restricciones CHECK de la migración de comunidad; la de
+  `Reporte` se quitó porque impedía reportar comentarios y testimonios. El README ya no usa `db push`.
+  Falta el paso de producción, que hace el PM: comparar producción con el esquema y marcar la migración
+  base como aplicada (`migrate resolve --applied`).
 
 ### HZ-04 · El estudiante recibe notas internas y datos privados de la empresa
 - **Severidad:** 🟠 Alto · **Verificado**
@@ -517,6 +524,17 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
   (`src/app/api/v1/postulaciones/route.ts:109-170`) y el modal de edición no recibe `tipoContrato`
   (`src/app/(dashboard)/mis-postulaciones/PostulacionCard.tsx:501-507`).
 - **Decisión:** DEC-044 (se mantiene el aviso); DEC-064 (las reglas del núcleo aplican igual en `/api/v1`).
+
+### HZ-86 · Una prueba de integración de la cola de correos falla siempre
+- **Severidad:** ⚪ Bajo · **Verificado** (la causa es una sospecha)
+- **Evidencia:** en `src/lib/postulaciones/concurrencia.integration.test.ts`, la prueba "a standalone
+  admin-produced company event is delivered without a post or inbox mutation" espera que
+  `procesarOutboxEventos()` procese 1 correo tras `suspenderEmpresa`, y procesa 2. Falla igual en una base
+  creada con `db push` y en una creada con la migración base (2026-11-03, KAN-26); las otras 44 pruebas
+  del archivo pasan. Solo corre con `JOBY_TEST_DATABASE_URL`, por eso `npm test` no la muestra.
+- **Sospecha:** la suspensión también encola correos para los candidatos de la empresa, y la prueba es
+  anterior a eso.
+- **Impacto:** ninguno en producción; la prueba no protege lo que dice.
 
 ## Etapa 2 · Funciones extra (congelar o definir después, DEC-058)
 

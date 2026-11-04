@@ -71,6 +71,8 @@ defer to the rules above and the real code when they conflict.
 
 - Never commit secrets; build absolute URLs from `NEXT_PUBLIC_APP_URL` / `VERCEL_*`, not hardcoded hosts.
 - Reuse `@/components/ui`; add missing primitives with `npx shadcn@latest add <name>`.
-- Run `npm run lint` and `npm run build` before considering a change done; `npx prisma generate` after
-  schema changes.
+- Run `npm run lint` and `npm run build` before considering a change done.
+- Schema changes always go with a migration: `npx prisma migrate dev --name <cambio>` (it also runs
+  `prisma generate`). Never `prisma db push`; production migrations are applied by the PM with
+  `npx prisma migrate deploy` (KAN-26).
 - Commits: Conventional Commits, no AI attribution (see `git.md`).
