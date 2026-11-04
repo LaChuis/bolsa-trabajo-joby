@@ -1,13 +1,11 @@
 import { SignJWT, jwtVerify } from "jose";
 import { cookies, headers } from "next/headers";
+import { getSecreto } from "@/lib/env";
 
-// Clave secreta para firmar la cookie
-const secretKey = process.env.SESSION_SECRET || "joby-utch-secure-jwt-secret-key-2026";
-if (!process.env.SESSION_SECRET && process.env.NODE_ENV === "production") {
-    console.warn("ADVERTENCIA DE SEGURIDAD: SESSION_SECRET no está definido en variables de entorno. Usando clave de respaldo.");
+// Clave para firmar la cookie de sesión. Es obligatoria y no tiene valor de respaldo (RN-CTA-15).
+function getClaveSesion() {
+    return new TextEncoder().encode(getSecreto("SESSION_SECRET"));
 }
-const encodedKey = new TextEncoder().encode(secretKey);
-
 
 // Firma un token de sesión reutilizable en web (cookie) y móvil (Bearer).
 export async function signSessionToken(userId: number) {
@@ -15,13 +13,15 @@ export async function signSessionToken(userId: number) {
         .setProtectedHeader({ alg: "HS256" })
         .setIssuedAt()
         .setExpirationTime("7d")
-        .sign(encodedKey);
+        .sign(getClaveSesion());
 }
 
 // Verifica un token crudo sin tocar cookies/headers. Retorna null si es inválido.
+// La clave se lee fuera del try: si falta SESSION_SECRET debe fallar, no pasar por sesión inválida.
 export async function verifySessionToken(token: string) {
+    const clave = getClaveSesion();
     try {
-        const { payload } = await jwtVerify(token, encodedKey, {
+        const { payload } = await jwtVerify(token, clave, {
             algorithms: ["HS256"],
         });
         return payload as { userId: number };
