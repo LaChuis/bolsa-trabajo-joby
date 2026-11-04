@@ -22,12 +22,12 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-03 | 🔴 Crítico | 0 | GEN | Las migraciones no reflejan la base de datos | — | KAN-26 🟠 |
 | HZ-04 | 🟠 Alto | 0 | POS | El estudiante recibe notas internas y datos privados de la empresa | — | KAN-42 |
 | HZ-05 | 🟠 Alto | 0 | CTA | Secretos con valor de respaldo en el código | — | KAN-31 ✅ |
-| HZ-06 | 🟠 Alto | 0 | CTA | El código de verificación no limita intentos | ✅ DEC-007 | KAN-52 |
+| HZ-06 | 🟠 Alto | 0 | CTA | El código de verificación no limita intentos | ✅ DEC-007 | KAN-52 ✅ |
 | HZ-07 | 🟠 Alto | 0 | CTA | Un tercero puede sobrescribir o borrar un registro pendiente | ✅ DEC-074 (se conserva liberar la matrícula o el RFC de un registro vencido) | KAN-32 ✅ |
-| HZ-08 | 🟠 Alto | 0 | CTA | Redirección abierta después del login | — | KAN-52 |
+| HZ-08 | 🟠 Alto | 0 | CTA | Redirección abierta después del login | — | KAN-52 ✅ |
 | HZ-09 | 🟠 Alto | 0 | POS | La experiencia agregada en `/perfil` no cuenta para poder postular | ✅ DEC-039 (deja de bloquear; el indicador del perfil sigue contándola mal) | KAN-51 |
 | HZ-10 | 🟡 Medio | 0 | CTA | El servidor no valida los datos del registro | — | KAN-32 ✅ |
-| HZ-11 | 🟡 Medio | 0 | CTA | Login y reactivación sin límite de intentos; se puede saber qué correos existen | ✅ DEC-007, DEC-075 | KAN-33, KAN-52 |
+| HZ-11 | 🟡 Medio | 0 | CTA | Login y reactivación sin límite de intentos; se puede saber qué correos existen | ✅ DEC-007, DEC-075 | KAN-52 ✅, KAN-33 |
 | HZ-12 | 🟡 Medio | 0 | VAC | El vencimiento de vacantes es perezoso y hay desfase de zona horaria | ✅ DEC-061, DEC-031 | KAN-27 ✅ |
 | HZ-13 | 🟡 Medio | 0 | POS | El servidor exige mensaje al decidir; el formulario no | ✅ DEC-030, DEC-040 | KAN-41 |
 | HZ-14 | 🟡 Medio | 0 | CTA | Bucle de redirecciones con la cookie de registro pendiente | — | KAN-32 ✅ |
@@ -61,7 +61,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-42 | ⚪ Bajo | 3-4 | VAC | Editar una vacante no exige empresa aprobada | ✅ DEC-034, DEC-035 | KAN-40 |
 | HZ-43 | 🟡 Medio | 3-4 | POS | El estudiante no puede retirarse pasados 5 minutos | ✅ DEC-038 (no se corrige) | — |
 | HZ-44 | 🟡 Medio | 3-4 | ADM | La escuela no puede administrar estudiantes ni vacantes | ✅ DEC-045, DEC-046 | KAN-46, KAN-45 |
-| HZ-45 | ⚪ Bajo | 0 | GEN | El límite de frecuencia vive en la memoria del servidor y no funciona en Vercel | ✅ DEC-007 | KAN-52 |
+| HZ-45 | ⚪ Bajo | 0 | GEN | El límite de frecuencia vive en la memoria del servidor y no funciona en Vercel | ✅ DEC-007 | KAN-52 🟠 |
 | HZ-46 | 🟠 Alto | 0 | EMP | El perfil público dice "Empresa Verificada" en cualquier estado | ✅ DEC-027 | KAN-39 |
 | HZ-47 | 🟡 Medio | 0 | EMP/VAC | La vacante de un enlace o QR se muestra en cualquier estado con "Postular" | ✅ DEC-027 | KAN-37 |
 | HZ-48 | ⚪ Bajo | 0 | EMP | Abrir el perfil público crea un perfil de comunidad activo | ✅ DEC-027 | KAN-39 |
@@ -100,7 +100,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-81 | 🟡 Medio | 0 | GEN | El generador de CV guarda cualquier archivo como CV | — | KAN-42 |
 | HZ-82 | ⚪ Bajo | 0 | GEN | La portada muestra cifras fijas o que incluyen cuentas sin verificar | — (D-07) | KAN-39 |
 | HZ-83 | ⚪ Bajo | 2 | GEN | El catálogo de frases de testimonios podría estar vacío | DEC-058 (se define después) | — |
-| HZ-84 | 🟡 Medio | 0 | CTA | El login acepta cualquier valor de `tipo` y deja entrar a cualquier rol | — | KAN-52 |
+| HZ-84 | 🟡 Medio | 0 | CTA | El login acepta cualquier valor de `tipo` y deja entrar a cualquier rol | — | KAN-52 ✅ |
 | HZ-85 | ⚪ Bajo | 0 | POS | El aviso de estadía solo lo exige el navegador | ✅ DEC-044, DEC-064 | KAN-51 |
 | HZ-86 | ⚪ Bajo | 0 | EMP | Una prueba de integración de la cola de correos falla siempre | — | — |
 | HZ-87 | 🟡 Medio | 0 | NOT | Sin `RESEND_API_KEY`, `npm run build` falla y la tarea diaria no corre | — | KAN-29 |
@@ -109,9 +109,9 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-90 | ⚪ Bajo | 0 | POS | El mensaje de reserva de plaza muestra solo la fecha, aunque vence a una hora exacta | DEC-024 | KAN-41 |
 | HZ-91 | ⚪ Bajo | 2 | GEN | La acreditación de experiencias compara fechas de calendario con instantes | DEC-058 (se define después) | — |
 | HZ-92 | ⚪ Bajo | 0 | GEN | Las APIs JSON devuelven `fecha_limite` como instante a las 00:00Z | — | KAN-49 |
-| HZ-93 | 🟡 Medio | 0 | CTA | Cualquiera puede agotar los reenvíos del código de un registro pendiente sabiendo su correo | — | KAN-52 |
-| HZ-94 | ⚪ Bajo | 0 | CTA | Dos acciones del registro revelan si un correo es de empresa o tiene un registro pendiente | — | KAN-52 |
-| HZ-95 | ⚪ Bajo | 0 | CTA | Un enlace con `?email=` pone a cualquiera en la pantalla del código de otro correo | — | KAN-52 |
+| HZ-93 | 🟡 Medio | 0 | CTA | Cualquiera puede agotar los reenvíos del código de un registro pendiente sabiendo su correo | — | KAN-52 ✅ |
+| HZ-94 | ⚪ Bajo | 0 | CTA | Dos acciones del registro revelan si un correo es de empresa o tiene un registro pendiente | — | KAN-52 ✅ |
+| HZ-95 | ⚪ Bajo | 0 | CTA | Un enlace con `?email=` pone a cualquiera en la pantalla del código de otro correo | — | KAN-52 ✅ |
 | HZ-96 | 🟡 Medio | 0 | EMP | El registro de empresa crea la cuenta antes de enviar el código y falla si el envío falla | — | KAN-29 |
 
 ---
@@ -196,6 +196,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 - **Impacto:** se puede adivinar el código de 6 dígitos y saltarse la verificación del correo
   institucional.
 - **Ticket:** `[HZ-06] Limitar intentos fallidos del código de verificación`
+- **Resuelto (2026-11-04, KAN-52):** el código deja de servir al quinto intento fallido. Cada intento se cuenta antes de comparar (`User.intentos_otp_fallidos`), así que ni en paralelo pasan más de 5, y el login ya no reinicia el código ni la espera de reenvío (`src/lib/registro/codigoVerificacion.ts`). Igual en `/api/v1/auth/verify-otp`.
 
 ### HZ-07 · Un tercero puede sobrescribir o borrar un registro pendiente
 - **Severidad:** 🟠 Alto · **Verificado**
@@ -217,6 +218,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
   `OTPClient.tsx:156`.
 - **Impacto:** un enlace de login puede llevar a un sitio falso justo después de autenticarse.
 - **Ticket:** `[HZ-08] Aceptar solo rutas internas en el parámetro redirect`
+- **Resuelto (2026-11-04, KAN-52):** `/login` y la pantalla del código solo siguen rutas que empiezan con una sola "/" y no salen de Joby (`src/lib/rutaInterna.ts`). Cualquier otra lleva al inicio del rol.
 
 ### HZ-09 · La experiencia agregada en `/perfil` no cuenta para poder postular
 - **Severidad:** 🟠 Alto · **Verificado en código** (efecto en pantalla no probado)
@@ -244,6 +246,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 - **Decisión:** DEC-007 (límites de intentos) y DEC-075 (la contraseña se revisa antes que el acceso;
   el aviso de acceso equivocado solo sale con la contraseña correcta).
 - **Ticket:** `[HZ-11] Limitar intentos de login y unificar mensajes de error`
+- **Resuelto en el login (2026-11-04, KAN-52):** la contraseña se revisa antes que el acceso, y con un correo inexistente se compara contra un hash de relleno. El login de la web y de la app y "Reactivar cuenta" dicen "Credenciales incorrectas." y tienen el límite de dos niveles en la base (`src/lib/auth/credenciales.ts`, `limiteIntentos.ts`). Falta el mensaje de recuperación (`recovery.ts`), que es de KAN-33.
 
 ### HZ-12 · Vencimiento perezoso y desfase de zona horaria
 - **Severidad:** 🟡 Medio · **Verificado** (el desfase depende de la zona del servidor)
@@ -369,6 +372,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
   contadores en la base de datos.
 - **Decisión:** DEC-007 (límite de login en dos niveles, RN-CTA-18).
 - **Ticket:** `[HZ-45] Guardar los límites de frecuencia en la base de datos`
+- **Resuelto para el login (2026-11-04, KAN-52):** los contadores del login viven en la tabla `ContadorIntentos`, con una sola sentencia atómica por fallo, y la tarea diaria borra los vencidos. El Centro de ayuda puede usar la misma tabla (KAN-44). Comunidad sigue con `src/lib/rateLimit.ts` en memoria porque se define después (DEC-058).
 
 ---
 
@@ -550,6 +554,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
   valor, cualquier rol obtiene sesión desde cualquier pantalla de acceso. `/api/v1/auth/login` entrega
   sesión a empresas y admins (HZ-25).
 - **Ticket:** `[HZ-84] Validar el tipo de acceso en el login`
+- **Resuelto (2026-11-04, KAN-52):** un `tipo` distinto de `estudiante`, `empresa` o `admin` se rechaza con "Acceso no válido.", en la web y en la app; si falta, es `estudiante`, como hoy. Que `/api/v1` sea solo para estudiantes queda en KAN-49 (HZ-25).
 
 ### HZ-85 · El aviso de estadía solo lo exige el navegador
 - **Severidad:** ⚪ Bajo · **Verificado en código**
@@ -621,18 +626,21 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
   matrícula o el RFC siguen ocupados. Sus errores distinguen "Usuario no encontrado" de "ya está
   verificado", y eso revela qué correos tienen cuenta.
 - **Relacionado:** HZ-06, HZ-11.
+- **Resuelto (2026-11-04, KAN-52, opción 1 del PM):** reenviar, verificar y la pantalla del código solo funcionan con acceso al registro. Ese acceso lo da la cookie firmada que ponen el registro, el login con la contraseña correcta y el botón del correo, o una sesión de esa cuenta (`src/lib/registro/accesoPendiente.ts`). En la app lo da `tokenVerificacion`. Volver a registrarse con el correo de un pendiente o escribirlo en el paso 1 de la empresa reenvía el código solo con la misma contraseña. Las respuestas ya no distinguen "no encontrado" de "ya verificado".
 
 ### HZ-94 · Dos acciones del registro revelan si un correo es de empresa o tiene un registro pendiente
 - **Severidad:** ⚪ Bajo · **Verificado en código** (2026-11-03, KAN-32)
 - **Evidencia:** `prepararModificacionCorreoAction` devuelve el rol de la cuenta y
   `establecerCookieRegistroPendienteAction` responde distinto si el correo tiene un registro pendiente
   (`src/actions/auth.ts`).
+- **Resuelto (2026-11-04, KAN-52):** se borró `establecerCookieRegistroPendienteAction`, y `prepararModificacionCorreoAction` ya no recibe un correo: el rol sale del acceso al registro.
 
 ### HZ-95 · Un enlace con `?email=` pone a cualquiera en la pantalla del código de otro correo
 - **Severidad:** ⚪ Bajo · **Verificado en código** (2026-11-03, KAN-32)
 - **Evidencia:** el middleware guarda la cookie `registro_pendiente` con cualquier `?email=`
   (`src/middleware.ts:10-21`). Desde KAN-32 la cookie se borra sola si ese correo no existe o ya está
   verificado, pero un enlace armado sigue llevando a la pantalla del código de otra persona.
+- **Resuelto (2026-11-04, KAN-52):** el middleware ya no pone la cookie con `?email=`, la pantalla del código ignora `?email=` y ninguna dirección ni correo lleva el correo en claro. El botón del correo usa `/verificar-correo/abrir?token=…`.
 
 ### HZ-96 · El registro de empresa crea la cuenta antes de enviar el código y falla si el envío falla
 - **Severidad:** 🟡 Medio · **Verificado en código** (2026-11-03, KAN-32)

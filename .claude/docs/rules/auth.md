@@ -8,7 +8,7 @@
 
 ```
 Browser
-  cookie: session (httpOnly JWT { userId }, 7d)  + registro_pendiente (pre-verification, 15m)
+  cookie: session (httpOnly JWT { userId }, 7d)  + registro_pendiente (signed pre-verification JWT, 15m)
         │
 Server Components / Layouts / Server Actions / Route Handlers
   getSession() -> verifies the JWT -> { userId } | null
@@ -55,7 +55,14 @@ Never store or log a plaintext password. The hash column is `user.password_hash`
 - Company area: `src/app/empresa/(dashboard)/*` — `rol === "EMPRESA"`; entity in `user.empresa`.
 - Admin area: `src/app/admin/(dashboard)/*` — `rol === "ADMIN"`.
 
-Login (`loginAction`) enforces that the selected login type matches `user.rol` and returns a friendly
+Every password check goes through `comprobarCredenciales` (`@/lib/auth/credenciales`): web and app login,
+"Reactivar cuenta" and re-registering with a pending email. It applies the two-level attempt limit
+stored in the `ContadorIntentos` table (`@/lib/auth/limiteIntentos`, RN-CTA-18). It also compares against
+a dummy hash for unknown emails and always answers "Credenciales incorrectas." for unknown email or wrong
+password. Never compare a password with `bcrypt.compare` directly in a new endpoint.
+
+Login (`loginAction`) rejects an unknown `tipo`. After a correct password, it enforces that the selected
+login type matches `user.rol` and returns a friendly
 Spanish error otherwise. Always re-check the role in the action/layout that performs the sensitive
 work — never trust the client to have restricted the UI.
 
@@ -64,16 +71,23 @@ work — never trust the client to have restricted the UI.
 The `User` model carries several lifecycle flags — handle them the way `loginAction` already does:
 
 - `verifiedAt` — email not verified yet ⇒ send the user through the **OTP** flow
-  (`/verificar-correo`), setting the `registro_pendiente` cookie.
+  (`/verificar-correo`) after giving this browser access with `establecerAccesoPendiente(user)`
+  (`@/lib/registro/accesoPendiente`). The code screen and its actions take the email from that access:
+  the signed cookie, the signed email link (`/verificar-correo/abrir`) or a session of the unverified
+  account. They never take it from `?email=` or a client argument (HZ-93, HZ-95).
 - `deletedAt` / `scheduledDeletionAt` — soft-deleted / suspended ⇒ offer reactivation, don't log in.
-- OTP fields (`otpCode`, `otpExpiresAt`, `intentos_reenvio`, `ultimo_reenvio_at`) — 6-digit code,
-  15-min expiry, progressive resend cooldown. Codes are emailed via `sendEmail` (see services.md).
+- OTP fields (`otpCode`, `otpExpiresAt`, `intentos_reenvio`, `ultimo_reenvio_at`,
+  `intentos_otp_fallidos`) — 6-digit code, 15-min expiry, 5 failed attempts, progressive resend
+  cooldown. Generate, resend and check codes only through `@/lib/registro/codigoVerificacion`
+  (`nuevoCodigo`, `reenviarCodigo`, `comprobarCodigo`; RN-CTA-04). Login must not reset them.
+- After login or verification, follow a `redirect` only through `esRutaInterna` / `destinoInterno`
+  (`@/lib/rutaInterna`, RN-CTA-09).
 
 ## Middleware — `src/middleware.ts`
 
-Middleware is **narrow**: it only manages the `registro_pendiente` cookie (propagating it to
-`/verificar-correo?email=…`, and redirecting `/`, `/login`, `/registro` to verification while a
-registration is pending). Its `matcher` is `["/", "/login", "/registro", "/verificar-correo"]`.
+Middleware is **narrow**: it only redirects `/`, `/login` and `/registro` to `/verificar-correo?desde=…`
+while the `registro_pendiente` cookie exists. It does not verify the signature, because it runs on Edge;
+the page does that. It never sets the cookie from `?email=`. Its `matcher` is `["/", "/login", "/registro"]`.
 **Route protection for dashboards is done in layouts via `getSession()`, not in middleware** — keep
 it that way unless you deliberately expand the middleware matcher.
 
