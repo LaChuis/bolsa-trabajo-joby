@@ -13,7 +13,7 @@ export default async function Paso3EmpresaPage() {
 
     if (!usuario?.empresa) redirect("/login?tipo=empresa");
     if (!usuario.verifiedAt) {
-        redirect(`/verificar-correo?email=${encodeURIComponent(usuario.correo)}`);
+        redirect("/verificar-correo");
     }
 
     const empresa: Empresa = usuario.empresa;

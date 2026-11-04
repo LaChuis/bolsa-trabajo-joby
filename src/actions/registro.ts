@@ -2,7 +2,6 @@
 import { prisma } from "@/lib/prisma" // Asumo que tienes tu cliente aquí
 import bcrypt from "bcryptjs"
 import { redirect } from "next/navigation"
-import { reenviarOTPAction } from "./auth"
 import { Resend } from "resend"
 import { sendEmail } from "@/lib/mail"
 import { toTitleCase } from "@/lib/toTitleCase"
@@ -15,8 +14,10 @@ import {
     registroEstudianteSchema,
     type DatosRegistroEstudiante,
 } from "@/lib/registro/esquemas"
-import { AVISO_MATRICULA_PENDIENTE, codigoVencido } from "@/lib/registro/registroPendiente"
-import { establecerCookieRegistroPendiente, llevarAPantallaDeCodigo, type ResultadoRegistro } from "./_registroPendiente"
+import { AVISO_MATRICULA_PENDIENTE, codigoVencido, rutaPantallaCodigo } from "@/lib/registro/registroPendiente"
+import { nuevoCodigo } from "@/lib/registro/codigoVerificacion"
+import { crearEnlaceVerificacion } from "@/lib/registro/accesoPendiente"
+import { establecerCookieRegistroPendiente, responderCorreoRegistrado, type ResultadoRegistro } from "./_registroPendiente"
 const resend = new Resend(process.env.RESEND_API_KEY)
 
 export async function registrarEstudiante(datos: DatosRegistroEstudiante, redirectTarget?: string): Promise<ResultadoRegistro> {
@@ -26,7 +27,6 @@ export async function registrarEstudiante(datos: DatosRegistroEstudiante, redire
         const destinoFinal = intent && esRutaInternaPermitida(intent.redirect)
             ? intent.redirect
             : (esRutaInternaPermitida(redirectTarget ?? "") ? redirectTarget ?? "" : "");
-        const redirectSuffix = destinoFinal ? `&redirect=${encodeURIComponent(destinoFinal)}` : ""
 
         // RN-CTA-07: el servidor revisa todo lo que revisa el formulario; si algo falla, no se crea nada
         const validacion = registroEstudianteSchema.safeParse(datos)
@@ -40,14 +40,10 @@ export async function registrarEstudiante(datos: DatosRegistroEstudiante, redire
             where: { correo: registro.correo }
         })
 
-        // RN-CTA-06: un registro pendiente no se modifica; solo se lleva a la pantalla del código
-        if (usuarioExistente && !usuarioExistente.verifiedAt) {
-            return llevarAPantallaDeCodigo(usuarioExistente, redirectSuffix)
-        }
-
-        // Si ya está verificado, no podemos dejarlo registrarse
+        // RN-CTA-06: una cuenta existente no se modifica. Un registro pendiente con su misma contraseña va a
+        // la pantalla del código; cualquier otro caso, "ya está registrado"
         if (usuarioExistente) {
-            return { success: false, error: "Este correo ya está registrado en Joby." }
+            return responderCorreoRegistrado(usuarioExistente, registro.password, destinoFinal || undefined)
         }
 
         // 1.5 Verificar si la matrícula ya está en uso por otro alumno
@@ -90,9 +86,8 @@ export async function registrarEstudiante(datos: DatosRegistroEstudiante, redire
             return { success: false, error: "Error de configuración: Universidad no encontrada." }
         }
 
-        // 5. Generar OTP Inicial para el nuevo usuario
-        const initialOtp = Math.floor(100000 + Math.random() * 900000).toString()
-        const otpExpiration = new Date(Date.now() + 15 * 60 * 1000)
+        // 5. Generar OTP Inicial para el nuevo usuario (RN-CTA-04: 15 minutos y 5 intentos)
+        const codigo = nuevoCodigo()
 
         // 6. TRANSACCIÓN: Crear Usuario y Perfil Estudiante
         const nuevoUsuario = await prisma.user.create({
@@ -103,8 +98,7 @@ export async function registrarEstudiante(datos: DatosRegistroEstudiante, redire
                 aceptaTerminos: true,
                 terminosAceptadosAt: new Date(),
                 aceptaNotificacionesEmpleo: Boolean(registro.aceptaNotificacionesEmpleo),
-                otpCode: initialOtp,
-                otpExpiresAt: otpExpiration,
+                ...codigo,
                 ultimo_reenvio_at: new Date(),
                 intentos_reenvio: 0,
                 estudiante: {
@@ -125,27 +119,27 @@ export async function registrarEstudiante(datos: DatosRegistroEstudiante, redire
             }
         })
 
-        // Establecer cookie registro_pendiente
-        await establecerCookieRegistroPendiente(registro.correo)
+        // Este navegador queda con acceso a la pantalla del código (HZ-93)
+        await establecerCookieRegistroPendiente(nuevoUsuario)
 
         // 7. Enviar Correo OTP
         const resMail = await sendEmail({
             to: registro.correo,
             subject: 'Tu código de verificación - Joby',
             title: '¡Bienvenido a la bolsa de trabajo!',
-            message: `Casi todo está listo. Para completar la creación de tu cuenta, por favor verifica tu correo ingresando este código de 6 dígitos:\n\n${initialOtp}\n\nEste código expira automáticamente en 15 minutos.`,
+            message: `Casi todo está listo. Para completar la creación de tu cuenta, por favor verifica tu correo ingresando este código de 6 dígitos:\n\n${codigo.otpCode}\n\nEste código expira automáticamente en 15 minutos.`,
             buttonText: "Ir a verificar mi cuenta",
-            buttonUrl: `${process.env.NEXT_PUBLIC_APP_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'http://localhost:3000'))}/verificar-correo?email=${encodeURIComponent(registro.correo)}`,
+            buttonUrl: await crearEnlaceVerificacion(nuevoUsuario),
             type: "SUCCESS"
         })
 
         if (!resMail.success) {
             console.error("Mail Error al Registrar:", resMail.error)
             // No bloqueamos el registro si el correo falla, avisamos al usuario
-            return { success: true, redirect: `/verificar-correo?email=${encodeURIComponent(registro.correo)}${redirectSuffix}&warning=mail_failed` }
+            return { success: true, redirect: rutaPantallaCodigo({ redirect: destinoFinal || undefined, warning: "mail_failed" }) }
         }
 
-        return { success: true, redirect: `/verificar-correo?email=${encodeURIComponent(registro.correo)}${redirectSuffix}` }
+        return { success: true, redirect: rutaPantallaCodigo({ redirect: destinoFinal || undefined }) }
 
     } catch (error: unknown) {
         if (error instanceof ErrorProcesoSeleccion) return { success: false, error: error.message }
@@ -162,9 +156,10 @@ export async function registrarEstudiante(datos: DatosRegistroEstudiante, redire
 
 /**
  * Paso 1 del registro de empresa: el correo debe ser válido, de cualquier dominio, y no estar
- * registrado (RN-CTA-02, RN-EMP-02). Si es de un registro pendiente, lleva a la pantalla del código.
+ * registrado (RN-CTA-02, RN-EMP-02). Si es de un registro pendiente, con su misma contraseña lleva a
+ * la pantalla del código; con otra, dice lo mismo que con una cuenta verificada (RN-CTA-06, HZ-93).
  */
-export async function verificarCorreoDisponibleRegistro(correo: string) {
+export async function verificarCorreoDisponibleRegistro(correo: string, password: string) {
     try {
         const validacion = correoSchema.safeParse(correo);
         if (!validacion.success) {
@@ -180,32 +175,10 @@ export async function verificarCorreoDisponibleRegistro(correo: string) {
             return { disponible: true as const }
         }
 
-        if (!usuarioExistente.verifiedAt) {
-            const resReenviar = await reenviarOTPAction(correoNormalizado)
-            if (resReenviar.error) {
-                // Si el error es debido al cooldown (espera), podemos seguir redirigiendo a la pantalla de verificación
-                // ya que su código anterior sigue estando vigente.
-                if (resReenviar.error.includes("espera")) {
-                    await establecerCookieRegistroPendiente(correoNormalizado)
-                    return {
-                        disponible: false as const,
-                        redirect: `/verificar-correo?email=${encodeURIComponent(correoNormalizado)}`,
-                    }
-                }
-                return { disponible: false as const, error: resReenviar.error }
-            }
-            // Renovar cookie registro_pendiente
-            await establecerCookieRegistroPendiente(correoNormalizado)
-            return {
-                disponible: false as const,
-                redirect: `/verificar-correo?email=${encodeURIComponent(correoNormalizado)}`,
-            }
-        }
-
-        return {
-            disponible: false as const,
-            error: "Este correo ya está registrado en Joby.",
-        }
+        const resultado = await responderCorreoRegistrado(usuarioExistente, typeof password === "string" ? password : "")
+        return resultado.success
+            ? { disponible: false as const, redirect: resultado.redirect }
+            : { disponible: false as const, error: resultado.error }
     } catch (error) {
         console.error("Error al verificar correo en registro:", error)
         return { disponible: false as const, error: "No se pudo verificar el correo. Intenta de nuevo." }

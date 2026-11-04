@@ -11,9 +11,9 @@ export const DIAS_REGISTRO_SIN_VERIFICAR = 7;
 const ROLES_CON_REGISTRO = [RolUsuario.ESTUDIANTE, RolUsuario.EMPRESA];
 
 /**
- * Fecha del último código enviado. El registro y cada reenvío guardan `ultimo_reenvio_at`; al entrar
- * con un código vencido el login lo borra (`auth.ts`, `api/v1/auth/login`). Sin ese dato, el último
- * cambio de la cuenta es posterior al último código, así que nunca se borra antes de tiempo.
+ * Fecha del último código enviado. El registro y cada reenvío guardan `ultimo_reenvio_at`. Antes de
+ * KAN-52, el login lo borraba al entrar con un código vencido, y puede haber cuentas así. Sin ese dato,
+ * el último cambio de la cuenta es posterior al último código, así que nunca se borra antes de tiempo.
  */
 export function fechaUltimoCodigo(usuario: Pick<User, "ultimo_reenvio_at" | "updatedAt">): Date {
     return usuario.ultimo_reenvio_at ?? usuario.updatedAt;

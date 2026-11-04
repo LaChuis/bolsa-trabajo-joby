@@ -35,7 +35,7 @@ const admin: Admin = {
 const cuenta: User & { estudiante: null; empresa: null; admin: Admin | null } = {
     id: 7, correo: "admin@example.test", password_hash: "hash-de-prueba", rol: "ADMIN", activo: true,
     verifiedAt: null, deletedAt: null, scheduledDeletionAt: null,
-    otpCode: null, otpExpiresAt: null, ultimo_reenvio_at: null, intentos_reenvio: 0,
+    otpCode: null, otpExpiresAt: null, ultimo_reenvio_at: null, intentos_reenvio: 0, intentos_otp_fallidos: 0,
     aceptaTerminos: true, terminosAceptadosAt: fecha, aceptaNotificacionesEmpleo: false,
     createdAt: fecha, updatedAt: fecha, estudiante: null, empresa: null, admin,
 };

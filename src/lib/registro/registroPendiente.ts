@@ -26,6 +26,26 @@ export const RUTAS_CON_REGISTRO_PENDIENTE = ["/", "/login", "/registro"] as cons
 const DESTINO_POR_DEFECTO = "/login";
 
 /**
+ * HZ-93/HZ-95: con solo el correo nadie usa la pantalla del código; se pide iniciar sesión. Texto
+ * provisional, por confirmar con el PM (KAN-52).
+ */
+export const AVISO_INICIA_SESION_PARA_VERIFICAR = "Inicia sesión para terminar de verificar tu correo.";
+export const LOGIN_PARA_VERIFICAR = "/login?aviso=verificar";
+
+/** Volver a registrarse con otra contraseña da el mismo mensaje que una cuenta verificada (RN-CTA-06). */
+export const CORREO_YA_REGISTRADO = "Este correo ya está registrado en Joby.";
+
+/** Pantalla del código. El correo ya no va en la dirección: sale del acceso firmado (HZ-95). */
+export function rutaPantallaCodigo(opciones: { redirect?: string; status?: string; warning?: string } = {}): string {
+    const consulta = new URLSearchParams();
+    if (opciones.status) consulta.set("status", opciones.status);
+    if (opciones.warning) consulta.set("warning", opciones.warning);
+    if (opciones.redirect) consulta.set("redirect", opciones.redirect);
+    const texto = consulta.toString();
+    return texto ? `/verificar-correo?${texto}` : "/verificar-correo";
+}
+
+/**
  * A dónde volver después de borrar una cookie `registro_pendiente` que ya no aplica: la página de
  * origen si es una de las que interceptó el middleware (con su query), o `/login`.
  */

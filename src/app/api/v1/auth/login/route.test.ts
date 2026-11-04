@@ -1,30 +1,34 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ findUser: vi.fn(), compare: vi.fn(), firmar: vi.fn() }));
+const mocks = vi.hoisted(() => ({ credenciales: vi.fn(), firmar: vi.fn(), firmarAcceso: vi.fn() }));
 
-vi.mock("@/lib/prisma", () => ({ prisma: { user: { findUnique: mocks.findUser, update: vi.fn() } } }));
 vi.mock("@/lib/session", () => ({ signSessionToken: mocks.firmar }));
-vi.mock("bcryptjs", () => ({ default: { compare: mocks.compare } }));
+vi.mock("@/lib/auth/credenciales", () => ({ comprobarCredenciales: mocks.credenciales }));
+vi.mock("@/lib/registro/accesoPendiente", () => ({ firmarAcceso: mocks.firmarAcceso }));
 
 import { POST } from "./route";
 
 const ANA = "ana@utchetumal.edu.mx";
 
-function peticion(cuerpo: unknown) {
+function usuario(cambios: Record<string, unknown> = {}) {
+    return {
+        id: 3, correo: ANA, rol: "ESTUDIANTE", password_hash: "hash", verifiedAt: new Date("2026-10-01"),
+        deletedAt: null, scheduledDeletionAt: null, otpExpiresAt: null,
+        estudiante: { nombre: "Ana", apellidoPaterno: "Pérez" }, empresa: null, ...cambios,
+    };
+}
+
+function peticion(cuerpo: unknown, ip = "198.51.100.4") {
     return new Request("http://localhost/api/v1/auth/login", {
-        method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(cuerpo),
+        method: "POST", headers: { "content-type": "application/json", "x-forwarded-for": `${ip}, 10.0.0.1` }, body: JSON.stringify(cuerpo),
     });
 }
 
 beforeEach(() => {
     vi.resetAllMocks();
-    mocks.findUser.mockImplementation(async ({ where }: { where: { correo: string } }) => where.correo === ANA ? {
-        id: 3, correo: ANA, rol: "ESTUDIANTE", password_hash: "hash", verifiedAt: new Date("2026-10-01"),
-        deletedAt: null, scheduledDeletionAt: null, otpExpiresAt: null,
-        estudiante: { nombre: "Ana", apellidoPaterno: "Pérez" }, empresa: null,
-    } : null);
-    mocks.compare.mockResolvedValue(true);
+    mocks.credenciales.mockResolvedValue({ ok: true, usuario: usuario() });
     mocks.firmar.mockResolvedValue("token-de-prueba");
+    mocks.firmarAcceso.mockResolvedValue("token-de-verificacion");
 });
 
 describe("POST /api/v1/auth/login (HZ-10)", () => {
@@ -32,12 +36,48 @@ describe("POST /api/v1/auth/login (HZ-10)", () => {
         const respuesta = await POST(peticion({ email: correo, password: "Segura123", tipo: "estudiante" }));
         expect(respuesta.status).toBe(200);
         expect(await respuesta.json()).toMatchObject({ success: true, token: "token-de-prueba", usuario: { correo: ANA } });
-        expect(mocks.findUser).toHaveBeenCalledWith(expect.objectContaining({ where: { correo: ANA } }));
+        expect(mocks.credenciales).toHaveBeenCalledWith(ANA, "Segura123", "198.51.100.4");
     });
 
     it("rechaza un correo sin @", async () => {
         const respuesta = await POST(peticion({ email: "ana", password: "x" }));
         expect(respuesta.status).toBe(400);
-        expect(mocks.findUser).not.toHaveBeenCalled();
+        expect(mocks.credenciales).not.toHaveBeenCalled();
+    });
+});
+
+describe("POST /api/v1/auth/login: las mismas reglas que la web (RN-CTA-08, RN-CTA-18)", () => {
+    it("RN-CTA-08 HZ-84 rechaza un tipo de acceso desconocido", async () => {
+        const respuesta = await POST(peticion({ email: ANA, password: "x", tipo: "superadmin" }));
+        expect(respuesta.status).toBe(400);
+        expect(await respuesta.json()).toEqual({ error: "Acceso no válido." });
+        expect(mocks.credenciales).not.toHaveBeenCalled();
+    });
+
+    it("RN-CTA-18 DEC-075 con datos incorrectos responde 'Credenciales incorrectas.' sin importar el acceso", async () => {
+        mocks.credenciales.mockResolvedValue({ ok: false, motivo: "credenciales", error: "Credenciales incorrectas." });
+        const respuesta = await POST(peticion({ email: ANA, password: "x", tipo: "empresa" }));
+        expect(respuesta.status).toBe(401);
+        expect(await respuesta.json()).toEqual({ error: "Credenciales incorrectas." });
+    });
+
+    it("RN-CTA-18 con el login bloqueado responde 429", async () => {
+        mocks.credenciales.mockResolvedValue({ ok: false, motivo: "bloqueo", error: "Demasiados intentos fallidos. Espera 15 minutos para volver a intentarlo." });
+        expect((await POST(peticion({ email: ANA, password: "x" }))).status).toBe(429);
+    });
+
+    it("DEC-075 con la contraseña correcta en el acceso equivocado, muestra el aviso", async () => {
+        const respuesta = await POST(peticion({ email: ANA, password: "Segura123", tipo: "empresa" }));
+        expect(respuesta.status).toBe(403);
+        expect(await respuesta.json()).toEqual({ error: "Este correo no está registrado como empresa. ¿Intentaste iniciar sesión como estudiante?" });
+    });
+
+    it("HZ-93 una cuenta sin verificar recibe su token de verificación y no se tocan su código ni su espera", async () => {
+        mocks.credenciales.mockResolvedValue({ ok: true, usuario: usuario({ verifiedAt: null, otpExpiresAt: new Date("2020-01-01") }) });
+        const respuesta = await POST(peticion({ email: ANA, password: "Segura123" }));
+        expect(respuesta.status).toBe(403);
+        expect(await respuesta.json()).toMatchObject({ requiereVerificacion: true, tokenVerificacion: "token-de-verificacion" });
+        expect(mocks.firmarAcceso).toHaveBeenCalledWith(expect.objectContaining({ id: 3 }), "app");
+        expect(mocks.firmar).not.toHaveBeenCalled();
     });
 });

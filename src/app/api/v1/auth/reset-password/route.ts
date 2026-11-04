@@ -3,6 +3,7 @@ import { z } from "zod";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { hashToken } from "@/lib/utils/crypto";
+import { quitarBloqueosLogin } from "@/lib/auth/limiteIntentos";
 
 export const dynamic = "force-dynamic";
 
@@ -59,6 +60,8 @@ export async function POST(request: Request) {
             prisma.passwordResetToken.delete({
                 where: { id: resetRecord.id },
             }),
+            // RN-CTA-18: igual que en la web, quita los bloqueos del login de esa cuenta
+            quitarBloqueosLogin(resetRecord.email),
         ]);
 
         return NextResponse.json({ success: true });

@@ -1,7 +1,6 @@
 "use server"
 import { cookies } from "next/headers"
 import { prisma } from "@/lib/prisma"
-import bcrypt from "bcryptjs"
 import { createSession } from "@/lib/session"
 import { redirect } from "next/navigation"
 import { sendEmail } from "@/lib/mail"
@@ -9,7 +8,28 @@ import { leerIntencionPostular } from "@/lib/intentPostulacion"
 import { esRutaInternaPermitida } from "@/lib/intentPostulacion"
 import { formatearInstante } from "@/lib/fechasChetumal"
 import { normalizarCorreo } from "@/lib/registro/esquemas"
+import { comprobarCredenciales } from "@/lib/auth/credenciales"
+import { ipDeLaPeticion } from "@/lib/auth/conexion"
+import { borrarAccesoPendiente, establecerAccesoPendiente, obtenerRegistroPendiente } from "@/lib/registro/accesoPendiente"
+import { comprobarCodigo, reenviarCodigo } from "@/lib/registro/codigoVerificacion"
+import { AVISO_INICIA_SESION_PARA_VERIFICAR, rutaPantallaCodigo } from "@/lib/registro/registroPendiente"
 
+// RN-CTA-08: cada rol entra por su acceso. Si falta el tipo es "estudiante", como hoy; cualquier otro
+// valor se rechaza (HZ-84).
+const TIPOS_DE_ACCESO = ["estudiante", "empresa", "admin"] as const
+type TipoAcceso = (typeof TIPOS_DE_ACCESO)[number]
+const ROL_DEL_ACCESO = { estudiante: "ESTUDIANTE", empresa: "EMPRESA", admin: "ADMIN" } as const
+
+// DEC-075: estos avisos solo salen con la contraseña correcta.
+const AVISO_ACCESO_EQUIVOCADO: Record<TipoAcceso, string> = {
+  admin: "Este correo no tiene permisos de administrador.",
+  empresa: "Este correo no está registrado como empresa. ¿Intentaste iniciar sesión como estudiante?",
+  estudiante: "Este correo no está registrado como estudiante. ¿Intentaste iniciar sesión como empresa?",
+}
+
+function esTipoDeAcceso(valor: string): valor is TipoAcceso {
+  return (TIPOS_DE_ACCESO as readonly string[]).includes(valor)
+}
 
 export async function loginAction(formData: FormData) {
   const email = normalizarCorreo((formData.get("email") as string) || "")
@@ -18,28 +38,15 @@ export async function loginAction(formData: FormData) {
   const redirectUrl = (formData.get("redirect") as string) || ""
 
   if (!email || !password) return { error: "Por favor, llena todos los campos." }
+  if (!esTipoDeAcceso(tipo)) return { error: "Acceso no válido." }
 
   try {
-    const user = await prisma.user.findUnique({
-      where: { correo: email },
-      include: { estudiante: true, empresa: true }
-    })
+    // RN-CTA-18: primero el límite de intentos y la contraseña; el rol, después (DEC-075)
+    const credenciales = await comprobarCredenciales(email, password, await ipDeLaPeticion())
+    if (!credenciales.ok) return { error: credenciales.error }
+    const user = credenciales.usuario
 
-    if (!user) return { error: "Credenciales incorrectas." }
-
-    // Validar que el rol coincida con el tipo de login seleccionado
-    if (tipo === "admin" && user.rol !== "ADMIN") {
-      return { error: "Este correo no tiene permisos de administrador." }
-    }
-    if (tipo === "empresa" && user.rol !== "EMPRESA") {
-      return { error: "Este correo no está registrado como empresa. ¿Intentaste iniciar sesión como estudiante?" }
-    }
-    if (tipo === "estudiante" && user.rol !== "ESTUDIANTE") {
-      return { error: "Este correo no está registrado como estudiante. ¿Intentaste iniciar sesión como empresa?" }
-    }
-
-    const passwordMatch = await bcrypt.compare(password, user.password_hash)
-    if (!passwordMatch) return { error: "Credenciales incorrectas." }
+    if (user.rol !== ROL_DEL_ACCESO[tipo]) return { error: AVISO_ACCESO_EQUIVOCADO[tipo] }
 
     // Interceptar si la cuenta está suspendida por eliminación
     if (user.deletedAt) {
@@ -53,31 +60,10 @@ export async function loginAction(formData: FormData) {
       }
     }
 
-    // Edge Case: Limbo de Usuario (Estudiante o Empresa no verificados)
+    // Cuenta sin verificar: la contraseña correcta da acceso a su pantalla del código desde este
+    // navegador (HZ-93). El código y la espera de reenvío no se tocan (RN-CTA-04, HZ-06).
     if ((user.rol === "ESTUDIANTE" || user.rol === "EMPRESA") && !user.verifiedAt) {
-      // Validación de expiración universal:
-      // Si otpExpiresAt ya pasó, limpiamos otpCode, otpExpiresAt, intentos y último reenvío
-      if (user.otpExpiresAt && new Date() > user.otpExpiresAt) {
-        await prisma.user.update({
-          where: { id: user.id },
-          data: {
-            otpCode: null,
-            otpExpiresAt: null,
-            intentos_reenvio: 0,
-            ultimo_reenvio_at: null
-          }
-        })
-      }
-
-      // Establecer o renovar cookie registro_pendiente
-      const cookieStore = await cookies()
-      cookieStore.set("registro_pendiente", user.correo, {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-        maxAge: 15 * 60,
-        sameSite: "lax",
-        path: "/",
-      })
+      await establecerAccesoPendiente(user)
 
       // Priorizar intent de postulación sobre el redirect explícito
       const intent = await leerIntencionPostular();
@@ -85,8 +71,7 @@ export async function loginAction(formData: FormData) {
         ? intent.redirect
         : (esRutaInternaPermitida(redirectUrl) ? redirectUrl : "");
 
-      const redirectSuffix = destino ? `&redirect=${encodeURIComponent(destino)}` : ""
-      return { redirect: `/verificar-correo?email=${encodeURIComponent(user.correo)}${redirectSuffix}` }
+      return { redirect: rutaPantallaCodigo({ redirect: destino || undefined }) }
     }
 
     // Creamos la cookie de sesión
@@ -126,47 +111,25 @@ export async function mobileLogoutAction() {
 
 
 // -----------------------------------------------------------------------------
-// VERIFICAR OTP
+// PANTALLA DEL CÓDIGO (HZ-93, HZ-94, HZ-95)
 // -----------------------------------------------------------------------------
-export async function verificarOTPAction(correo: string, otpOriginal: string) {
+// Estas acciones no reciben el correo: lo toman del acceso al registro pendiente (cookie firmada o
+// sesión). Sin acceso, piden iniciar sesión.
+const SIN_ACCESO = { error: AVISO_INICIA_SESION_PARA_VERIFICAR, sinAcceso: true } as const
+
+export async function verificarOTPAction(codigo: string) {
   try {
-    const email = normalizarCorreo(correo)
-    const user = await prisma.user.findUnique({ where: { correo: email } })
-    if (!user) return { error: "Usuario no encontrado" }
+    const user = await obtenerRegistroPendiente()
+    if (!user) return SIN_ACCESO
 
-    if (user.verifiedAt) return { error: "Este correo ya está verificado." }
-
-    if (!user.otpCode || user.otpCode !== otpOriginal) {
-      return { error: "El código es incorrecto." }
+    // RN-CTA-04: 5 intentos fallidos por código
+    const resultado = await comprobarCodigo(user, String(codigo ?? "").trim())
+    if (!resultado.ok) {
+      return { error: resultado.error, agotado: resultado.agotado, incorrecto: resultado.incorrecto }
     }
-
-    if (!user.otpExpiresAt || new Date() > user.otpExpiresAt) {
-      // Eliminar el token expirado de la base de datos
-      await prisma.user.update({
-        where: { id: user.id },
-        data: {
-          otpCode: null,
-          otpExpiresAt: null
-        }
-      })
-      return { error: "El código ha expirado. Solicita uno nuevo." }
-    }
-
-    // Verificado con éxito
-    await prisma.user.update({
-      where: { id: user.id },
-      data: {
-        verifiedAt: new Date(),
-        otpCode: null,
-        otpExpiresAt: null,
-        intentos_reenvio: 0,
-        ultimo_reenvio_at: null
-      }
-    })
 
     // Eliminar la cookie registro_pendiente
-    const cookieStore = await cookies()
-    cookieStore.delete("registro_pendiente")
+    await borrarAccesoPendiente()
 
     // Iniciar Sesión automáticamente
     await createSession(user.id)
@@ -184,88 +147,17 @@ export async function verificarOTPAction(correo: string, otpOriginal: string) {
   }
 }
 
-// -----------------------------------------------------------------------------
-// REENVIAR OTP
-// -----------------------------------------------------------------------------
-function getCooldownDuration(attempts: number): number {
-  switch (attempts) {
-    case 0: return 60 * 1000      // 1 minuto
-    case 1: return 5 * 60 * 1000  // 5 minutos
-    case 2: return 15 * 60 * 1000 // 15 minutos
-    case 3: return 60 * 60 * 1000 // 1 hora
-    default: return -1            // Bloqueado por completo
-  }
-}
-
-export async function reenviarOTPAction(correo: string) {
+export async function reenviarOTPAction() {
   try {
-    const email = normalizarCorreo(correo)
-    const user = await prisma.user.findUnique({ where: { correo: email } })
-    if (!user) return { error: "Usuario no encontrado" }
-    if (user.verifiedAt) return { error: "Usuario ya está verificado." }
+    const user = await obtenerRegistroPendiente()
+    if (!user) return SIN_ACCESO
 
-    // Validación de Cooldown Progresiva
-    if (user.ultimo_reenvio_at) {
-      const msSinceLastSend = Date.now() - user.ultimo_reenvio_at.getTime()
-      const attempts = user.intentos_reenvio
-      const cooldownMs = getCooldownDuration(attempts)
-      
-      if (cooldownMs === -1) {
-        return { 
-          error: "Has excedido el número máximo de reenvíos de código de seguridad. Tu solicitud ha sido bloqueada por seguridad." 
-        }
-      }
-      
-      if (msSinceLastSend < cooldownMs) {
-        const secondsLeft = Math.ceil((cooldownMs - msSinceLastSend) / 1000)
-        return { 
-          error: `Debes esperar ${secondsLeft} segundos antes de solicitar otro código.`, 
-          tiempo_restante: secondsLeft 
-        }
-      }
+    const resultado = await reenviarCodigo(user)
+    // Renovar la cookie del navegador que pidió el código
+    await establecerAccesoPendiente(user)
+    if (!resultado.ok) {
+      return { error: resultado.error, tiempo_restante: resultado.tiempo_restante, bloqueado: resultado.bloqueado }
     }
-
-    // Generar código de 6 dígitos
-    const newOtp = Math.floor(100000 + Math.random() * 900000).toString()
-    // Expira en 15 mins
-    const expires = new Date(Date.now() + 15 * 60 * 1000)
-
-    await prisma.user.update({
-      where: { id: user.id },
-      data: {
-        otpCode: newOtp,
-        otpExpiresAt: expires,
-        ultimo_reenvio_at: new Date(),
-        intentos_reenvio: { increment: 1 }
-      }
-    })
-
-    // Renovar la cookie registro_pendiente para el navegador actual
-    const cookieStore = await cookies()
-    cookieStore.set("registro_pendiente", email, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      maxAge: 15 * 60,
-      sameSite: "lax",
-      path: "/",
-    })
-
-    // Mandar mail con Resend y botón de enlace directo para navegación cruzada
-    const resMail = await sendEmail({
-      to: email,
-      subject: 'Tu nuevo código de verificación - Joby',
-      title: 'Verifica tu identidad',
-      message: `Detectamos un intento de registro o acceso a tu cuenta. Para continuar de forma segura, por favor ingresa este código de 6 dígitos:\n\n${newOtp}\n\nEste código expira automáticamente en 15 minutos.`,
-      buttonText: "Ir a verificar mi cuenta",
-      buttonUrl: `${process.env.NEXT_PUBLIC_APP_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'http://localhost:3000'))}/verificar-correo?email=${encodeURIComponent(email)}`,
-      type: "SUCCESS"
-    });
-
-    if (!resMail.success) {
-      console.error("Resend Error Reenviar OTP:", resMail.error)
-      return { error: `No se pudo enviar el correo: ${resMail.error}` }
-    }
-
     return { success: true }
   } catch (error) {
     console.error("Error reenviando OTP:", error)
@@ -274,49 +166,19 @@ export async function reenviarOTPAction(correo: string) {
 }
 
 // -----------------------------------------------------------------------------
-// ESTABLECER COOKIE DE REGISTRO PENDIENTE (SEGURO PARA NAVEGACIÓN CRUZADA)
-// -----------------------------------------------------------------------------
-export async function establecerCookieRegistroPendienteAction(correo: string) {
-  try {
-    const email = normalizarCorreo(correo)
-    const user = await prisma.user.findUnique({ where: { correo: email } })
-    if (!user || user.verifiedAt) {
-      return { error: "Usuario inválido o ya verificado" }
-    }
-
-    const cookieStore = await cookies()
-    cookieStore.set("registro_pendiente", email, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      maxAge: 15 * 60, // 15 minutos en segundos
-      sameSite: "lax",
-      path: "/",
-    })
-    return { success: true }
-  } catch (error) {
-    console.error("Error setting pending cookie:", error)
-    return { error: "Error interno de servidor" }
-  }
-}
-
-// -----------------------------------------------------------------------------
 // REACTIVAR CUENTA SUSPENDIDA
 // -----------------------------------------------------------------------------
 export async function reactivarCuentaAction(formData: FormData) {
-  const email = formData.get("email") as string
+  const email = normalizarCorreo((formData.get("email") as string) || "")
   const password = formData.get("password") as string
 
   if (!email || !password) return { error: "Por favor, ingresa tus credenciales." }
 
   try {
-    const user = await prisma.user.findUnique({
-      where: { correo: email }
-    })
-
-    if (!user) return { error: "Usuario no encontrado." }
-
-    const passwordMatch = await bcrypt.compare(password, user.password_hash)
-    if (!passwordMatch) return { error: "Credenciales incorrectas." }
+    // RN-CTA-18: el mismo límite y el mismo mensaje que el login, sin revelar si el correo existe
+    const credenciales = await comprobarCredenciales(email, password, await ipDeLaPeticion())
+    if (!credenciales.ok) return { error: credenciales.error }
+    const user = credenciales.usuario
 
     if (!user.deletedAt) return { error: "Esta cuenta no está suspendida." }
 
@@ -348,19 +210,16 @@ export async function reactivarCuentaAction(formData: FormData) {
 }
 
 // "Modificar correo": regresa al formulario sin borrar el registro anterior (RN-CTA-06). Ese registro
-// se queda hasta que su código venza (DEC-074) o hasta la limpieza de los 7 días (RN-CTA-05).
-export async function prepararModificacionCorreoAction(correo: string) {
+// se queda hasta que su código venza (DEC-074) o hasta la limpieza de los 7 días (RN-CTA-05). El rol sale
+// del acceso, no de un correo que mande el navegador (HZ-94).
+export async function prepararModificacionCorreoAction() {
   try {
-    const user = await prisma.user.findUnique({
-      where: { correo: normalizarCorreo(correo) },
-      select: { rol: true }
-    })
+    const user = await obtenerRegistroPendiente()
 
     // Borrar la cookie para que el middleware permita acceder a /registro
-    const cookieStore = await cookies()
-    cookieStore.delete("registro_pendiente")
+    await borrarAccesoPendiente()
 
-    return { success: true, rol: user?.rol || "ESTUDIANTE" }
+    return { success: true, rol: user?.rol === "EMPRESA" ? "EMPRESA" : "ESTUDIANTE" }
   } catch (error) {
     console.error("Error al preparar modificacion de correo:", error)
     return { error: "Error en el servidor al preparar la modificación" }

@@ -38,7 +38,7 @@ export default async function PerfilSnapshotPage({ params }: { params: Promise<{
     if (!usuarioInfo) redirect("/login");
 
     if ((usuarioInfo.rol === RolUsuario.EMPRESA || usuarioInfo.rol === RolUsuario.ESTUDIANTE) && !usuarioInfo.verifiedAt) {
-        redirect(`/verificar-correo?email=${encodeURIComponent(usuarioInfo.correo)}`);
+        redirect("/verificar-correo");
     }
 
     const isAdmin = usuarioInfo.rol === RolUsuario.ADMIN && usuarioInfo.admin?.usuarioId === usuarioInfo.id;

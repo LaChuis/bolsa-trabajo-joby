@@ -10,15 +10,15 @@ const mocks = vi.hoisted(() => {
     };
     return {
         tx,
-        findUser: vi.fn(), updateUser: vi.fn(), createUser: vi.fn(), findEmpresa: vi.fn(),
+        findUser: vi.fn(), updateUser: vi.fn(), updateManyUser: vi.fn(), createUser: vi.fn(), findEmpresa: vi.fn(),
         transaction: vi.fn(),
         sendEmail: vi.fn(), resendSend: vi.fn(), cookieSet: vi.fn(), cookieDelete: vi.fn(),
-        hash: vi.fn(), createSession: vi.fn(),
+        hash: vi.fn(), createSession: vi.fn(), credenciales: vi.fn(), establecerAcceso: vi.fn(), obtenerAcceso: vi.fn(),
     };
 });
 
 vi.mock("@/lib/prisma", () => ({ prisma: {
-    user: { findUnique: mocks.findUser, update: mocks.updateUser, create: mocks.createUser },
+    user: { findUnique: mocks.findUser, update: mocks.updateUser, updateMany: mocks.updateManyUser, create: mocks.createUser },
     empresa: { findUnique: mocks.findEmpresa },
     $transaction: mocks.transaction,
 } }));
@@ -28,6 +28,14 @@ vi.mock("bcryptjs", () => ({ default: { genSalt: vi.fn(async () => "sal"), hash:
 vi.mock("next/headers", () => ({ cookies: vi.fn(async () => ({ set: mocks.cookieSet, delete: mocks.cookieDelete })) }));
 vi.mock("resend", () => ({ Resend: class { emails = { send: mocks.resendSend }; } }));
 vi.mock("@/lib/intentPostulacion", () => ({ leerIntencionPostular: vi.fn(async () => null), esRutaInternaPermitida: vi.fn(() => false) }));
+vi.mock("@/lib/auth/credenciales", () => ({ comprobarCredenciales: mocks.credenciales }));
+vi.mock("@/lib/auth/conexion", () => ({ ipDeLaPeticion: vi.fn(async () => "203.0.113.7") }));
+vi.mock("@/lib/registro/accesoPendiente", () => ({
+    establecerAccesoPendiente: mocks.establecerAcceso,
+    obtenerRegistroPendiente: mocks.obtenerAcceso,
+    borrarAccesoPendiente: vi.fn(),
+    crearEnlaceVerificacion: vi.fn(async () => "http://localhost:3000/verificar-correo/abrir?token=firmado"),
+}));
 
 import { registrarEmpresa } from "./registroEmpresa";
 import { verificarOTPAction } from "./auth";
@@ -41,7 +49,7 @@ function pendiente(cambios: Record<string, unknown> = {}) {
     return {
         id: 9, correo: OTRA, rol: "EMPRESA", verifiedAt: null, password_hash: "hash-de-la-otra",
         otpCode: "111111", otpExpiresAt: vigente, ultimo_reenvio_at: new Date("2026-11-03T11:30:00Z"), intentos_reenvio: 0,
-        ...cambios,
+        intentos_otp_fallidos: 0, ...cambios,
     };
 }
 
@@ -69,7 +77,10 @@ beforeEach(() => {
     mocks.tx.user.deleteMany.mockResolvedValue({ count: 1 });
     mocks.findUser.mockResolvedValue(null);
     mocks.findEmpresa.mockResolvedValue(null);
-    mocks.createUser.mockResolvedValue({ id: 60 });
+    mocks.createUser.mockImplementation(async ({ data }: { data: { correo: string } }) => ({ id: 60, correo: data.correo }));
+    mocks.updateManyUser.mockResolvedValue({ count: 1 });
+    // Por defecto, quien vuelve a registrarse escribe la contraseña de la dueña
+    mocks.credenciales.mockImplementation(async () => ({ ok: true, usuario: await mocks.findUser.mock.results.at(-1)?.value }));
     mocks.updateUser.mockResolvedValue({});
     mocks.resendSend.mockResolvedValue({ data: { id: "correo" }, error: null });
     mocks.sendEmail.mockResolvedValue({ success: true });
@@ -81,16 +92,21 @@ afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
 describe("registrarEmpresa", () => {
     it("RN-CTA-02 RN-EMP-02 una empresa con negocio@gmail.com recibe su código y verifica su cuenta", async () => {
         const resultado = await registrarEmpresa(datosEmpresa());
-        expect(resultado).toEqual({ success: true, redirect: "/verificar-correo?email=negocio%40gmail.com" });
+        expect(resultado).toEqual({ success: true, redirect: "/verificar-correo" });
         expect(codigosEnviadosA()).toEqual(["negocio@gmail.com"]);
+        // HZ-93/HZ-95: el botón del correo lleva el enlace firmado, no `?email=`
+        expect(mocks.resendSend.mock.calls[0][0].html).toContain("/verificar-correo/abrir?token=firmado");
+        expect(mocks.resendSend.mock.calls[0][0].html).not.toContain("verificar-correo?email=");
 
         const { data } = mocks.createUser.mock.calls[0][0];
-        expect(data).toMatchObject({ correo: "negocio@gmail.com", rol: "EMPRESA", password_hash: "hash:Segura123" });
-        mocks.findUser.mockResolvedValue({ id: 60, correo: data.correo, rol: "EMPRESA", verifiedAt: null, otpCode: data.otpCode, otpExpiresAt: data.otpExpiresAt });
+        expect(data).toMatchObject({ correo: "negocio@gmail.com", rol: "EMPRESA", password_hash: "hash:Segura123", intentos_otp_fallidos: 0 });
+        // El navegador que se registró queda con acceso a la pantalla del código
+        expect(mocks.establecerAcceso).toHaveBeenCalledWith({ id: 60, correo: "negocio@gmail.com" });
+        mocks.obtenerAcceso.mockResolvedValue({ id: 60, correo: data.correo, rol: "EMPRESA", verifiedAt: null, otpCode: data.otpCode, otpExpiresAt: data.otpExpiresAt });
+        mocks.updateUser.mockResolvedValue({ otpCode: data.otpCode, otpExpiresAt: data.otpExpiresAt, intentos_otp_fallidos: 1 });
 
-        expect(await verificarOTPAction("Negocio@Gmail.com", data.otpCode)).toEqual({ success: true, rol: "EMPRESA", redirect: null });
-        expect(mocks.findUser).toHaveBeenLastCalledWith({ where: { correo: "negocio@gmail.com" } });
-        expect(mocks.updateUser).toHaveBeenCalledWith(expect.objectContaining({ where: { id: 60 }, data: expect.objectContaining({ verifiedAt: ahora }) }));
+        expect(await verificarOTPAction(data.otpCode)).toEqual({ success: true, rol: "EMPRESA", redirect: null });
+        expect(mocks.updateManyUser).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ id: 60 }), data: expect.objectContaining({ verifiedAt: ahora }) }));
         expect(mocks.createSession).toHaveBeenCalledWith(60);
     });
 
@@ -100,7 +116,7 @@ describe("registrarEmpresa", () => {
         expect(data.correo).toBe("rh@acme.com");
         expect(data.empresa.create).toMatchObject({ rfc: "AAA010101AAA", nombre_comercial: "Tacos Don Luis", nombre: "Luis", cargo_contacto: "Dueño" });
         expect(mocks.findUser).toHaveBeenCalledWith({ where: { correo: "rh@acme.com" } });
-        expect(mocks.cookieSet).toHaveBeenCalledWith("registro_pendiente", "rh@acme.com", expect.objectContaining({ httpOnly: true }));
+        expect(mocks.establecerAcceso).toHaveBeenCalledWith({ id: 60, correo: "rh@acme.com" });
     });
 
     it.each([
@@ -122,11 +138,21 @@ describe("registrarEmpresa", () => {
     it("RN-CTA-06 registrarse otra vez con el correo de un pendiente no cambia su contraseña ni sus datos", async () => {
         mocks.findUser.mockResolvedValue(pendiente());
         const resultado = await registrarEmpresa(datosEmpresa({ correo: OTRA, nombre_comercial: "Intrusa" }));
-        expect(resultado).toEqual({ success: true, redirect: "/verificar-correo?email=otra%40empresa.com&status=already_sent" });
+        expect(resultado).toEqual({ success: true, redirect: "/verificar-correo?status=already_sent" });
+        expect(mocks.credenciales).toHaveBeenCalledWith(OTRA, "Segura123", "203.0.113.7");
         expect(mocks.updateUser).not.toHaveBeenCalled();
         expect(mocks.createUser).not.toHaveBeenCalled();
         expect(mocks.hash).not.toHaveBeenCalled();
         expect(codigosEnviadosA()).toEqual([]);
+    });
+
+    it("RN-CTA-06 HZ-93 con otra contraseña, dice que el correo ya está registrado sin reenviar ni dar acceso", async () => {
+        mocks.findUser.mockResolvedValue(pendiente({ otpExpiresAt: vencido }));
+        mocks.credenciales.mockResolvedValue({ ok: false, motivo: "credenciales", error: "Credenciales incorrectas." });
+        expect(await registrarEmpresa(datosEmpresa({ correo: OTRA }))).toEqual({ success: false, error: "Este correo ya está registrado en Joby." });
+        expect(mocks.updateManyUser).not.toHaveBeenCalled();
+        expect(codigosEnviadosA()).toEqual([]);
+        expect(mocks.establecerAcceso).not.toHaveBeenCalled();
     });
 
     it("RN-CTA-06 ignora correoAnterior: no borra el registro pendiente que indique", async () => {
@@ -144,7 +170,7 @@ describe("registrarEmpresa", () => {
         expect(JSON.stringify(resultado)).not.toContain(OTRA);
         expect(codigosEnviadosA()).toEqual([]);
         expect(mocks.updateUser).not.toHaveBeenCalled();
-        expect(mocks.cookieSet).not.toHaveBeenCalled();
+        expect(mocks.establecerAcceso).not.toHaveBeenCalled();
         expect(mocks.tx.user.deleteMany).not.toHaveBeenCalled();
         expect(mocks.createUser).not.toHaveBeenCalled();
     });
@@ -154,7 +180,7 @@ describe("registrarEmpresa", () => {
         mocks.findEmpresa.mockResolvedValue({ rfc: "AAA010101AAA", usuario: anterior });
         mocks.tx.user.findUnique.mockResolvedValue(anterior);
         const resultado = await registrarEmpresa(datosEmpresa({ rfc: "AAA010101AAA" }));
-        expect(resultado).toEqual({ success: true, redirect: "/verificar-correo?email=negocio%40gmail.com" });
+        expect(resultado).toEqual({ success: true, redirect: "/verificar-correo" });
         expect(mocks.tx.user.deleteMany).toHaveBeenCalledWith({ where: {
             id: 9, verifiedAt: null, otpExpiresAt: { equals: vencido, lt: ahora },
         } });

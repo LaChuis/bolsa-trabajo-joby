@@ -7,8 +7,10 @@ import { eliminarCuentaNoVerificada } from "@/lib/postulaciones/cascadasCuenta"
 import { ErrorProcesoSeleccion } from "@/lib/postulaciones/transaccion"
 import { anioEnChetumal } from "@/lib/fechasChetumal"
 import { describirErroresRegistro, registroEmpresaSchema, type DatosRegistroEmpresa } from "@/lib/registro/esquemas"
-import { AVISO_RFC_PENDIENTE, codigoVencido } from "@/lib/registro/registroPendiente"
-import { establecerCookieRegistroPendiente, llevarAPantallaDeCodigo, type ResultadoRegistro } from "./_registroPendiente"
+import { AVISO_RFC_PENDIENTE, codigoVencido, rutaPantallaCodigo } from "@/lib/registro/registroPendiente"
+import { nuevoCodigo } from "@/lib/registro/codigoVerificacion"
+import { crearEnlaceVerificacion } from "@/lib/registro/accesoPendiente"
+import { establecerCookieRegistroPendiente, responderCorreoRegistrado, type ResultadoRegistro } from "./_registroPendiente"
 
 const resend = new Resend(process.env.RESEND_API_KEY)
 
@@ -27,13 +29,10 @@ export async function registrarEmpresa(entrada: DatosRegistroEmpresa): Promise<R
             where: { correo: datos.correo }
         })
 
-        // RN-CTA-06: un registro pendiente no se modifica; solo se lleva a la pantalla del código
-        if (usuarioExistente && !usuarioExistente.verifiedAt) {
-            return llevarAPantallaDeCodigo(usuarioExistente)
-        }
-
+        // RN-CTA-06: una cuenta existente no se modifica. Un registro pendiente con su misma contraseña va a
+        // la pantalla del código; cualquier otro caso, "ya está registrado"
         if (usuarioExistente) {
-            return { success: false, error: "Este correo ya está registrado en Joby." }
+            return responderCorreoRegistrado(usuarioExistente, datos.password)
         }
 
         // 2. Verificar si el RFC ya está en uso
@@ -63,9 +62,9 @@ export async function registrarEmpresa(entrada: DatosRegistroEmpresa): Promise<R
         const salt = await bcrypt.genSalt(10)
         const hashedPassword = await bcrypt.hash(datos.password, salt)
 
-        // 3.5 Generar OTP Inicial
-        const initialOtp = Math.floor(100000 + Math.random() * 900000).toString()
-        const otpExpiration = new Date(Date.now() + 15 * 60 * 1000)
+        // 3.5 Generar OTP Inicial (RN-CTA-04: 15 minutos y 5 intentos)
+        const codigo = nuevoCodigo()
+        const initialOtp = codigo.otpCode
 
         // 4. TRANSACCIÓN: Crear Usuario y Perfil Empresa al mismo tiempo
         const nuevoUsuario = await prisma.user.create({
@@ -76,8 +75,7 @@ export async function registrarEmpresa(entrada: DatosRegistroEmpresa): Promise<R
                 aceptaTerminos: true,
                 terminosAceptadosAt: new Date(),
                 aceptaNotificacionesEmpleo: Boolean(datos.aceptaNotificacionesEmpleo),
-                otpCode: initialOtp,
-                otpExpiresAt: otpExpiration,
+                ...codigo,
                 ultimo_reenvio_at: new Date(),
                 intentos_reenvio: 0,
                 empresa: {
@@ -94,8 +92,9 @@ export async function registrarEmpresa(entrada: DatosRegistroEmpresa): Promise<R
             }
         })
 
-        // Establecer cookie registro_pendiente
-        await establecerCookieRegistroPendiente(datos.correo)
+        // Este navegador queda con acceso a la pantalla del código (HZ-93)
+        await establecerCookieRegistroPendiente(nuevoUsuario)
+        const enlaceVerificacion = await crearEnlaceVerificacion(nuevoUsuario)
 
         // 5. Enviar Correo OTP (Diseño adaptado para Empresas)
         const { data: resendData, error: resendError } = await resend.emails.send({
@@ -136,7 +135,7 @@ export async function registrarEmpresa(entrada: DatosRegistroEmpresa): Promise<R
                       </table>
                       
                       <div style="margin-top: 30px;">
-                        <a href="${process.env.NEXT_PUBLIC_APP_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'http://localhost:3000'))}/verificar-correo?email=${encodeURIComponent(datos.correo)}" style="background-color:#4f46e5; color:#ffffff; padding: 14px 28px; border-radius: 8px; text-decoration: none; font-weight: bold; font-size: 14px; display: inline-block; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+                        <a href="${enlaceVerificacion}" style="background-color:#4f46e5; color:#ffffff; padding: 14px 28px; border-radius: 8px; text-decoration: none; font-weight: bold; font-size: 14px; display: inline-block; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
                           Ir a verificar mi cuenta
                         </a>
                       </div>
@@ -169,7 +168,7 @@ export async function registrarEmpresa(entrada: DatosRegistroEmpresa): Promise<R
             return { success: false, error: `Error de envío: ${resendError.message}.` }
         }
 
-        return { success: true, redirect: `/verificar-correo?email=${encodeURIComponent(datos.correo)}` }
+        return { success: true, redirect: rutaPantallaCodigo() }
 
     } catch (error: unknown) {
         if (error instanceof ErrorProcesoSeleccion) return { success: false, error: error.message }

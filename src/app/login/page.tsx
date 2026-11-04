@@ -1,6 +1,6 @@
 "use client"
 
-import { Suspense, useState } from "react"
+import { Suspense, useEffect, useState } from "react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { Button } from "@/components/ui/button"
@@ -28,6 +28,8 @@ import {
 } from "lucide-react"
 import { loginAction, reactivarCuentaAction } from "@/actions/auth"
 import { toast } from "sonner"
+import { AVISO_INICIA_SESION_PARA_VERIFICAR } from "@/lib/registro/registroPendiente"
+import { destinoInterno } from "@/lib/rutaInterna"
 
 function LoginContent() {
   const searchParams = useSearchParams()
@@ -42,6 +44,12 @@ function LoginContent() {
   const router = useRouter()
 
   const isEmpresa = tipoLogin === "empresa"
+
+  // HZ-93: la pantalla del código pide iniciar sesión a quien llega sin acceso al registro
+  const aviso = searchParams.get("aviso")
+  useEffect(() => {
+    if (aviso === "verificar") toast.info(AVISO_INICIA_SESION_PARA_VERIFICAR, { id: "aviso_verificar" })
+  }, [aviso])
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -75,13 +83,8 @@ function LoginContent() {
       setLoading(false)
     } else if (result?.success) {
       toast.success("¡Bienvenido a Joby!", { id: idCarga })
-      if (redirectParam) {
-        router.push(redirectParam)
-      } else if (result.rol === "EMPRESA") {
-        router.push("/empresa/inicio")
-      } else {
-        router.push("/inicio")
-      }
+      // RN-CTA-09: solo rutas internas; cualquier otra lleva al inicio del rol
+      router.push(destinoInterno(redirectParam, result.rol === "EMPRESA" ? "/empresa/inicio" : "/inicio"))
     }
   }
 

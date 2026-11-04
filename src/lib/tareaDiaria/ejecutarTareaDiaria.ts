@@ -1,6 +1,7 @@
 import { hoyEnChetumal, type FechaCalendario } from "@/lib/fechasChetumal";
 import { cerrarPostulacionesSinRespuesta, enviarRecordatoriosSinRespuesta } from "./candidatosSinRespuesta";
 import { procesarCierresPorLotes, reintentarCorreos, vencerReservas } from "./colas";
+import { borrarContadoresDeIntentosVencidos } from "./contadoresVencidos";
 import { borrarCuentasProgramadas } from "./cuentasProgramadas";
 import { crearPresupuesto, resultadoVacio, type ContextoTrabajo, type ResultadoTrabajo } from "./lotes";
 import { purgarRegistrosSinVerificar } from "./registrosSinVerificar";
@@ -19,6 +20,7 @@ type Trabajo = (contexto: ContextoTrabajo) => Promise<ResultadoTrabajo>;
  * y KAN-43 agregan aquí sus trabajos.
  */
 const TRABAJOS: ReadonlyArray<readonly [string, Trabajo]> = [
+    ["contadoresVencidos", borrarContadoresDeIntentosVencidos],
     ["registrosSinVerificar", purgarRegistrosSinVerificar],
     ["cuentasProgramadas", borrarCuentasProgramadas],
     ["vacantesVencidas", vencerVacantes],

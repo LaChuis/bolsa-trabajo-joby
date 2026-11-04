@@ -70,6 +70,6 @@ describe("PerfilEmpresaPage", () => {
             id: 7, correo: "empresa+otp@example.test", rol: "EMPRESA", activo: true,
             deletedAt: null, verifiedAt: null, empresa, estudiante: null, admin: null,
         });
-        await expect(PerfilEmpresaPage()).rejects.toThrow("/verificar-correo?email=empresa%2Botp%40example.test");
+        await expect(PerfilEmpresaPage()).rejects.toThrow(/^\/verificar-correo$/);
     });
 });

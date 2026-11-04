@@ -119,6 +119,8 @@ model User {
   otpExpiresAt      DateTime?
   ultimo_reenvio_at DateTime?
   intentos_reenvio  Int       @default(0)
+  // Intentos con el código actual; al quinto fallo deja de servir y cada código nuevo vuelve a 0 (RN-CTA-04)
+  intentos_otp_fallidos Int   @default(0)
 
   // --- CAMPOS PARA SUSPENSIÓN Y ELIMINACIÓN ---
   deletedAt           DateTime?
@@ -601,6 +603,23 @@ model PasswordResetToken {
   tokenHash String   @unique
   expiresAt DateTime
   createdAt DateTime @default(now())
+}
+
+// -----------------------------------------------------------------------------
+// LÍMITE DE INTENTOS (RN-CTA-18, HZ-45)
+// -----------------------------------------------------------------------------
+// Intentos fallidos guardados en la base, para que el límite valga en todas las instancias de Vercel.
+// La tarea diaria borra las filas vencidas (`src/lib/tareaDiaria/contadoresVencidos.ts`).
+model ContadorIntentos {
+  clave          String    @id // p. ej. "login:cuenta:<correo>" o "login:conexion:<correo>:<hmac de la IP>"
+  correo         String? // para quitar los bloqueos de una cuenta al restablecer su contraseña
+  intentos       Int
+  ventanaInicio  DateTime
+  bloqueadoHasta DateTime?
+  vence          DateTime
+
+  @@index([correo])
+  @@index([vence])
 }
 
 // -----------------------------------------------------------------------------

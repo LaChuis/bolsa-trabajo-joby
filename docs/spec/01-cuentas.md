@@ -7,7 +7,9 @@ cuentas para los tres roles.
 
 - El registro de estudiante y el de empresa funcionan; desde KAN-32 la empresa vuelve a registrarse con
   cualquier correo válido (HZ-01) y el servidor valida todos los datos (HZ-10).
-- La seguridad del registro y el login tiene huecos (HZ-06, HZ-08 y HZ-11). HZ-05 se resolvió en KAN-31,
+- Desde KAN-52 el login y el código de verificación tienen límite de intentos, no revelan qué correos
+  existen y solo redirigen dentro de Joby (HZ-06, HZ-08, HZ-11, HZ-84). La pantalla del código solo la
+  usa el dueño del registro (HZ-93, HZ-94, HZ-95). HZ-05 se resolvió en KAN-31,
   y HZ-07 y HZ-10 en KAN-32.
 - **La escuela no puede desactivar cuentas**: el campo existe pero nada lo usa (HZ-32).
 - Darse de baja como estudiante **borra sus postulaciones** (HZ-31).
@@ -32,9 +34,17 @@ Vinculación si la UT desactiva los correos de egresados (DEC-004, P-GEN-04).
 
    Si algo falla, no se crea nada y la respuesta dice qué falta (RN-CTA-07, KAN-32).
 3. Crea `User` + `Estudiante` y genera un OTP de 6 dígitos válido 15 minutos; deja una cookie
-   `registro_pendiente` y envía el correo directamente (sin cola).
-4. Si el correo ya existe **sin verificar**, no cambia nada: lleva a la pantalla del código, y si el
-   código venció pide uno nuevo con la espera de reenvío vigente.
+   `registro_pendiente` firmada y envía el correo directamente (sin cola). El botón del correo lleva un
+   enlace firmado, no `?email=` (KAN-52).
+4. Si el correo ya existe **sin verificar**, no cambia nada (RN-CTA-06, KAN-52):
+   - con la misma contraseña, lleva a la pantalla del código; si el código ya no sirve, pide uno nuevo
+     con la espera de reenvío vigente;
+   - con otra contraseña dice "Este correo ya está registrado en Joby.", como con una cuenta
+     verificada. No reenvía nada ni da acceso a la pantalla del código.
+
+   Con una cuenta verificada también se revisa la contraseña, y siempre dice lo mismo. Así un registro
+   pendiente y una cuenta verificada tardan lo mismo y cuentan igual en el límite del login
+   (RN-CTA-18); el registro no revela cuál es cuál.
 5. Si la matrícula es de otro registro sin verificar (RN-CTA-06, DEC-074):
    - con el código vencido, o ya borrado al vencer, borra esa cuenta y continúa;
    - con el código vigente, no continúa y muestra un aviso que no revela el otro correo.
@@ -44,28 +54,50 @@ Vinculación si la UT desactiva los correos de egresados (DEC-004, P-GEN-04).
 ### 1.2 Registro de empresa — `src/actions/registroEmpresa.ts`
 1. Captura nombre comercial, contacto (nombre, cargo), correo, contraseña; RFC opcional.
 2. En el paso 1, `verificarCorreoDisponibleRegistro` acepta cualquier correo válido y revisa que no esté
-   registrado (RN-CTA-02, KAN-32).
+   registrado (RN-CTA-02, KAN-32). Con el correo de un registro pendiente, recibe también la contraseña y
+   hace lo mismo que el punto 4 del registro de estudiante (KAN-52).
 3. La empresa nace en `SIN_ENVIAR`.
    - El servidor valida con zod la contraseña, el nombre comercial, el contacto, el cargo y el RFC (con
      formato válido si se escribe).
    - Guarda el correo sin espacios y en minúsculas.
    - Con el RFC de otro registro sin verificar pasa lo mismo que con la matrícula (RN-CTA-06).
 
-### 1.3 Verificación de correo (OTP)
+### 1.3 Verificación de correo (OTP) — `src/lib/registro/codigoVerificacion.ts`
 - Código de 6 dígitos, 15 minutos. Reenvío con espera escalonada: 1 min → 5 min → 15 min → 1 h →
-  bloqueado (`auth.ts:193-228`).
-- No hay límite de intentos fallidos al verificar (HZ-06).
-- Si la cookie `registro_pendiente` apunta a un correo que no existe o ya está verificado,
-  `/verificar-correo/limpiar` la borra y regresa a `/`, `/login` o `/registro` (HZ-14, KAN-32).
+  bloqueado.
+- El código deja de servir al quinto intento fallido; un código nuevo vuelve a dar 5 (RN-CTA-04, KAN-52).
+  El login ya no reinicia el código ni la espera de reenvío (HZ-06).
+- **Quién llega a la pantalla del código (KAN-52, HZ-93, HZ-95).** Solo quien demuestra que el registro
+  es suyo, de una de estas formas (`src/lib/registro/accesoPendiente.ts`):
+  - la cookie `registro_pendiente` firmada, que dura 15 minutos y la ponen el registro, el login con la
+    contraseña correcta, el reenvío y el botón del correo;
+  - el enlace firmado del botón del correo (`/verificar-correo/abrir`), que vale 7 días;
+  - una sesión abierta de esa cuenta sin verificar.
 
-### 1.4 Inicio de sesión — `src/actions/auth.ts:14-111`
-Orden de comprobaciones: campos → usuario existe → **rol coincide con el formulario** → contraseña →
-`deletedAt` (ofrece reactivar) → `verifiedAt` (manda a verificar). **No revisa `activo` ni el estado de
-la empresa.** Busca el correo sin espacios y en minúsculas, en la web y en la app (KAN-32). Sin límite de
-intentos (HZ-11).
+  `?email=` ya no sirve. Sin acceso, Joby manda a `/login` con el aviso "Inicia sesión para terminar de
+  verificar tu correo." (texto provisional). Verificar, reenviar y "Modificar correo" toman el correo del
+  acceso, no del navegador, y no revelan el rol ni si un correo tiene un registro pendiente (HZ-94).
+- Si la cookie `registro_pendiente` no sirve, porque su correo no existe, ya está verificado o la cookie
+  es vieja, `/verificar-correo/limpiar` la borra y regresa a `/`, `/login` o `/registro` (HZ-14, KAN-32).
+- En la app (`/api/v1`), el login de una cuenta sin verificar devuelve `tokenVerificacion`, y
+  `verify-otp` y `verify-otp/reenviar` lo piden en lugar del correo.
 
-Después: el estudiante vuelve a la vacante que quería si había intención de postularse (D-01); si no,
-usa `?redirect` **sin validar** (HZ-08) o su panel por rol.
+### 1.4 Inicio de sesión — `src/actions/auth.ts`, `src/lib/auth/credenciales.ts`
+Orden de comprobaciones (KAN-52):
+1. Campos completos.
+2. Acceso válido: `estudiante`, `empresa` o `admin`; si falta, `estudiante` (HZ-84).
+3. Límite de intentos (RN-CTA-18).
+4. Contraseña. Con un correo inexistente también se compara contra un hash de relleno.
+5. **Rol del acceso**: el aviso de acceso equivocado solo sale con la contraseña correcta (DEC-075).
+6. `deletedAt`: ofrece reactivar.
+7. `verifiedAt`: manda a verificar con la cookie firmada.
+
+**No revisa `activo` ni el estado de la empresa.** Busca el correo sin espacios y en minúsculas, en la
+web y en la app (KAN-32). "Reactivar cuenta" y `/api/v1/auth/login` usan las mismas comprobaciones.
+
+Después: el estudiante vuelve a la vacante que quería si había intención de postularse (D-01). Si no,
+sigue `?redirect` solo si es una ruta interna; si no lo es, va a su panel por rol (RN-CTA-09,
+`src/lib/rutaInterna.ts`).
 
 ### 1.5 Sesión — `src/lib/session.ts`
 - JWT `{ userId }` de 7 días en cookie httpOnly (también acepta `Authorization: Bearer` para móvil).
@@ -148,10 +180,20 @@ Evidencia: `correoSchema` en `src/lib/registro/esquemas.ts`, `verificarCorreoDis
 Decisión: 🟢 Aprobada (DEC-073) · Código: ✅ Cumple (login redirige a verificar; las cuentas admin no verifican su correo hasta RN-ADM-02, DEC-048)
 
 ### RN-CTA-04 · El código de verificación vence a los 15 minutos y admite 5 intentos fallidos
-Decisión: 🟢 Aprobada (DEC-007) · Código: 🟠 Parcial (sin límite de intentos fallidos, HZ-06)
+Decisión: 🟢 Aprobada (DEC-007) · Código: ✅ Cumple (KAN-52)
 - **Dado** un código de verificación vigente
 - **Cuando** se escribe mal 5 veces
 - **Entonces** el código deja de servir y hay que pedir uno nuevo (con la espera de reenvío vigente)
+- Cada intento se cuenta antes de comparar, así que ni con intentos en paralelo pasan más de 5
+  (`User.intentos_otp_fallidos`). Un código nuevo, del registro o de un reenvío, vuelve a dar 5.
+- Iniciar sesión con el código vencido ya no reinicia el código ni la espera de reenvío (HZ-06).
+- Como el login ya no la reinicia, la espera queda bloqueada después del cuarto reenvío hasta la limpieza
+  de los 7 días (RN-CTA-05). Está por confirmar con el PM (fila 27 de "Detalles por definir").
+- Igual en la app (`/api/v1/auth/verify-otp`).
+
+Evidencia: `src/lib/registro/codigoVerificacion.ts`; pruebas en `codigoVerificacion.test.ts`,
+`src/actions/auth.test.ts`, `src/app/api/v1/auth/verify-otp/route.test.ts` y
+`src/lib/auth/limiteIntentos.integration.test.ts` (10 intentos en paralelo contra PostgreSQL).
 
 ### RN-CTA-05 · Los registros sin verificar se eliminan a los 7 días
 Decisión: 🟢 Aprobada (DEC-006) · Código: ✅ Cumple (tarea diaria, KAN-28)
@@ -177,6 +219,9 @@ Decisión: 🟢 Aprobada (DEC-073, DEC-074) · Código: ✅ Cumple (KAN-32)
   `src/lib/registro/registroPendiente.ts`).
 - "Modificar correo" regresa al formulario sin borrar el registro anterior. Sigue abierto si puede
   borrarlo cuando lo creó el mismo navegador (fila 7 de "Detalles por definir" en `tickets.md`).
+- **Desde KAN-52 (HZ-93):** tampoco se gastan sus reenvíos ni se usa su pantalla del código con solo
+  saber el correo (ver 1.3). Volver a registrarse con su correo lleva a la pantalla del código solo con
+  su misma contraseña.
 
 Evidencia:
 
@@ -201,12 +246,24 @@ Evidencia: pruebas en `src/lib/registro/esquemas.test.ts`, `src/actions/registro
 `src/app/api/v1/auth/login/route.test.ts`.
 
 ### RN-CTA-08 · Cada rol inicia sesión en su propio acceso
-Decisión: 🟢 Aprobada (DEC-073, DEC-075) · Código: 🟠 Parcial (el login no valida el valor de `tipo`, HZ-84; `/api/v1` da sesión a empresas y admins, HZ-25)
+Decisión: 🟢 Aprobada (DEC-073, DEC-075) · Código: 🟠 Parcial (`/api/v1` da sesión a empresas y admins, HZ-25, KAN-49)
 Un correo de empresa no entra por el acceso de estudiante y viceversa; el admin tiene `/admin/login`.
 El aviso de acceso equivocado solo se muestra si la contraseña es correcta (DEC-075, RN-CTA-18).
+- Un tipo de acceso desconocido se rechaza con "Acceso no válido.", en la web y en la app. Si falta, es
+  `estudiante`, como hoy (HZ-84, KAN-52).
+
+Evidencia: `src/actions/auth.ts`, `src/app/api/v1/auth/login/route.ts`; pruebas en `auth.test.ts` y
+`login/route.test.ts`.
 
 ### RN-CTA-09 · Después de iniciar sesión solo se redirige a rutas internas
-Decisión: 🟢 Aprobada (DEC-073) · Código: ❌ No cumple (HZ-08)
+Decisión: 🟢 Aprobada (DEC-073) · Código: ✅ Cumple (KAN-52)
+- `/login` y la pantalla del código solo siguen una ruta que empieza con una sola "/" y no sale de Joby.
+  Rechazan `//sitio`, `/\sitio` y los caracteres de control. Cualquier otra lleva al inicio del rol.
+- Los demás destinos los arma el servidor y siempre son internos: la vacante guardada, la pantalla del
+  código y `/m/login`.
+
+Evidencia: `src/lib/rutaInterna.ts`, `src/app/login/page.tsx`, `src/app/verificar-correo/page.tsx` y
+`OTPClient.tsx`; pruebas en `rutaInterna.test.ts`, `verificar-correo/page.test.ts` y `OTPClient.test.tsx`.
 
 ### RN-CTA-10 · Una cuenta desactivada pierde el acceso de inmediato
 Decisión: 🟢 Aprobada (DEC-007, DEC-011, DEC-014) · Código: ❌ No cumple (HZ-32)
@@ -281,7 +338,7 @@ Decisión: 🟢 Aprobada (DEC-007) · Código: ❌ No cumple (la sesión no se p
 - **Entonces** ambas sesiones dejan de servir y debe volver a entrar
 
 ### RN-CTA-18 · El login limita los intentos fallidos en dos niveles
-Decisión: 🟢 Aprobada (DEC-007, DEC-075) · Código: ⬜ No existe (HZ-11)
+Decisión: 🟢 Aprobada (DEC-007, DEC-075) · Código: ✅ Cumple (KAN-52)
 - **Nivel 1, cuenta + conexión (IP):** 10 intentos fallidos en 15 minutos desde la misma conexión
   hacen esperar 15 minutos para intentar esa cuenta desde esa conexión.
 - **Nivel 2, cuenta desde cualquier conexión:** 30 intentos fallidos en 1 hora bloquean la cuenta
@@ -295,6 +352,28 @@ Decisión: 🟢 Aprobada (DEC-007, DEC-075) · Código: ⬜ No existe (HZ-11)
   muestra con la contraseña correcta (DEC-075).
 - Los contadores se guardan en la base de datos, no en memoria (HZ-45).
 - Aplica igual en la app (`/api/v1`) (DEC-064).
+- **Cómo quedó (KAN-52):**
+  - Se cuenta por el correo escrito, exista o no, así que el bloqueo tampoco revela cuentas.
+  - El intento se cuenta antes de comparar la contraseña. Si rebasa el límite, se responde bloqueo sin
+    compararla, así que ni con peticiones en paralelo se prueban más contraseñas de las permitidas.
+  - Mientras dura el bloqueo, ni la contraseña correcta entra.
+  - Un login correcto borra el contador de su conexión y devuelve su intento a la cuenta; los demás
+    fallos de la cuenta vencen solos.
+  - El correo al dueño sale después de responder, así que el tiempo de respuesta no revela si la cuenta
+    existe.
+  - Restablecer la contraseña quita los bloqueos en la misma transacción que la cambia.
+  - La IP sale de `x-forwarded-for`, que en Vercel no se puede falsificar, y se guarda como HMAC.
+  - Cuentan igual el login de la web y de la app, "Reactivar cuenta" y registrarse con un correo que ya
+    existe, porque los cuatro revisan una contraseña. Cambiar la contraseña y darse de baja piden sesión
+    y todavía no cuentan (HZ-98).
+  - Los mensajes de espera y el correo al dueño son provisionales, por confirmar con el PM (fila 27 de
+    "Detalles por definir" en `tickets.md`).
+  - La tarea diaria borra los contadores vencidos (`contadoresVencidos`).
+
+Evidencia: `src/lib/auth/limiteIntentos.ts` (tabla `ContadorIntentos`), `src/lib/auth/credenciales.ts`,
+`resetPasswordAction` y `POST /api/v1/auth/reset-password`. Pruebas en `limiteIntentos.test.ts`,
+`credenciales.test.ts`, `recovery.test.ts`, `auth.test.ts`, `login/route.test.ts` y
+`limiteIntentos.integration.test.ts`, con fallos en paralelo contra PostgreSQL.
 
 ### RN-CTA-19 · La baja del estudiante se puede revertir durante 15 días; después es definitiva
 Decisión: 🟢 Aprobada (DEC-010, DEC-014) · Código: 🟠 Parcial (la reactivación funciona; el borrado no ocurre, HZ-02, HZ-37)
@@ -330,4 +409,4 @@ P-CTA-01 a P-CTA-10 en [`preguntas-abiertas.md`](preguntas-abiertas.md#cuentas).
 ## 5. Hallazgos relacionados
 
 HZ-01, HZ-05, HZ-06, HZ-07, HZ-08, HZ-10, HZ-11, HZ-14, HZ-20, HZ-21, HZ-31, HZ-32, HZ-37, HZ-38,
-HZ-39, HZ-41 en [`hallazgos.md`](hallazgos.md).
+HZ-39, HZ-41, HZ-45, HZ-84, HZ-93, HZ-94, HZ-95, HZ-97, HZ-98 en [`hallazgos.md`](hallazgos.md).
