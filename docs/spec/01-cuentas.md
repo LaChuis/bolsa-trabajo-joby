@@ -5,9 +5,10 @@ cuentas para los tres roles.
 
 ## Resumen
 
-- El registro de **estudiante** funciona en lo básico; el de **empresa está roto** en la web desde el
-  2026-09-27 (HZ-01).
-- La seguridad del registro y el login tiene varios huecos (HZ-06 a HZ-11; HZ-05 se resolvió en KAN-31).
+- El registro de estudiante y el de empresa funcionan; desde KAN-32 la empresa vuelve a registrarse con
+  cualquier correo válido (HZ-01) y el servidor valida todos los datos (HZ-10).
+- La seguridad del registro y el login tiene huecos (HZ-06, HZ-08 y HZ-11). HZ-05 se resolvió en KAN-31,
+  y HZ-07 y HZ-10 en KAN-32.
 - **La escuela no puede desactivar cuentas**: el campo existe pero nada lo usa (HZ-32).
 - Darse de baja como estudiante **borra sus postulaciones** (HZ-31).
 - No existe la baja de empresa ni de admin.
@@ -22,28 +23,46 @@ Vinculación si la UT desactiva los correos de egresados (DEC-004, P-GEN-04).
 ### 1.1 Registro de estudiante — `src/actions/registro.ts`, `src/app/registro/page.tsx`
 1. Captura nombre, apellidos, correo, matrícula, carrera, estatus académico (`ACTIVO` o `EGRESADO`),
    periodo (solo `ACTIVO`), contraseña y aceptación de términos.
-2. El **servidor** solo valida términos y correo institucional (`registro.ts:42-53`). Contraseña,
-   formato de matrícula y estatus se validan **solo en el navegador** (HZ-10).
+2. El formulario y el servidor validan con los mismos esquemas zod (`src/lib/registro/esquemas.ts`):
+   - correo institucional, sin espacios y en minúsculas;
+   - contraseña de 8 caracteres o más;
+   - matrícula de 10 dígitos;
+   - estatus `ACTIVO` (con cuatrimestre del 1 al 11) o `EGRESADO`;
+   - nombre, apellido y una carrera que exista.
+
+   Si algo falla, no se crea nada y la respuesta dice qué falta (RN-CTA-07, KAN-32).
 3. Crea `User` + `Estudiante` y genera un OTP de 6 dígitos válido 15 minutos; deja una cookie
    `registro_pendiente` y envía el correo directamente (sin cola).
-4. Si el correo ya existe **sin verificar**, sobrescribe contraseña y datos (`registro.ts:73-101`,
-   HZ-07). Si la matrícula pertenece a un registro sin verificar con OTP vencido, borra esa cuenta.
+4. Si el correo ya existe **sin verificar**, no cambia nada: lleva a la pantalla del código, y si el
+   código venció pide uno nuevo con la espera de reenvío vigente.
+5. Si la matrícula es de otro registro sin verificar (RN-CTA-06, DEC-074):
+   - con el código vencido, o ya borrado al vencer, borra esa cuenta y continúa;
+   - con el código vigente, no continúa y muestra un aviso que no revela el otro correo.
+6. El borrador del formulario en `sessionStorage` no guarda la contraseña (HZ-20).
+7. "Modificar correo" regresa al formulario sin borrar el registro anterior.
 
 ### 1.2 Registro de empresa — `src/actions/registroEmpresa.ts`
 1. Captura nombre comercial, contacto (nombre, cargo), correo, contraseña; RFC opcional.
-2. ⚠️ En el paso 1 el formulario llama a `verificarCorreoDisponibleRegistro`, que exige
-   `@utchetumal.edu.mx`: **ninguna empresa puede registrarse con su correo** (HZ-01).
-3. La empresa nace en `SIN_ENVIAR`. Sin validación de servidor (zod) ni normalización del correo.
+2. En el paso 1, `verificarCorreoDisponibleRegistro` acepta cualquier correo válido y revisa que no esté
+   registrado (RN-CTA-02, KAN-32).
+3. La empresa nace en `SIN_ENVIAR`.
+   - El servidor valida con zod la contraseña, el nombre comercial, el contacto, el cargo y el RFC (con
+     formato válido si se escribe).
+   - Guarda el correo sin espacios y en minúsculas.
+   - Con el RFC de otro registro sin verificar pasa lo mismo que con la matrícula (RN-CTA-06).
 
 ### 1.3 Verificación de correo (OTP)
 - Código de 6 dígitos, 15 minutos. Reenvío con espera escalonada: 1 min → 5 min → 15 min → 1 h →
   bloqueado (`auth.ts:193-228`).
 - No hay límite de intentos fallidos al verificar (HZ-06).
+- Si la cookie `registro_pendiente` apunta a un correo que no existe o ya está verificado,
+  `/verificar-correo/limpiar` la borra y regresa a `/`, `/login` o `/registro` (HZ-14, KAN-32).
 
 ### 1.4 Inicio de sesión — `src/actions/auth.ts:14-111`
 Orden de comprobaciones: campos → usuario existe → **rol coincide con el formulario** → contraseña →
 `deletedAt` (ofrece reactivar) → `verifiedAt` (manda a verificar). **No revisa `activo` ni el estado de
-la empresa.** No normaliza mayúsculas del correo. Sin límite de intentos (HZ-11).
+la empresa.** Busca el correo sin espacios y en minúsculas, en la web y en la app (KAN-32). Sin límite de
+intentos (HZ-11).
 
 Después: el estudiante vuelve a la vacante que quería si había intención de postularse (D-01); si no,
 usa `?redirect` **sin validar** (HZ-08) o su panel por rol.
@@ -79,7 +98,7 @@ borrar (HZ-37, KAN-34).
 
 | Estado | Cómo se llega | Puede iniciar sesión | Qué puede hacer |
 |---|---|---|---|
-| Registro pendiente | Se registró y no verificó | Lo manda a verificar | Reenviar código. Se borra a los 7 días del último código (RN-CTA-05). ⚠️ Un tercero puede sobrescribir o borrar el registro (HZ-07) |
+| Registro pendiente | Se registró y no verificó | Lo manda a verificar | Reenviar código. Se borra a los 7 días del último código (RN-CTA-05). Nadie más lo modifica ni lo cancela; con el código vencido, un registro nuevo con su matrícula o RFC lo reemplaza (RN-CTA-06) |
 | Verificada y activa | Verificó el OTP | Sí | Todo lo de su rol |
 | Estudiante suspendido | Se dio de baja | Ofrece reactivar | Con una sesión ya abierta aún navega su panel; no puede postular ni usar chat |
 | Borrado | Tarea diaria, el día 15 | — | Desde KAN-28; puede fallar por relaciones (HZ-37) |
@@ -110,13 +129,20 @@ manda: el borrado del día 15 se cancela y la escuela decide después (DEC-011).
 Decisión: 🟢 Aprobada (DEC-004) · Código: ✅ Cumple
 - **Dado** un registro de estudiante o egresado con correo que no termina en `@utchetumal.edu.mx`
 - **Entonces** se rechaza con un mensaje claro
-Evidencia: `src/lib/correoInstitucional.ts`, `registro.ts:49-53`
+Evidencia: `src/lib/correoInstitucional.ts`, `correoInstitucionalSchema` en `src/lib/registro/esquemas.ts`,
+pruebas en `src/actions/registro.test.ts` y `src/lib/registro/esquemas.test.ts`
 
 ### RN-CTA-02 · Las empresas se registran con cualquier correo válido
-Decisión: 🟢 Aprobada (DEC-005) · Código: ❌ No cumple (HZ-01)
+Decisión: 🟢 Aprobada (DEC-005) · Código: ✅ Cumple (KAN-32)
 - **Dado** una empresa con correo `rh@acme.com` o `negocio@gmail.com`
 - **Cuando** completa el paso 1 del registro
 - **Entonces** puede continuar y recibe su código de verificación
+Evidencia: `correoSchema` en `src/lib/registro/esquemas.ts`, `verificarCorreoDisponibleRegistro` en
+`src/actions/registro.ts`. Pruebas:
+
+- `src/actions/registro.test.ts`
+- `src/actions/registroEmpresa.test.ts`
+- `src/app/registro/page.test.tsx`
 
 ### RN-CTA-03 · Toda cuenta debe verificar su correo antes de usar la plataforma
 Decisión: 🟢 Aprobada (DEC-073) · Código: ✅ Cumple (login redirige a verificar; las cuentas admin no verifican su correo hasta RN-ADM-02, DEC-048)
@@ -139,16 +165,40 @@ Evidencia: `src/lib/tareaDiaria/registrosSinVerificar.ts` (borra `User` con su `
 en cascada y el token de recuperación de ese correo), pruebas en `registrosSinVerificar.test.ts`
 
 ### RN-CTA-06 · Un registro pendiente no puede ser modificado ni borrado por otra persona
-Decisión: 🟢 Aprobada (DEC-073, DEC-074) · Código: ❌ No cumple (HZ-07)
+Decisión: 🟢 Aprobada (DEC-073, DEC-074) · Código: ✅ Cumple (KAN-32)
 - Nadie más que el dueño del correo cambia la contraseña o los datos de un registro sin verificar, ni
   lo cancela.
 - **Excepción, como hoy (DEC-074):** si el código de un registro pendiente ya venció, registrarse con
   su misma matrícula o RFC borra ese registro y deja continuar al nuevo. Mientras el código no vence,
   el nuevo registro no continúa.
+- Un código que el login o la verificación borraron al vencer también cuenta como vencido.
+- Mientras el código no vence, el aviso no reenvía el código ni muestra el otro correo. Su texto es
+  provisional, por confirmar con el PM (`AVISO_MATRICULA_PENDIENTE` y `AVISO_RFC_PENDIENTE` en
+  `src/lib/registro/registroPendiente.ts`).
+- "Modificar correo" regresa al formulario sin borrar el registro anterior. Sigue abierto si puede
+  borrarlo cuando lo creó el mismo navegador (fila 7 de "Detalles por definir" en `tickets.md`).
+
+Evidencia:
+
+- `src/actions/registro.ts`, `src/actions/registroEmpresa.ts` y `src/actions/_registroPendiente.ts`;
+- `eliminarCuentaNoVerificada` en `src/lib/postulaciones/cascadasCuenta.ts`, que solo borra si el código
+  sigue vencido;
+- se quitaron `correoAnterior` y `cancelarRegistroPendienteAction`;
+- pruebas en `registro.test.ts`, `registroEmpresa.test.ts`, `auth.test.ts`, `OTPClient.test.tsx` y
+  `cuenta.atomicidad.test.ts`.
 
 ### RN-CTA-07 · El servidor valida todos los datos del registro
-Decisión: 🟢 Aprobada (DEC-073) · Código: ❌ No cumple (HZ-10)
+Decisión: 🟢 Aprobada (DEC-073) · Código: ✅ Cumple (KAN-32)
 Contraseña mínima de 8 caracteres, matrícula de 10 dígitos, estatus permitido, correo en minúsculas.
+
+- El formulario y el servidor usan los mismos esquemas (`src/lib/registro/esquemas.ts`).
+- Si algo falla, no se crea nada y la respuesta dice qué falta.
+- El correo se busca en minúsculas también al iniciar sesión, en la web y en `/api/v1`, y en la
+  pantalla del código.
+
+Evidencia: pruebas en `src/lib/registro/esquemas.test.ts`, `src/actions/registro.test.ts`,
+`src/actions/registroEmpresa.test.ts`, `src/actions/auth.test.ts` y
+`src/app/api/v1/auth/login/route.test.ts`.
 
 ### RN-CTA-08 · Cada rol inicia sesión en su propio acceso
 Decisión: 🟢 Aprobada (DEC-073, DEC-075) · Código: 🟠 Parcial (el login no valida el valor de `tipo`, HZ-84; `/api/v1` da sesión a empresas y admins, HZ-25)

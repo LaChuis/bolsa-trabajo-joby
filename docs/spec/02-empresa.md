@@ -16,8 +16,8 @@ Onboarding, verificación por la escuela, estados de la empresa y qué puede hac
 ## 1. Cómo funciona hoy
 
 ### 1.1 Onboarding — `src/actions/perfilEmpresa.ts`, `src/app/empresa/perfil-empresa/editar/paso-1..3`
-1. Se registra (ver `01-cuentas.md`) y nace en `SIN_ENVIAR`. Solo se capturan nombre comercial, contacto y
-   RFC opcional (`src/actions/registroEmpresa.ts:156-166`).
+1. Se registra con cualquier correo válido (ver `01-cuentas.md`) y nace en `SIN_ENVIAR`. Solo se capturan
+   nombre comercial, contacto y RFC opcional (`src/actions/registroEmpresa.ts:82-92`).
 2. Completa el perfil en 3 pasos:
    - **Paso 1:** razón social, RFC, estado, municipio y CSF en PDF. La pantalla no deja guardar sin CSF;
      el servidor no lo exige (`FormPaso1Empresa.tsx:55-63`).
@@ -123,7 +123,13 @@ REQUIERE_CAMBIOS después de haber estado aprobada puede marcar EN_REVISION, rec
 vacante" (DEC-033), pero no seleccionar (DEC-019); si reenvía su solicitud (PENDIENTE), solo ve (DEC-029).
 
 ### RN-EMP-02 · El registro de empresa acepta correos de cualquier dominio
-Decisión: 🟢 Aprobada (DEC-005) · Código: ❌ No cumple (HZ-01)
+Decisión: 🟢 Aprobada (DEC-005) · Código: ✅ Cumple (KAN-32)
+- El paso 1 y el servidor aceptan cualquier correo válido y lo guardan sin espacios y en minúsculas
+  (RN-CTA-02, RN-CTA-07).
+- Evidencia: `correoSchema` en `src/lib/registro/esquemas.ts` y `verificarCorreoDisponibleRegistro` en
+  `src/actions/registro.ts`.
+- Pruebas: `src/actions/registro.test.ts`, `src/actions/registroEmpresa.test.ts` y
+  `src/app/registro/page.test.tsx`.
 
 ### RN-EMP-03 · Para enviar a revisión y para aprobar se exige el perfil completo
 Decisión: 🟢 Aprobada (DEC-028, DEC-070) · Código: 🟠 Parcial (enviar ya exige el 100 %; aprobar no lo revisa; la ubicación cuenta por defecto, HZ-51)

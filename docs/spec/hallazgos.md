@@ -17,26 +17,26 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 
 | ID | Sev. | Etapa | Dominio | Hallazgo | Decisión | Jira |
 |---|---|---|---|---|---|---|
-| HZ-01 | 🔴 Crítico | 0 | CTA/EMP | Las empresas no pueden registrarse con su correo | ✅ DEC-005 | KAN-32 |
+| HZ-01 | 🔴 Crítico | 0 | CTA/EMP | Las empresas no pueden registrarse con su correo | ✅ DEC-005 | KAN-32 ✅ |
 | HZ-02 | 🔴 Crítico | 0 | NOT | Ningún cron está programado | ✅ DEC-052 | KAN-28 🟠, KAN-29 |
 | HZ-03 | 🔴 Crítico | 0 | GEN | Las migraciones no reflejan la base de datos | — | KAN-26 🟠 |
 | HZ-04 | 🟠 Alto | 0 | POS | El estudiante recibe notas internas y datos privados de la empresa | — | KAN-42 |
 | HZ-05 | 🟠 Alto | 0 | CTA | Secretos con valor de respaldo en el código | — | KAN-31 ✅ |
 | HZ-06 | 🟠 Alto | 0 | CTA | El código de verificación no limita intentos | ✅ DEC-007 | KAN-52 |
-| HZ-07 | 🟠 Alto | 0 | CTA | Un tercero puede sobrescribir o borrar un registro pendiente | ✅ DEC-074 (se conserva liberar la matrícula o el RFC de un registro vencido) | KAN-32 |
+| HZ-07 | 🟠 Alto | 0 | CTA | Un tercero puede sobrescribir o borrar un registro pendiente | ✅ DEC-074 (se conserva liberar la matrícula o el RFC de un registro vencido) | KAN-32 ✅ |
 | HZ-08 | 🟠 Alto | 0 | CTA | Redirección abierta después del login | — | KAN-52 |
 | HZ-09 | 🟠 Alto | 0 | POS | La experiencia agregada en `/perfil` no cuenta para poder postular | ✅ DEC-039 (deja de bloquear; el indicador del perfil sigue contándola mal) | KAN-51 |
-| HZ-10 | 🟡 Medio | 0 | CTA | El servidor no valida los datos del registro | — | KAN-32 |
+| HZ-10 | 🟡 Medio | 0 | CTA | El servidor no valida los datos del registro | — | KAN-32 ✅ |
 | HZ-11 | 🟡 Medio | 0 | CTA | Login y reactivación sin límite de intentos; se puede saber qué correos existen | ✅ DEC-007, DEC-075 | KAN-33, KAN-52 |
 | HZ-12 | 🟡 Medio | 0 | VAC | El vencimiento de vacantes es perezoso y hay desfase de zona horaria | ✅ DEC-061, DEC-031 | KAN-27 ✅ |
 | HZ-13 | 🟡 Medio | 0 | POS | El servidor exige mensaje al decidir; el formulario no | ✅ DEC-030, DEC-040 | KAN-41 |
-| HZ-14 | 🟡 Medio | 0 | CTA | Bucle de redirecciones con la cookie de registro pendiente | — | KAN-32 |
+| HZ-14 | 🟡 Medio | 0 | CTA | Bucle de redirecciones con la cookie de registro pendiente | — | KAN-32 ✅ |
 | HZ-15 | 🟡 Medio | 0 | POS | La paginación de "Mis postulaciones" deja pestañas vacías | ✅ DEC-041 | KAN-42 |
 | HZ-16 | 🟡 Medio | 0 | POS | El CV se copia completo en cada postulación y viaja al navegador | ✅ DEC-042 | KAN-42 |
 | HZ-17 | ⚪ Bajo | 0 | GEN | Rutas de prueba públicas y archivos sin uso versionados | ✅ DEC-058 (`/tv` se queda; `/test-slide` se retira) | KAN-30 ✅ |
 | HZ-18 | ⚪ Bajo | 0 | ADM | Detalles del panel admin (ruta inexistente, pestaña inválida, sin paginación) | ✅ DEC-046 (tarjeta de vacantes) | KAN-47 |
 | HZ-19 | ⚪ Bajo | 0 | ADM | Permisos de superadmin incompletos y contraseña por defecto del admin | ✅ DEC-048 | KAN-31 🟠, KAN-47 |
-| HZ-20 | ⚪ Bajo | 0 | CTA | La contraseña queda en `sessionStorage` durante el registro | — | KAN-32 |
+| HZ-20 | ⚪ Bajo | 0 | CTA | La contraseña queda en `sessionStorage` durante el registro | — | KAN-32 ✅ |
 | HZ-21 | ⚪ Bajo | 0 | CTA | Configuración valida la matrícula pero no la guarda | ✅ DEC-013 (solo la escuela la corrige) | KAN-35 |
 | HZ-22 | 🟠 Alto | 2 | GEN | El panel del estudiante depende de comunidad y chat | DEC-058 (se define después) | — |
 | HZ-23 | 🟠 Alto | 2 | POS | Aceptar a un candidato crea perfiles de comunidad y una invitación de chat | ✅ DEC-037 | KAN-41 |
@@ -117,6 +117,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
   `"Debes usar tu correo institucional"`. Está en producción desde ~2026-10-07.
 - **Impacto:** ninguna empresa nueva puede registrarse desde la web.
 - **Ticket:** `[HZ-01] El registro de empresa vuelve a aceptar correos de cualquier dominio`
+- **Resuelto (2026-11-03, KAN-32):** el paso 1 de la empresa y el servidor aceptan cualquier correo válido (`correoSchema` en `src/lib/registro/esquemas.ts`), y los estudiantes siguen necesitando `@utchetumal.edu.mx`.
 
 ### HZ-02 · Ningún cron está programado
 - **Severidad:** 🔴 Crítico · **Verificado** (en el repositorio; ❓ confirmar que no hay un programador externo)
@@ -199,6 +200,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 - **Decisión:** DEC-074 (nadie más modifica ni cancela un registro pendiente; se conserva, como hoy,
   que un registro con el código vencido libere su matrícula o RFC, `registro.ts:139-145`).
 - **Ticket:** `[HZ-07] Proteger los registros pendientes contra modificaciones de terceros`
+- **Resuelto (2026-11-03, KAN-32):** registrarse con el correo de un pendiente ya no lo modifica, se quitaron `correoAnterior` y `cancelarRegistroPendienteAction`, y con el código vigente la matrícula o el RFC de otro registro dan un aviso neutro (texto provisional, por confirmar con el PM) sin reenviar el código ni mostrar el otro correo.
 
 ### HZ-08 · Redirección abierta después del login
 - **Severidad:** 🟠 Alto · **Verificado**
@@ -224,6 +226,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 - **Impacto:** se aceptan contraseñas de 1 carácter, matrículas inválidas o estatus `INACTIVO`; un
   correo con mayúsculas falla al iniciar sesión.
 - **Ticket:** `[HZ-10] Validar con zod en servidor el registro de estudiante y empresa`
+- **Resuelto (2026-11-03, KAN-32):** el registro de estudiante y de empresa valida con los esquemas zod de `src/lib/registro/esquemas.ts`, los mismos del formulario, y el login de la web y de `/api/v1` busca el correo en minúsculas.
 
 ### HZ-11 · Login y reactivación sin límite de intentos; enumeración de cuentas
 - **Severidad:** 🟡 Medio · **Verificado**
@@ -260,6 +263,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 - **Impacto:** si la cookie apunta a un correo ya verificado o inexistente, `/`, `/login` y `/registro`
   rebotan durante 15 minutos.
 - **Ticket:** `[HZ-14] Limpiar la cookie de registro pendiente cuando ya no aplica`
+- **Resuelto (2026-11-03, KAN-32):** si la cookie apunta a un correo que no existe o ya está verificado, `/verificar-correo/limpiar` la borra y regresa a `/`, `/login` o `/registro`.
 
 ### HZ-15 · La paginación de "Mis postulaciones" deja pestañas vacías
 - **Severidad:** 🟡 Medio · **Verificado en código**
@@ -322,6 +326,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 - **Severidad:** ⚪ Bajo · **Verificado**
 - **Evidencia:** `src/app/registro/page.tsx:274,309`.
 - **Ticket:** `[HZ-20] No guardar la contraseña en el almacenamiento del navegador`
+- **Resuelto (2026-11-03, KAN-32):** el borrador del formulario en `sessionStorage` ya no guarda la contraseña y se limpia el que dejó una versión anterior.
 
 ### HZ-21 · Configuración valida la matrícula pero no la guarda
 - **Severidad:** ⚪ Bajo · **Verificado**
