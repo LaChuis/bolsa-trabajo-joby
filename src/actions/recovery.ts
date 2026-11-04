@@ -171,11 +171,10 @@ export async function resetPasswordAction(token: string, passwordNueva: string) 
       }),
       prisma.passwordResetToken.delete({
         where: { id: resetRecord.id }
-      })
+      }),
+      // RN-CTA-18: restablecer la contraseña quita los bloqueos del login de esa cuenta
+      quitarBloqueosLogin(resetRecord.email)
     ]);
-
-    // RN-CTA-18: restablecer la contraseña quita los bloqueos del login de esa cuenta
-    await quitarBloqueosLogin(resetRecord.email);
 
     return { success: true };
   } catch (error) {

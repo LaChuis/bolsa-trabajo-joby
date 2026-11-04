@@ -25,10 +25,11 @@ export async function POST(request: Request) {
 
         const resultado = await reenviarCodigo(user);
         if (!resultado.ok) {
-            const espera = resultado.bloqueado || resultado.tiempo_restante;
+            // 429: hay que esperar; 409: otro reenvío se adelantó y el código ya salió; 502: el correo no salió
+            const estado = resultado.bloqueado || resultado.tiempo_restante ? 429 : resultado.yaEnviado ? 409 : 502;
             return NextResponse.json(
                 { error: resultado.error, tiempo_restante: resultado.tiempo_restante, bloqueado: resultado.bloqueado ?? false },
-                { status: espera ? 429 : 502 }
+                { status: estado }
             );
         }
 

@@ -91,7 +91,7 @@ describe("reenviarCodigo (RN-CTA-04, HZ-93)", () => {
 
     it("RN-CTA-04 dos reenvíos a la vez: solo uno genera código", async () => {
         mocks.updateMany.mockResolvedValue({ count: 0 });
-        expect(await reenviarCodigo(pendiente())).toMatchObject({ ok: false });
+        expect(await reenviarCodigo(pendiente())).toMatchObject({ ok: false, yaEnviado: true });
         expect(mocks.sendEmail).not.toHaveBeenCalled();
     });
 

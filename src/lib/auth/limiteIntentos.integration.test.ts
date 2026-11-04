@@ -27,12 +27,17 @@ vi.mock("@/lib/prisma", async () => {
     runtime.client = new PrismaClient({ datasources: { db: { url: runtime.url } } });
     return { prisma: runtime.client };
 });
-vi.mock("@/lib/mail", () => ({ sendEmail: vi.fn(async () => ({ success: true })) }));
+const avisos = vi.hoisted(() => ({ enviados: [] as string[] }));
+vi.mock("@/lib/mail", () => ({ sendEmail: vi.fn(async ({ to }: { to: string }) => { avisos.enviados.push(to); return { success: true }; }) }));
+vi.mock("next/server", () => ({ after: (tarea: () => unknown) => { void tarea(); } }));
 vi.mock("@/lib/registro/accesoPendiente", () => ({ crearEnlaceVerificacion: vi.fn(async () => "http://localhost/enlace") }));
 
+import bcrypt from "bcryptjs";
 import {
-    NIVEL_CONEXION, borrarContadoresVencidos, claveConexion, consultarBloqueoLogin, quitarBloqueosLogin, registrarFalloLogin, sumarFallo,
+    NIVEL_CONEXION, NIVEL_CUENTA, borrarContadoresVencidos, claveConexion, claveCuenta, consultarBloqueoLogin, ponerBloqueo,
+    quitarBloqueosLogin, reservarIntento,
 } from "./limiteIntentos";
+import { comprobarCredenciales } from "./credenciales";
 import { comprobarCodigo } from "@/lib/registro/codigoVerificacion";
 
 const CORREO = "integracion-kan52@utchetumal.edu.mx";
@@ -44,46 +49,84 @@ describe.skipIf(!runtime.url)("límite de intentos en PostgreSQL (RN-CTA-18, RN-
     beforeEach(async () => {
         await db().contadorIntentos.deleteMany({ where: { correo: CORREO } });
         await db().user.deleteMany({ where: { correo: CORREO } });
+        avisos.enviados.length = 0;
     });
+
+    async function crearCuenta() {
+        return db().user.create({ data: {
+            correo: CORREO, password_hash: await bcrypt.hash("Correcta1", 10), verifiedAt: new Date(),
+        } });
+    }
     afterAll(async () => {
         await db().contadorIntentos.deleteMany({ where: { correo: CORREO } });
         await db().user.deleteMany({ where: { correo: CORREO } });
         await db().$disconnect();
     });
 
-    it("RN-CTA-18 20 fallos en paralelo cuentan 20 y el bloqueo se pone una sola vez", async () => {
+    it("RN-CTA-18 20 intentos en paralelo cuentan 20 y el bloqueo se pone una sola vez", async () => {
         const clave = claveConexion(CORREO, IP);
-        const resultados = await Promise.all(Array.from({ length: 20 }, () => sumarFallo(clave, CORREO, NIVEL_CONEXION)));
-        expect(resultados.filter(Boolean)).toHaveLength(1);
+        const cuentas = await Promise.all(Array.from({ length: 20 }, () => reservarIntento(clave, CORREO, NIVEL_CONEXION)));
+        expect([...cuentas].sort((a, b) => a - b)).toEqual(Array.from({ length: 20 }, (_, i) => i + 1));
+        const puestos = await Promise.all(Array.from({ length: 5 }, () => ponerBloqueo(clave, NIVEL_CONEXION)));
+        expect(puestos.filter(Boolean)).toHaveLength(1);
         const fila = await db().contadorIntentos.findUniqueOrThrow({ where: { clave } });
-        expect(fila.intentos).toBe(20);
         expect(fila.bloqueadoHasta!.getTime()).toBeGreaterThan(Date.now() + 14 * 60_000);
         expect(await consultarBloqueoLogin(CORREO, IP)).toMatchObject({ nivel: "conexion" });
         expect(await consultarBloqueoLogin(CORREO, "198.51.100.24")).toBeNull();
     });
 
-    it("RN-CTA-18 30 fallos de la cuenta desde muchas conexiones la bloquean y avisan una sola vez", async () => {
-        const resultados = await Promise.all(Array.from({ length: 30 }, (_, i) => registrarFalloLogin(CORREO, `198.51.100.${100 + i}`)));
-        expect(resultados.filter((r) => r.cuentaRecienBloqueada)).toHaveLength(1);
+    it("RN-CTA-18 60 contraseñas en paralelo desde una conexión comparan como mucho 10", async () => {
+        await crearCuenta();
+        const resultados = await Promise.all(Array.from({ length: 60 }, (_, i) => comprobarCredenciales(CORREO, `Mala${i}`, IP)));
+        // Los dos niveles se cuentan por separado: comparan los que quedaron dentro de los dos límites
+        const comparadas = resultados.filter((r) => !r.ok && r.motivo === "credenciales").length;
+        expect(comparadas).toBeGreaterThan(0);
+        expect(comparadas).toBeLessThanOrEqual(10);
+        expect(resultados.filter((r) => !r.ok && r.motivo === "bloqueo")).toHaveLength(60 - comparadas);
+        // 60 intentos en una hora también rebasan los 30 de la cuenta: manda el bloqueo de la cuenta
+        expect(await consultarBloqueoLogin(CORREO, IP)).toMatchObject({ nivel: "cuenta" });
+        expect(await db().contadorIntentos.findUniqueOrThrow({ where: { clave: claveConexion(CORREO, IP) } }))
+            .toMatchObject({ bloqueadoHasta: expect.any(Date) });
+        expect(await comprobarCredenciales(CORREO, "Correcta1", IP)).toMatchObject({ ok: false, motivo: "bloqueo" });
+    });
+
+    it("RN-CTA-18 40 fallos y la contraseña correcta en paralelo: como mucho 30 comparaciones, y avisa una vez", async () => {
+        await crearCuenta();
+        const intentos = [
+            ...Array.from({ length: 40 }, (_, i) => () => comprobarCredenciales(CORREO, `Mala${i}`, `198.51.100.${100 + i}`)),
+            () => comprobarCredenciales(CORREO, "Correcta1", "192.0.2.1"),
+        ];
+        const resultados = await Promise.all(intentos.map((intento) => intento()));
+        const comparadas = resultados.filter((r) => r.ok || r.motivo === "credenciales");
+        expect(comparadas).toHaveLength(30);
         expect(await consultarBloqueoLogin(CORREO, "203.0.113.200")).toMatchObject({ nivel: "cuenta" });
+        await vi.waitFor(() => expect(avisos.enviados).toEqual([CORREO]));
+        expect(await comprobarCredenciales(CORREO, "Correcta1", "203.0.113.201")).toMatchObject({ ok: false, motivo: "bloqueo" });
+    });
+
+    it("RN-CTA-18 un acierto devuelve su intento: el dueño no gasta el límite de la cuenta", async () => {
+        await crearCuenta();
+        for (let i = 0; i < 5; i++) expect(await comprobarCredenciales(CORREO, "Correcta1", `198.51.100.${i}`)).toMatchObject({ ok: true });
+        expect((await db().contadorIntentos.findUniqueOrThrow({ where: { clave: claveCuenta(CORREO) } })).intentos).toBe(0);
     });
 
     it("RN-CTA-18 cuando pasa la ventana, el contador vuelve a 1", async () => {
         const clave = claveConexion(CORREO, IP);
         const hace = new Date(Date.now() - 16 * 60_000);
         await db().contadorIntentos.create({ data: { clave, correo: CORREO, intentos: 9, ventanaInicio: hace, vence: new Date(Date.now() + 60_000) } });
-        expect(await sumarFallo(clave, CORREO, NIVEL_CONEXION)).toBe(false);
-        expect((await db().contadorIntentos.findUniqueOrThrow({ where: { clave } })).intentos).toBe(1);
+        expect(await reservarIntento(clave, CORREO, NIVEL_CONEXION)).toBe(1);
     });
 
     it("RN-CTA-18 restablecer la contraseña quita los bloqueos y la tarea diaria borra lo vencido", async () => {
-        await Promise.all(Array.from({ length: 10 }, () => registrarFalloLogin(CORREO, IP)));
+        await crearCuenta();
+        await Promise.all(Array.from({ length: 10 }, () => comprobarCredenciales(CORREO, "Mala", IP)));
         expect(await consultarBloqueoLogin(CORREO, IP)).not.toBeNull();
         await quitarBloqueosLogin(CORREO);
         expect(await consultarBloqueoLogin(CORREO, IP)).toBeNull();
+        expect(await comprobarCredenciales(CORREO, "Correcta1", IP)).toMatchObject({ ok: true });
 
-        await registrarFalloLogin(CORREO, IP);
-        expect(await borrarContadoresVencidos(new Date(Date.now() + 3 * 60 * 60_000))).toBeGreaterThanOrEqual(2);
+        await reservarIntento(claveCuenta(CORREO), CORREO, NIVEL_CUENTA);
+        expect(await borrarContadoresVencidos(new Date(Date.now() + 3 * 60 * 60_000))).toBeGreaterThanOrEqual(1);
         expect(await db().contadorIntentos.count({ where: { correo: CORREO } })).toBe(0);
     });
 

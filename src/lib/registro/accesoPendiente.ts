@@ -1,3 +1,4 @@
+import { createHmac } from "node:crypto";
 import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
 import { RolUsuario, type User } from "@prisma/client";
@@ -32,8 +33,16 @@ function claveDe(uso: UsoAcceso) {
     return derivarClave(`registro-pendiente:${uso}`);
 }
 
+/**
+ * El token va firmado, no cifrado: cualquiera puede leer su contenido. Por eso lleva una huella del correo
+ * (HMAC) y no el correo, y así un token no sirve si la cuenta cambió de correo.
+ */
+function huellaCorreo(uso: UsoAcceso, correo: string): string {
+    return createHmac("sha256", claveDe(uso)).update(correo).digest("base64url").slice(0, 22);
+}
+
 export async function firmarAcceso(cuenta: Cuenta, uso: UsoAcceso): Promise<string> {
-    return new SignJWT({ correo: cuenta.correo })
+    return new SignJWT({ h: huellaCorreo(uso, cuenta.correo) })
         .setProtectedHeader({ alg: "HS256" })
         .setSubject(String(cuenta.id))
         .setAudience(uso)
@@ -43,34 +52,35 @@ export async function firmarAcceso(cuenta: Cuenta, uso: UsoAcceso): Promise<stri
 }
 
 /** Lo que dice un token firmado para ese uso, o `null` si no es válido o ya venció. */
-export async function leerAcceso(token: string, uso: UsoAcceso): Promise<Cuenta | null> {
+export async function leerAcceso(token: string, uso: UsoAcceso): Promise<{ id: number; huella: string } | null> {
     // Fuera del try: si falta SESSION_SECRET debe fallar, no pasar por token inválido (RN-CTA-15).
     const clave = claveDe(uso);
     try {
         const { payload } = await jwtVerify(token, clave, { algorithms: ["HS256"], audience: uso });
         const id = Number(payload.sub);
-        if (!Number.isInteger(id) || id < 1 || typeof payload.correo !== "string") return null;
-        return { id, correo: payload.correo };
+        if (!Number.isInteger(id) || id < 1 || typeof payload.h !== "string") return null;
+        return { id, huella: payload.h };
     } catch {
         return null;
     }
 }
 
-/**
- * La cuenta sigue siendo un registro pendiente de estudiante o empresa con ese mismo correo. Así un
- * token viejo no sirve para otro registro con el mismo correo ni para una cuenta ya verificada.
- */
-async function buscarPendiente(id: number, correo?: string): Promise<User | null> {
+/** La cuenta sigue siendo un registro pendiente de estudiante o empresa. */
+async function buscarPendiente(id: number): Promise<User | null> {
     const usuario = await prisma.user.findUnique({ where: { id } });
     if (!usuario || usuario.verifiedAt || !ROLES_CON_REGISTRO.includes(usuario.rol)) return null;
-    if (correo !== undefined && usuario.correo !== correo) return null;
     return usuario;
 }
 
-/** El registro pendiente al que da acceso un token, o `null`. */
+/**
+ * El registro pendiente al que da acceso un token, o `null`. La cuenta debe seguir con el mismo correo,
+ * así un token viejo no sirve si cambió el correo, ni para una cuenta ya verificada.
+ */
 export async function registroDelAcceso(token: string, uso: UsoAcceso): Promise<User | null> {
-    const cuenta = await leerAcceso(token, uso);
-    return cuenta ? buscarPendiente(cuenta.id, cuenta.correo) : null;
+    const acceso = await leerAcceso(token, uso);
+    if (!acceso) return null;
+    const usuario = await buscarPendiente(acceso.id);
+    return usuario && huellaCorreo(uso, usuario.correo) === acceso.huella ? usuario : null;
 }
 
 /** Pone (o renueva) la cookie firmada del registro pendiente en este navegador. */

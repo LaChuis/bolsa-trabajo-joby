@@ -114,6 +114,15 @@ describe("verificarCorreoDisponibleRegistro (paso 1 de la empresa)", () => {
         });
     });
 
+    it("HZ-94 con un correo verificado también revisa la contraseña: tarda y cuenta igual que un pendiente", async () => {
+        mocks.findUser.mockResolvedValue({ ...pendiente(), correo: "negocio@gmail.com", verifiedAt: ahora });
+        expect(await verificarCorreoDisponibleRegistro("negocio@gmail.com", "Clave1234")).toEqual({
+            disponible: false, error: "Este correo ya está registrado en Joby.",
+        });
+        expect(mocks.credenciales).toHaveBeenCalledWith("negocio@gmail.com", "Clave1234", "203.0.113.7");
+        expect(mocks.establecerAcceso).not.toHaveBeenCalled();
+    });
+
     it("RN-CTA-06 con el correo y la contraseña de un registro pendiente, lleva a su pantalla del código", async () => {
         mocks.findUser.mockResolvedValue(pendiente({ rol: "EMPRESA", correo: "rh@acme.com" }));
         expect(await verificarCorreoDisponibleRegistro("rh@acme.com", "Clave1234")).toEqual({
@@ -208,6 +217,13 @@ describe("registrarEstudiante", () => {
             ["intentos_otp_fallidos", "intentos_reenvio", "otpCode", "otpExpiresAt", "ultimo_reenvio_at"],
         );
         expect(correosEnviados()).toEqual([DUENA]);
+    });
+
+    it("HZ-94 con el correo de una cuenta verificada revisa la contraseña y dice lo mismo que con un pendiente", async () => {
+        mocks.findUser.mockResolvedValue(pendiente({ verifiedAt: ahora }));
+        expect(await registrarEstudiante(datosEstudiante({ correo: DUENA }))).toEqual({ success: false, error: "Este correo ya está registrado en Joby." });
+        expect(mocks.credenciales).toHaveBeenCalledWith(DUENA, "OtraClave99", "203.0.113.7");
+        expect(mocks.createUser).not.toHaveBeenCalled();
     });
 
     it("RN-CTA-06 HZ-93 con otra contraseña, dice que el correo ya está registrado y no toca el registro", async () => {

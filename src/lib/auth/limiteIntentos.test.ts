@@ -9,7 +9,8 @@ vi.mock("@/lib/prisma", () => ({ prisma: {
 
 import {
     NIVEL_CONEXION, NIVEL_CUENTA, borrarContadoresVencidos, claveConexion, claveCuenta, consultarBloqueoLogin,
-    limpiarFallosConexion, mensajeBloqueo, quitarBloqueosLogin, registrarFalloLogin, sumarFallo,
+    devolverIntentoLogin, mensajeBloqueo, nivelExcedido, ponerBloqueo, quitarBloqueosLogin, registrarFalloLogin,
+    reservarIntento, reservarIntentoLogin,
 } from "./limiteIntentos";
 
 const ANA = "ana@utchetumal.edu.mx";
@@ -59,35 +60,53 @@ describe("RN-CTA-18 consultar y registrar fallos", () => {
         expect(await consultarBloqueoLogin(ANA, IP, ahora)).toEqual({ nivel: "cuenta", hasta });
     });
 
-    it("RN-CTA-18 por debajo del límite suma el fallo sin bloquear", async () => {
-        mocks.queryRaw.mockResolvedValue([{ intentos: 9 }]);
-        expect(await sumarFallo("clave", ANA, NIVEL_CONEXION, ahora)).toBe(false);
+    it("RN-CTA-18 reservar un intento lo suma y devuelve cuántos lleva la ventana", async () => {
+        mocks.queryRaw.mockResolvedValue([{ intentos: 4 }]);
+        expect(await reservarIntento("clave", ANA, NIVEL_CONEXION, ahora)).toBe(4);
         expect(mocks.executeRaw).not.toHaveBeenCalled();
     });
 
-    it("RN-CTA-18 al décimo fallo pone el bloqueo hasta dentro de 15 minutos", async () => {
-        mocks.queryRaw.mockResolvedValue([{ intentos: 10 }]);
-        expect(await sumarFallo("clave", ANA, NIVEL_CONEXION, ahora)).toBe(true);
+    it("RN-CTA-18 el intento se reserva en los dos niveles antes de comparar", async () => {
+        mocks.queryRaw.mockImplementation(async (_sql: TemplateStringsArray, clave: string) => [{ intentos: clave === claveCuenta(ANA) ? 12 : 3 }]);
+        expect(await reservarIntentoLogin(ANA, IP, ahora)).toEqual({ conexion: 3, cuenta: 12 });
+    });
+
+    it.each([
+        [{ conexion: 10, cuenta: 30 }, null],
+        [{ conexion: 11, cuenta: 5 }, "conexion"],
+        [{ conexion: 2, cuenta: 31 }, "cuenta"],
+        [{ conexion: 11, cuenta: 31 }, "cuenta"],
+    ])("RN-CTA-18 con %j el nivel rebasado es %s", (reserva, nivel) => {
+        expect(nivelExcedido(reserva)).toBe(nivel);
+    });
+
+    it("RN-CTA-18 al décimo fallo pone el bloqueo de la conexión hasta dentro de 15 minutos", async () => {
+        expect(await registrarFalloLogin(ANA, IP, { conexion: 10, cuenta: 10 }, ahora)).toEqual({ cuentaRecienBloqueada: false });
+        expect(mocks.executeRaw).toHaveBeenCalledOnce();
         const valores = mocks.executeRaw.mock.calls[0].slice(1);
         expect(valores).toContain(new Date(ahora.getTime() + 15 * MIN).toISOString());
+        expect(valores).toContain(claveConexion(ANA, IP));
+    });
+
+    it("RN-CTA-18 por debajo de los dos límites no bloquea nada", async () => {
+        await registrarFalloLogin(ANA, IP, { conexion: 9, cuenta: 29 }, ahora);
+        expect(mocks.executeRaw).not.toHaveBeenCalled();
+    });
+
+    it("RN-CTA-18 al fallo 30 bloquea la cuenta y avisa", async () => {
+        expect(await registrarFalloLogin(ANA, IP, { conexion: 1, cuenta: 30 }, ahora)).toEqual({ cuentaRecienBloqueada: true });
     });
 
     it("RN-CTA-18 si otra petición ya puso el bloqueo, esta no avisa otra vez", async () => {
-        mocks.queryRaw.mockResolvedValue([{ intentos: 31 }]);
         mocks.executeRaw.mockResolvedValue(0);
-        expect(await sumarFallo("clave", ANA, NIVEL_CUENTA, ahora)).toBe(false);
+        expect(await ponerBloqueo("clave", NIVEL_CUENTA, ahora)).toBe(false);
+        expect(await registrarFalloLogin(ANA, IP, { conexion: 1, cuenta: 31 }, ahora)).toEqual({ cuentaRecienBloqueada: false });
     });
 
-    it("RN-CTA-18 un fallo cuenta en los dos niveles y avisa cuando se bloquea la cuenta", async () => {
-        mocks.queryRaw.mockImplementation(async (_sql: TemplateStringsArray, clave: string) => [{ intentos: clave === claveCuenta(ANA) ? 30 : 4 }]);
-        expect(await registrarFalloLogin(ANA, IP, ahora)).toEqual({ cuentaRecienBloqueada: true });
-        const claves = mocks.queryRaw.mock.calls.map((llamada) => llamada[1]);
-        expect(claves.sort()).toEqual([claveConexion(ANA, IP), claveCuenta(ANA)].sort());
-    });
-
-    it("RN-CTA-18 un acierto borra el contador de su conexión", async () => {
-        await limpiarFallosConexion(ANA, IP);
+    it("RN-CTA-18 un acierto borra el contador de su conexión y devuelve su intento a la cuenta", async () => {
+        await devolverIntentoLogin(ANA, IP);
         expect(mocks.deleteMany).toHaveBeenCalledWith({ where: { clave: claveConexion(ANA, IP) } });
+        expect(mocks.executeRaw.mock.calls[0].slice(1)).toEqual([claveCuenta(ANA)]);
     });
 
     it("RN-CTA-18 restablecer la contraseña quita los bloqueos de los dos niveles", async () => {

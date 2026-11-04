@@ -23,7 +23,7 @@ beforeEach(() => {
 
 describe("acceso firmado al registro pendiente (HZ-93, HZ-95)", () => {
     it("HZ-93 un token firmado se lee con el mismo uso", async () => {
-        expect(await leerAcceso(await firmarAcceso(ANA, "cookie"), "cookie")).toEqual(ANA);
+        expect(await leerAcceso(await firmarAcceso(ANA, "cookie"), "cookie")).toEqual({ id: 3, huella: expect.any(String) });
     });
 
     it("HZ-93 un token de un uso no sirve para otro", async () => {
@@ -50,7 +50,7 @@ describe("acceso firmado al registro pendiente (HZ-93, HZ-95)", () => {
         const enlace = await firmarAcceso(ANA, "enlace");
         vi.setSystemTime(new Date("2026-11-04T12:16:00Z"));
         expect(await leerAcceso(cookie, "cookie")).toBeNull();
-        expect(await leerAcceso(enlace, "enlace")).toEqual(ANA);
+        expect(await leerAcceso(enlace, "enlace")).toMatchObject({ id: 3 });
         vi.setSystemTime(new Date("2026-11-11T12:01:00Z"));
         expect(await leerAcceso(enlace, "enlace")).toBeNull();
     });
@@ -88,10 +88,13 @@ describe("acceso firmado al registro pendiente (HZ-93, HZ-95)", () => {
         expect(mocks.cookieSet.mock.calls[0][1]).not.toContain(ANA.correo);
     });
 
-    it("HZ-95 el enlace del correo no lleva el correo en claro", async () => {
+    it("HZ-95 el enlace del correo no lleva el correo, ni en claro ni dentro del token", async () => {
         const enlace = await crearEnlaceVerificacion(ANA);
         expect(enlace).toMatch(/\/verificar-correo\/abrir\?token=/);
         expect(enlace).not.toContain("email=");
-        expect(enlace).not.toContain(encodeURIComponent(ANA.correo));
+        const token = decodeURIComponent(new URL(enlace).searchParams.get("token")!);
+        const contenido = Buffer.from(token.split(".")[1], "base64url").toString("utf8");
+        expect(contenido).not.toContain(ANA.correo);
+        expect(contenido).not.toContain("ana");
     });
 });

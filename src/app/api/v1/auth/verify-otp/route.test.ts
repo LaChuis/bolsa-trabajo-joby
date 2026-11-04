@@ -70,4 +70,9 @@ describe("POST /api/v1/auth/verify-otp/reenviar (HZ-93)", () => {
         expect(await respuesta.json()).toMatchObject({ tiempo_restante: 30 });
         expect(mocks.reenviarCodigo).toHaveBeenCalledWith(pendiente);
     });
+
+    it("si otro reenvío se adelantó, responde 409: el código ya salió", async () => {
+        mocks.reenviarCodigo.mockResolvedValue({ ok: false, yaEnviado: true, error: "Ya te enviamos un código nuevo. Revisa tu correo." });
+        expect((await reenviar(peticion({ tokenVerificacion: "t" }))).status).toBe(409);
+    });
 });

@@ -14,10 +14,10 @@ import {
     registroEstudianteSchema,
     type DatosRegistroEstudiante,
 } from "@/lib/registro/esquemas"
-import { AVISO_MATRICULA_PENDIENTE, CORREO_YA_REGISTRADO, codigoVencido, rutaPantallaCodigo } from "@/lib/registro/registroPendiente"
+import { AVISO_MATRICULA_PENDIENTE, codigoVencido, rutaPantallaCodigo } from "@/lib/registro/registroPendiente"
 import { nuevoCodigo } from "@/lib/registro/codigoVerificacion"
 import { crearEnlaceVerificacion } from "@/lib/registro/accesoPendiente"
-import { establecerCookieRegistroPendiente, llevarAPantallaDeCodigo, type ResultadoRegistro } from "./_registroPendiente"
+import { establecerCookieRegistroPendiente, responderCorreoRegistrado, type ResultadoRegistro } from "./_registroPendiente"
 const resend = new Resend(process.env.RESEND_API_KEY)
 
 export async function registrarEstudiante(datos: DatosRegistroEstudiante, redirectTarget?: string): Promise<ResultadoRegistro> {
@@ -40,14 +40,10 @@ export async function registrarEstudiante(datos: DatosRegistroEstudiante, redire
             where: { correo: registro.correo }
         })
 
-        // RN-CTA-06: un registro pendiente no se modifica; con su misma contraseña, se lleva a la pantalla del código
-        if (usuarioExistente && !usuarioExistente.verifiedAt) {
-            return llevarAPantallaDeCodigo(usuarioExistente, registro.password, destinoFinal || undefined)
-        }
-
-        // Si ya está verificado, no podemos dejarlo registrarse
+        // RN-CTA-06: una cuenta existente no se modifica. Un registro pendiente con su misma contraseña va a
+        // la pantalla del código; cualquier otro caso, "ya está registrado"
         if (usuarioExistente) {
-            return { success: false, error: CORREO_YA_REGISTRADO }
+            return responderCorreoRegistrado(usuarioExistente, registro.password, destinoFinal || undefined)
         }
 
         // 1.5 Verificar si la matrícula ya está en uso por otro alumno
@@ -179,17 +175,10 @@ export async function verificarCorreoDisponibleRegistro(correo: string, password
             return { disponible: true as const }
         }
 
-        if (!usuarioExistente.verifiedAt) {
-            const resultado = await llevarAPantallaDeCodigo(usuarioExistente, typeof password === "string" ? password : "")
-            return resultado.success
-                ? { disponible: false as const, redirect: resultado.redirect }
-                : { disponible: false as const, error: resultado.error }
-        }
-
-        return {
-            disponible: false as const,
-            error: CORREO_YA_REGISTRADO,
-        }
+        const resultado = await responderCorreoRegistrado(usuarioExistente, typeof password === "string" ? password : "")
+        return resultado.success
+            ? { disponible: false as const, redirect: resultado.redirect }
+            : { disponible: false as const, error: resultado.error }
     } catch (error) {
         console.error("Error al verificar correo en registro:", error)
         return { disponible: false as const, error: "No se pudo verificar el correo. Intenta de nuevo." }

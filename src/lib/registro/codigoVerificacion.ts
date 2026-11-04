@@ -57,7 +57,7 @@ export function codigoUtilizable(
 
 export type ResultadoReenvio =
     | { ok: true }
-    | { ok: false; error: string; tiempo_restante?: number; bloqueado?: boolean };
+    | { ok: false; error: string; tiempo_restante?: number; bloqueado?: boolean; yaEnviado?: boolean };
 
 /**
  * Genera y envía un código nuevo al dueño del registro, con la espera escalonada. La actualización solo
@@ -81,7 +81,7 @@ export async function reenviarCodigo(usuario: User): Promise<ResultadoReenvio> {
         },
         data: { ...codigo, ultimo_reenvio_at: ahora, intentos_reenvio: { increment: 1 } },
     });
-    if (count !== 1) return { ok: false, error: "Ya te enviamos un código nuevo. Revisa tu correo." };
+    if (count !== 1) return { ok: false, yaEnviado: true, error: "Ya te enviamos un código nuevo. Revisa tu correo." };
 
     const envio = await sendEmail({
         to: usuario.correo,

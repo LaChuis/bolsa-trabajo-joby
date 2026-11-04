@@ -7,10 +7,10 @@ import { eliminarCuentaNoVerificada } from "@/lib/postulaciones/cascadasCuenta"
 import { ErrorProcesoSeleccion } from "@/lib/postulaciones/transaccion"
 import { anioEnChetumal } from "@/lib/fechasChetumal"
 import { describirErroresRegistro, registroEmpresaSchema, type DatosRegistroEmpresa } from "@/lib/registro/esquemas"
-import { AVISO_RFC_PENDIENTE, CORREO_YA_REGISTRADO, codigoVencido, rutaPantallaCodigo } from "@/lib/registro/registroPendiente"
+import { AVISO_RFC_PENDIENTE, codigoVencido, rutaPantallaCodigo } from "@/lib/registro/registroPendiente"
 import { nuevoCodigo } from "@/lib/registro/codigoVerificacion"
 import { crearEnlaceVerificacion } from "@/lib/registro/accesoPendiente"
-import { establecerCookieRegistroPendiente, llevarAPantallaDeCodigo, type ResultadoRegistro } from "./_registroPendiente"
+import { establecerCookieRegistroPendiente, responderCorreoRegistrado, type ResultadoRegistro } from "./_registroPendiente"
 
 const resend = new Resend(process.env.RESEND_API_KEY)
 
@@ -29,13 +29,10 @@ export async function registrarEmpresa(entrada: DatosRegistroEmpresa): Promise<R
             where: { correo: datos.correo }
         })
 
-        // RN-CTA-06: un registro pendiente no se modifica; con su misma contraseña, se lleva a la pantalla del código
-        if (usuarioExistente && !usuarioExistente.verifiedAt) {
-            return llevarAPantallaDeCodigo(usuarioExistente, datos.password)
-        }
-
+        // RN-CTA-06: una cuenta existente no se modifica. Un registro pendiente con su misma contraseña va a
+        // la pantalla del código; cualquier otro caso, "ya está registrado"
         if (usuarioExistente) {
-            return { success: false, error: CORREO_YA_REGISTRADO }
+            return responderCorreoRegistrado(usuarioExistente, datos.password)
         }
 
         // 2. Verificar si el RFC ya está en uso

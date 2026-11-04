@@ -52,11 +52,10 @@ function utc(fecha: Date): string {
 }
 
 /**
- * Suma un fallo en una sola sentencia, así los intentos en paralelo no se pierden. La ventana empieza en
- * el primer fallo y, cuando pasa, el contador vuelve a 1. Devuelve `true` solo a la petición que puso el
- * bloqueo, aunque lleguen varias a la vez.
+ * Suma un intento en una sola sentencia y devuelve cuántos lleva la ventana, así los intentos en paralelo
+ * no se pierden. La ventana empieza en el primer intento y, cuando pasa, el contador vuelve a 1.
  */
-export async function sumarFallo(clave: string, correo: string | null, regla: ReglaIntentos, ahora = new Date()): Promise<boolean> {
+export async function reservarIntento(clave: string, correo: string | null, regla: ReglaIntentos, ahora = new Date()): Promise<number> {
     const inicioVentana = utc(new Date(ahora.getTime() - regla.ventanaMs));
     const vence = utc(new Date(ahora.getTime() + regla.ventanaMs + regla.bloqueoMs));
     const filas = await prisma.$queryRaw<{ intentos: number }[]>`
@@ -69,7 +68,11 @@ export async function sumarFallo(clave: string, correo: string | null, regla: Re
                 THEN "ContadorIntentos"."ventanaInicio" ELSE ${utc(ahora)}::timestamp END,
             "vence" = ${vence}::timestamp
         RETURNING "intentos"`;
-    if ((filas[0]?.intentos ?? 0) < regla.intentos) return false;
+    return filas[0]?.intentos ?? 0;
+}
+
+/** Pone el bloqueo si no hay uno vigente. Devuelve `true` solo a la petición que lo puso. */
+export async function ponerBloqueo(clave: string, regla: ReglaIntentos, ahora = new Date()): Promise<boolean> {
     const hasta = utc(new Date(ahora.getTime() + regla.bloqueoMs));
     const puestos = await prisma.$executeRaw`
         UPDATE "ContadorIntentos" SET "bloqueadoHasta" = ${hasta}::timestamp
@@ -77,26 +80,64 @@ export async function sumarFallo(clave: string, correo: string | null, regla: Re
     return puestos === 1;
 }
 
-/** Anota un intento fallido en los dos niveles. `cuentaRecienBloqueada` indica cuándo avisar al dueño. */
-export async function registrarFalloLogin(correo: string, ip: string, ahora = new Date()) {
+/** Intentos que lleva la ventana de cada nivel, contando el actual. */
+export type ReservaLogin = { conexion: number; cuenta: number };
+
+/**
+ * RN-CTA-18: el intento se cuenta en los dos niveles **antes** de comparar la contraseña. Así, aunque
+ * lleguen muchas peticiones a la vez, nunca se comparan más de 10 por conexión ni 30 por cuenta en cada
+ * ventana (igual que el código de verificación, RN-CTA-04).
+ */
+export async function reservarIntentoLogin(correo: string, ip: string, ahora = new Date()): Promise<ReservaLogin> {
+    const [conexion, cuenta] = await Promise.all([
+        reservarIntento(claveConexion(correo, ip), correo, NIVEL_CONEXION, ahora),
+        reservarIntento(claveCuenta(correo), correo, NIVEL_CUENTA, ahora),
+    ]);
+    return { conexion, cuenta };
+}
+
+/** El nivel que este intento ya rebasó, si alguno: se responde bloqueo sin comparar la contraseña. */
+export function nivelExcedido(reserva: ReservaLogin): BloqueoLogin["nivel"] | null {
+    if (reserva.cuenta > NIVEL_CUENTA.intentos) return "cuenta";
+    if (reserva.conexion > NIVEL_CONEXION.intentos) return "conexion";
+    return null;
+}
+
+export function reglaDe(nivel: BloqueoLogin["nivel"]): ReglaIntentos {
+    return nivel === "cuenta" ? NIVEL_CUENTA : NIVEL_CONEXION;
+}
+
+/**
+ * Tras un fallo (o un intento que rebasó el límite), bloquea los niveles que llegaron a su límite.
+ * `cuentaRecienBloqueada` indica cuándo avisar al dueño: una sola vez por bloqueo.
+ */
+export async function registrarFalloLogin(correo: string, ip: string, reserva: ReservaLogin, ahora = new Date()) {
     const [, cuentaRecienBloqueada] = await Promise.all([
-        sumarFallo(claveConexion(correo, ip), correo, NIVEL_CONEXION, ahora),
-        sumarFallo(claveCuenta(correo), correo, NIVEL_CUENTA, ahora),
+        reserva.conexion >= NIVEL_CONEXION.intentos ? ponerBloqueo(claveConexion(correo, ip), NIVEL_CONEXION, ahora) : false,
+        reserva.cuenta >= NIVEL_CUENTA.intentos ? ponerBloqueo(claveCuenta(correo), NIVEL_CUENTA, ahora) : false,
     ]);
     return { cuentaRecienBloqueada };
 }
 
 /**
- * Un login correcto borra el contador de su conexión. El de la cuenta vence solo, así que quien prueba
- * desde muchas redes no gana intentos cuando el dueño entra.
+ * Un login correcto borra el contador de su conexión y le devuelve a la cuenta el intento que reservó.
+ * Los demás fallos de la cuenta vencen solos, así que quien prueba desde muchas redes no gana intentos
+ * cuando el dueño entra.
  */
-export async function limpiarFallosConexion(correo: string, ip: string): Promise<void> {
-    await prisma.contadorIntentos.deleteMany({ where: { clave: claveConexion(correo, ip) } });
+export async function devolverIntentoLogin(correo: string, ip: string): Promise<void> {
+    await Promise.all([
+        prisma.contadorIntentos.deleteMany({ where: { clave: claveConexion(correo, ip) } }),
+        prisma.$executeRaw`
+            UPDATE "ContadorIntentos" SET "intentos" = GREATEST("intentos" - 1, 0) WHERE "clave" = ${claveCuenta(correo)}`,
+    ]);
 }
 
-/** Restablecer la contraseña quita los bloqueos de la cuenta en los dos niveles (RN-CTA-18). */
-export async function quitarBloqueosLogin(correo: string): Promise<void> {
-    await prisma.contadorIntentos.deleteMany({ where: { correo, clave: { startsWith: PREFIJO_LOGIN } } });
+/**
+ * Restablecer la contraseña quita los bloqueos de la cuenta en los dos niveles (RN-CTA-18). Devuelve la
+ * operación sin ejecutarla, para que vaya en la misma transacción que el cambio de contraseña.
+ */
+export function quitarBloqueosLogin(correo: string) {
+    return prisma.contadorIntentos.deleteMany({ where: { correo, clave: { startsWith: PREFIJO_LOGIN } } });
 }
 
 /** Tarea diaria: borra los contadores cuya ventana y bloqueo ya pasaron. */

@@ -10,6 +10,7 @@ vi.mock("@/lib/prisma", () => ({ prisma: {
 vi.mock("@/lib/mail", () => ({ sendEmail: vi.fn() }));
 vi.mock("bcryptjs", () => ({ default: { genSalt: vi.fn(async () => "sal"), hash: vi.fn(async () => "hash-nuevo") } }));
 vi.mock("@/lib/auth/limiteIntentos", () => ({ quitarBloqueosLogin: mocks.quitarBloqueos }));
+const OPERACION_QUITAR_BLOQUEOS = { operacion: "quitar bloqueos" };
 
 import { resetPasswordAction } from "./recovery";
 
@@ -21,8 +22,11 @@ beforeEach(() => {
 describe("restablecer la contraseña (RN-CTA-18)", () => {
     it("RN-CTA-18 restablecer la contraseña quita el bloqueo del login, así nadie deja fuera al dueño a propósito", async () => {
         mocks.findToken.mockResolvedValue({ id: 1, email: "ana@utchetumal.edu.mx", expiresAt: new Date(Date.now() + 60_000) });
+        mocks.quitarBloqueos.mockReturnValue(OPERACION_QUITAR_BLOQUEOS);
         expect(await resetPasswordAction("token", "NuevaClave1")).toEqual({ success: true });
         expect(mocks.quitarBloqueos).toHaveBeenCalledWith("ana@utchetumal.edu.mx");
+        // Va en la misma transacción que el cambio de contraseña: o pasan las dos cosas o ninguna
+        expect(mocks.transaction.mock.calls[0][0]).toContain(OPERACION_QUITAR_BLOQUEOS);
     });
 
     it("con un enlace inválido no quita nada", async () => {

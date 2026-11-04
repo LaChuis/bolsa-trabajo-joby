@@ -1,12 +1,17 @@
 import bcrypt from "bcryptjs";
+import { after } from "next/server";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { sendEmail } from "@/lib/mail";
 import { urlDeLaApp } from "@/lib/urlApp";
-import { consultarBloqueoLogin, limpiarFallosConexion, mensajeBloqueo, registrarFalloLogin } from "./limiteIntentos";
+import {
+    consultarBloqueoLogin, devolverIntentoLogin, mensajeBloqueo, nivelExcedido, reglaDe, registrarFalloLogin,
+    reservarIntentoLogin, type ReservaLogin,
+} from "./limiteIntentos";
 
-// RN-CTA-18 y DEC-075: toda revisión de contraseña pasa por aquí. Son el login de la web y de la app,
-// "Reactivar cuenta" y volver a registrarse con el correo de un registro pendiente.
+// RN-CTA-18 y DEC-075: toda revisión de contraseña sin sesión pasa por aquí. Son el login de la web y de
+// la app, "Reactivar cuenta" y el registro con un correo que ya existe. Cambiar la contraseña y darse de
+// baja piden sesión y todavía no pasan por aquí (HZ-98).
 
 export const CREDENCIALES_INCORRECTAS = "Credenciales incorrectas.";
 
@@ -23,28 +28,44 @@ export type ResultadoCredenciales =
 /**
  * Revisa el correo (ya normalizado) y la contraseña con el límite de intentos.
  * - Mientras hay un bloqueo, ni la contraseña correcta entra.
+ * - El intento se cuenta antes de comparar. Si rebasa el límite, se responde bloqueo sin comparar, así
+ *   que ni con peticiones en paralelo se prueban más contraseñas de las permitidas.
  * - Un correo inexistente y una contraseña incorrecta dan el mismo mensaje y cuentan igual.
- * - Un acierto borra el contador de su conexión.
- * - El fallo que bloquea la cuenta avisa al dueño por correo, una sola vez.
+ * - Un acierto borra el contador de su conexión y devuelve su intento a la cuenta.
+ * - Cuando se bloquea la cuenta se avisa al dueño por correo, una sola vez y después de responder, así
+ *   que el tiempo de respuesta no revela si la cuenta existe.
  */
 export async function comprobarCredenciales(correo: string, password: string, ip: string): Promise<ResultadoCredenciales> {
     const ahora = new Date();
     const bloqueo = await consultarBloqueoLogin(correo, ip, ahora);
     if (bloqueo) return { ok: false, motivo: "bloqueo", error: mensajeBloqueo(bloqueo, ahora) };
 
+    const reserva = await reservarIntentoLogin(correo, ip, ahora);
     const usuario = await prisma.user.findUnique({
         where: { correo },
         include: { estudiante: true, empresa: true },
     });
+
+    const excedido = nivelExcedido(reserva);
+    if (excedido) {
+        await anotarFallo(correo, ip, reserva, ahora, usuario?.correo);
+        const hasta = new Date(ahora.getTime() + reglaDe(excedido).bloqueoMs);
+        return { ok: false, motivo: "bloqueo", error: mensajeBloqueo({ nivel: excedido, hasta }, ahora) };
+    }
+
     const coincide = await bcrypt.compare(password, usuario?.password_hash ?? HASH_DE_RELLENO);
     if (usuario && coincide) {
-        await limpiarFallosConexion(correo, ip);
+        await devolverIntentoLogin(correo, ip);
         return { ok: true, usuario };
     }
 
-    const { cuentaRecienBloqueada } = await registrarFalloLogin(correo, ip, ahora);
-    if (cuentaRecienBloqueada && usuario) await avisarBloqueoAlDueno(usuario.correo);
+    await anotarFallo(correo, ip, reserva, ahora, usuario?.correo);
     return { ok: false, motivo: "credenciales", error: CREDENCIALES_INCORRECTAS };
+}
+
+async function anotarFallo(correo: string, ip: string, reserva: ReservaLogin, ahora: Date, correoDelDueno?: string) {
+    const { cuentaRecienBloqueada } = await registrarFalloLogin(correo, ip, reserva, ahora);
+    if (cuentaRecienBloqueada && correoDelDueno) after(() => avisarBloqueoAlDueno(correoDelDueno));
 }
 
 // Texto provisional, por confirmar con el PM (KAN-52).

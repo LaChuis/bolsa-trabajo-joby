@@ -60,10 +60,9 @@ export async function POST(request: Request) {
             prisma.passwordResetToken.delete({
                 where: { id: resetRecord.id },
             }),
+            // RN-CTA-18: igual que en la web, quita los bloqueos del login de esa cuenta
+            quitarBloqueosLogin(resetRecord.email),
         ]);
-
-        // RN-CTA-18: igual que en la web, quita los bloqueos del login de esa cuenta
-        await quitarBloqueosLogin(resetRecord.email);
 
         return NextResponse.json({ success: true });
     } catch (error) {

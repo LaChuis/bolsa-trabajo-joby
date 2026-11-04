@@ -17,28 +17,36 @@ export async function establecerCookieRegistroPendiente(usuario: Pick<User, "id"
 }
 
 /**
- * Volver a registrarse con el correo de un registro pendiente no cambia su contraseña ni sus datos
- * (RN-CTA-06). Con la misma contraseña, lleva a la pantalla del código: si el código ya no sirve, pide
- * uno nuevo con la espera de reenvío vigente, y el correo siempre va al dueño de ese registro. Con otra
- * contraseña (o con el login bloqueado), dice lo mismo que con una cuenta verificada (HZ-93).
+ * Registrarse con un correo que ya existe no cambia la contraseña ni los datos de esa cuenta (RN-CTA-06).
+ * - Si es un registro pendiente y la contraseña es la misma, lleva a su pantalla del código. Si el código
+ *   ya no sirve, pide uno nuevo con la espera de reenvío vigente; el correo siempre va al dueño.
+ * - En cualquier otro caso dice "Este correo ya está registrado en Joby.": con otra contraseña, con el
+ *   login bloqueado o con una cuenta verificada.
+ *
+ * La contraseña se revisa siempre, también con una cuenta verificada. Así un registro pendiente y una
+ * cuenta verificada tardan lo mismo y cuentan igual en el límite del login: el registro no revela cuál
+ * es cuál (HZ-93, HZ-94).
  */
-export async function llevarAPantallaDeCodigo(
-    pendiente: Pick<User, "correo" | "rol">,
+export async function responderCorreoRegistrado(
+    existente: Pick<User, "correo">,
     password: string,
     redirect?: string,
 ): Promise<ResultadoRegistro> {
-    if (pendiente.rol !== "ESTUDIANTE" && pendiente.rol !== "EMPRESA") return { success: false, error: CORREO_YA_REGISTRADO };
-    const credenciales = await comprobarCredenciales(pendiente.correo, password, await ipDeLaPeticion());
+    const credenciales = await comprobarCredenciales(existente.correo, password, await ipDeLaPeticion());
     if (!credenciales.ok) return { success: false, error: CORREO_YA_REGISTRADO };
     const usuario = credenciales.usuario;
+    const pendiente = !usuario.verifiedAt && (usuario.rol === "ESTUDIANTE" || usuario.rol === "EMPRESA");
+    if (!pendiente) return { success: false, error: CORREO_YA_REGISTRADO };
 
     if (codigoUtilizable(usuario)) {
         await establecerAccesoPendiente(usuario);
         return { success: true, redirect: rutaPantallaCodigo({ status: "already_sent", redirect }) };
     }
     const reenvio = await reenviarCodigo(usuario);
-    // Con la espera o los reenvíos agotados, la pantalla del código muestra cuánto falta
-    if (!reenvio.ok && !reenvio.tiempo_restante && !reenvio.bloqueado) return { success: false, error: reenvio.error };
+    // Con la espera o los reenvíos agotados, o si otra pestaña ya lo reenvió, la pantalla del código muestra el estado
+    if (!reenvio.ok && !reenvio.tiempo_restante && !reenvio.bloqueado && !reenvio.yaEnviado) {
+        return { success: false, error: reenvio.error };
+    }
     await establecerAccesoPendiente(usuario);
     return { success: true, redirect: rutaPantallaCodigo({ redirect }) };
 }
