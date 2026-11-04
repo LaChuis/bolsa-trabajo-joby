@@ -42,7 +42,7 @@ const empresa: Empresa = {
 const cuenta: User & { estudiante: null; admin: null } = {
     id: 7, correo: "empresa+otp@example.test", password_hash: "hash-de-prueba",
     rol: "EMPRESA", activo: true, verifiedAt: new Date("2026-09-01"),
-    otpCode: null, otpExpiresAt: null, ultimo_reenvio_at: null, intentos_reenvio: 0,
+    otpCode: null, otpExpiresAt: null, ultimo_reenvio_at: null, intentos_reenvio: 0, intentos_otp_fallidos: 0,
     deletedAt: null, scheduledDeletionAt: null,
     aceptaTerminos: true, terminosAceptadosAt: new Date("2026-09-01"), aceptaNotificacionesEmpleo: false,
     createdAt: new Date("2026-09-01"), updatedAt: new Date("2026-09-01"),
@@ -126,7 +126,7 @@ describe.each(entradas)("Autorizacion de $nombre", (entrada) => {
         const usuario = { ...cuenta, verifiedAt: null, empresa: { ...empresa, estatus_verificacion: EstatusEmpresa.APROBADA } };
         vi.mocked(prisma.user.findUnique).mockResolvedValue(usuario);
 
-        await expect(entrada.ejecutar()).rejects.toThrow("/verificar-correo?email=empresa%2Botp%40example.test");
+        await expect(entrada.ejecutar()).rejects.toThrow(/^\/verificar-correo$/);
         expect(prisma.empresa.findUnique).not.toHaveBeenCalled();
     });
 });

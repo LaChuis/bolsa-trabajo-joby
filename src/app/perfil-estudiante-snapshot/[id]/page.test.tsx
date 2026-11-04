@@ -182,7 +182,7 @@ describe("PerfilSnapshotPage autorizacion sensible", () => {
 
     it.each([RolUsuario.EMPRESA, RolUsuario.ESTUDIANTE])("exige email verificado para %s antes del snapshot", async (rol) => {
         cuenta = { ...cuentaFixture(rol), verifiedAt: null };
-        await expect(htmlSnapshot()).rejects.toThrow("REDIRECT:/verificar-correo?email=cuenta%40example.test");
+        await expect(htmlSnapshot()).rejects.toThrow(/^REDIRECT:\/verificar-correo$/);
         expect(mocks.findPostulacion).not.toHaveBeenCalled();
     });
 

@@ -15,7 +15,7 @@ export default async function EditarPerfilEmpresaLayout({ children }: { children
 
     if (!usuario?.empresa) redirect("/login?tipo=empresa");
     if (!usuario.verifiedAt) {
-        redirect(`/verificar-correo?email=${encodeURIComponent(usuario.correo)}`);
+        redirect("/verificar-correo");
     }
 
     if (!empresaEditable(usuario.empresa.estatus_verificacion)) {

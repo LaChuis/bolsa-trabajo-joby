@@ -2,12 +2,14 @@
 
 import { useState, useRef, useEffect, KeyboardEvent, ClipboardEvent } from "react"
 import { useRouter } from "next/navigation"
-import { reenviarOTPAction, verificarOTPAction, establecerCookieRegistroPendienteAction, prepararModificacionCorreoAction } from "@/actions/auth"
+import { reenviarOTPAction, verificarOTPAction, prepararModificacionCorreoAction } from "@/actions/auth"
 import { toast } from "sonner"
 import { ArrowLeft, Loader2, Mail } from "lucide-react"
 import Link from "next/link"
 import { useCountdown } from "@/hooks/useCountdown"
 import { CACHE_REGISTRO_EMPRESA, CACHE_REGISTRO_ESTUDIANTE } from "@/lib/registro/cacheRegistro"
+import { LOGIN_PARA_VERIFICAR } from "@/lib/registro/registroPendiente"
+import { esRutaInterna } from "@/lib/rutaInterna"
 
 interface OTPClientProps {
     email: string
@@ -32,22 +34,15 @@ export default function OTPClient({
     const { secondsLeft: cooldown, startCountdown } = useCountdown(initialCooldown)
     const inputRefs = useRef<(HTMLInputElement | null)[]>([])
 
-    // Sincronizar el temporizador con el tiempo restante real al montar o si este cambia
+    // Limpiar la URL: la cookie de acceso ya la puso el servidor (registro, login o botón del correo)
     useEffect(() => {
-        // 1. Establecer cookie registro_pendiente de forma segura en este navegador
-        const setPendingCookie = async () => {
-            await establecerCookieRegistroPendienteAction(email)
-        }
-        setPendingCookie()
-
-        // 2. Limpiar la URL eliminando los parámetros de búsqueda de forma limpia y transparente
         if (typeof window !== "undefined") {
             const url = new URL(window.location.href)
-            if (url.searchParams.has("email") || url.searchParams.has("redirect") || url.searchParams.has("status")) {
+            if (url.search) {
                 window.history.replaceState({}, "", url.pathname)
             }
         }
-    }, [email])
+    }, [])
 
     // Alerta si el código ya había sido enviado previamente y no ha expirado
     useEffect(() => {
@@ -105,7 +100,7 @@ export default function OTPClient({
 
     const handleCancel = async () => {
         setIsVerifying(true)
-        const res = await prepararModificacionCorreoAction(email)
+        const res = await prepararModificacionCorreoAction()
         if (res.error) {
             toast.error(res.error)
             setIsVerifying(false)
@@ -126,12 +121,16 @@ export default function OTPClient({
         setIsVerifying(true)
         const idCarga = toast.loading("Verificando código...")
         
-        const res = await verificarOTPAction(email, fullCode)
+        const res = await verificarOTPAction(fullCode)
         if (res.error) {
             toast.error(res.error, { id: idCarga })
             setIsVerifying(false)
-            // Limpiar inputs si el codigo es incorrecto para reintentar rapido
-            if (res.error === "El código es incorrecto.") {
+            if ("sinAcceso" in res && res.sinAcceso) {
+                router.push(LOGIN_PARA_VERIFICAR)
+                return
+            }
+            // Limpiar inputs para reintentar rápido, o para escribir el código nuevo (RN-CTA-04)
+            if (("incorrecto" in res && res.incorrecto) || ("agotado" in res && res.agotado)) {
                  setOtp(Array(6).fill(""))
                  inputRefs.current[0]?.focus()
             }
@@ -141,11 +140,11 @@ export default function OTPClient({
                 sessionStorage.removeItem(CACHE_REGISTRO_ESTUDIANTE)
                 sessionStorage.removeItem(CACHE_REGISTRO_EMPRESA)
             }
-            // Redirigimos al inicio según el rol o al redirect url
-            if (redirect) {
+            // RN-CTA-09: el redirect solo si es una ruta interna; si no, el inicio del rol
+            if (esRutaInterna(redirect)) {
                 router.push(redirect)
             } else {
-                const target = res.rol === "EMPRESA" ? "/empresa/inicio" : "/inicio"
+                const target = "rol" in res && res.rol === "EMPRESA" ? "/empresa/inicio" : "/inicio"
                 router.push(target)
             }
         }
@@ -156,19 +155,16 @@ export default function OTPClient({
         setIsResending(true)
         const idCarga = toast.loading("Generando nuevo código...")
         
-        const res = await reenviarOTPAction(email)
+        const res = await reenviarOTPAction()
         if (res.error) {
             toast.error(res.error, { id: idCarga })
             // Sincronizar el cooldown del cliente con el tiempo restante real devuelto por el servidor
-            if (res.error.includes("excedido") || res.error.includes("máximo")) {
+            if ("sinAcceso" in res && res.sinAcceso) {
+                router.push(LOGIN_PARA_VERIFICAR)
+            } else if ("bloqueado" in res && res.bloqueado) {
                 setIsBlocked(true)
-            } else if (res.tiempo_restante) {
+            } else if ("tiempo_restante" in res && res.tiempo_restante) {
                 startCountdown(res.tiempo_restante)
-            } else {
-                const match = res.error.match(/espera (\d+) segundos/)
-                if (match) {
-                    startCountdown(parseInt(match[1]))
-                }
             }
         } else {
             toast.success("Te hemos enviado un nuevo código al correo.", { id: idCarga })

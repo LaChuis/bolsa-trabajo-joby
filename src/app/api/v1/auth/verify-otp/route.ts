@@ -1,21 +1,25 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { prisma } from "@/lib/prisma";
 import { signSessionToken } from "@/lib/session";
+import { registroDelAcceso } from "@/lib/registro/accesoPendiente";
+import { comprobarCodigo } from "@/lib/registro/codigoVerificacion";
 
 export const dynamic = "force-dynamic";
 
+const SIN_ACCESO = "Inicia sesión para terminar de verificar tu correo.";
+
 /**
  * POST /api/v1/auth/verify-otp — Verifica el código de 6 dígitos y devuelve JWT.
- * Misma lógica que verificarOTPAction (web) adaptada a móvil.
+ * Misma lógica que verificarOTPAction (web) adaptada a móvil. Pide el `tokenVerificacion` que da el
+ * login, no el correo (HZ-93), y el código deja de servir al quinto intento fallido (RN-CTA-04).
  */
 export async function POST(request: Request) {
     try {
         const body = await request.json().catch(() => null);
         const parsed = z
             .object({
-                email: z.string().trim().toLowerCase().email("Correo inválido"),
-                otp: z.string().min(6, "Código inválido").max(6, "Código inválido"),
+                tokenVerificacion: z.string({ message: SIN_ACCESO }).min(1, SIN_ACCESO),
+                otp: z.string().trim().length(6, "Código inválido"),
             })
             .safeParse(body);
         if (!parsed.success) {
@@ -24,37 +28,18 @@ export async function POST(request: Request) {
                 { status: 400 }
             );
         }
-        const { email, otp } = parsed.data;
+        const { tokenVerificacion, otp } = parsed.data;
 
-        const user = await prisma.user.findUnique({ where: { correo: email } });
-        if (!user) return NextResponse.json({ error: "Usuario no encontrado" }, { status: 404 });
-        if (user.verifiedAt) {
-            return NextResponse.json({ error: "Este correo ya está verificado." }, { status: 400 });
-        }
-        if (!user.otpCode || user.otpCode !== otp) {
-            return NextResponse.json({ error: "El código es incorrecto." }, { status: 400 });
-        }
-        if (!user.otpExpiresAt || new Date() > user.otpExpiresAt) {
-            await prisma.user.update({
-                where: { id: user.id },
-                data: { otpCode: null, otpExpiresAt: null },
-            });
+        const user = await registroDelAcceso(tokenVerificacion, "app");
+        if (!user) return NextResponse.json({ error: SIN_ACCESO }, { status: 401 });
+
+        const resultado = await comprobarCodigo(user, otp);
+        if (!resultado.ok) {
             return NextResponse.json(
-                { error: "El código ha expirado. Solicita uno nuevo." },
-                { status: 400 }
+                { error: resultado.error, agotado: resultado.agotado ?? false },
+                { status: resultado.agotado ? 429 : 400 }
             );
         }
-
-        await prisma.user.update({
-            where: { id: user.id },
-            data: {
-                verifiedAt: new Date(),
-                otpCode: null,
-                otpExpiresAt: null,
-                intentos_reenvio: 0,
-                ultimo_reenvio_at: null,
-            },
-        });
 
         const token = await signSessionToken(user.id);
         return NextResponse.json({

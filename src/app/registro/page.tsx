@@ -173,7 +173,7 @@ function RegistroContent() {
                 }
 
                 if (isEmpresa) {
-                    const verificacionCorreo = await verificarCorreoDisponibleRegistro(correo)
+                    const verificacionCorreo = await verificarCorreoDisponibleRegistro(correo, password)
                     if (!verificacionCorreo.disponible) {
                         if ("redirect" in verificacionCorreo && verificacionCorreo.redirect) {
                             router.push(verificacionCorreo.redirect)

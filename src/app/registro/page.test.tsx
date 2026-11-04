@@ -43,14 +43,15 @@ beforeEach(() => {
     vi.clearAllMocks();
     sessionStorage.clear();
     mocks.verificarCorreo.mockResolvedValue({ disponible: true });
-    mocks.registrarEmpresa.mockResolvedValue({ success: true, redirect: "/verificar-correo?email=negocio%40gmail.com" });
+    mocks.registrarEmpresa.mockResolvedValue({ success: true, redirect: "/verificar-correo" });
 });
 
 describe("formulario de registro de empresa", () => {
     it("RN-CTA-02 RN-EMP-02 con negocio@gmail.com pasa al paso 2", async () => {
         await llenarPaso1("negocio@gmail.com");
         expect(await screen.findByRole("button", { name: "Finalizar y Crear Cuenta" })).toBeInTheDocument();
-        expect(mocks.verificarCorreo).toHaveBeenCalledWith("negocio@gmail.com");
+        // RN-CTA-06: el paso 1 manda la contraseña para reconocer al dueño de un registro pendiente
+        expect(mocks.verificarCorreo).toHaveBeenCalledWith("negocio@gmail.com", CONTRASENA);
     });
 
     it("RN-CTA-07 con un correo sin @ no avanza", async () => {
@@ -70,7 +71,7 @@ describe("formulario de registro de empresa", () => {
         fireEvent.click(document.getElementById("aceptaTerminosEmpresa")!);
         fireEvent.click(screen.getByRole("button", { name: "Finalizar y Crear Cuenta" }));
 
-        await waitFor(() => expect(mocks.push).toHaveBeenCalledWith("/verificar-correo?email=negocio%40gmail.com"));
+        await waitFor(() => expect(mocks.push).toHaveBeenCalledWith("/verificar-correo"));
         expect(mocks.registrarEmpresa).toHaveBeenCalledWith(expect.objectContaining({ correo: "negocio@gmail.com", password: CONTRASENA }));
         const guardado = sessionStorage.getItem(CLAVE) ?? "";
         expect(JSON.parse(guardado)).toMatchObject({ correo: "negocio@gmail.com", nombre_comercial: "Tacos Don Luis" });

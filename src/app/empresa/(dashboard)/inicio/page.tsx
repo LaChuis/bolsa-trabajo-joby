@@ -19,7 +19,7 @@ export default async function EmpresaInicioPage() {
     });
     if (!usuario?.empresa) redirect("/login?tipo=empresa");
     if (!usuario.verifiedAt) {
-        redirect(`/verificar-correo?email=${encodeURIComponent(usuario.correo)}`);
+        redirect("/verificar-correo");
     }
 
     const empresa = await prisma.empresa.findUnique({

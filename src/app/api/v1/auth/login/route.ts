@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import bcrypt from "bcryptjs";
-import { prisma } from "@/lib/prisma";
 import { signSessionToken } from "@/lib/session";
+import { comprobarCredenciales } from "@/lib/auth/credenciales";
+import { ipDeEncabezados } from "@/lib/auth/conexion";
+import { firmarAcceso } from "@/lib/registro/accesoPendiente";
 
 export const dynamic = "force-dynamic";
 
@@ -10,13 +11,23 @@ const loginSchema = z.object({
     // HZ-10: el correo se busca sin espacios y en minúsculas, igual que en la web
     email: z.string().trim().toLowerCase().email("Correo inválido"),
     password: z.string().min(1, "La contraseña es obligatoria"),
-    tipo: z.enum(["estudiante", "empresa", "admin"]).default("estudiante"),
+    // RN-CTA-08: un tipo de acceso desconocido se rechaza (HZ-84)
+    tipo: z.enum(["estudiante", "empresa", "admin"], { message: "Acceso no válido." }).default("estudiante"),
 });
+
+const ROL_DEL_ACCESO = { estudiante: "ESTUDIANTE", empresa: "EMPRESA", admin: "ADMIN" } as const;
+// DEC-075: estos avisos solo salen con la contraseña correcta
+const AVISO_ACCESO_EQUIVOCADO = {
+    admin: "Este correo no tiene permisos de administrador.",
+    empresa: "Este correo no está registrado como empresa. ¿Intentaste iniciar sesión como estudiante?",
+    estudiante: "Este correo no está registrado como estudiante. ¿Intentaste iniciar sesión como empresa?",
+} as const;
 
 /**
  * POST /api/v1/auth/login — Inicio de sesión para app móvil.
- * Misma lógica que loginAction (web) pero devuelve JWT Bearer en JSON
- * en lugar de setear cookie httpOnly.
+ * Misma lógica que loginAction (web), con el mismo límite de intentos (RN-CTA-18), pero devuelve JWT
+ * Bearer en JSON en lugar de setear cookie httpOnly. Una cuenta sin verificar recibe
+ * `tokenVerificacion`, que piden `verify-otp` y `verify-otp/reenviar` en vez del correo (HZ-93).
  */
 export async function POST(request: Request) {
     try {
@@ -30,37 +41,17 @@ export async function POST(request: Request) {
         }
         const { email, password, tipo } = parsed.data;
 
-        const user = await prisma.user.findUnique({
-            where: { correo: email },
-            include: { estudiante: true, empresa: true },
-        });
-
-        if (!user) {
-            return NextResponse.json({ error: "Credenciales incorrectas." }, { status: 401 });
-        }
-
-        if (tipo === "admin" && user.rol !== "ADMIN") {
+        const credenciales = await comprobarCredenciales(email, password, ipDeEncabezados(request.headers));
+        if (!credenciales.ok) {
             return NextResponse.json(
-                { error: "Este correo no tiene permisos de administrador." },
-                { status: 403 }
+                { error: credenciales.error },
+                { status: credenciales.motivo === "bloqueo" ? 429 : 401 }
             );
         }
-        if (tipo === "empresa" && user.rol !== "EMPRESA") {
-            return NextResponse.json(
-                { error: "Este correo no está registrado como empresa. ¿Intentaste iniciar sesión como estudiante?" },
-                { status: 403 }
-            );
-        }
-        if (tipo === "estudiante" && user.rol !== "ESTUDIANTE") {
-            return NextResponse.json(
-                { error: "Este correo no está registrado como estudiante. ¿Intentaste iniciar sesión como empresa?" },
-                { status: 403 }
-            );
-        }
+        const user = credenciales.usuario;
 
-        const passwordMatch = await bcrypt.compare(password, user.password_hash);
-        if (!passwordMatch) {
-            return NextResponse.json({ error: "Credenciales incorrectas." }, { status: 401 });
+        if (user.rol !== ROL_DEL_ACCESO[tipo]) {
+            return NextResponse.json({ error: AVISO_ACCESO_EQUIVOCADO[tipo] }, { status: 403 });
         }
 
         if (user.deletedAt) {
@@ -78,24 +69,15 @@ export async function POST(request: Request) {
             );
         }
 
-        // Cuenta sin verificar: la app debe llevar al flujo OTP (verify-otp).
+        // Cuenta sin verificar: la app debe llevar al flujo OTP (verify-otp). El código y la espera de
+        // reenvío no se tocan (RN-CTA-04, HZ-06).
         if ((user.rol === "ESTUDIANTE" || user.rol === "EMPRESA") && !user.verifiedAt) {
-            if (user.otpExpiresAt && new Date() > user.otpExpiresAt) {
-                await prisma.user.update({
-                    where: { id: user.id },
-                    data: {
-                        otpCode: null,
-                        otpExpiresAt: null,
-                        intentos_reenvio: 0,
-                        ultimo_reenvio_at: null,
-                    },
-                });
-            }
             return NextResponse.json(
                 {
                     error: "Cuenta sin verificar",
                     requiereVerificacion: true,
                     email: user.correo,
+                    tokenVerificacion: await firmarAcceso(user, "app"),
                 },
                 { status: 403 }
             );

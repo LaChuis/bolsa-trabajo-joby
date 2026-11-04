@@ -1,28 +1,32 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
+import type { ReactElement } from "react";
 
 const mocks = vi.hoisted(() => ({
-    findUser: vi.fn(),
-    cookieGet: vi.fn(),
+    obtener: vi.fn(),
+    cookieHas: vi.fn(),
     redirect: vi.fn((destino: string) => { throw new Error(`NEXT_REDIRECT:${destino}`); }),
 }));
 
-vi.mock("@/lib/prisma", () => ({ prisma: { user: { findUnique: mocks.findUser } } }));
-vi.mock("next/headers", () => ({ cookies: vi.fn(async () => ({ get: mocks.cookieGet })) }));
+vi.mock("@/lib/registro/accesoPendiente", () => ({ obtenerRegistroPendiente: mocks.obtener }));
+vi.mock("next/headers", () => ({ cookies: vi.fn(async () => ({ has: mocks.cookieHas })) }));
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
 vi.mock("./OTPClient", () => ({ default: () => null }));
+vi.mock("@/lib/mail", () => ({ sendEmail: vi.fn() }));
 
 import VerificarCorreoPage from "./page";
 import { middleware } from "@/middleware";
 import { GET as limpiarCookie } from "./limpiar/route";
 
 const ANA = "ana@utchetumal.edu.mx";
-const verificada = { ultimo_reenvio_at: null, intentos_reenvio: 0, verifiedAt: new Date("2026-11-03T12:00:00Z") };
-const pendiente = { ultimo_reenvio_at: null, intentos_reenvio: 0, verifiedAt: null };
+const pendiente = { id: 3, correo: ANA, ultimo_reenvio_at: null, intentos_reenvio: 0, verifiedAt: null };
+
+type PropsPantalla = { email: string; redirect?: string; initialCooldown: number; isInitiallyBlocked: boolean };
 
 async function abrirPagina(params: Record<string, string>) {
     try {
-        return { pagina: await VerificarCorreoPage({ searchParams: Promise.resolve(params) }) };
+        const pagina = (await VerificarCorreoPage({ searchParams: Promise.resolve(params) })) as ReactElement<{ children: ReactElement<PropsPantalla> }>;
+        return { pantalla: pagina.props.children.props };
     } catch (error) {
         return { redirige: (error as Error).message.replace("NEXT_REDIRECT:", "") };
     }
@@ -30,35 +34,59 @@ async function abrirPagina(params: Record<string, string>) {
 
 beforeEach(() => {
     vi.clearAllMocks();
-    mocks.cookieGet.mockReturnValue(undefined);
+    mocks.cookieHas.mockReturnValue(false);
+    mocks.obtener.mockResolvedValue(null);
+});
+
+describe("/verificar-correo sin acceso al registro (HZ-93, HZ-95)", () => {
+    it("HZ-95 con solo ?email= no abre la pantalla de otra persona: pide iniciar sesión", async () => {
+        expect(await abrirPagina({ email: ANA })).toEqual({
+            redirige: "/verificar-correo/limpiar?desde=%2Flogin%3Faviso%3Dverificar",
+        });
+    });
+
+    it("HZ-93 con acceso, la pantalla usa el correo del acceso y no el de la dirección", async () => {
+        mocks.obtener.mockResolvedValue(pendiente);
+        const { pantalla } = await abrirPagina({ email: "otra@utchetumal.edu.mx" });
+        expect(pantalla).toMatchObject({ email: ANA, initialCooldown: 0, isInitiallyBlocked: false });
+    });
+
+    it.each([
+        ["https://google.com", undefined],
+        ["//evil.example", undefined],
+        ["/\\evil.example", undefined],
+        ["/v/abc123", "/v/abc123"],
+    ])("RN-CTA-09 el redirect %s llega a la pantalla como %s", async (redirect, esperado) => {
+        mocks.obtener.mockResolvedValue(pendiente);
+        const { pantalla } = await abrirPagina({ redirect });
+        expect(pantalla?.redirect).toBe(esperado);
+    });
+
+    it("RN-CTA-04 la espera de reenvío sale de la base: tras el cuarto reenvío, bloqueado", async () => {
+        mocks.obtener.mockResolvedValue({ ...pendiente, intentos_reenvio: 4, ultimo_reenvio_at: new Date() });
+        expect((await abrirPagina({})).pantalla).toMatchObject({ isInitiallyBlocked: true, initialCooldown: 0 });
+    });
 });
 
 describe("/verificar-correo con una cookie que ya no aplica (HZ-14)", () => {
-    it("con un correo ya verificado, manda a limpiar la cookie y conserva la página de origen", async () => {
-        mocks.findUser.mockResolvedValue(verificada);
-        expect(await abrirPagina({ email: ANA, desde: "/registro?tipo=empresa" })).toEqual({
+    it("con la cookie de un registro que ya no aplica, manda a limpiarla y conserva la página de origen", async () => {
+        mocks.cookieHas.mockReturnValue(true);
+        expect(await abrirPagina({ desde: "/registro?tipo=empresa" })).toEqual({
             redirige: "/verificar-correo/limpiar?desde=%2Fregistro%3Ftipo%3Dempresa",
         });
     });
 
-    it("con un correo que no existe, también", async () => {
-        mocks.findUser.mockResolvedValue(null);
-        expect(await abrirPagina({ email: "noexiste@utchetumal.edu.mx" })).toEqual({ redirige: "/verificar-correo/limpiar" });
-    });
-
-    it("con un registro pendiente muestra la pantalla del código y busca el correo en minúsculas", async () => {
-        mocks.findUser.mockResolvedValue(pendiente);
-        const resultado = await abrirPagina({ email: "Ana@UTChetumal.edu.mx" });
-        expect(resultado.redirige).toBeUndefined();
-        expect(mocks.findUser).toHaveBeenCalledWith(expect.objectContaining({ where: { correo: ANA } }));
+    it("sin página de origen, la limpia y vuelve al login", async () => {
+        mocks.cookieHas.mockReturnValue(true);
+        expect(await abrirPagina({})).toEqual({ redirige: "/verificar-correo/limpiar" });
     });
 
     it.each(["/", "/login", "/registro"])("HZ-14 con la cookie de un correo verificado, %s termina cargando normal", async (ruta) => {
-        mocks.findUser.mockResolvedValue(verificada);
-        let cookie: string | undefined = ANA;
+        let cookie: string | undefined = "token-de-una-cuenta-verificada";
         let url = new URL(`http://localhost${ruta}`);
 
         for (let salto = 0; salto < 5; salto++) {
+            mocks.cookieHas.mockReturnValue(Boolean(cookie));
             const encabezados = cookie ? { headers: { cookie: `registro_pendiente=${cookie}` } } : undefined;
             if (url.pathname === "/verificar-correo/limpiar") {
                 const respuesta = limpiarCookie(new NextRequest(url, encabezados));

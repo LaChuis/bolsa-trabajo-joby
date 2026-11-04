@@ -16,7 +16,7 @@ export default async function EmpresaLayout({ children }: { children: React.Reac
     }
 
     if (!usuario.verifiedAt) {
-        redirect(`/verificar-correo?email=${encodeURIComponent(usuario.correo)}`);
+        redirect("/verificar-correo");
     }
 
     const empresa = await prisma.empresa.findUnique({

@@ -1,46 +1,44 @@
 // Utilidades de servidor de los registros pendientes. NO lleva "use server": no son endpoints, las
 // usan las acciones de registro (mismo patrón que `perfil/_shared.ts`).
-import { cookies } from "next/headers";
 import type { User } from "@prisma/client";
-import { reenviarOTPAction } from "./auth";
-import {
-    COOKIE_REGISTRO_PENDIENTE,
-    MINUTOS_COOKIE_REGISTRO_PENDIENTE,
-    codigoVencido,
-} from "@/lib/registro/registroPendiente";
+import { comprobarCredenciales } from "@/lib/auth/credenciales";
+import { ipDeLaPeticion } from "@/lib/auth/conexion";
+import { establecerAccesoPendiente } from "@/lib/registro/accesoPendiente";
+import { codigoUtilizable, reenviarCodigo } from "@/lib/registro/codigoVerificacion";
+import { CORREO_YA_REGISTRADO, rutaPantallaCodigo } from "@/lib/registro/registroPendiente";
 
 export type ResultadoRegistro =
     | { success: true; redirect: string; error?: undefined }
     | { success: false; error: string; redirect?: undefined };
 
-export async function establecerCookieRegistroPendiente(correo: string) {
-    const cookieStore = await cookies();
-    cookieStore.set(COOKIE_REGISTRO_PENDIENTE, correo, {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-        maxAge: MINUTOS_COOKIE_REGISTRO_PENDIENTE * 60,
-        sameSite: "lax",
-        path: "/",
-    });
+/** Tras crear el registro, este navegador queda con acceso a su pantalla del código (HZ-93). */
+export async function establecerCookieRegistroPendiente(usuario: Pick<User, "id" | "correo">) {
+    await establecerAccesoPendiente(usuario);
 }
 
-type RegistroPendiente = Pick<User, "correo" | "otpCode" | "otpExpiresAt">;
-
 /**
- * Registrarse otra vez con el correo de un registro pendiente no cambia su contraseña ni sus datos
- * (RN-CTA-06): solo lleva a la pantalla del código. Si el código ya venció, pide uno nuevo con la
- * espera de reenvío vigente; el correo siempre va al dueño de ese registro.
+ * Volver a registrarse con el correo de un registro pendiente no cambia su contraseña ni sus datos
+ * (RN-CTA-06). Con la misma contraseña, lleva a la pantalla del código: si el código ya no sirve, pide
+ * uno nuevo con la espera de reenvío vigente, y el correo siempre va al dueño de ese registro. Con otra
+ * contraseña (o con el login bloqueado), dice lo mismo que con una cuenta verificada (HZ-93).
  */
 export async function llevarAPantallaDeCodigo(
-    pendiente: RegistroPendiente,
-    sufijoRedirect = "",
+    pendiente: Pick<User, "correo" | "rol">,
+    password: string,
+    redirect?: string,
 ): Promise<ResultadoRegistro> {
-    const destino = `/verificar-correo?email=${encodeURIComponent(pendiente.correo)}${sufijoRedirect}`;
-    if (pendiente.otpCode && !codigoVencido(pendiente.otpExpiresAt)) {
-        await establecerCookieRegistroPendiente(pendiente.correo);
-        return { success: true, redirect: `${destino}&status=already_sent` };
+    if (pendiente.rol !== "ESTUDIANTE" && pendiente.rol !== "EMPRESA") return { success: false, error: CORREO_YA_REGISTRADO };
+    const credenciales = await comprobarCredenciales(pendiente.correo, password, await ipDeLaPeticion());
+    if (!credenciales.ok) return { success: false, error: CORREO_YA_REGISTRADO };
+    const usuario = credenciales.usuario;
+
+    if (codigoUtilizable(usuario)) {
+        await establecerAccesoPendiente(usuario);
+        return { success: true, redirect: rutaPantallaCodigo({ status: "already_sent", redirect }) };
     }
-    const reenvio = await reenviarOTPAction(pendiente.correo);
-    if (reenvio.error) return { success: false, error: reenvio.error };
-    return { success: true, redirect: destino };
+    const reenvio = await reenviarCodigo(usuario);
+    // Con la espera o los reenvíos agotados, la pantalla del código muestra cuánto falta
+    if (!reenvio.ok && !reenvio.tiempo_restante && !reenvio.bloqueado) return { success: false, error: reenvio.error };
+    await establecerAccesoPendiente(usuario);
+    return { success: true, redirect: rutaPantallaCodigo({ redirect }) };
 }
