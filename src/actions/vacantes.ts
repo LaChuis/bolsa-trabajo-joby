@@ -6,7 +6,7 @@ import { EstatusVacante, type Empresa, type Prisma, type Vacante } from "@prisma
 import { getSession } from "@/lib/session"
 import { bloquearCuentaActor, contarOcupacionVigente, ejecutarTransaccionSeleccion, ErrorProcesoSeleccion } from "@/lib/postulaciones/transaccion"
 import { esFechaCierreVacanteValida, parseFechaLimiteVacanteToLocalDate } from "@/lib/vacanteFechaLimite"
-import { fechaLimiteVigente } from "@/lib/vacanteEstatus"
+import { fechaLimiteVigente } from "@/lib/fechasChetumal"
 import { encodeId } from "@/lib/hash"
 import { urlCortaVacante, urlPerfilPublicoVacante } from "@/lib/vacanteUrls"
 

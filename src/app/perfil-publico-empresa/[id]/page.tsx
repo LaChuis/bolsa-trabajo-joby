@@ -33,6 +33,7 @@ import PublicacionCard from "@/components/comunidad/PublicacionCard";
 import { obtenerTestimoniosEmpresaAction } from "@/actions/empresas/testimonios";
 import SeccionTestimoniosEmpresa from "@/components/empresa/SeccionTestimoniosEmpresa";
 import { leerIntencionPostular } from "@/lib/intentPostulacion";
+import { esVisibleParaEstudiantes, filtroFechaLimiteVigente } from "@/lib/vacanteEstatus";
 
 interface Params {
     params: Promise<{ id: string }>;
@@ -103,10 +104,11 @@ export default async function EmpresaPublicPage({ params, searchParams }: Params
             estado: true,
             enlaces: true,
             fotos_empresa: true,
+            estatus_verificacion: true,
             vacantes: {
                 where: {
                     estatus: "ABIERTA",
-                    OR: [{ fecha_limite: null }, { fecha_limite: { gte: new Date() } }],
+                    AND: [filtroFechaLimiteVigente()],
                 },
                 select: {
                     id: true,
@@ -118,6 +120,8 @@ export default async function EmpresaPublicPage({ params, searchParams }: Params
                     sueldo_min: true,
                     sueldo_max: true,
                     horario: true,
+                    estatus: true,
+                    fecha_limite: true,
                     createdAt: true
                 },
                 orderBy: { createdAt: "desc" }
@@ -165,6 +169,8 @@ export default async function EmpresaPublicPage({ params, searchParams }: Params
                 sueldo_min: true,
                 sueldo_max: true,
                 horario: true,
+                estatus: true,
+                fecha_limite: true,
                 createdAt: true
             }
         });
@@ -176,6 +182,11 @@ export default async function EmpresaPublicPage({ params, searchParams }: Params
     const otrasVacantes = highlightedVacante
         ? empresa.vacantes.filter(v => v.id !== highlightedVacante.id)
         : empresa.vacantes;
+
+    // RN-VAC-04: el botón decide con la misma regla que la acción de postular.
+    const recibePostulaciones = highlightedVacante
+        ? esVisibleParaEstudiantes({ ...highlightedVacante, empresa })
+        : false;
 
     const session = await getSession();
     const intentActivo = await leerIntencionPostular();
@@ -556,6 +567,7 @@ export default async function EmpresaPublicPage({ params, searchParams }: Params
                                             tieneCVPerfil={tieneCVPerfil}
                                             tipoContrato={highlightedVacante.tipo_contrato}
                                             yaPostulado={yaPostulado}
+                                            recibePostulaciones={recibePostulaciones}
                                             isLoggedIn={!!session}
                                             esPerfilCompleto={esPerfilCompleto}
                                             autoAbrirModal={intentParaEstaVacante && esPerfilCompleto && !!session}

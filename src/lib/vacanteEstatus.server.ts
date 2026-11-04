@@ -1,8 +1,11 @@
 import { EstatusVacante } from "@prisma/client"
 import { ejecutarTransaccionSeleccion, ErrorProcesoSeleccion } from "@/lib/postulaciones/transaccion"
-import { inicioDeHoyLocal } from "@/lib/vacanteEstatus"
+import { corteFechaLimiteVigente } from "@/lib/fechasChetumal"
 
-/** Marca ABIERTA/PAUSADA con fecha pasada como VENCIDA (lazy sync). Solo servidor. */
+/**
+ * Marca ABIERTA/PAUSADA con fecha pasada como VENCIDA (lazy sync). Solo servidor. Usa el mismo corte
+ * que la tarea diaria: una fecha límite anterior a hoy en Chetumal ya venció (RN-VAC-04).
+ */
 export async function sincronizarVacantesVencidas(empresaId?: number) {
     await ejecutarTransaccionSeleccion(async (tx) => {
         const empresas = await tx.empresa.findMany({
@@ -11,7 +14,7 @@ export async function sincronizarVacantesVencidas(empresaId?: number) {
         })
         for (const empresa of empresas) {
             await tx.$queryRaw`SELECT id FROM "Empresa" WHERE id = ${empresa.id} FOR UPDATE`
-            const inicioHoy = inicioDeHoyLocal()
+            const inicioHoy = corteFechaLimiteVigente()
             const candidatas = await tx.vacante.findMany({
                 where: { empresaId: empresa.id, estatus: { in: [EstatusVacante.ABIERTA, EstatusVacante.PAUSADA] }, fecha_limite: { lt: inicioHoy } },
                 select: { id: true }, orderBy: { id: "asc" },

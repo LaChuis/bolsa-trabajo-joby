@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ChevronRight, CheckCircle2 } from "lucide-react";
+import { ChevronRight, CheckCircle2, CalendarX2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import ModalPostulacion from "./ModalPostulacion";
 import Link from "next/link";
@@ -17,6 +17,8 @@ interface PostularButtonProps {
     tieneCVPerfil: boolean;
     tipoContrato?: import("@prisma/client").TipoContrato;
     yaPostulado?: boolean;
+    /** RN-VAC-04: abierta, de empresa aprobada y dentro de su fecha límite (`esVisibleParaEstudiantes`). */
+    recibePostulaciones?: boolean;
     isLoggedIn?: boolean;
     esPerfilCompleto?: boolean;
     autoAbrirModal?: boolean;
@@ -30,6 +32,7 @@ export default function PostularButton({
     tieneCVPerfil,
     tipoContrato,
     yaPostulado: inicial,
+    recibePostulaciones = true,
     isLoggedIn = true,
     esPerfilCompleto = true,
     autoAbrirModal = false,
@@ -44,12 +47,12 @@ export default function PostularButton({
     const [cargandoIntent, setCargandoIntent] = useState(false);
 
     useEffect(() => {
-        if (autoAbrirModal && isLoggedIn && esPerfilCompleto && !inicial) {
+        if (autoAbrirModal && recibePostulaciones && isLoggedIn && esPerfilCompleto && !inicial) {
             const id = window.setTimeout(() => setShowModal(true), 0);
             return () => window.clearTimeout(id);
         }
         return;
-    }, [autoAbrirModal, isLoggedIn, esPerfilCompleto, inicial]);
+    }, [autoAbrirModal, recibePostulaciones, isLoggedIn, esPerfilCompleto, inicial]);
 
     const handleSuccess = () => {
         window.location.reload();
@@ -80,6 +83,19 @@ export default function PostularButton({
             >
                 <CheckCircle2 className="w-6 h-6" />
                 Solicitud Enviada con Éxito
+            </button>
+        );
+    }
+
+    if (!recibePostulaciones) {
+        return (
+            <button
+                type="button"
+                disabled
+                className="w-full py-5 font-black rounded-[24px] text-xl flex items-center justify-center gap-3 bg-gray-50 text-gray-500 border border-gray-200 cursor-not-allowed shadow-none px-8"
+            >
+                <CalendarX2 className="w-6 h-6" />
+                Esta vacante ya no recibe postulaciones
             </button>
         );
     }

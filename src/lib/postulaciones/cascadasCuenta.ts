@@ -1,5 +1,5 @@
 import { EstatusVacante, Prisma } from "@prisma/client";
-import { fechaLimiteVigente } from "@/lib/vacanteEstatus";
+import { fechaLimiteVigente } from "@/lib/fechasChetumal";
 import { ErrorProcesoSeleccion, ejecutarTransaccionSeleccion } from "./transaccion";
 
 export async function bloquearCuentaCascada(tx: Prisma.TransactionClient, usuarioId: number) {

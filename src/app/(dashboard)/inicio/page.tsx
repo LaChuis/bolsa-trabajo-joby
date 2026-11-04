@@ -13,6 +13,7 @@ import {
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 import { urlPerfilPublicoVacante } from "@/lib/vacanteUrls";
+import { filtroFechaLimiteVigente } from "@/lib/vacanteEstatus";
 import { calcularProgresoEstudiante } from "@/lib/perfilEstudiante";
 import { obtenerEstudianteYSincronizarHito } from "@/lib/syncPerfilEstudiante";
 import BienvenidaPerfilCompleto from "./BienvenidaPerfilCompleto";
@@ -74,7 +75,7 @@ export default async function InicioPage(props: { searchParams?: Promise<{ [key:
             estatus_verificacion: "APROBADA",
         },
         AND: [
-            { OR: [{ fecha_limite: null }, { fecha_limite: { gte: new Date() } }] }
+            filtroFechaLimiteVigente()
         ]
     };
 

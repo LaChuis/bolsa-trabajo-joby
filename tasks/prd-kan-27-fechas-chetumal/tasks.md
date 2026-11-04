@@ -12,13 +12,13 @@ advertencias) y con la suite en `TZ=UTC` y en `TZ=America/Cancun`. `npm run buil
   - [x] 1.4 `fechaGuardadaComoCalendario` acepta `Date | string | number`
   - [x] 1.5 Pruebas RN-GEN-04 y RN-VAC-04 con reloj fijo (19:00 del día anterior, 23:59, 00:00 y 20:00;
         00:00Z y 05:00Z; calendario frente a instante)
-- [ ] 2.0 Una sola regla de fecha límite
-  - [ ] 2.1 `vacanteEstatus.ts`: usa el módulo; agrega `filtroFechaLimiteVigente`; quita `inicioDeHoyLocal`
-  - [ ] 2.2 Filtros de catálogo, inicio, `GET /api/vacantes`, perfil público, TV e indicadores
-  - [ ] 2.3 `actions/intentPostulacion.ts`, `actions/vacantes.ts` (reactivar), `cascadasCuenta.ts`
-  - [ ] 2.4 `vacanteEstatus.server.ts` con el corte de Chetumal
-  - [ ] 2.5 `PostularButton` con `recibePostulaciones` y el perfil público que lo calcula
-  - [ ] 2.6 Pruebas: `vacanteEstatus`, intención, postular, vencimiento al abrir, botón
+- [x] 2.0 Una sola regla de fecha límite
+  - [x] 2.1 `vacanteEstatus.ts`: usa el módulo; agrega `filtroFechaLimiteVigente`; quita `inicioDeHoyLocal`
+  - [x] 2.2 Filtros de catálogo, inicio, `GET /api/vacantes`, perfil público, TV e indicadores
+  - [x] 2.3 `actions/intentPostulacion.ts`, `actions/vacantes.ts` (reactivar), `cascadasCuenta.ts`
+  - [x] 2.4 `vacanteEstatus.server.ts` con el corte de Chetumal
+  - [x] 2.5 `PostularButton` con `recibePostulaciones` y el perfil público que lo calcula
+  - [x] 2.6 Pruebas: `vacanteEstatus`, intención, postular, vencimiento al abrir, botón
 - [ ] 3.0 "Como mínimo mañana" y cómo se guarda la fecha límite
   - [ ] 3.1 `vacanteFechaLimite.ts` sobre el módulo; `fechaLimiteParaGuardar` (00:00Z)
   - [ ] 3.2 `vacanteForm.ts`: `fechaLimiteParaFormulario`

@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma"
 import { encodeId as encodeIdSqids } from "@/lib/utils/hash"
 import { encodeId } from "@/lib/hash"
 import { ModalidadTrabajo, TipoContrato, Prisma } from "@prisma/client"
+import { filtroFechaLimiteVigente } from "@/lib/vacanteEstatus"
 
 export const dynamic = "force-dynamic"
 
@@ -48,12 +49,7 @@ export async function GET(request: NextRequest) {
                     estatus_verificacion: "APROBADA",
                 },
             },
-            {
-                OR: [
-                    { fecha_limite: null },
-                    { fecha_limite: { gte: new Date() } },
-                ],
-            },
+            filtroFechaLimiteVigente(),
         ]
 
         // Filtro por texto libre

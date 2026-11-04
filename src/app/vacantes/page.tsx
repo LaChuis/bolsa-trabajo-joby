@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { encodeId } from "@/lib/hash";
 import { ModalidadTrabajo, TipoContrato } from "@prisma/client";
 import type { Prisma } from "@prisma/client";
+import { filtroFechaLimiteVigente } from "@/lib/vacanteEstatus";
 
 interface SearchParams {
     q?: string;
@@ -67,9 +68,7 @@ export default async function VacantesPublicasPage({
     const conditions: Prisma.VacanteWhereInput[] = [
         { estatus: "ABIERTA" },
         { empresa: { estatus_verificacion: "APROBADA" } },
-        {
-            OR: [{ fecha_limite: null }, { fecha_limite: { gte: new Date() } }],
-        },
+        filtroFechaLimiteVigente(),
     ];
 
     if (q) {
