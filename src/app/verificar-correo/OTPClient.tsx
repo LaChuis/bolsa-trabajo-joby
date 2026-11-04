@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect, KeyboardEvent, ClipboardEvent } from "react"
 import { useRouter } from "next/navigation"
-import { reenviarOTPAction, verificarOTPAction, establecerCookieRegistroPendienteAction, cancelarRegistroPendienteAction, prepararModificacionCorreoAction } from "@/actions/auth"
+import { reenviarOTPAction, verificarOTPAction, establecerCookieRegistroPendienteAction, prepararModificacionCorreoAction } from "@/actions/auth"
 import { toast } from "sonner"
 import { ArrowLeft, Loader2, Mail } from "lucide-react"
 import Link from "next/link"

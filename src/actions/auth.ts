@@ -7,9 +7,8 @@ import { redirect } from "next/navigation"
 import { sendEmail } from "@/lib/mail"
 import { leerIntencionPostular } from "@/lib/intentPostulacion"
 import { esRutaInternaPermitida } from "@/lib/intentPostulacion"
-import { eliminarCuentaNoVerificada } from "@/lib/postulaciones/cascadasCuenta"
-import { ErrorProcesoSeleccion } from "@/lib/postulaciones/transaccion"
 import { formatearInstante } from "@/lib/fechasChetumal"
+import { normalizarCorreo } from "@/lib/registro/esquemas"
 
 
 export async function loginAction(formData: FormData) {
@@ -129,8 +128,9 @@ export async function mobileLogoutAction() {
 // -----------------------------------------------------------------------------
 // VERIFICAR OTP
 // -----------------------------------------------------------------------------
-export async function verificarOTPAction(email: string, otpOriginal: string) {
+export async function verificarOTPAction(correo: string, otpOriginal: string) {
   try {
+    const email = normalizarCorreo(correo)
     const user = await prisma.user.findUnique({ where: { correo: email } })
     if (!user) return { error: "Usuario no encontrado" }
 
@@ -197,8 +197,9 @@ function getCooldownDuration(attempts: number): number {
   }
 }
 
-export async function reenviarOTPAction(email: string) {
+export async function reenviarOTPAction(correo: string) {
   try {
+    const email = normalizarCorreo(correo)
     const user = await prisma.user.findUnique({ where: { correo: email } })
     if (!user) return { error: "Usuario no encontrado" }
     if (user.verifiedAt) return { error: "Usuario ya está verificado." }
@@ -275,8 +276,9 @@ export async function reenviarOTPAction(email: string) {
 // -----------------------------------------------------------------------------
 // ESTABLECER COOKIE DE REGISTRO PENDIENTE (SEGURO PARA NAVEGACIÓN CRUZADA)
 // -----------------------------------------------------------------------------
-export async function establecerCookieRegistroPendienteAction(email: string) {
+export async function establecerCookieRegistroPendienteAction(correo: string) {
   try {
+    const email = normalizarCorreo(correo)
     const user = await prisma.user.findUnique({ where: { correo: email } })
     if (!user || user.verifiedAt) {
       return { error: "Usuario inválido o ya verificado" }
@@ -345,46 +347,12 @@ export async function reactivarCuentaAction(formData: FormData) {
   }
 }
 
-// -----------------------------------------------------------------------------
-// CANCELAR REGISTRO PENDIENTE (ELIMINAR USUARIO EN LIMBO)
-// -----------------------------------------------------------------------------
-export async function cancelarRegistroPendienteAction(email: string) {
+// "Modificar correo": regresa al formulario sin borrar el registro anterior (RN-CTA-06). Ese registro
+// se queda hasta que su código venza (DEC-074) o hasta la limpieza de los 7 días (RN-CTA-05).
+export async function prepararModificacionCorreoAction(correo: string) {
   try {
     const user = await prisma.user.findUnique({
-      where: { correo: email },
-      select: { id: true, verifiedAt: true, rol: true }
-    })
-
-    if (!user) {
-      return { success: true }
-    }
-
-    if (user.verifiedAt) {
-      return { error: "No se puede cancelar un registro ya verificado" }
-    }
-
-    // 1. Eliminar el usuario (por onDelete: Cascade, se borra Estudiante/Empresa)
-    if (!await eliminarCuentaNoVerificada(user.id)) {
-      return { error: "El registro cambió o ya fue verificado. Vuelve a intentarlo." }
-    }
-
-    // 2. Borrar la cookie del navegador actual
-    const cookieStore = await cookies()
-    cookieStore.delete("registro_pendiente")
-
-    return { success: true, rol: user.rol }
-  } catch (error) {
-    console.error("Error al cancelar registro:", error)
-    if (error instanceof ErrorProcesoSeleccion) return { error: error.message }
-    return { error: "Error al cancelar el registro en el servidor" }
-  }
-}
-
-// Acción para preparar la modificación de correo sin eliminar el usuario
-export async function prepararModificacionCorreoAction(email: string) {
-  try {
-    const user = await prisma.user.findUnique({
-      where: { correo: email },
+      where: { correo: normalizarCorreo(correo) },
       select: { rol: true }
     })
 

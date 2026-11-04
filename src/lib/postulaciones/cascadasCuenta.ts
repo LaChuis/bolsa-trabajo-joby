@@ -1,5 +1,6 @@
 import { EstatusVacante, Prisma } from "@prisma/client";
 import { fechaLimiteVigente } from "@/lib/fechasChetumal";
+import { codigoVencido } from "@/lib/registro/registroPendiente";
 import { ErrorProcesoSeleccion, ejecutarTransaccionSeleccion } from "./transaccion";
 
 export async function bloquearCuentaCascada(tx: Prisma.TransactionClient, usuarioId: number) {
@@ -145,20 +146,25 @@ export async function liberarPlazasPorSuspensionEstudiante(
     return asignaciones.length;
 }
 
-export async function eliminarCuentaNoVerificada(usuarioId: number, otpExpiradoEsperado?: Date) {
+/**
+ * Borra un registro pendiente cuyo código ya venció, para liberar su matrícula o RFC (RN-CTA-06,
+ * DEC-074). `otpExpiradoEsperado` es la expiración que se leyó (`null` si ya se había borrado): si
+ * cambió o el código volvió a estar vigente, no borra nada. No hay forma de borrar un pendiente con
+ * el código vigente.
+ */
+export async function eliminarCuentaNoVerificada(usuarioId: number, otpExpiradoEsperado: Date | null) {
     return ejecutarTransaccionSeleccion(async (tx) => {
         const usuario = await bloquearCuentaCascada(tx, usuarioId);
         const ahora = new Date();
-        if (!usuario || usuario.verifiedAt !== null || (otpExpiradoEsperado && (
-            !usuario.otpExpiresAt || usuario.otpExpiresAt.getTime() !== otpExpiradoEsperado.getTime() ||
-            usuario.otpExpiresAt >= ahora
-        ))) return false;
+        if (!usuario || usuario.verifiedAt !== null) return false;
+        const mismaExpiracion = usuario.otpExpiresAt?.getTime() === otpExpiradoEsperado?.getTime();
+        if (!mismaExpiracion || !codigoVencido(usuario.otpExpiresAt, ahora)) return false;
         const ids = await bloquearCascadasCuenta(tx, usuarioId);
         await omitirOutboxCuenta(tx, ids);
         const eliminado = await tx.user.deleteMany({ where: {
             id: usuarioId,
             verifiedAt: null,
-            ...(otpExpiradoEsperado ? { otpExpiresAt: { equals: otpExpiradoEsperado, lt: new Date() } } : {}),
+            otpExpiresAt: otpExpiradoEsperado ? { equals: otpExpiradoEsperado, lt: new Date() } : null,
         } });
         // Un conflicto debe abortar tambien la supresion de outbox.
         if (eliminado.count !== 1) throw new ErrorProcesoSeleccion("El registro cambió. Vuelve a intentarlo.");
