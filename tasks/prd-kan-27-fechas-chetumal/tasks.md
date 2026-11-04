@@ -5,12 +5,12 @@ advertencias) y con la suite en `TZ=UTC` y en `TZ=America/Cancun`. `npm run buil
 
 ## Tareas
 
-- [ ] 1.0 Módulo de fechas (`src/lib/fechasChetumal.ts`)
-  - [ ] 1.1 `mananaEnChetumal`, `anioEnChetumal`, `finDelDiaEnChetumal`, `esFechaCalendario`
-  - [ ] 1.2 `fechaLimiteVigente` y `corteFechaLimiteVigente` (RN-VAC-04)
-  - [ ] 1.3 `formatearFechaCalendario` con formato, `formatearFechaGuardada`, `formatearInstante`
-  - [ ] 1.4 `fechaGuardadaComoCalendario` acepta `Date | string | number`
-  - [ ] 1.5 Pruebas RN-GEN-04 y RN-VAC-04 con reloj fijo (19:00 del día anterior, 23:59, 00:00 y 20:00;
+- [x] 1.0 Módulo de fechas (`src/lib/fechasChetumal.ts`)
+  - [x] 1.1 `mananaEnChetumal`, `anioEnChetumal`, `finDelDiaEnChetumal`, `esFechaCalendario`
+  - [x] 1.2 `fechaLimiteVigente` y `corteFechaLimiteVigente` (RN-VAC-04)
+  - [x] 1.3 `formatearFechaCalendario` con formato, `formatearFechaGuardada`, `formatearInstante`
+  - [x] 1.4 `fechaGuardadaComoCalendario` acepta `Date | string | number`
+  - [x] 1.5 Pruebas RN-GEN-04 y RN-VAC-04 con reloj fijo (19:00 del día anterior, 23:59, 00:00 y 20:00;
         00:00Z y 05:00Z; calendario frente a instante)
 - [ ] 2.0 Una sola regla de fecha límite
   - [ ] 2.1 `vacanteEstatus.ts`: usa el módulo; agrega `filtroFechaLimiteVigente`; quita `inicioDeHoyLocal`

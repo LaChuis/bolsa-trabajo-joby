@@ -1,15 +1,23 @@
 /**
- * Fechas de calendario en hora de Chetumal (DEC-061, RN-GEN-04).
+ * Fechas en hora de Chetumal (DEC-061, RN-GEN-04): el único módulo de fechas de Joby.
  *
- * Módulo mínimo para la tarea diaria (KAN-28): KAN-27 lo extiende y migra el resto del código.
- * Una fecha de calendario es un texto "AAAA-MM-DD"; así se compara y se suma sin depender de la
- * zona horaria del servidor.
+ * Hay dos tipos de valor y cada uno se lee distinto:
+ * - **Fecha de calendario** (sin hora): `Vacante.fecha_limite`, inicio y fin de una experiencia o un
+ *   proyecto. Se guarda como un instante y se lee con los getters UTC (`fechaGuardadaComoCalendario`);
+ *   se muestra desde esa fecha, nunca convertida a Chetumal.
+ * - **Instante**: `createdAt`, `expiraAt`, etc. Se muestra en hora de Chetumal (`formatearInstante`).
+ *
+ * Dentro del módulo, una fecha de calendario es un texto "AAAA-MM-DD"; así se compara y se suma sin
+ * depender de la zona horaria del servidor ni del navegador. Sirve en servidor y en cliente.
  */
 
 export const ZONA_HORARIA_CHETUMAL = "America/Cancun";
 
 /** Fecha de calendario "AAAA-MM-DD". */
 export type FechaCalendario = string;
+
+/** Lo que llega de Prisma (`Date`), de props serializadas o de JSON (`string`) o de `Date.now()`. */
+export type EntradaFecha = Date | string | number;
 
 const MS_POR_DIA = 24 * 60 * 60 * 1000;
 const FORMATO_FECHA_CALENDARIO = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -20,9 +28,50 @@ const partesEnChetumal = new Intl.DateTimeFormat("en-US", {
     hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
 });
 
-const formatoLegible = new Intl.DateTimeFormat("es-MX", {
-    timeZone: "UTC", day: "numeric", month: "long", year: "numeric",
-});
+const OPCIONES_FECHA = {
+    /** 3 de noviembre de 2026 */
+    larga: { day: "numeric", month: "long", year: "numeric" },
+    /** 3 nov 2026 */
+    corta: { day: "numeric", month: "short", year: "numeric" },
+    /** 3/11/2026 */
+    numerica: { day: "numeric", month: "numeric", year: "numeric" },
+    /** 3 nov */
+    diaMes: { day: "numeric", month: "short" },
+    /** 3 de noviembre */
+    diaMesLargo: { day: "numeric", month: "long" },
+    /** nov 2026 */
+    mesAnio: { month: "short", year: "numeric" },
+} as const satisfies Record<string, Intl.DateTimeFormatOptions>;
+
+const OPCIONES_SOLO_INSTANTE = {
+    /** 14:05 */
+    hora: { hour: "2-digit", minute: "2-digit", hourCycle: "h23" },
+    /** 3 nov, 14:05 */
+    diaMesHora: { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" },
+    /** 3 nov 2026, 14:05 */
+    fechaHora: { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" },
+} as const satisfies Record<string, Intl.DateTimeFormatOptions>;
+
+/** Formatos de una fecha de calendario (y de la parte de fecha de un instante). */
+export type FormatoFecha = keyof typeof OPCIONES_FECHA;
+/** Formatos de un instante: los de fecha más los que llevan hora. */
+export type FormatoInstante = FormatoFecha | keyof typeof OPCIONES_SOLO_INSTANTE;
+
+const OPCIONES_FORMATO: Record<FormatoInstante, Intl.DateTimeFormatOptions> = {
+    ...OPCIONES_FECHA,
+    ...OPCIONES_SOLO_INSTANTE,
+};
+
+const formateadores = new Map<string, Intl.DateTimeFormat>();
+
+function obtenerFormateador(formato: FormatoInstante, zona: string): Intl.DateTimeFormat {
+    const clave = `${formato}|${zona}`;
+    const existente = formateadores.get(clave);
+    if (existente) return existente;
+    const nuevo = new Intl.DateTimeFormat("es-MX", { ...OPCIONES_FORMATO[formato], timeZone: zona });
+    formateadores.set(clave, nuevo);
+    return nuevo;
+}
 
 function leerFecha(fecha: FechaCalendario) {
     const coincidencia = FORMATO_FECHA_CALENDARIO.exec(fecha);
@@ -40,6 +89,12 @@ function aFechaCalendario(msUTC: number): FechaCalendario {
     return new Date(msUTC).toISOString().slice(0, 10);
 }
 
+/** `null` si la entrada no es una fecha válida. */
+function aInstante(entrada: EntradaFecha): Date | null {
+    const instante = entrada instanceof Date ? entrada : new Date(entrada);
+    return Number.isNaN(instante.getTime()) ? null : instante;
+}
+
 function relojEnChetumal(instante: Date) {
     const partes = Object.fromEntries(
         partesEnChetumal.formatToParts(instante).map(({ type, value }) => [type, Number(value)]),
@@ -50,15 +105,33 @@ function relojEnChetumal(instante: Date) {
     };
 }
 
+/** El texto es una fecha "AAAA-MM-DD" que existe (sin rodamiento: "2026-02-30" no lo es). */
+export function esFechaCalendario(texto: string): texto is FechaCalendario {
+    const coincidencia = FORMATO_FECHA_CALENDARIO.exec(texto);
+    if (!coincidencia) return false;
+    const [, anio, mes, dia] = coincidencia.map(Number);
+    return aFechaCalendario(Date.UTC(anio, mes - 1, dia)) === texto;
+}
+
 /** Fecha de Chetumal en la que cae un instante. */
-export function fechaEnChetumal(instante: Date): FechaCalendario {
-    const { anio, mes, dia } = relojEnChetumal(instante);
+export function fechaEnChetumal(instante: EntradaFecha): FechaCalendario {
+    const { anio, mes, dia } = relojEnChetumal(new Date(instante));
     return aFechaCalendario(Date.UTC(anio, mes - 1, dia));
 }
 
 /** Fecha de hoy en Chetumal. */
 export function hoyEnChetumal(ahora: Date = new Date()): FechaCalendario {
     return fechaEnChetumal(ahora);
+}
+
+/** Fecha de mañana en Chetumal: el "como mínimo mañana" de la fecha límite (DEC-061). */
+export function mananaEnChetumal(ahora: Date = new Date()): FechaCalendario {
+    return sumarDias(hoyEnChetumal(ahora), 1);
+}
+
+/** Año en curso en Chetumal. */
+export function anioEnChetumal(ahora: Date = new Date()): number {
+    return relojEnChetumal(ahora).anio;
 }
 
 export function sumarDias(fecha: FechaCalendario, dias: number): FechaCalendario {
@@ -89,22 +162,59 @@ export function inicioDelDiaEnChetumal(fecha: FechaCalendario): Date {
     return new Date(medianoche - desfase);
 }
 
-/**
- * Fecha de calendario de una fecha guardada como medianoche del servidor (`Vacante.fecha_limite`,
- * `vacanteFechaLimite.ts`). En Vercel (UTC) y en equipos de México esa medianoche cae en la misma
- * fecha UTC, así que se lee la parte de fecha en UTC. Si KAN-27 cambia cómo se guarda la fecha
- * límite, debe actualizar esta función y `instanteDeFechaGuardada`.
- */
-export function fechaGuardadaComoCalendario(instante: Date): FechaCalendario {
-    return aFechaCalendario(instante.getTime());
+/** Último instante (23:59:59.999) de una fecha en Chetumal. */
+export function finDelDiaEnChetumal(fecha: FechaCalendario): Date {
+    return new Date(inicioDelDiaEnChetumal(sumarDias(fecha, 1)).getTime() - 1);
 }
 
-/** Inverso de `fechaGuardadaComoCalendario`: `fecha_limite < instante` equivale a "antes de esa fecha". */
+/**
+ * Fecha de calendario de una fecha guardada (`Vacante.fecha_limite`, inicio y fin de experiencias y
+ * proyectos). Se guarda a las 00:00:00.000Z (`instanteDeFechaGuardada`); las filas anteriores a KAN-27
+ * pueden tener 05:00Z (equipo en Chetumal) o 06:00Z (Ciudad de México), y las de `perfil/*` 12:00Z. Todas
+ * caen en la misma fecha UTC, así que se lee la parte de fecha en UTC.
+ */
+export function fechaGuardadaComoCalendario(instante: EntradaFecha): FechaCalendario {
+    return aFechaCalendario(new Date(instante).getTime());
+}
+
+/**
+ * Cómo se guarda una fecha de calendario: las 00:00:00.000Z de esa fecha. También sirve de corte en
+ * consultas: `fecha_limite < instanteDeFechaGuardada(f)` equivale a "antes de la fecha f".
+ */
 export function instanteDeFechaGuardada(fecha: FechaCalendario): Date {
     return new Date(medianocheUTC(fecha));
 }
 
-/** "3 de noviembre de 2026". */
-export function formatearFechaCalendario(fecha: FechaCalendario): string {
-    return formatoLegible.format(new Date(medianocheUTC(fecha)));
+/**
+ * RN-VAC-04: una fecha límite recibe postulaciones hasta las 23:59:59.999 de su fecha, hora de
+ * Chetumal. Sin fecha límite, siempre está vigente.
+ */
+export function fechaLimiteVigente(fechaLimite: EntradaFecha | null | undefined, ahora: Date = new Date()): boolean {
+    if (fechaLimite == null) return true;
+    const cierre = finDelDiaEnChetumal(fechaGuardadaComoCalendario(fechaLimite));
+    return ahora.getTime() <= cierre.getTime();
+}
+
+/** Corte de RN-VAC-04 para consultas: `fecha_limite >= corte` equivale a `fechaLimiteVigente`. */
+export function corteFechaLimiteVigente(ahora: Date = new Date()): Date {
+    return instanteDeFechaGuardada(hoyEnChetumal(ahora));
+}
+
+/** Formatea una fecha de calendario "AAAA-MM-DD" sin correrla de día ("3 de noviembre de 2026"). */
+export function formatearFechaCalendario(fecha: FechaCalendario, formato: FormatoFecha = "larga"): string {
+    return obtenerFormateador(formato, "UTC").format(new Date(medianocheUTC(fecha)));
+}
+
+/** Formatea una fecha de calendario guardada (fecha límite, inicio y fin). `""` si no es válida. */
+export function formatearFechaGuardada(fecha: EntradaFecha, formato: FormatoFecha = "larga"): string {
+    const instante = aInstante(fecha);
+    if (!instante) return "";
+    return formatearFechaCalendario(fechaGuardadaComoCalendario(instante), formato);
+}
+
+/** Formatea un instante en hora de Chetumal. `""` si no es válido. */
+export function formatearInstante(instante: EntradaFecha, formato: FormatoInstante = "larga"): string {
+    const valor = aInstante(instante);
+    if (!valor) return "";
+    return obtenerFormateador(formato, ZONA_HORARIA_CHETUMAL).format(valor);
 }
