@@ -29,6 +29,12 @@ function usuario(cambios: Record<string, unknown> = {}) {
     };
 }
 
+function formulario(campos: Record<string, string>) {
+    const datos = new FormData();
+    for (const [campo, valor] of Object.entries(campos)) datos.set(campo, valor);
+    return datos;
+}
+
 beforeEach(() => {
     vi.resetAllMocks();
     vi.useFakeTimers();
@@ -40,6 +46,20 @@ beforeEach(() => {
     vi.spyOn(console, "error").mockImplementation(() => {});
 });
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
+
+describe("loginAction (HZ-10)", () => {
+    it.each(["Ana@utchetumal.edu.mx", " ANA@UTChetumal.edu.mx "])("RN-CTA-07 %s entra igual que ana@utchetumal.edu.mx", async (correo) => {
+        const resultado = await auth.loginAction(formulario({ email: correo, password: "Segura123", tipo: "estudiante" }));
+        expect(resultado).toEqual({ success: true, rol: "ESTUDIANTE" });
+        expect(mocks.findUser).toHaveBeenCalledWith(expect.objectContaining({ where: { correo: ANA } }));
+        expect(mocks.createSession).toHaveBeenCalledWith(3);
+    });
+
+    it("sin correo pide llenar los campos", async () => {
+        expect(await auth.loginAction(formulario({ password: "x" }))).toEqual({ error: "Por favor, llena todos los campos." });
+        expect(mocks.findUser).not.toHaveBeenCalled();
+    });
+});
 
 describe("registros pendientes (RN-CTA-06)", () => {
     it("RN-CTA-06 ya no existe una acción que borre un registro pendiente con solo su correo", () => {

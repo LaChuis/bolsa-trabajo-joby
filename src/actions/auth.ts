@@ -12,7 +12,7 @@ import { normalizarCorreo } from "@/lib/registro/esquemas"
 
 
 export async function loginAction(formData: FormData) {
-  const email = formData.get("email") as string
+  const email = normalizarCorreo((formData.get("email") as string) || "")
   const password = formData.get("password") as string
   const tipo = (formData.get("tipo") as string) || "estudiante"
   const redirectUrl = (formData.get("redirect") as string) || ""

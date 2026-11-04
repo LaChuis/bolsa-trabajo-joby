@@ -7,7 +7,8 @@ import { signSessionToken } from "@/lib/session";
 export const dynamic = "force-dynamic";
 
 const loginSchema = z.object({
-    email: z.string().email("Correo inválido"),
+    // HZ-10: el correo se busca sin espacios y en minúsculas, igual que en la web
+    email: z.string().trim().toLowerCase().email("Correo inválido"),
     password: z.string().min(1, "La contraseña es obligatoria"),
     tipo: z.enum(["estudiante", "empresa", "admin"]).default("estudiante"),
 });
