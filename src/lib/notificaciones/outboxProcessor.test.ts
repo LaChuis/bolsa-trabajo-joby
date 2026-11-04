@@ -255,6 +255,21 @@ describe("procesarOutboxEventos", () => {
         expect(mocks.send.mock.calls[0][0].type).toBe("INFO");
     });
 
+    it("RN-NOT-09 un correo que falló se reenvía en la siguiente corrida diaria, no en la misma", async () => {
+        rows = [evento({ tipo: "RECORDATORIO_SIN_RESPUESTA", claveDeduplicacion: "sin-respuesta:3:d15:2026-10-19" })];
+        mocks.send.mockResolvedValueOnce({ success: false, error: "Provider unavailable" });
+        expect(await procesarOutboxEventos(100)).toEqual({ procesados: 0, omitidos: 0, errores: 1, diferidos: 0 });
+        expect(rows[0]).toMatchObject({ estado: "PENDIENTE", intentos: 1, ultimoError: "Provider unavailable" });
+
+        expect(await procesarOutboxEventos(100)).toEqual({ procesados: 0, omitidos: 0, errores: 0, diferidos: 0 });
+
+        vi.setSystemTime(new Date("2026-10-06T06:00:00Z"));
+        expect(await procesarOutboxEventos(100)).toEqual({ procesados: 1, omitidos: 0, errores: 0, diferidos: 0 });
+        expect(rows[0]).toMatchObject({ estado: "ENVIADO", ultimoError: null });
+        expect(mocks.send).toHaveBeenCalledTimes(2);
+        expect(mocks.send.mock.calls[0][0].idempotencyKey).toBe(mocks.send.mock.calls[1][0].idempotencyKey);
+    });
+
     it("skips sending when ownership is lost immediately before network I/O", async () => {
         const update = mocks.update.getMockImplementation();
         mocks.update.mockImplementation(async (mutation: Mutation) => {

@@ -317,6 +317,13 @@ describe("procesarLoteCierreVacante", () => {
             select: { id: true, vacanteId: true } });
     });
 
+    it("RN-NOT-09 con trabajoId la tarea diaria procesa solo ese trabajo", async () => {
+        await procesarLoteCierreVacante(25, 7);
+        expect(mocks.ruta).toHaveBeenCalledWith({ where: { estado: { in: ["PENDIENTE", "EN_PROCESO"] }, id: 7 },
+            orderBy: [{ updatedAt: "asc" }, { createdAt: "asc" }, { id: "asc" }], take: 25,
+            select: { id: true, vacanteId: true } });
+    });
+
     it.each(["Empresa", "Vacante"])("omite %s bloqueada y procesa otra empresa en la misma invocacion", async (tabla) => {
         mocks.ruta.mockResolvedValue([{ id: 7, vacanteId: 3 }, { id: 8, vacanteId: 4 }]);
         if (tabla === "Vacante") mocks.raw.mockResolvedValueOnce([{ id: 2 }]);

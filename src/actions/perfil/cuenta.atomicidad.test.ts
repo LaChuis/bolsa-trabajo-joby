@@ -34,7 +34,7 @@ vi.mock("@/lib/intentPostulacion", () => ({ leerIntencionPostular: vi.fn(), esRu
 vi.mock("./_shared", () => ({ sincronizarHitoPerfilEstudiante: vi.fn() }));
 
 import { suspenderCuentaEstudiante } from "./cuenta";
-import { GET } from "@/app/api/cron/cleanup-users/route";
+import { borrarCuentasProgramadas } from "@/lib/tareaDiaria/cuentasProgramadas";
 import { cancelarRegistroPendienteAction } from "@/actions/auth";
 import { registrarEstudiante } from "@/actions/registro";
 import { registrarEmpresa } from "@/actions/registroEmpresa";
@@ -70,9 +70,8 @@ beforeEach(() => {
         return text.includes('SELECT p.id FROM "Postulacion" p') && !text.includes('SELECT a.id') ? [{ id: 30 }, { id: 31 }] : [];
     });
     vi.spyOn(console, "error").mockImplementation(() => {});
-    vi.stubEnv("CRON_SECRET", "test-secret");
 });
-afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllEnvs(); });
+afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
 
 describe("suspension atomica de cuenta", () => {
     it("bloquea en orden, omite solo outbox propio pendiente/error y mantiene borrado y 15 dias", async () => {
@@ -221,37 +220,52 @@ describe("suspension de cuenta con plazas asignadas", () => {
     });
 });
 
-describe("cron de cuentas con candidatos obsoletos", () => {
-    const request = () => new Request("http://localhost/api/cron/cleanup-users", { headers: { authorization: "Bearer test-secret" } });
-    it("conserva autorizacion bearer", async () => {
-        expect((await GET(new Request("http://localhost"))).status).toBe(401);
-        expect(mocks.candidates).not.toHaveBeenCalled();
+describe("RN-NOT-09 tarea diaria: cuentas dadas de baja con candidatos obsoletos", () => {
+    // ahora = 2026-10-04 07:00 en Chetumal: se borran las bajas programadas hasta el fin de ese día.
+    const corte = new Date("2026-10-05T05:00:00.000Z");
+    const correr = () => borrarCuentasProgramadas({ hoy: "2026-10-04", presupuesto: { agotado: () => false } });
+    const vencida = () => ({ ...cuenta(), scheduledDeletionAt: new Date("2026-10-01") });
+
+    it("busca por lotes las bajas programadas para hoy o antes en fechas de Chetumal", async () => {
+        mocks.candidates.mockResolvedValue([]);
+        expect(await correr()).toEqual({ procesados: 0, fallidos: 0, omitidos: 0, incompleto: false });
+        expect(mocks.candidates).toHaveBeenCalledWith({
+            where: { id: { gt: 0 }, scheduledDeletionAt: { lt: corte } },
+            select: { id: true, scheduledDeletionAt: true, updatedAt: true },
+            orderBy: { id: "asc" }, take: 100,
+        });
     });
-    it("no elimina una cuenta reactivada y devuelve solo IDs realmente borrados", async () => {
-        const vencida = { ...cuenta(), scheduledDeletionAt: new Date("2026-10-01") };
-        mocks.candidates.mockResolvedValue([vencida, { ...vencida, id: 8 }]);
-        mocks.tx.user.findUnique.mockResolvedValueOnce(cuenta()).mockResolvedValueOnce({ ...vencida, id: 8 });
-        const response = await GET(request());
-        expect(await response.json()).toMatchObject({ deletedCount: 1, deletedUserIds: [8] });
+    it("no elimina una cuenta reactivada y cuenta solo las realmente borradas", async () => {
+        mocks.candidates.mockResolvedValue([vencida(), { ...vencida(), id: 8 }]);
+        mocks.tx.user.findUnique.mockResolvedValueOnce(cuenta()).mockResolvedValueOnce({ ...vencida(), id: 8 });
+        expect(await correr()).toEqual({ procesados: 1, fallidos: 0, omitidos: 1, incompleto: false });
+        expect(mocks.tx.user.deleteMany).toHaveBeenCalledOnce();
         expect(mocks.tx.user.deleteMany).toHaveBeenCalledWith({ where: {
-            id: 8, updatedAt: vencida.updatedAt, scheduledDeletionAt: { equals: vencida.scheduledDeletionAt, lte: ahora },
+            id: 8, updatedAt: vencida().updatedAt, scheduledDeletionAt: { equals: vencida().scheduledDeletionAt, lt: corte },
         } });
     });
     it("no elimina una fecha reprogramada ni una version de cuenta distinta", async () => {
-        const vencida = { ...cuenta(), scheduledDeletionAt: new Date("2026-10-01") };
-        mocks.candidates.mockResolvedValue([vencida, { ...vencida, id: 8 }]);
-        mocks.tx.user.findUnique.mockResolvedValueOnce({ ...vencida, scheduledDeletionAt: new Date("2026-10-02") })
-            .mockResolvedValueOnce({ ...vencida, id: 8, updatedAt: ahora });
-        expect(await (await GET(request())).json()).toMatchObject({ deletedCount: 0, deletedUserIds: [] });
+        mocks.candidates.mockResolvedValue([vencida(), { ...vencida(), id: 8 }]);
+        mocks.tx.user.findUnique.mockResolvedValueOnce({ ...vencida(), scheduledDeletionAt: new Date("2026-10-02") })
+            .mockResolvedValueOnce({ ...vencida(), id: 8, updatedAt: ahora });
+        expect(await correr()).toMatchObject({ procesados: 0, omitidos: 2 });
         expect(mocks.tx.outboxEvento.updateMany).not.toHaveBeenCalled();
         expect(mocks.tx.user.deleteMany).not.toHaveBeenCalled();
     });
-    it("un count cero aborta la transaccion y no informa un borrado exitoso", async () => {
-        const vencida = { ...cuenta(), scheduledDeletionAt: new Date("2026-10-01") };
-        mocks.candidates.mockResolvedValue([vencida]);
-        mocks.tx.user.findUnique.mockResolvedValue(vencida);
-        mocks.tx.user.deleteMany.mockResolvedValue({ count: 0 });
-        expect((await GET(request())).status).toBe(500);
+    it("no elimina una baja programada para mañana en Chetumal", async () => {
+        const manana = { ...vencida(), scheduledDeletionAt: corte };
+        mocks.candidates.mockResolvedValue([manana]);
+        mocks.tx.user.findUnique.mockResolvedValue(manana);
+        expect(await correr()).toMatchObject({ procesados: 0, omitidos: 1 });
+        expect(mocks.tx.user.deleteMany).not.toHaveBeenCalled();
+    });
+    it("una cuenta que falla se anota y no detiene a las demás", async () => {
+        mocks.candidates.mockResolvedValue([vencida(), { ...vencida(), id: 8 }]);
+        mocks.tx.user.findUnique.mockResolvedValueOnce(vencida()).mockResolvedValueOnce({ ...vencida(), id: 8 });
+        mocks.tx.user.deleteMany.mockResolvedValueOnce({ count: 0 });
+        expect(await correr()).toEqual({ procesados: 1, fallidos: 1, omitidos: 0, incompleto: false });
+        expect(mocks.tx.user.deleteMany).toHaveBeenCalledTimes(2);
+        expect(console.error).toHaveBeenCalledWith("[tarea-diaria] cuentasProgramadas: falló el elemento 7", expect.any(Error));
     });
 });
 
