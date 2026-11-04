@@ -5,7 +5,7 @@
 Se agregan tres piezas compartidas:
 
 - un **limitador en la base** (`ContadorIntentos`) para el login;
-- un **acceso firmado al registro pendiente** (cookie, enlace del correo o sesión), que reemplaza al
+- un **acceso firmado al registro pendiente** (cookie o sesión), que reemplaza al
   correo en claro;
 - un **módulo del código de verificación**: reenvío, espera escalonada e intentos fallidos.
 
@@ -24,10 +24,9 @@ que las reglas no se duplican. Hay una migración: la tabla nueva y la columna
 | `src/lib/auth/limiteIntentos.ts` | Reglas de los dos niveles, consulta y registro atómico de fallos, limpieza (RN-CTA-18) |
 | `src/lib/auth/conexion.ts` | IP de la petición (`x-forwarded-for`, `x-real-ip`) |
 | `src/lib/auth/credenciales.ts` | `comprobarCredenciales`: limitador, bcrypt con hash de relleno, correo al dueño |
-| `src/lib/registro/accesoPendiente.ts` | Firma y lectura de la cookie y del enlace; `obtenerRegistroPendiente()` |
+| `src/lib/registro/accesoPendiente.ts` | Firma y lectura de la cookie y del token de la app; `obtenerRegistroPendiente()` |
 | `src/lib/registro/codigoVerificacion.ts` | Espera de reenvío, generar y reenviar el código, reservar un intento |
 | `prisma/schema.prisma` | `ContadorIntentos` y `User.intentos_otp_fallidos` |
-| `src/app/verificar-correo/abrir/route.ts` | Botón del correo: valida el enlace, pone la cookie y entra a la pantalla |
 | `src/lib/tareaDiaria/contadoresVencidos.ts` | Trabajo diario que borra los contadores vencidos |
 
 `src/lib/registro/registroPendiente.ts` sigue siendo puro (lo importa el middleware).
@@ -40,7 +39,7 @@ login ─► comprobarCredenciales ─► consultarBloqueo ─► bcrypt ─► 
             └─► establecerAccesoPendiente(cookie firmada) ─► /verificar-correo
 /verificar-correo ─► obtenerRegistroPendiente(cookie | sesión) ─► OTPClient
 OTPClient ─► verificarOTPAction(código) / reenviarOTPAction() / prepararModificacionCorreoAction()
-correo ─► /verificar-correo/abrir?token ─► cookie firmada ─► /verificar-correo
+correo ─► /login?aviso=verificar ─► (contraseña, o la cookie del registro vía middleware) ─► /verificar-correo
 ```
 
 ## Implementation Design
@@ -67,14 +66,14 @@ export function comprobarCredenciales(correo: string, password: string, ip: stri
 
 // accesoPendiente.ts
 export function establecerAccesoPendiente(usuario: { id: number; correo: string }): Promise<void>;
-export function crearEnlaceVerificacion(usuario: { id: number; correo: string }): Promise<string>;
-export function leerTokenAcceso(token: string, uso: "cookie" | "enlace" | "app"): Promise<{ id: number; correo: string } | null>;
+export function leerAcceso(token: string, uso: "cookie" | "app"): Promise<{ id: number; huella: string } | null>;
 export function crearTokenApp(usuario): Promise<string>;
 export function obtenerRegistroPendiente(): Promise<User | null>;
 
 // codigoVerificacion.ts
 export const MAX_INTENTOS_CODIGO = 5;
-export function esperaDeReenvioMs(intentosReenvio: number): number | null; // null = bloqueado
+export function esperaDeReenvioMs(intentosReenvio: number): number; // tras el cuarto reenvío, 24 h (DEC-078)
+export function enlaceVerificacion(usuario: { rol }): string;         // botón del correo: /login (DEC-079)
 export function reenviarCodigo(usuario: User, origen: string): Promise<ResultadoReenvio>;
 export function reservarIntentoCodigo(usuarioId: number): Promise<boolean>;
 export function codigoUtilizable(usuario: Pick<User, "otpCode" | "otpExpiresAt" | "intentos_otp_fallidos">): boolean;
@@ -130,7 +129,6 @@ borra al acertar. Cada código nuevo (registro o reenvío) pone el contador en 0
 | `reactivarCuentaAction` | Normaliza el correo y usa `comprobarCredenciales` |
 | `registrarEstudiante` / `registrarEmpresa` | Con un pendiente, `llevarAPantallaDeCodigo(pendiente, password, ip)` |
 | `verificarCorreoDisponibleRegistro(correo, password)` | Igual, en el paso 1 de la empresa |
-| `GET /verificar-correo/abrir?token` | Nuevo: valida el enlace (7 días), pone la cookie y lleva a `/verificar-correo` |
 | `POST /api/v1/auth/login` | Igual que la web; si falta verificar, devuelve `tokenVerificacion` (429 si hay bloqueo) |
 | `POST /api/v1/auth/verify-otp` | Pide `tokenVerificacion` y `otp` |
 | `POST /api/v1/auth/verify-otp/reenviar` | Pide `tokenVerificacion` |
@@ -143,11 +141,15 @@ firmado, no cifrado, así que no lleva el correo. Cada uso tiene su propia clave
 que un token de un uso no sirve para otro ni como sesión:
 
 - **cookie:** 15 minutos, como la cookie de hoy;
-- **enlace del correo:** 7 días (RN-CTA-05);
 - **app:** 24 horas, para que la app pueda esperar la escalera de reenvío sin volver a pedir la contraseña.
 
 Al leer un token se comprueba que la cuenta exista, que tenga el mismo correo y que siga sin verificar.
-Así un enlace viejo no sirve para otro registro con el mismo correo.
+Así un token viejo no sirve si la cuenta cambió de correo.
+
+**Botón del correo (DEC-079, HZ-97).** Se quitó el enlace firmado que abría la pantalla del código
+(`/verificar-correo/abrir`). El botón lleva a `/login?aviso=verificar` (o `?tipo=empresa&aviso=verificar`):
+para verificar hacen falta el código y la contraseña o el navegador del registro. Los correos con el
+código llevan `SI_NO_FUISTE_TU`.
 
 ### Middleware
 
@@ -161,9 +163,9 @@ Así un enlace viejo no sirve para otro registro con el mismo correo.
 
 - **Resend (`sendEmail`):**
   - el correo del nivel 2;
-  - el reenvío del código, con el enlace firmado.
-- El registro de estudiante usa `sendEmail` con el enlace firmado. El HTML propio del registro de
-  empresa también lleva el enlace firmado; su manejo de errores queda para KAN-29.
+  - el reenvío del código, con el botón al login (`enlaceVerificacion`).
+- El registro de estudiante usa `sendEmail` con ese botón. El HTML propio del registro de empresa también;
+  su manejo de errores queda para KAN-29.
 - **Tarea diaria:** trabajo `contadoresVencidos`, antes de `registrosSinVerificar`.
 
 ## Testing Approach
@@ -195,7 +197,7 @@ Así un enlace viejo no sirve para otro registro con el mismo correo.
   - RN-CTA-06: acciones sin acceso, sin `rol` revelado, sin acción de cookie.
 - `registro.test.ts` y `registroEmpresa.test.ts`: RN-CTA-06, volver a registrarse con la misma o con
   otra contraseña.
-- Middleware, `/verificar-correo`, `/verificar-correo/abrir`, `OTPClient` y las rutas de `/api/v1`.
+- Middleware, `/verificar-correo`, `OTPClient` y las rutas de `/api/v1`.
 
 ### Integration Tests
 
@@ -222,7 +224,7 @@ Con `npm run dev` y una base temporal:
 2. Funciones puras (`rutaInterna`, reglas del limitador, espera de reenvío).
 3. Limitador, claves, credenciales, acceso pendiente y código de verificación.
 4. Acciones de `auth.ts` y del registro.
-5. Páginas, middleware, ruta `abrir` y `OTPClient`.
+5. Páginas, middleware y `OTPClient`.
 6. `/api/v1`.
 7. Tarea diaria.
 8. Pruebas, verificación y spec.
@@ -252,8 +254,9 @@ Con `npm run dev` y una base temporal:
   verificada. Con otra contraseña dice "Este correo ya está registrado en Joby.", igual que una cuenta
   verificada. Así el registro no revela qué correos están pendientes, ni por el mensaje, ni por el
   tiempo, ni por el límite.
-- **El bloqueo de reenvíos (después del cuarto) se queda hasta la limpieza de los 7 días**, porque el
-  login ya no lo reinicia. Va como pregunta al PM en la revisión.
+- **Tras el cuarto reenvío se esperan 24 horas (DEC-078).** Pasado ese tiempo, el reenvío pone
+  `intentos_reenvio` en 0, así que la escalera vuelve a empezar en 1 minuto. La pantalla muestra la
+  espera en segundos, minutos u horas (`describirEspera`).
 
 ### Known Risks
 

@@ -113,7 +113,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-94 | ⚪ Bajo | 0 | CTA | Dos acciones del registro revelan si un correo es de empresa o tiene un registro pendiente | — | KAN-52 ✅ |
 | HZ-95 | ⚪ Bajo | 0 | CTA | Un enlace con `?email=` pone a cualquiera en la pantalla del código de otro correo | — | KAN-52 ✅ |
 | HZ-96 | 🟡 Medio | 0 | EMP | El registro de empresa crea la cuenta antes de enviar el código y falla si el envío falla | — | KAN-29 |
-| HZ-97 | 🟡 Medio | 0 | CTA | Alguien puede registrar el correo de otra persona con su propia contraseña | Por decidir con el PM | — |
+| HZ-97 | 🟡 Medio | 0 | CTA | Alguien puede registrar el correo de otra persona con su propia contraseña | ✅ DEC-079 | KAN-52 ✅ |
 | HZ-98 | ⚪ Bajo | 0 | CTA | Cambiar la contraseña y darse de baja revisan la contraseña sin límite de intentos | — | — |
 
 ---
@@ -628,7 +628,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
   matrícula o el RFC siguen ocupados. Sus errores distinguen "Usuario no encontrado" de "ya está
   verificado", y eso revela qué correos tienen cuenta.
 - **Relacionado:** HZ-06, HZ-11.
-- **Resuelto (2026-11-04, KAN-52, opción 1 del PM):** reenviar, verificar y la pantalla del código solo funcionan con acceso al registro. Ese acceso lo da la cookie firmada que ponen el registro, el login con la contraseña correcta y el botón del correo, o una sesión de esa cuenta (`src/lib/registro/accesoPendiente.ts`). En la app lo da `tokenVerificacion`. Volver a registrarse con el correo de un pendiente o escribirlo en el paso 1 de la empresa reenvía el código solo con la misma contraseña. Las respuestas ya no distinguen "no encontrado" de "ya verificado".
+- **Resuelto (2026-11-04, KAN-52, opción 1 del PM):** reenviar, verificar y la pantalla del código solo funcionan con acceso al registro. Ese acceso lo da la cookie firmada que ponen el registro y el login con la contraseña correcta, o una sesión de esa cuenta; el botón del correo lleva a iniciar sesión (DEC-079) (`src/lib/registro/accesoPendiente.ts`). En la app lo da `tokenVerificacion`. Volver a registrarse con el correo de un pendiente o escribirlo en el paso 1 de la empresa reenvía el código solo con la misma contraseña. Las respuestas ya no distinguen "no encontrado" de "ya verificado".
 
 ### HZ-94 · Dos acciones del registro revelan si un correo es de empresa o tiene un registro pendiente
 - **Severidad:** ⚪ Bajo · **Verificado en código** (2026-11-03, KAN-32)
@@ -642,7 +642,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 - **Evidencia:** el middleware guarda la cookie `registro_pendiente` con cualquier `?email=`
   (`src/middleware.ts:10-21`). Desde KAN-32 la cookie se borra sola si ese correo no existe o ya está
   verificado, pero un enlace armado sigue llevando a la pantalla del código de otra persona.
-- **Resuelto (2026-11-04, KAN-52):** el middleware ya no pone la cookie con `?email=`, la pantalla del código ignora `?email=` y ninguna dirección ni correo lleva el correo en claro. El botón del correo usa `/verificar-correo/abrir?token=…`.
+- **Resuelto (2026-11-04, KAN-52):** el middleware ya no pone la cookie con `?email=`, la pantalla del código ignora `?email=` y ninguna dirección ni correo lleva el correo en claro. El botón del correo lleva a `/login?aviso=verificar` (DEC-079).
 
 ### HZ-96 · El registro de empresa crea la cuenta antes de enviar el código y falla si el envío falla
 - **Severidad:** 🟡 Medio · **Verificado en código** (2026-11-03, KAN-32)
@@ -665,8 +665,12 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
   y escribe el código, la cuenta queda verificada con la contraseña del tercero, a nombre del dueño.
   Antes de KAN-52 pasaba igual con el enlace `?email=`.
 - **Relacionado:** HZ-07 (resuelto en KAN-32), RN-CTA-06.
-- **Opciones para el PM:** pedir una contraseña nueva al verificar desde el botón del correo, o agregar al
-  correo "si no te registraste, ignora este correo".
+- **Decisión:** DEC-079. El botón del correo lleva a iniciar sesión y el correo dice «Si no fuiste tú,
+  ignora este correo».
+- **Resuelto (2026-11-04, KAN-52):** para verificar hacen falta el código y la contraseña, o el navegador
+  del registro. Quien registró un correo ajeno no recibe el código, y el dueño del correo no tiene la
+  contraseña, así que ese registro nunca se verifica y se borra solo a los 7 días (RN-CTA-05). Se quitó
+  `/verificar-correo/abrir`. El enlace "No fui yo", que lo borraría al momento, queda para después.
 
 ### HZ-98 · Cambiar la contraseña y darse de baja revisan la contraseña sin límite de intentos
 - **Severidad:** ⚪ Bajo · **Verificado en código** (2026-11-04, revisión de KAN-52)

@@ -80,11 +80,21 @@ describe("pantalla del código (RN-CTA-04, RN-CTA-09, HZ-93)", () => {
         await waitFor(() => expect(mocks.push).toHaveBeenCalledWith(destino));
     });
 
-    it("RN-CTA-04 con los reenvíos agotados, bloquea el botón", async () => {
-        mocks.reenviar.mockResolvedValue({ error: "Has excedido el número máximo…", bloqueado: true });
+    it("RN-CTA-04 DEC-078 tras el cuarto reenvío, el botón dice cuántas horas faltan", async () => {
+        mocks.reenviar.mockResolvedValue({ error: "Ya pediste varios códigos seguidos. Podrás pedir otro en 23 horas.", bloqueado: true, tiempo_restante: 23 * 3600 });
         render(<OTPClient email="ana@utchetumal.edu.mx" />);
         fireEvent.click(screen.getByRole("button", { name: /Reenviar código/ }));
-        await waitFor(() => expect(screen.getByRole("button", { name: /Reenvíos bloqueados/ })).toBeDisabled());
+        await waitFor(() => expect(screen.getByRole("button", { name: /Podrás pedir otro en 23 horas/ })).toBeDisabled());
         expect(mocks.reenviar).toHaveBeenCalledWith();
+    });
+
+    it("RN-CTA-04 DEC-078 al abrir la pantalla con la espera de 24 horas en curso, ya lo muestra", () => {
+        render(<OTPClient email="ana@utchetumal.edu.mx" initialCooldown={5 * 3600} isInitiallyBlocked />);
+        expect(screen.getByRole("button", { name: /Podrás pedir otro en 5 horas/ })).toBeDisabled();
+    });
+
+    it("RN-CTA-04 la espera normal se muestra en minutos o segundos", () => {
+        render(<OTPClient email="ana@utchetumal.edu.mx" initialCooldown={240} />);
+        expect(screen.getByRole("button", { name: "Reenviar en 4 minutos" })).toBeDisabled();
     });
 });

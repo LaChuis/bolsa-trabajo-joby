@@ -101,7 +101,7 @@ Si son tres personas, la fila de vacante y postulación la toma quien termine pr
 | 8 | [Cuentas] Recuperar la contraseña y volver a la vacante después de entrar | RN-CTA-14, RN-CTA-16 · DEC-008 | HZ-39, HZ-11 (mensaje de recuperación) | Cortar las sesiones al restablecer usa lo que crea el 20 | KAN-33 |
 | 9 | [Cuentas] Dar de baja al estudiante sin borrar su historial | RN-CTA-12, RN-CTA-19, RN-POS-03 · DEC-009 | HZ-31, HZ-37, HZ-41, HZ-65, HZ-89 | Corrige que, tras la baja, se pueda volver a postular a la misma vacante. Cambia la base, con su migración | KAN-34 |
 | 10 | [Cuentas] Matrícula y estatus académico del estudiante | RN-CTA-20, RN-CTA-21 · DEC-013 | HZ-21 | Quita el estatus "inactivo": cambia la base, con su migración | KAN-35 |
-| 27 | [Cuentas] Iniciar sesión y código de verificación: cada quien por su acceso y con límite de intentos | RN-CTA-04, RN-CTA-06, RN-CTA-08, RN-CTA-09, RN-CTA-18 · DEC-007, DEC-073, DEC-075 | HZ-06, HZ-08, HZ-11, HZ-45, HZ-84, HZ-93, HZ-94, HZ-95 | [Redactado completo](#tickets-redactados-completos); tabla nueva, con su migración | KAN-52 |
+| 27 | [Cuentas] Iniciar sesión y código de verificación: cada quien por su acceso y con límite de intentos | RN-CTA-04, RN-CTA-06, RN-CTA-08, RN-CTA-09, RN-CTA-18 · DEC-007, DEC-073, DEC-075, DEC-078, DEC-079 | HZ-06, HZ-08, HZ-11, HZ-45, HZ-84, HZ-93, HZ-94, HZ-95, HZ-97 | [Redactado completo](#tickets-redactados-completos); tabla nueva, con su migración | KAN-52 |
 
 ### Empresa
 
@@ -347,6 +347,8 @@ Hoy hay seis huecos:
    - **Nunca se bloquea una conexión completa:** en el campus muchos alumnos comparten la misma red.
 5. El código de verificación deja de servir después de 5 intentos fallidos y hay que pedir uno nuevo,
    con la espera de reenvío de siempre. Iniciar sesión con un código vencido ya no reinicia esa espera.
+   Después del cuarto reenvío hay que esperar 24 horas; pasado ese tiempo, la espera vuelve a empezar
+   desde 1 minuto (DEC-078).
 6. Los contadores se guardan en la base de datos. El limitador que ya existe guarda todo en la memoria
    del servidor y no funciona bien en Vercel.
 7. Después de entrar, solo se redirige a páginas de Joby (direcciones que empiezan con "/"). Cualquier
@@ -354,12 +356,16 @@ Hoy hay seis huecos:
 8. "Reactivar cuenta" tampoco revela si un correo existe.
 9. A la pantalla del código solo llega quien demuestra que el registro es suyo:
    - desde el navegador donde se registró o inició sesión;
-   - con el botón del correo que le enviamos;
    - o iniciando sesión con su contraseña.
 
    Con solo el correo, Joby pide iniciar sesión. Lo mismo vale para reenviar el código. Volver a
    registrarse con el correo de un registro pendiente lleva a su pantalla del código solo con la misma
    contraseña; si no, dice que el correo ya está registrado.
+
+   El botón del correo lleva a iniciar sesión; en el navegador donde se registró, entra directo a la
+   pantalla del código. Así nadie verifica un registro con solo tener el correo: hacen falta el código y
+   la contraseña a la vez. Todos los correos con el código dicen «Si no fuiste tú, ignora este correo.»
+   (DEC-079, HZ-97).
 10. Ninguna acción de esa pantalla revela el rol de un correo ni si tiene un registro pendiente.
 11. Todo aplica igual en la app.
 
@@ -399,7 +405,7 @@ Hoy hay seis huecos:
 - **24 · App móvil:** ahí se limita la app a estudiantes.
 
 **Reglas y hallazgos:** RN-CTA-04, RN-CTA-06, RN-CTA-08, RN-CTA-09, RN-CTA-18 · DEC-007, DEC-073,
-DEC-075 · HZ-06, HZ-08, HZ-11, HZ-45, HZ-84, HZ-93, HZ-94, HZ-95
+DEC-075 · HZ-06, HZ-08, HZ-11, HZ-45, HZ-84, HZ-93, HZ-94, HZ-95, HZ-97 · DEC-078, DEC-079
 
 **Hecho cuando:**
 - hay pruebas con el ID de cada regla en su nombre;
@@ -436,7 +442,7 @@ ticket los confirma con el PM antes de esa parte, y la respuesta se anota en el 
 | 23 | Qué cuenta como un uso de la IA, cuántos y en qué periodo (RN-GEN-02). ¿Importar reemplaza o agrega experiencias y educación? ¿Se quita `cv-optimize`, que ninguna pantalla usa? |
 | 24 | Si alguien que no es estudiante verifica su código desde la app, ¿se verifica la cuenta sin darle sesión o se rechaza? ¿Se quiere versión iOS o publicar en tiendas? Sin chat ni comunidad, la app queda casi vacía. |
 | 25 | El texto del mensaje al cerrar una vacante: se usa el de hoy salvo que el PM elija otro. |
-| 27 | **Avance (KAN-52, 2026-11-04):** se usan textos provisionales. Login bloqueado: «Demasiados intentos fallidos. Espera N minutos para volver a intentarlo.» y «Esta cuenta está bloqueada por demasiados intentos fallidos. Vuelve a intentarlo en N minutos o restablece tu contraseña para entrar.». Correo al dueño: «Bloqueamos el acceso a tu cuenta por 1 hora», con un botón a cambiar la contraseña. Código: «El código dejó de servir después de 5 intentos. Pide uno nuevo.» y «Te quedan N intentos.». Sin acceso a la pantalla del código: «Inicia sesión para terminar de verificar tu correo.». Por confirmar: como el login ya no reinicia la espera de reenvío, quien pide 4 reenvíos queda sin poder pedir otro código hasta la limpieza de los 7 días; ¿se queda así o la espera se reinicia sola después de un tiempo? |
+| 27 | **Avance (KAN-52, 2026-11-04):** se usan textos provisionales. Login bloqueado: «Demasiados intentos fallidos. Espera N minutos para volver a intentarlo.» y «Esta cuenta está bloqueada por demasiados intentos fallidos. Vuelve a intentarlo en N minutos o restablece tu contraseña para entrar.». Correo al dueño: «Bloqueamos el acceso a tu cuenta por 1 hora», con un botón a cambiar la contraseña. Código: «El código dejó de servir después de 5 intentos. Pide uno nuevo.» y «Te quedan N intentos.». Sin acceso a la pantalla del código: «Inicia sesión para terminar de verificar tu correo.». Tras el cuarto reenvío: «Ya pediste varios códigos seguidos. Podrás pedir otro en N horas.». Correos con el código: «Si no fuiste tú, ignora este correo. Sin este código nadie puede activar la cuenta.». **Respuesta (PM, 2026-11-04):** tras el cuarto reenvío se esperan 24 horas y la espera vuelve a empezar (DEC-078). El botón del correo lleva a iniciar sesión y los correos dicen «Si no fuiste tú, ignora este correo» (DEC-079, HZ-97). Siguen por confirmar los demás textos. |
 
 ## Pendientes
 

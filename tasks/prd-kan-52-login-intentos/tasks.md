@@ -29,7 +29,7 @@ Detalle técnico en `techspec.md`. Puerta de cada tarea:
   - [x] 3.5 Pruebas de las acciones
 - [x] 4.0 Pantallas y middleware
   - [x] 4.1 Middleware sin `?email=` (HZ-95)
-  - [x] 4.2 `/verificar-correo` con acceso y `redirect` validado; `GET /verificar-correo/abrir`
+  - [x] 4.2 `/verificar-correo` con acceso y `redirect` validado (`GET /verificar-correo/abrir` se quitó después, DEC-079)
   - [x] 4.3 `OTPClient` con las acciones nuevas
   - [x] 4.4 `/login`, `/m/login`: redirección interna y aviso "Inicia sesión para terminar…"
   - [x] 4.5 Paso 1 de la empresa manda la contraseña; los `redirect` a `/verificar-correo` sin correo
@@ -45,6 +45,11 @@ Detalle técnico en `techspec.md`. Puerta de cada tarea:
   - [x] 7.2 Revisión en `npm run dev` con una base temporal
   - [x] 7.3 `01-cuentas.md`, `hallazgos.md`, `tickets.md`
   - [x] 7.4 `review.md`
+- [x] 8.0 Decisiones del PM tras la revisión
+  - [x] 8.1 DEC-078: tras el cuarto reenvío se esperan 24 horas y la espera vuelve a empezar
+  - [x] 8.2 DEC-079 (HZ-97): el botón del correo lleva a iniciar sesión, se quita `/verificar-correo/abrir`
+        y los correos dicen «Si no fuiste tú, ignora este correo»
+  - [x] 8.3 Pruebas, spec (`decisiones.md`, `01-cuentas.md`, `hallazgos.md`, `tickets.md`) y verificación
 
 ## Execution Order
 

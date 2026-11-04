@@ -8,8 +8,7 @@ import { ErrorProcesoSeleccion } from "@/lib/postulaciones/transaccion"
 import { anioEnChetumal } from "@/lib/fechasChetumal"
 import { describirErroresRegistro, registroEmpresaSchema, type DatosRegistroEmpresa } from "@/lib/registro/esquemas"
 import { AVISO_RFC_PENDIENTE, codigoVencido, rutaPantallaCodigo } from "@/lib/registro/registroPendiente"
-import { nuevoCodigo } from "@/lib/registro/codigoVerificacion"
-import { crearEnlaceVerificacion } from "@/lib/registro/accesoPendiente"
+import { SI_NO_FUISTE_TU, enlaceVerificacion, nuevoCodigo } from "@/lib/registro/codigoVerificacion"
 import { establecerCookieRegistroPendiente, responderCorreoRegistrado, type ResultadoRegistro } from "./_registroPendiente"
 
 const resend = new Resend(process.env.RESEND_API_KEY)
@@ -94,7 +93,7 @@ export async function registrarEmpresa(entrada: DatosRegistroEmpresa): Promise<R
 
         // Este navegador queda con acceso a la pantalla del código (HZ-93)
         await establecerCookieRegistroPendiente(nuevoUsuario)
-        const enlaceVerificacion = await crearEnlaceVerificacion(nuevoUsuario)
+        const enlaceBoton = enlaceVerificacion(nuevoUsuario)
 
         // 5. Enviar Correo OTP (Diseño adaptado para Empresas)
         const { data: resendData, error: resendError } = await resend.emails.send({
@@ -135,13 +134,16 @@ export async function registrarEmpresa(entrada: DatosRegistroEmpresa): Promise<R
                       </table>
                       
                       <div style="margin-top: 30px;">
-                        <a href="${enlaceVerificacion}" style="background-color:#4f46e5; color:#ffffff; padding: 14px 28px; border-radius: 8px; text-decoration: none; font-weight: bold; font-size: 14px; display: inline-block; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+                        <a href="${enlaceBoton}" style="background-color:#4f46e5; color:#ffffff; padding: 14px 28px; border-radius: 8px; text-decoration: none; font-weight: bold; font-size: 14px; display: inline-block; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
                           Ir a verificar mi cuenta
                         </a>
                       </div>
                       
                       <p style="color:#64748b; font-size:14px; margin:20px 0 0 0;">
                         Este código es válido por <strong>15 minutos</strong>.
+                      </p>
+                      <p style="color:#64748b; font-size:13px; margin:12px 0 0 0;">
+                        ${SI_NO_FUISTE_TU}
                       </p>
                     </td>
                   </tr>

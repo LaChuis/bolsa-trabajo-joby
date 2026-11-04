@@ -75,12 +75,13 @@ The `User` model carries several lifecycle flags — handle them the way `loginA
 - `verifiedAt` — email not verified yet ⇒ send the user through the **OTP** flow
   (`/verificar-correo`) after giving this browser access with `establecerAccesoPendiente(user)`
   (`@/lib/registro/accesoPendiente`). The code screen and its actions take the email from that access:
-  the signed cookie, the signed email link (`/verificar-correo/abrir`) or a session of the unverified
-  account. They never take it from `?email=` or a client argument (HZ-93, HZ-95).
+  the signed cookie or a session of the unverified account. They never take it from `?email=` or a
+  client argument (HZ-93, HZ-95). The email button only leads to `/login` (`enlaceVerificacion`,
+  DEC-079): to verify, the person needs both the code and the password or the registering browser.
 - `deletedAt` / `scheduledDeletionAt` — soft-deleted / suspended ⇒ offer reactivation, don't log in.
 - OTP fields (`otpCode`, `otpExpiresAt`, `intentos_reenvio`, `ultimo_reenvio_at`,
   `intentos_otp_fallidos`) — 6-digit code, 15-min expiry, 5 failed attempts, progressive resend
-  cooldown. Generate, resend and check codes only through `@/lib/registro/codigoVerificacion`
+  cooldown (1 min → 5 min → 15 min → 1 h → 24 h, then it starts over; DEC-078). Generate, resend and check codes only through `@/lib/registro/codigoVerificacion`
   (`nuevoCodigo`, `reenviarCodigo`, `comprobarCodigo`; RN-CTA-04). Login must not reset them.
 - After login or verification, follow a `redirect` only through `esRutaInterna` / `destinoInterno`
   (`@/lib/rutaInterna`, RN-CTA-09).

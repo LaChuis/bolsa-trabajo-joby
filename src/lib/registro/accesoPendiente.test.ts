@@ -8,7 +8,7 @@ vi.mock("next/headers", () => ({ cookies: vi.fn(async () => ({ get: mocks.cookie
 
 import { SignJWT } from "jose";
 import {
-    crearEnlaceVerificacion, establecerAccesoPendiente, firmarAcceso, leerAcceso, obtenerRegistroPendiente, registroDelAcceso,
+    establecerAccesoPendiente, firmarAcceso, leerAcceso, obtenerRegistroPendiente, registroDelAcceso,
 } from "./accesoPendiente";
 
 const ANA = { id: 3, correo: "ana@utchetumal.edu.mx" };
@@ -28,7 +28,6 @@ describe("acceso firmado al registro pendiente (HZ-93, HZ-95)", () => {
 
     it("HZ-93 un token de un uso no sirve para otro", async () => {
         const deCookie = await firmarAcceso(ANA, "cookie");
-        expect(await leerAcceso(deCookie, "enlace")).toBeNull();
         expect(await leerAcceso(deCookie, "app")).toBeNull();
     });
 
@@ -43,16 +42,16 @@ describe("acceso firmado al registro pendiente (HZ-93, HZ-95)", () => {
         expect(await leerAcceso(ANA.correo, "cookie")).toBeNull();
     });
 
-    it("la cookie vence a los 15 minutos y el enlace del correo a los 7 días", async () => {
+    it("la cookie vence a los 15 minutos y el token de la app a las 24 horas", async () => {
         vi.useFakeTimers();
         vi.setSystemTime(new Date("2026-11-04T12:00:00Z"));
         const cookie = await firmarAcceso(ANA, "cookie");
-        const enlace = await firmarAcceso(ANA, "enlace");
+        const app = await firmarAcceso(ANA, "app");
         vi.setSystemTime(new Date("2026-11-04T12:16:00Z"));
         expect(await leerAcceso(cookie, "cookie")).toBeNull();
-        expect(await leerAcceso(enlace, "enlace")).toMatchObject({ id: 3 });
-        vi.setSystemTime(new Date("2026-11-11T12:01:00Z"));
-        expect(await leerAcceso(enlace, "enlace")).toBeNull();
+        expect(await leerAcceso(app, "app")).toMatchObject({ id: 3 });
+        vi.setSystemTime(new Date("2026-11-05T12:01:00Z"));
+        expect(await leerAcceso(app, "app")).toBeNull();
     });
 
     it.each([
@@ -62,7 +61,7 @@ describe("acceso firmado al registro pendiente (HZ-93, HZ-95)", () => {
         ["que ya no existe", null],
     ])("HZ-93 el token de una cuenta %s no da acceso", async (_caso, cuenta) => {
         mocks.findUser.mockResolvedValue(cuenta);
-        expect(await registroDelAcceso(await firmarAcceso(ANA, "enlace"), "enlace")).toBeNull();
+        expect(await registroDelAcceso(await firmarAcceso(ANA, "app"), "app")).toBeNull();
     });
 
     it("HZ-93 la cookie del navegador da acceso a su registro", async () => {
@@ -88,13 +87,12 @@ describe("acceso firmado al registro pendiente (HZ-93, HZ-95)", () => {
         expect(mocks.cookieSet.mock.calls[0][1]).not.toContain(ANA.correo);
     });
 
-    it("HZ-95 el enlace del correo no lleva el correo, ni en claro ni dentro del token", async () => {
-        const enlace = await crearEnlaceVerificacion(ANA);
-        expect(enlace).toMatch(/\/verificar-correo\/abrir\?token=/);
-        expect(enlace).not.toContain("email=");
-        const token = decodeURIComponent(new URL(enlace).searchParams.get("token")!);
-        const contenido = Buffer.from(token.split(".")[1], "base64url").toString("utf8");
-        expect(contenido).not.toContain(ANA.correo);
-        expect(contenido).not.toContain("ana");
+    it("HZ-95 el token no lleva el correo, ni en claro ni al decodificarlo", async () => {
+        for (const uso of ["cookie", "app"] as const) {
+            const token = await firmarAcceso(ANA, uso);
+            const contenido = Buffer.from(token.split(".")[1], "base64url").toString("utf8");
+            expect(contenido).not.toContain(ANA.correo);
+            expect(contenido).not.toContain("ana");
+        }
     });
 });
