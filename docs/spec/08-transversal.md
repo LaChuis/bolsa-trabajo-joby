@@ -8,7 +8,8 @@ decide).
 
 - **Zona horaria (DEC-061):** todo se calcula en hora de Chetumal (`America/Cancun`) y la fecha límite
   incluye el día completo. Hoy el código usa la hora del servidor (HZ-12).
-- **Funciones extra (DEC-058):** ninguna tiene hoy un interruptor para apagarla.
+- **Funciones extra (DEC-058):** el reloj, las suscripciones y el CV con IA tienen un interruptor
+  (variable de entorno) que viene encendido; las demás no tienen (RN-GEN-01, RN-GEN-02).
 
 | Estado | Funciones |
 |---|---|
@@ -33,7 +34,8 @@ decide).
 
 ## 2. Funciones extra — cómo están hoy
 
-Tamaños aproximados en líneas de código. Ninguna tiene interruptor.
+Tamaños aproximados en líneas de código. Solo el reloj, las suscripciones y el CV con IA tienen
+interruptor (§3).
 
 ### 2.1 Activas en el MVP
 
@@ -41,16 +43,16 @@ Tamaños aproximados en líneas de código. Ninguna tiene interruptor.
 |---|---|---|---|
 | **Perfil público `/p`** | CV público por enlace y QR; tarjeta "Compartir mi Perfil" en `/perfil`. Apagado por defecto (`Estudiante.perfil_publico`). ~1,000 líneas | Ninguno (QR en el servidor) | Publica matrícula y CV (HZ-75); enlace falsificable (HZ-76, sospecha); perfil de alumno dado de baja visible (HZ-41). No hay que quitar `/api/qr`, que usan las vacantes |
 | **Generador de CV** ("Magic Resume", sin IA) | Arma un PDF desde el perfil; botones en "Mi Perfil" > Currículum. ~3,600 líneas | Ninguno | Guarda cualquier archivo como CV (HZ-81); no lee las experiencias importadas |
-| **CV con IA** | Importar CV, asistente y "optimizar" con MiniMax (`MiniMax-M3`). ~1,900 líneas | 2 llamadas por CV subido, 1 por mensaje; sin límite | HZ-77 |
+| **CV con IA** | Importar CV, asistente y "optimizar" con MiniMax (`MiniMax-M3`). Se apaga con `INTERRUPTOR_CV_IA` (RN-GEN-02). ~1,900 líneas | 2 llamadas por CV subido, 1 por mensaje; sin límite | HZ-77 |
 | **App móvil y `/api/v1`** | App Android (Capacitor) con comunidad, chat, perfil y ajustes; API para clientes nativos. Solo por dirección directa. ~3,400 líneas + `android/` | Resend (OTP, recuperación) | HZ-25 |
-| **Pantalla TV** | `/tv`: carrusel público de vacantes con QR, sin enlace en menús. ~400 líneas | Ninguno | `/test-slide` es una copia de prueba (HZ-17); cifras de la portada (HZ-82) |
+| **Pantalla TV** | `/tv`: carrusel público de vacantes con QR, sin enlace en menús. ~400 líneas | Ninguno | Cifras de la portada (HZ-82). La copia de prueba `/test-slide` se retiró (HZ-17) |
 
 ### 2.2 Se congelan con interruptor
 
 | Función | Qué es | Defectos |
 |---|---|---|
-| **Reloj** | Vincular un reloj con un código de 6 dígitos (Configuración > "Reloj Inteligente", `/reloj`, `/api/smartwatch/*`). ~430 líneas, modelo `DeviceLinkCode` | No funciona y sus APIs públicas permiten probar códigos (HZ-78) |
-| **Suscripciones** | Plan gratis o premium para limitar la IA | Solo existe el modelo `Subscription` y código comentado |
+| **Reloj** | Vincular un reloj con un código de 6 dígitos (Configuración > "Reloj Inteligente", `/reloj`, `/api/smartwatch/*`). Se congela con `INTERRUPTOR_RELOJ` apagado. ~430 líneas, modelo `DeviceLinkCode` | No funciona y sus APIs públicas permiten probar códigos (HZ-78) |
+| **Suscripciones** | Plan gratis o premium para limitar la IA. `INTERRUPTOR_SUSCRIPCIONES` | Solo existe el modelo `Subscription` y el límite comentado en `importar-ia`, que solo puede correr con el interruptor encendido |
 
 ### 2.3 Se quedan como están; se definen después
 
@@ -65,18 +67,39 @@ Tamaños aproximados en líneas de código. Ninguna tiene interruptor.
 ## 3. Reglas
 
 ### RN-GEN-01 · Cada función congelada tiene un interruptor que la oculta por completo
-Decisión: 🟢 Aprobada (DEC-058) · Código: ⬜ No existe
-- **Dado** una función congelada (reloj, suscripciones)
+Decisión: 🟢 Aprobada (DEC-058; encendido por defecto, 2026-11-03) · Código: ✅ Cumple
+- **Dado** una función que se congela (reloj, suscripciones) con su interruptor apagado
 - **Entonces** sus menús y botones no aparecen, sus páginas responden "no encontrado" y sus acciones y
-  APIs se niegan
-- El código se conserva y la función se reactiva cambiando su interruptor (variable de entorno).
+  APIs se niegan sin tocar la base de datos
+- El código se conserva y la función se reactiva cambiando su interruptor (variable de entorno). En
+  Vercel, el cambio se aplica en el siguiente despliegue.
+- El interruptor viene encendido: si su variable no existe o tiene otro valor, la función sigue como
+  hoy. Solo la apaga `false`, `0`, `off`, `no` o `apagado`, sin distinguir mayúsculas. Para congelar el
+  reloj y las suscripciones hay que poner su variable en apagado en cada entorno (DEC-058, 2026-11-03).
+- Reloj (`INTERRUPTOR_RELOJ`): sin la sección "Reloj Inteligente" de Configuración, `/reloj` responde
+  "no encontrado", `vincularRelojAction` y `desvincularRelojAction` se niegan, y `/api/smartwatch/code`
+  y `/api/smartwatch/poll` responden 404 sin crear ni consultar códigos.
+- Suscripciones (`INTERRUPTOR_SUSCRIPCIONES`): no tienen pantallas ni APIs; el límite gratis o premium,
+  comentado en `importar-ia`, solo puede volver a correr con el interruptor encendido.
+Evidencia: `src/lib/interruptores.ts`, `src/app/(dashboard)/configuracion/page.tsx`,
+`src/app/(dashboard)/reloj/page.tsx`, `src/actions/smartwatch.ts`, `src/app/api/smartwatch/*`,
+`src/app/api/perfil/importar-ia/route.ts`
 
 ### RN-GEN-02 · El CV con IA se puede apagar con un interruptor
-Decisión: 🟢 Aprobada (DEC-060) · límite de uso: se decide al encenderlo · Código: ⬜ No existe
-Con el interruptor apagado, los botones de importar CV, el asistente y "optimizar" no aparecen y sus
-APIs se niegan; subir un PDF y el generador de CV siguen funcionando.
+Decisión: 🟢 Aprobada (DEC-060; encendido por defecto, 2026-11-03) · límite de uso: se decide al
+encenderlo · Código: ✅ Cumple
+Con `INTERRUPTOR_CV_IA` apagado, "Importar datos desde mi CV con IA", "Importar datos desde CV" y
+"Asistente" no aparecen (en Mi Perfil y en el paso 3 del perfil), y `/api/cv-upload`,
+`/api/cv-assistant`, `/api/cv-optimize` ("optimizar", sin botón) y `/api/perfil/importar-ia` responden
+404 sin llamar a MiniMax ni tocar la base de datos. Subir un PDF y el generador de CV ("Generar Magic
+Resume con mis datos") siguen funcionando.
+Si la variable no existe, queda encendido, como hoy; se apaga con los mismos valores que RN-GEN-01
+(DEC-060, 2026-11-03).
 Estado al lanzar: encendido si se termina de corregir a tiempo (es de lo último del MVP); si no, apagado
 (DEC-060, 2026-10-28).
+Evidencia: `src/lib/interruptores.ts`, `src/app/perfil/components/GestionCV.tsx`,
+`src/app/perfil/components/magic-cv/MagicCVHeader.tsx`, `src/app/perfil/components/MagicCVBuilder.tsx`,
+`src/app/api/{cv-upload,cv-assistant,cv-optimize,perfil/importar-ia}/route.ts`
 
 ### RN-GEN-03 · El perfil público nunca muestra la matrícula; el CV solo si el estudiante lo elige
 Decisión: 🟢 Aprobada (DEC-059, DEC-069, DEC-072) · Código: ❌ No cumple (HZ-75)

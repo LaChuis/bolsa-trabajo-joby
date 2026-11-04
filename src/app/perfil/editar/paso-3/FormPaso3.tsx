@@ -16,7 +16,15 @@ const paso3Schema = z.object({
 
 type FormValues = z.infer<typeof paso3Schema>;
 
-export default function FormPaso3({ valoresIniciales, isTech, cvUrl }: { valoresIniciales: FormValues, isTech: boolean, cvUrl: string | null }) {
+interface FormPaso3Props {
+    valoresIniciales: FormValues;
+    isTech: boolean;
+    cvUrl: string | null;
+    /** Interruptor del CV con IA (RN-GEN-02), leído en el servidor. */
+    cvIaDisponible: boolean;
+}
+
+export default function FormPaso3({ valoresIniciales, isTech, cvUrl, cvIaDisponible }: FormPaso3Props) {
     const router = useRouter();
     const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<FormValues>({
         resolver: zodResolver(paso3Schema),
@@ -69,7 +77,7 @@ export default function FormPaso3({ valoresIniciales, isTech, cvUrl }: { valores
 
             <div className="pt-2">
                 <label className="block text-sm font-medium text-gray-700 mb-3">Tu Currículum</label>
-                <GestionCV cvUrl={cvUrl} />
+                <GestionCV cvUrl={cvUrl} cvIaDisponible={cvIaDisponible} />
             </div>
 
             <div className="flex justify-between pt-4 mt-6">

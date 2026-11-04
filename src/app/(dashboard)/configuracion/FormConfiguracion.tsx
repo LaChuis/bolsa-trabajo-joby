@@ -23,10 +23,12 @@ interface FormConfiguracionProps {
         id: number;
         nombre: string;
     }[];
+    /** Interruptor del reloj (RN-GEN-01), leído en el servidor. */
+    relojDisponible: boolean;
     relojVinculado?: boolean;
 }
 
-export default function FormConfiguracion({ estudiante, carreras, relojVinculado = false }: FormConfiguracionProps) {
+export default function FormConfiguracion({ estudiante, carreras, relojDisponible, relojVinculado = false }: FormConfiguracionProps) {
     // Acordeón: solo una sección abierta a la vez.
     const [openSection, setOpenSection] = useState<"profile" | "security" | "smartwatch" | "settings" | "">("");
 
@@ -68,12 +70,14 @@ export default function FormConfiguracion({ estudiante, carreras, relojVinculado
                     onToggle={() => toggle("security")}
                 />
 
-                {/* Sección 3: Reloj Inteligente */}
-                <SeccionSmartwatch
-                    isOpen={openSection === "smartwatch"}
-                    onToggle={() => toggle("smartwatch")}
-                    relojVinculado={relojVinculado}
-                />
+                {/* Sección 3: Reloj Inteligente (congelado con su interruptor, DEC-058) */}
+                {relojDisponible && (
+                    <SeccionSmartwatch
+                        isOpen={openSection === "smartwatch"}
+                        onToggle={() => toggle("smartwatch")}
+                        relojVinculado={relojVinculado}
+                    />
+                )}
 
                 {/* Sección 4: Ajustes (Suspender Cuenta) */}
                 <SeccionSuspension

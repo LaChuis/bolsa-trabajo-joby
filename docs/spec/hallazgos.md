@@ -33,7 +33,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-14 | 🟡 Medio | 0 | CTA | Bucle de redirecciones con la cookie de registro pendiente | — | KAN-32 |
 | HZ-15 | 🟡 Medio | 0 | POS | La paginación de "Mis postulaciones" deja pestañas vacías | ✅ DEC-041 | KAN-42 |
 | HZ-16 | 🟡 Medio | 0 | POS | El CV se copia completo en cada postulación y viaja al navegador | ✅ DEC-042 | KAN-42 |
-| HZ-17 | ⚪ Bajo | 0 | GEN | Rutas de prueba públicas y archivos sin uso versionados | ✅ DEC-058 (`/tv` se queda; `/test-slide` se retira) | KAN-30 |
+| HZ-17 | ⚪ Bajo | 0 | GEN | Rutas de prueba públicas y archivos sin uso versionados | ✅ DEC-058 (`/tv` se queda; `/test-slide` se retira) | KAN-30 ✅ |
 | HZ-18 | ⚪ Bajo | 0 | ADM | Detalles del panel admin (ruta inexistente, pestaña inválida, sin paginación) | ✅ DEC-046 (tarjeta de vacantes) | KAN-47 |
 | HZ-19 | ⚪ Bajo | 0 | ADM | Permisos de superadmin incompletos y contraseña por defecto del admin | ✅ DEC-048 | KAN-31, KAN-47 |
 | HZ-20 | ⚪ Bajo | 0 | CTA | La contraseña queda en `sessionStorage` durante el registro | — | KAN-32 |
@@ -72,7 +72,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-53 | 🟡 Medio | 3-4 | EMP | La CSF no se borra si nunca se envía, su revisión se sobrescribe y no se registra quién la descarga | ✅ DEC-021, DEC-050 | KAN-38 |
 | HZ-54 | ⚪ Bajo | 3-4 | EMP/ADM | Textos de pantalla que contradicen el comportamiento | ✅ DEC-023, DEC-026, DEC-040, DEC-044 | KAN-36, KAN-37, KAN-51, KAN-41 |
 | HZ-55 | ⚪ Bajo | 0 | ADM | El modal "Pedir nuevos cambios" no se cierra al confirmar | — | KAN-36 |
-| HZ-56 | ⚪ Bajo | 0 | GEN | `/test-slide` es una página pública en producción | ✅ DEC-058 (`/test-slide` se retira) | KAN-30 |
+| HZ-56 | ⚪ Bajo | 0 | GEN | `/test-slide` es una página pública en producción | ✅ DEC-058 (`/test-slide` se retira) | KAN-30 ✅ |
 | HZ-57 | ⚪ Bajo | 0 | ADM | Las acciones del admin refrescan una ruta que no existe | — | KAN-47 |
 | HZ-58 | 🟡 Medio | 0 | POS | La lista de candidatos manda el CV completo de cada postulante al navegador | ✅ DEC-042 | KAN-42 |
 | HZ-59 | 🟡 Medio | 2 | GEN | Las estadías se acreditan solas aunque la empresa esté suspendida | DEC-058 (se define después) · DEC-026 | KAN-41 |
@@ -94,7 +94,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-75 | 🟠 Alto | 0 | GEN | El perfil público publica matrícula y CV contra lo que promete | ✅ DEC-059 | KAN-39 |
 | HZ-76 | 🟡 Medio | 0 | GEN | El enlace del perfil público se podría falsificar | — | KAN-39 |
 | HZ-77 | 🟠 Alto | 3-4 | GEN | CV con IA sin límite de uso, sin control de rol y con borrado de datos del perfil | DEC-060 (pendiente al trabajarlo) | KAN-48 |
-| HZ-78 | 🟡 Medio | 2 | GEN | El reloj no funciona y sus APIs públicas permiten probar códigos | ✅ DEC-058 (se congela) | KAN-30 |
+| HZ-78 | 🟡 Medio | 2 | GEN | El reloj no funciona y sus APIs públicas permiten probar códigos | ✅ DEC-058 (se congela) | KAN-30 🟠 |
 | HZ-79 | 🟡 Medio | 2 | GEN | Insignias y tarjetas de logro que no reflejan una acreditación real | DEC-058 (se define después) · DEC-065 (sin acreditación automática) | KAN-41 |
 | HZ-80 | ⚪ Bajo | 2 | GEN | Detalles del chat: descarga rota, invitación sin aviso y texto de monitoreo falso | DEC-058 (se define después) | — |
 | HZ-81 | 🟡 Medio | 0 | GEN | El generador de CV guarda cualquier archivo como CV | — | KAN-42 |
@@ -268,6 +268,9 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
   `opencode.json`, `skills-lock.json`.
 - **Decisión:** DEC-058: `/tv` se queda como pantalla del campus; `/test-slide` se retira.
 - **Ticket:** `[HZ-17] Retirar rutas de prueba y archivos sin uso`
+- **Resuelto (2026-11-03, KAN-30):** se borraron `/test-slide`, `scripts/check-500.js`,
+  `scratch/test_parser.js`, `scratch/test_worker.js`, `dummy.pdf` y `empresa.sql`; `/tv` se queda, y
+  `opencode.json` y `skills-lock.json` también, porque configuran herramientas del equipo.
 
 ### HZ-18 · Detalles del panel admin
 - **Severidad:** ⚪ Bajo · **Verificado**
@@ -381,6 +384,8 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 - **Evidencia:** `src/app/test-slide/page.tsx` consulta vacantes sin sesión ni protección.
 - **Decisión:** DEC-058: `/test-slide` se retira (ver HZ-17).
 - **Ticket:** `[HZ-56] Quitar la página de prueba /test-slide`
+- **Resuelto (2026-11-03, KAN-30):** se borró `src/app/test-slide/page.tsx`; `/test-slide` responde "no
+  encontrado".
 
 ### HZ-57 · Las acciones del admin refrescan una ruta que no existe
 - **Severidad:** ⚪ Bajo · **Verificado** (impacto bajo: las páginas son dinámicas)
@@ -634,6 +639,11 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
   código vinculado aunque haya vencido (`poll/route.ts:22-38`), así que se pueden probar los 900 mil
   códigos posibles.
 - **Decisión:** DEC-058: se congela con interruptor.
+- **Resuelto en parte (2026-11-03, KAN-30):** el reloj ya se puede congelar con `INTERRUPTOR_RELOJ`
+  apagado: Configuración oculta la sección, `/reloj` responde "no encontrado" y sus acciones y APIs se
+  niegan sin tocar la base. Falta apagar la variable en cada entorno, porque viene encendido (DEC-058,
+  2026-11-03); el QR roto y los códigos sin límite siguen sin corregir y no tienen ticket, porque el
+  reloj queda congelado.
 
 ### HZ-79 · Insignias y tarjetas de logro que no reflejan una acreditación real
 - **Severidad:** 🟡 Medio · **Verificado en código**

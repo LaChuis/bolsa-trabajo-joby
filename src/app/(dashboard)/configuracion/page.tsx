@@ -1,6 +1,7 @@
 import { getSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { redirect } from "next/navigation";
+import { estaEncendido } from "@/lib/interruptores";
 import FormConfiguracion from "./FormConfiguracion";
 import SeccionComunidadConfiguracion from "@/components/comunidad/SeccionComunidadConfiguracion";
 
@@ -38,12 +39,15 @@ export default async function ConfiguracionPage() {
         periodo_academico: estudiante.periodo_academico,
     };
 
-    const relojVinculadoDb = await prisma.deviceLinkCode.findFirst({
-        where: {
-            usuarioId: session.userId,
-            status: "VINCULADO",
-        },
-    });
+    const relojDisponible = estaEncendido("reloj");
+    const relojVinculadoDb = relojDisponible
+        ? await prisma.deviceLinkCode.findFirst({
+            where: {
+                usuarioId: session.userId,
+                status: "VINCULADO",
+            },
+        })
+        : null;
 
     const perfilComunidadDb = await prisma.perfilComunidad.findUnique({
         where: { estudianteId: estudiante.id },
@@ -58,7 +62,12 @@ export default async function ConfiguracionPage() {
 
     return (
         <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 max-w-4xl mx-auto space-y-6 pb-12">
-            <FormConfiguracion estudiante={estudianteData} carreras={carreras} relojVinculado={!!relojVinculadoDb} />
+            <FormConfiguracion
+                estudiante={estudianteData}
+                carreras={carreras}
+                relojDisponible={relojDisponible}
+                relojVinculado={!!relojVinculadoDb}
+            />
             <SeccionComunidadConfiguracion perfilInicial={perfilComunidadData} />
         </div>
     );

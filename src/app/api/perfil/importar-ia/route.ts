@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { prisma } from '@/lib/prisma';
 import { getSession } from '@/lib/session';
+import { estaEncendido, responderFuncionApagada } from '@/lib/interruptores';
 import { z } from 'zod';
 
 // Esquema de validación con Zod
@@ -36,6 +37,8 @@ function parseFechaSegura(fechaStr: string | null | undefined, esObligatoria = f
 }
 
 export async function POST(request: Request) {
+  if (!estaEncendido('cvIa')) return responderFuncionApagada();
+
   try {
     // 1. Validar autenticación
     const session = await getSession();
@@ -45,36 +48,41 @@ export async function POST(request: Request) {
 
     const userId = Number(session.userId);
 
-    // 2. Re-verificar límites de IA por seguridad - Desactivado temporalmente por petición del usuario
-    /*
-    const subscription = await prisma.subscription.findUnique({
-      where: { usuarioId: userId },
-    });
-
-    const isPremium = subscription && subscription.plan === "PREMIUM" && subscription.status === "ACTIVE";
-
-    if (!isPremium) {
-      const primerDiaMes = new Date();
-      primerDiaMes.setDate(1);
-      primerDiaMes.setHours(0, 0, 0, 0);
-
-      const countLogs = await prisma.aIUsageLog.count({
-        where: {
-          usuarioId: userId,
-          createdAt: { gte: primerDiaMes },
-        },
+    // 2. Límite gratis/premium de la IA - Desactivado temporalmente por petición del usuario.
+    //    Es parte de las suscripciones, congeladas con su interruptor (RN-GEN-01, DEC-058): si se
+    //    vuelve a activar, va dentro de este `if` para que solo corra con INTERRUPTOR_SUSCRIPCIONES
+    //    encendido.
+    if (estaEncendido('suscripciones')) {
+      /*
+      const subscription = await prisma.subscription.findUnique({
+        where: { usuarioId: userId },
       });
 
-      const LIMITE_FREE = 3;
+      const isPremium = subscription && subscription.plan === "PREMIUM" && subscription.status === "ACTIVE";
 
-      if (countLogs >= LIMITE_FREE) {
-        return NextResponse.json({
-          error: 'PAYWALL_LIMIT',
-          message: 'Has alcanzado el límite de 3 análisis de CV con IA gratuitos este mes. ¡Suscríbete a Premium para uso ilimitado!',
-        }, { status: 402 });
+      if (!isPremium) {
+        const primerDiaMes = new Date();
+        primerDiaMes.setDate(1);
+        primerDiaMes.setHours(0, 0, 0, 0);
+
+        const countLogs = await prisma.aIUsageLog.count({
+          where: {
+            usuarioId: userId,
+            createdAt: { gte: primerDiaMes },
+          },
+        });
+
+        const LIMITE_FREE = 3;
+
+        if (countLogs >= LIMITE_FREE) {
+          return NextResponse.json({
+            error: 'PAYWALL_LIMIT',
+            message: 'Has alcanzado el límite de 3 análisis de CV con IA gratuitos este mes. ¡Suscríbete a Premium para uso ilimitado!',
+          }, { status: 402 });
+        }
       }
+      */
     }
-    */
 
     // 3. Obtener y validar el cuerpo de la petición
     const body = await request.json();

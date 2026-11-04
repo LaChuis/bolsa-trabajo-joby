@@ -25,6 +25,7 @@ import { obtenerMisExperienciasAction } from "@/actions/experiencias/gestion";
 import { obtenerEstadiasYPostulacionesAceptadasAction } from "@/actions/experiencias/acreditaciones";
 import { encryptId } from "@/lib/utils/encryption";
 import { calcularProgresoEstudiante } from "@/lib/perfilEstudiante";
+import { estaEncendido } from "@/lib/interruptores";
 
 interface ExperienciaResumen {
     id: number;
@@ -406,7 +407,7 @@ export default async function PerfilPage() {
                                 </JobyBadge>
                             )}
                         </div>
-                        <GestionCV cvUrl={estudiante.cv_url} />
+                        <GestionCV cvUrl={estudiante.cv_url} cvIaDisponible={estaEncendido("cvIa")} />
                     </JobyCard>
 
                     {/* Compartir Perfil */}

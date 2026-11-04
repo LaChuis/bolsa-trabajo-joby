@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSession } from '@/lib/session';
+import { estaEncendido, responderFuncionApagada } from '@/lib/interruptores';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -75,6 +76,8 @@ function cleanJsonResponse(text: string): string {
 }
 
 export async function POST(request: Request) {
+  if (!estaEncendido('cvIa')) return responderFuncionApagada();
+
   try {
     const session = await getSession();
     if (!session?.userId) {

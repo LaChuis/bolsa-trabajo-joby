@@ -1,6 +1,7 @@
 import { getSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { redirect } from "next/navigation";
+import { estaEncendido } from "@/lib/interruptores";
 import FormPaso3 from "./FormPaso3";
 
 export default async function Paso3Page() {
@@ -33,7 +34,12 @@ export default async function Paso3Page() {
     return (
         <div className="animate-in fade-in slide-in-from-right-4 duration-300">
             <h2 className="text-xl font-bold text-gray-800 border-b border-gray-100 pb-2 mb-6">Escaparate Digital</h2>
-            <FormPaso3 valoresIniciales={valoresIniciales} isTech={isTech} cvUrl={usuario.estudiante.cv_url} />
+            <FormPaso3
+                valoresIniciales={valoresIniciales}
+                isTech={isTech}
+                cvUrl={usuario.estudiante.cv_url}
+                cvIaDisponible={estaEncendido("cvIa")}
+            />
         </div>
     );
 }

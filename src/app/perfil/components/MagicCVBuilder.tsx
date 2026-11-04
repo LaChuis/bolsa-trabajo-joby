@@ -59,6 +59,8 @@ const DEFAULT_SECTIONS: SectionConfig[] = [
 ];
 
 interface MagicCVBuilderProps {
+    /** Interruptor del CV con IA (RN-GEN-02). Apagado no muestra el asistente. */
+    asistenteDisponible: boolean;
     onClose: () => void;
 }
 
@@ -81,7 +83,7 @@ async function saveMagicCVActionOnly(updatedData: Parameters<typeof saveMagicCVD
     }
 }
 
-export default function MagicCVBuilder({ onClose }: MagicCVBuilderProps) {
+export default function MagicCVBuilder({ asistenteDisponible, onClose }: MagicCVBuilderProps) {
     useScrollLock();
 
     const [mounted, setMounted] = useState(false);
@@ -676,6 +678,7 @@ export default function MagicCVBuilder({ onClose }: MagicCVBuilderProps) {
                     autoSaveStatus={autoSaveStatus}
                     hasUnsavedChanges={hasUnsavedChanges}
                     saving={saving}
+                    asistenteDisponible={asistenteDisponible}
                     showAssistant={showAssistant}
                     onToggleAssistant={() => setShowAssistant(v => !v)}
                     onClose={onClose}
@@ -811,20 +814,22 @@ export default function MagicCVBuilder({ onClose }: MagicCVBuilderProps) {
                     </div>
 
                     {/* Assistant Drawer */}
-                    <AssistantDrawer
-                        open={showAssistant}
-                        messages={chatMessages}
-                        userInput={userInput}
-                        sendingChat={sendingChat}
-                        focusSection={focusSection}
-                        hasProyectos={!!(data?.proyectos && data.proyectos.length > 0)}
-                        onClose={() => setShowAssistant(false)}
-                        onChangeUserInput={setUserInput}
-                        onSubmit={handleSendChatMessage}
-                        onChangeFocusSection={setFocusSection}
-                        onApplyProposal={aplicarPropuesta}
-                        onRevertProposal={deshacerPropuesta}
-                    />
+                    {asistenteDisponible && (
+                        <AssistantDrawer
+                            open={showAssistant}
+                            messages={chatMessages}
+                            userInput={userInput}
+                            sendingChat={sendingChat}
+                            focusSection={focusSection}
+                            hasProyectos={!!(data?.proyectos && data.proyectos.length > 0)}
+                            onClose={() => setShowAssistant(false)}
+                            onChangeUserInput={setUserInput}
+                            onSubmit={handleSendChatMessage}
+                            onChangeFocusSection={setFocusSection}
+                            onApplyProposal={aplicarPropuesta}
+                            onRevertProposal={deshacerPropuesta}
+                        />
+                    )}
                 </div>
             </div>
         </div>,

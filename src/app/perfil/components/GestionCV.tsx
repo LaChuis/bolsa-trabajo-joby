@@ -13,7 +13,14 @@ const MagicCVBuilder = dynamic(() => import('./MagicCVBuilder'), {
 
 import ImportarCVModal from "./ImportarCVModal";
 import { JobyButton, JobyConfirmDialog, JobyBadge } from "@/components/joby";
-export default function GestionCV({ cvUrl }: { cvUrl?: string | null }) {
+
+interface GestionCVProps {
+    cvUrl?: string | null;
+    /** Interruptor del CV con IA (RN-GEN-02), leído en el servidor. Apagado oculta importar y el asistente. */
+    cvIaDisponible: boolean;
+}
+
+export default function GestionCV({ cvUrl, cvIaDisponible }: GestionCVProps) {
     const [isPending, startTransition] = useTransition();
     const router = useRouter();
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -130,8 +137,10 @@ export default function GestionCV({ cvUrl }: { cvUrl?: string | null }) {
                 disabled={isLocked}
             />
 
-            {showBuilder && <MagicCVBuilder onClose={() => setShowBuilder(false)} />}
-            {showImportModal && <ImportarCVModal onClose={() => setShowImportModal(false)} />}
+            {showBuilder && (
+                <MagicCVBuilder asistenteDisponible={cvIaDisponible} onClose={() => setShowBuilder(false)} />
+            )}
+            {cvIaDisponible && showImportModal && <ImportarCVModal onClose={() => setShowImportModal(false)} />}
 
             {cvUrl ? (
                 // Vista Cuando Ya Existe Archivo
@@ -194,29 +203,33 @@ export default function GestionCV({ cvUrl }: { cvUrl?: string | null }) {
                             <Sparkles className="w-3.5 h-3.5" />
                             {isMagic ? "Editar Magic Resume" : "Generar Magic Resume"}
                         </button>
-                        <button
-                            type="button"
-                            onClick={() => setShowImportModal(true)}
-                            disabled={isLocked}
-                            className="text-xs flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 font-bold disabled:opacity-50 px-2 py-1 rounded-lg hover:bg-emerald-50 dark:hover:bg-emerald-950/30 transition-colors"
-                        >
-                            <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
-                            Importar datos desde CV
-                        </button>
+                        {cvIaDisponible && (
+                            <button
+                                type="button"
+                                onClick={() => setShowImportModal(true)}
+                                disabled={isLocked}
+                                className="text-xs flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 font-bold disabled:opacity-50 px-2 py-1 rounded-lg hover:bg-emerald-50 dark:hover:bg-emerald-950/30 transition-colors"
+                            >
+                                <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
+                                Importar datos desde CV
+                            </button>
+                        )}
                     </div>
                 </div>
             ) : (
                 <div className="space-y-3">
-                    <JobyButton
-                        variant="gradient"
-                        size="lg"
-                        onClick={() => setShowImportModal(true)}
-                        disabled={isLocked}
-                        leftIcon={<Sparkles className="size-5" />}
-                        className="w-full"
-                    >
-                        Importar datos desde mi CV con IA
-                    </JobyButton>
+                    {cvIaDisponible && (
+                        <JobyButton
+                            variant="gradient"
+                            size="lg"
+                            onClick={() => setShowImportModal(true)}
+                            disabled={isLocked}
+                            leftIcon={<Sparkles className="size-5" />}
+                            className="w-full"
+                        >
+                            Importar datos desde mi CV con IA
+                        </JobyButton>
+                    )}
 
                     <JobyButton
                         variant="soft"
