@@ -895,7 +895,8 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 - **Reglas afectadas:** RN-NOT-07. Corrige HZ-73.
 
 ### DEC-058 · Funciones extra: cuáles siguen, cuáles se congelan y cuáles se definen después
-- **Fecha:** 2026-10-21 · **Decidió:** PM · **Estado:** Vigente (precisada por DEC-064 y DEC-065)
+- **Fecha:** 2026-10-21 · **Decidió:** PM · **Estado:** Vigente (precisada por DEC-064, DEC-065 y el
+  PM el 2026-11-03: interruptores encendidos por defecto)
 - **Pregunta:** P-GEN-02
 - **Decisión:**
   - **Activas en el MVP:** perfil público del estudiante `/p` (con DEC-059), generador de CV sin IA
@@ -914,6 +915,12 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
   funciona hoy y expone APIs públicas.
 - **Alternativas descartadas:** congelar todo lo que no sea núcleo (recomendación original); solo
   ocultar menús (las páginas y APIs seguirían respondiendo).
+- **Precisión (2026-11-03):** los interruptores vienen **encendidos**, también los del reloj y las
+  suscripciones (cambia "apagado para las congeladas"). Si su variable no existe o tiene otro valor, la
+  función sigue como hoy; solo la apaga un valor explícito: `false`, `0`, `off`, `no` o `apagado`, sin
+  distinguir mayúsculas. Para congelar el reloj y las suscripciones hay que poner `INTERRUPTOR_RELOJ` e
+  `INTERRUPTOR_SUSCRIPCIONES` en apagado en cada entorno (Vercel). Las variables están en el
+  `README.md` y se leen en `src/lib/interruptores.ts` (KAN-30).
 - **Reglas afectadas:** RN-GEN-01, RN-POS-13, RN-NOT-11. Relacionado: HZ-22 a HZ-26, HZ-59 a HZ-61, HZ-69, HZ-70,
   HZ-74 a HZ-83.
 
@@ -946,6 +953,11 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
   su costo, lo pesado que es para el servidor y los datos del estudiante que envía al proveedor de IA, y
   se corrigen los defectos de HZ-77 (sin límite de uso, sin control de rol, vacía la biografía y las
   habilidades).
+- **Precisión (2026-11-03):** si `INTERRUPTOR_CV_IA` no existe, el CV con IA queda **encendido**, como
+  hoy; se apaga con un valor explícito (`false`, `0`, `off`, `no` o `apagado`, como en DEC-058). Cómo se
+  lanza sigue igual: encendido si KAN-48 termina a tiempo; si no, se pone la variable en apagado.
+  Apagado oculta "Importar datos desde mi CV con IA", "Importar datos desde CV" y "Asistente", y
+  niega `/api/cv-upload`, `/api/cv-assistant`, `/api/cv-optimize` y `/api/perfil/importar-ia` (KAN-30).
 - **Pendiente para cuando se encienda:** límite de uso; mencionar al proveedor de IA en el aviso de
   privacidad (con Vinculación, DEC-076).
 - **Alternativas consideradas:** límite mensual (3 importaciones al mes y 20 mensajes del asistente al

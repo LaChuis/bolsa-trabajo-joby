@@ -381,7 +381,7 @@ ticket los confirma con el PM antes de esa parte, y la respuesta se anota en el 
 
 | # | Qué falta definir |
 |---|---|
-| 5 | Si la variable del CV con IA no está definida, ¿queda encendido, como hoy, o apagado? ¿Se borra `opencode.json`? (Configura una herramienta del equipo; `skills-lock.json` no se borra.) |
+| 5 | Si la variable del CV con IA no está definida, ¿queda encendido, como hoy, o apagado? ¿Se borra `opencode.json`? (Configura una herramienta del equipo; `skills-lock.json` no se borra.) **Respuesta (PM, 2026-11-03):** encendido, como hoy; también el reloj y las suscripciones vienen encendidos y se congelan poniendo su variable en apagado (DEC-058 y DEC-060, precisiones del 2026-11-03). `opencode.json` no se borra. |
 | 6 | ¿Las claves obligatorias también se exigen con `npm run dev` y con `npm run build` sin `.env`? ¿Cómo se crea el primer superadmin sin contraseña por defecto? |
 | 7 | Mensaje cuando la matrícula o el RFC pertenecen a un registro pendiente con el código vigente. ¿"Modificar correo" puede borrar el registro anterior si lo hace el mismo navegador que lo creó (DEC-074)? |
 | 8 | ¿Cuánto dura la vacante guardada para volver a ella (hoy, 45 minutos)? ¿Qué responde Joby si el correo de recuperación no se puede enviar? |
