@@ -1058,6 +1058,8 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
   `src/lib/mail.ts`, para que el cambio a ZeptoMail (ticket 4 de [`tickets.md`](tickets.md)) solo toque
   ese archivo y el envío directo de `registroEmpresa.ts:181`. El cambio se hace antes de que haya
   usuarios reales.
+- **Tope diario (2026-10-30):** el agente de envío de ZeptoMail tiene un tope de 1,000 correos al día
+  ("Sending limits"); en el peor caso son unos US$7.50 al mes.
 - **Pendiente:** confirmar el precio del crédito al comprarlo; límite de envíos del formulario del
   Centro de ayuda (HZ-68), porque cada correo cuesta.
 - **Alternativas descartadas:** Resend Pro (US$20 al mes); seguir en el plan gratuito de Resend; Brevo

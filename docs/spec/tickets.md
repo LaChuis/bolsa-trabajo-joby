@@ -2,13 +2,13 @@
 
 Lista de tickets para terminar el MVP, sacada de las reglas aprobadas (`01` a `08`) y de
 [`hallazgos.md`](hallazgos.md). Cada ticket encierra una funcionalidad completa, con todas sus reglas y
-hallazgos (DEC-077). Se crean en Jira (proyecto **KAN**) cuando el PM lo pida; al crearlos, su clave se
-anota en la columna **Jira** de su sección y en la de `hallazgos.md`.
+hallazgos (DEC-077). Se crearon en Jira (proyecto **KAN**) el 2026-10-30, de KAN-26 a KAN-52: la clave de
+cada uno está en la columna **Jira** de su sección y en la de `hallazgos.md`.
 
 - **Total:** 27 tickets. Cubren las 84 reglas con trabajo pendiente y los hallazgos que ya tienen
   decisión. Lo que espera una pregunta abierta o se define después está en [Pendientes](#pendientes).
-- **Números:** sirven para referirse a cada ticket mientras no tenga clave de Jira; no indican orden.
-  El orden está en el [reparto](#reparto-por-sección).
+- **Números:** el ticket N es KAN-(25 + N); por ejemplo, el 1 es KAN-26 y el 27 es KAN-52. No indican
+  orden: el orden está en el [reparto](#reparto-por-sección).
 - **Sin fechas:** no hay fecha límite ni plan obligatorio (DEC-077).
 
 ## Cómo se escribe un ticket
@@ -45,8 +45,9 @@ En Jira cada ticket es un ticket normal (Historia o Tarea), sin subtareas. KAN t
 2. **Nadie cambia `prisma/schema.prisma` hasta que el ticket 1 esté en `develop`.** Hoy las
    migraciones no coinciden con la base de datos (HZ-03), y dos cambios de estructura en paralelo
    chocarían. Los que seguro cambian la base esperan al 1 o empiezan por la parte que no la toca:
-   27 (tabla de intentos), 10 (quita el estatus "inactivo"), 16 (quita las plazas), 17 (guarda el CV
-   una sola vez) y 19 (bandeja de consultas).
+   27 (tabla de intentos), 10 (quita el estatus "inactivo"), 16 (teléfono del estudiante), 17 (guarda el
+   CV una sola vez), 19 (bandeja de consultas), 9 (conserva las postulaciones al borrar la cuenta) y 20
+   (estado de la cuenta y corte de sesiones). Probablemente también 8 y 21.
 3. **Todo correo nuevo usa `sendEmail` de `src/lib/mail.ts`;** nadie llama a Resend directo. Así el
    cambio de proveedor (ticket 4) solo toca `mail.ts` y el envío del código del registro de empresa
    (`src/actions/registroEmpresa.ts:181`), que hoy llama a Resend directo y le toca al 4.
@@ -62,7 +63,7 @@ En Jira cada ticket es un ticket normal (Historia o Tarea), sin subtareas. KAN t
 | Fila | Empieza con | Sigue con | Después |
 |---|---|---|---|
 | Base y arquitectura (PM) | 1, 2 | 4, 5, 3 | 18, 19 y, al final, 23 |
-| Cuentas | 6, 7 | 27 (cuando esté el 1), 8, 9, 10 | 20, 24 |
+| Cuentas | 6, 7 | 27 y 20 (cuando esté el 1), 8, 9, 10 | 24 |
 | Empresa | 13, 11 | 12 | 14, 22 |
 | Vacante y postulación | 25, 26 | 15, 16, 17 | 21 |
 
@@ -74,63 +75,63 @@ Si son tres personas, la fila de vacante y postulación la toma quien termine pr
 
 | # | Ticket | Reglas y decisiones | Hallazgos | Notas | Jira |
 |---|---|---|---|---|---|
-| 1 | [Base] Ordenar las migraciones de la base de datos | — | HZ-03 | Va primero: mientras no esté, nadie cambia la estructura de la base | — |
-| 2 | [Base] Todas las fechas en hora de Chetumal | RN-GEN-04, RN-VAC-04 · DEC-061 | HZ-12 | Corto; lo usan el 3 y el 15 | — |
-| 3 | [Base] Tarea diaria: vencimientos, cierres a 30 días, recordatorios y limpieza | RN-NOT-09, RN-NOT-01, RN-VAC-07, RN-CTA-05 · DEC-052 | HZ-02, HZ-38, HZ-27 (parte) | La lógica se puede hacer ya; cómo se programa depende de dónde se aloje Joby (P-GEN-06) | — |
-| 4 | [Base] Enviar los correos con ZeptoMail y sin código HTML inseguro | DEC-066 | HZ-71 | Antes de que haya usuarios reales; incluye el envío directo de `registroEmpresa.ts:181` | — |
-| 5 | [Base] Interruptores para el reloj, las suscripciones y el CV con IA, y quitar las páginas de prueba | RN-GEN-01, RN-GEN-02 · DEC-058, DEC-060 | HZ-17, HZ-56, HZ-78 | El chat no se incluye (P-GEN-05) | — |
-| 6 | [Seguridad] Claves secretas obligatorias y sin contraseña de admin por defecto | RN-CTA-15 | HZ-05, HZ-19 (contraseña por defecto) | Los permisos de superadmin de HZ-19 van en el 22 | — |
+| 1 | [Base] Ordenar las migraciones de la base de datos | — | HZ-03 | Va primero: mientras no esté, nadie cambia la estructura de la base. Las migraciones de producción las aplica el PM, a mano | KAN-26 |
+| 2 | [Base] Todas las fechas en hora de Chetumal | RN-GEN-04, RN-VAC-04 · DEC-061 | HZ-12 | Corto; lo usan el 3 y el 15 | KAN-27 |
+| 3 | [Base] Tarea diaria: vencimientos, cierres a 30 días, recordatorios y limpieza | RN-NOT-09, RN-VAC-07, RN-CTA-05 · DEC-006, DEC-031, DEC-052, DEC-061 | HZ-02, HZ-38, HZ-27 (parte) | La lógica se puede hacer ya; cómo se programa depende de dónde se aloje Joby (P-GEN-06) | KAN-28 |
+| 4 | [Base] Correos: que salgan al momento, con ZeptoMail y sin código HTML inseguro | RN-NOT-01 · DEC-052, DEC-066 | HZ-71, HZ-02 (envío al momento) | ZeptoMail antes de que haya usuarios reales, con tope de 1,000 correos al día; incluye el envío directo de `registroEmpresa.ts:181` | KAN-29 |
+| 5 | [Base] Interruptores para el reloj, las suscripciones y el CV con IA, y quitar las páginas de prueba | RN-GEN-01, RN-GEN-02 · DEC-058, DEC-060 | HZ-17, HZ-56, HZ-78 | El chat no se incluye (P-GEN-05) | KAN-30 |
+| 6 | [Seguridad] Claves secretas obligatorias y sin contraseña de admin por defecto | RN-CTA-15 | HZ-05, HZ-19 (contraseña por defecto) | Los permisos de superadmin de HZ-19 van en el 22 | KAN-31 |
 
 ### Cuentas
 
 | # | Ticket | Reglas y decisiones | Hallazgos | Notas | Jira |
 |---|---|---|---|---|---|
-| 7 | [Cuentas] Registro: correo de empresa, validaciones y registros pendientes | RN-CTA-02, RN-CTA-06, RN-CTA-07, RN-EMP-02 · DEC-005, DEC-074 | HZ-01, HZ-07, HZ-10, HZ-14, HZ-20 | El límite de intentos del código va en el 27; no toca el envío de `registroEmpresa.ts:181` (es del 4) | — |
-| 8 | [Cuentas] Recuperar la contraseña y volver a la vacante después de entrar | RN-CTA-14, RN-CTA-16 · DEC-008 | HZ-39, HZ-11 (mensaje de recuperación) | — | — |
-| 9 | [Cuentas] Dar de baja al estudiante sin borrar su historial | RN-CTA-12, RN-CTA-19, RN-POS-03 · DEC-009 | HZ-31, HZ-37, HZ-41, HZ-65 | Corrige que, tras la baja, se pueda volver a postular a la misma vacante | — |
-| 10 | [Cuentas] Matrícula y estatus académico del estudiante | RN-CTA-20, RN-CTA-21 · DEC-013 | HZ-21 | Quita el estatus "inactivo": cambia la base, espera al 1 | — |
-| 27 | [Cuentas] Iniciar sesión y código de verificación: cada quien por su acceso y con límite de intentos | RN-CTA-04, RN-CTA-08, RN-CTA-09, RN-CTA-18 · DEC-007, DEC-073, DEC-075 | HZ-06, HZ-08, HZ-11, HZ-45, HZ-84 | [Redactado completo](#tickets-redactados-completos); tabla nueva: espera al 1 | — |
+| 7 | [Cuentas] Registro: correo de empresa, validaciones y registros pendientes | RN-CTA-02, RN-CTA-06, RN-CTA-07, RN-EMP-02 · DEC-005, DEC-074 | HZ-01, HZ-07, HZ-10, HZ-14, HZ-20 | El límite de intentos del código va en el 27; no toca el envío de `registroEmpresa.ts:181` (es del 4) | KAN-32 |
+| 8 | [Cuentas] Recuperar la contraseña y volver a la vacante después de entrar | RN-CTA-14, RN-CTA-16 · DEC-008 | HZ-39, HZ-11 (mensaje de recuperación) | Cortar las sesiones al restablecer usa lo que crea el 20 | KAN-33 |
+| 9 | [Cuentas] Dar de baja al estudiante sin borrar su historial | RN-CTA-12, RN-CTA-19, RN-POS-03 · DEC-009 | HZ-31, HZ-37, HZ-41, HZ-65 | Corrige que, tras la baja, se pueda volver a postular a la misma vacante. Cambia la base: espera al 1 | KAN-34 |
+| 10 | [Cuentas] Matrícula y estatus académico del estudiante | RN-CTA-20, RN-CTA-21 · DEC-013 | HZ-21 | Quita el estatus "inactivo": cambia la base, espera al 1 | KAN-35 |
+| 27 | [Cuentas] Iniciar sesión y código de verificación: cada quien por su acceso y con límite de intentos | RN-CTA-04, RN-CTA-08, RN-CTA-09, RN-CTA-18 · DEC-007, DEC-073, DEC-075 | HZ-06, HZ-08, HZ-11, HZ-45, HZ-84 | [Redactado completo](#tickets-redactados-completos); tabla nueva: espera al 1 | KAN-52 |
 
 ### Empresa
 
 | # | Ticket | Reglas y decisiones | Hallazgos | Notas | Jira |
 |---|---|---|---|---|---|
-| 11 | [Empresa] Revisión de la empresa: requisitos, cambios de estado y motivos | RN-EMP-03, RN-EMP-04, RN-EMP-05, RN-EMP-10, RN-EMP-13, RN-EMP-18, RN-ADM-03 | HZ-34, HZ-35, HZ-51, HZ-55, HZ-54 (texto de rechazo) | Toca `src/actions/adminEmpresas.ts`, igual que el 12 y el 22: la misma persona | — |
-| 12 | [Empresa] Qué puede hacer una empresa según su estado y qué ven sus candidatos | RN-EMP-01, RN-EMP-07, RN-EMP-08, RN-EMP-09, RN-EMP-17, RN-EMP-19, RN-POS-06, RN-ADM-04 | HZ-27 (parte), HZ-28, HZ-29, HZ-47, HZ-50, HZ-54 (textos de suspensión) | Define la revisión de permisos que usan el 15 y el 25 | — |
-| 13 | [Empresa] Editar el perfil de una empresa aprobada, su correo y su constancia fiscal | RN-EMP-11, RN-EMP-12, RN-EMP-16 · DEC-017, DEC-021 | HZ-52, HZ-53 | — | — |
-| 14 | [Público] Qué se muestra en público: perfiles de estudiantes y empresas, y la portada | RN-EMP-14, RN-GEN-03 · DEC-059, DEC-069, DEC-072 | HZ-30, HZ-46, HZ-48, HZ-49, HZ-63, HZ-75, HZ-76, HZ-82 | — | — |
+| 11 | [Empresa] Revisión de la empresa: requisitos, cambios de estado y motivos | RN-EMP-03, RN-EMP-04, RN-EMP-05, RN-EMP-10, RN-EMP-13, RN-EMP-18, RN-ADM-03 | HZ-34, HZ-35, HZ-51, HZ-55, HZ-54 (texto de rechazo) | Toca `src/actions/adminEmpresas.ts`, igual que el 12 y el 22: la misma persona | KAN-36 |
+| 12 | [Empresa] Qué puede hacer una empresa según su estado y qué ven sus candidatos | RN-EMP-01, RN-EMP-07, RN-EMP-08, RN-EMP-09, RN-EMP-17, RN-EMP-19, RN-POS-06, RN-ADM-04 | HZ-27 (parte), HZ-28, HZ-29, HZ-47, HZ-50, HZ-54 (textos de suspensión), HZ-60 (parte: la empresa suspendida en comunidad) | Define la revisión de permisos que usan el 15 y el 25 | KAN-37 |
+| 13 | [Empresa] Editar el perfil de una empresa aprobada, su correo y su constancia fiscal | RN-EMP-11, RN-EMP-12, RN-EMP-16 · DEC-017, DEC-021 | HZ-52, HZ-53 | — | KAN-38 |
+| 14 | [Público] Qué se muestra en público: perfiles de estudiantes y empresas, y la portada | RN-EMP-14, RN-GEN-03 · DEC-059, DEC-069, DEC-072 | HZ-30, HZ-46, HZ-48, HZ-49, HZ-63, HZ-75, HZ-76, HZ-82 | — | KAN-39 |
 
 ### Vacante y postulación
 
 | # | Ticket | Reglas y decisiones | Hallazgos | Notas | Jira |
 |---|---|---|---|---|---|
-| 25 | [Vacante] Cerrar una vacante le da respuesta a todos sus candidatos | RN-VAC-06, RN-POS-10 · DEC-033, DEC-053, DEC-067 | HZ-27 (parte) | [Redactado completo](#tickets-redactados-completos) | — |
-| 26 | [Postulación] Para postular solo se pide lo necesario | RN-POS-01, RN-POS-02, RN-POS-16 · DEC-039, DEC-044 | HZ-09, HZ-40, HZ-85, HZ-54 (texto de "Acerca de") | [Redactado completo](#tickets-redactados-completos) | — |
-| 15 | [Vacante] Crear, editar y eliminar vacantes con sus límites | RN-VAC-01, RN-VAC-02, RN-VAC-03, RN-VAC-08, RN-VAC-09, RN-VAC-11 | HZ-42 | Usa la hora de Chetumal del 2 y los permisos del 12 | — |
-| 16 | [Postulación] Seleccionar a un candidato: sin reservas, sin chat y sin experiencias automáticas | RN-POS-08, RN-POS-09, RN-POS-11, RN-POS-13, RN-POS-15, RN-VAC-10 (retirada: se quita su código) · DEC-024, DEC-037, DEC-065 | HZ-13, HZ-23, HZ-33, HZ-59, HZ-61, HZ-64, HZ-79, HZ-54 (correo con "EN_REVISION") | Quita las plazas: cambia la base, espera al 1 | — |
-| 17 | [Postulación] Lo que ve cada lado de una postulación | RN-POS-05, RN-POS-12, RN-POS-14 · DEC-042 | HZ-04, HZ-15, HZ-16, HZ-58, HZ-62, HZ-66, HZ-67 | Guarda el CV una sola vez: cambia la base, espera al 1 | — |
-| 21 | [Escuela] Ver todas las vacantes y retirar una | RN-ADM-06, RN-VAC-12 | HZ-44 (vacantes) | Reutiliza el cierre del 25 | — |
+| 25 | [Vacante] Cerrar una vacante le da respuesta a todos sus candidatos | RN-VAC-06, RN-POS-10 · DEC-033, DEC-053, DEC-067 | HZ-27 (parte) | [Redactado completo](#tickets-redactados-completos) | KAN-50 |
+| 26 | [Postulación] Para postular solo se pide lo necesario | RN-POS-01, RN-POS-02, RN-POS-16 · DEC-039, DEC-044 | HZ-09, HZ-40, HZ-85, HZ-54 (texto de "Acerca de") | [Redactado completo](#tickets-redactados-completos) | KAN-51 |
+| 15 | [Vacante] Crear, editar y eliminar vacantes con sus límites | RN-VAC-01, RN-VAC-02, RN-VAC-03, RN-VAC-08, RN-VAC-09, RN-VAC-11 | HZ-42 | Usa la hora de Chetumal del 2 y los permisos del 12 | KAN-40 |
+| 16 | [Postulación] Seleccionar a un candidato: sin reservas, sin chat y sin experiencias automáticas | RN-POS-08, RN-POS-09, RN-POS-11, RN-POS-13, RN-POS-15, RN-VAC-10 (retirada: su código se deja de usar, DEC-024) · DEC-024, DEC-037, DEC-065 | HZ-13, HZ-23, HZ-33, HZ-59, HZ-61, HZ-64, HZ-79, HZ-54 (correo con "EN_REVISION") | Las plazas se dejan de usar, sin borrar su código (DEC-024). Agrega el teléfono del estudiante: esa parte espera al 1 | KAN-41 |
+| 17 | [Postulación] Lo que ve cada lado de una postulación | RN-POS-05, RN-POS-12, RN-POS-14 · DEC-042 | HZ-04, HZ-15, HZ-16, HZ-58, HZ-62, HZ-66, HZ-67, HZ-81 | Guarda el CV una sola vez: cambia la base, espera al 1. Incluye el generador de CV, que no usa IA | KAN-42 |
+| 21 | [Escuela] Ver todas las vacantes y retirar una | RN-ADM-06, RN-VAC-12 | HZ-44 (vacantes) | Reutiliza el cierre del 25. Si guarda el motivo y el admin en la base, esa parte espera al 1 | KAN-46 |
 
 ### Avisos
 
 | # | Ticket | Reglas y decisiones | Hallazgos | Notas | Jira |
 |---|---|---|---|---|---|
-| 18 | [Avisos] Campana para la empresa y el admin, y qué avisos van por correo | RN-NOT-02, RN-NOT-03, RN-NOT-04, RN-NOT-05, RN-NOT-07, RN-NOT-08, RN-EMP-06, RN-ADM-08 | HZ-72, HZ-73 | Los correos usan `sendEmail` | — |
-| 19 | [Avisos] Centro de ayuda: las consultas llegan a una bandeja del admin | RN-NOT-10 · DEC-056 | HZ-68 | Necesita un límite de envíos, porque cada correo cuesta; el número está por decidir (DEC-066). Puede usar los contadores en la base del 27. Bandeja nueva: espera al 1 | — |
+| 18 | [Avisos] Campana para la empresa y el admin, y qué avisos van por correo | RN-NOT-02, RN-NOT-03, RN-NOT-04, RN-NOT-05, RN-NOT-07, RN-NOT-08, RN-EMP-06, RN-ADM-08 | HZ-72, HZ-73 | Los correos usan `sendEmail` | KAN-43 |
+| 19 | [Avisos] Centro de ayuda: las consultas llegan a una bandeja del admin | RN-NOT-10 · DEC-056 | HZ-68 | Necesita un límite de envíos, porque cada correo cuesta; el número está por decidir (DEC-066). Puede usar los contadores en la base del 27. Bandeja nueva: espera al 1 | KAN-44 |
 
 ### Escuela
 
 | # | Ticket | Reglas y decisiones | Hallazgos | Notas | Jira |
 |---|---|---|---|---|---|
-| 20 | [Escuela] Desactivar cuentas y cerrar sus sesiones | RN-CTA-10, RN-CTA-11, RN-CTA-17, RN-ADM-05, RN-ADM-09, RN-GEN-05 · DEC-045 | HZ-32, HZ-44 (estudiantes) | Toca la sesión y el login: va en la fila de cuentas | — |
-| 22 | [Escuela] Admins, superadmin y registro de acciones de los admins | RN-ADM-02, RN-ADM-07, RN-ADM-10 · DEC-048, DEC-050 | HZ-18, HZ-19 (permisos de superadmin), HZ-36, HZ-57 | Toca `adminEmpresas.ts`, igual que el 11 y el 12: va en la fila de empresa | — |
+| 20 | [Escuela] Desactivar cuentas y cerrar sus sesiones | RN-CTA-10, RN-CTA-11, RN-CTA-17, RN-ADM-05, RN-ADM-09, RN-GEN-05 · DEC-014, DEC-045 | HZ-32, HZ-44 (estudiantes) | Toca la sesión y el login: va en la fila de cuentas. Crea la forma de cortar sesiones que usa el 8. Cambia la base: espera al 1 | KAN-45 |
+| 22 | [Escuela] Admins, superadmin y registro de acciones de los admins | RN-ADM-02, RN-ADM-07, RN-ADM-10 · DEC-048, DEC-050 | HZ-18, HZ-19 (permisos de superadmin), HZ-36, HZ-57 | Toca `adminEmpresas.ts`, igual que el 11 y el 12: va en la fila de empresa | KAN-47 |
 
 ### Al final y app
 
 | # | Ticket | Reglas y decisiones | Hallazgos | Notas | Jira |
 |---|---|---|---|---|---|
-| 23 | [CV con IA] Corregir el CV con IA para poder encenderlo | DEC-060 | HZ-77, HZ-81 | Si no se termina a tiempo, se lanza apagado con el interruptor del 5 | — |
-| 24 | [App móvil] La app solo para estudiantes y lista para compilar | DEC-058, DEC-064 | HZ-25 | Va después del 27, porque toca el mismo login | — |
+| 23 | [CV con IA] Corregir el CV con IA para poder encenderlo | RN-GEN-02 (límite de uso) · DEC-060 | HZ-77 | Si no se termina a tiempo, se lanza apagado con el interruptor del 5 | KAN-48 |
+| 24 | [App móvil] La app solo para estudiantes y lista para compilar | DEC-058, DEC-064 | HZ-25 | Va después del 27, porque toca el mismo login | KAN-49 |
 
 ## Tickets redactados completos
 
@@ -154,7 +155,7 @@ El estudiante ve su postulación "en proceso" aunque la vacante ya terminó.
 **Cómo está hoy (para reproducirlo)**
 1. Como estudiante: Vacantes → abre una vacante abierta → Postular. Espera 5 minutos, que es el tiempo
    en que todavía puede cancelar.
-2. Como la empresa dueña: menú Vacantes → abre esa vacante. Verás "Pausar", "Cerrar recepción" y
+2. Como la empresa dueña: menú Mis Vacantes → abre esa vacante. Verás "Pausar", "Cerrar recepción" y
    "Concluir selección".
 3. Presiona "Concluir selección" y confirma.
 4. Como estudiante: Mis postulaciones → la postulación sigue igual, sin respuesta.
@@ -178,7 +179,7 @@ El texto del mensaje es el que Joby usa hoy; el spec no lo fija y el PM puede ca
 **Cómo comprobarlo**
 1. Prepara una vacante con cuatro candidatos: uno Enviada, uno En revisión, uno Seleccionada y uno que
    se acaba de postular (dentro de sus 5 minutos).
-2. Como empresa: Vacantes → la vacante → Cerrar vacante → confirmar.
+2. Como empresa: Mis Vacantes → la vacante → Cerrar vacante → confirmar.
 3. Como cada estudiante, en Mis postulaciones:
    - los tres pendientes dicen "No seleccionada" y muestran el mensaje;
    - el seleccionado sigue en "Seleccionada";
@@ -246,6 +247,8 @@ una habilidad y un CV. La foto y la experiencia dejan de ser obligatorias.
    en varios archivos.
 9. El texto de "Acerca de" que dice que solo los alumnos de los últimos cuatrimestres postulan se
    corrige.
+10. El aviso "Perfil Incompleto" que sale al presionar Postular muestra los mismos requisitos que revisa el
+    servidor. Hoy pide "Foto de perfil actualizada" y "Al menos una Experiencia Laboral o Proyecto".
 
 **Cómo comprobarlo**
 1. Un estudiante sin foto ni experiencia, pero con lo básico, postula sin problema.
@@ -263,6 +266,8 @@ una habilidad y un CV. La foto y la experiencia dejan de ser obligatorias.
 - Editar la postulación: `src/app/(dashboard)/mis-postulaciones/PostulacionCard.tsx`.
 - App: `src/app/api/v1/postulaciones/route.ts`.
 - Texto de "Acerca de": `src/app/acerca-de/AcercaDeClient.tsx:160`.
+- Aviso "Perfil Incompleto": `src/components/ProfileWarningModal.tsx` (lista de requisitos en las líneas 38-61),
+  que abre `src/components/PostularButton.tsx`.
 
 **Con qué se cruza**
 - **10 · Matrícula y estatus académico:** ese ticket elimina el estatus "inactivo"; aquí solo se quita
@@ -369,6 +374,35 @@ HZ-06, HZ-08, HZ-11, HZ-45, HZ-84
 - `npm run lint` y `npm run build` no dan errores nuevos;
 - las reglas están marcadas ✅ en `docs/spec/01-cuentas.md`.
 
+## Detalles por definir
+
+Al redactar los tickets aparecieron detalles que el spec no fija. No bloquean empezar: quien tome el
+ticket los confirma con el PM antes de esa parte, y la respuesta se anota en el spec.
+
+| # | Qué falta definir |
+|---|---|
+| 5 | Si la variable del CV con IA no está definida, ¿queda encendido, como hoy, o apagado? ¿Se borra `opencode.json`? (Configura una herramienta del equipo; `skills-lock.json` no se borra.) |
+| 6 | ¿Las claves obligatorias también se exigen con `npm run dev` y con `npm run build` sin `.env`? ¿Cómo se crea el primer superadmin sin contraseña por defecto? |
+| 7 | Mensaje cuando la matrícula o el RFC pertenecen a un registro pendiente con el código vigente. ¿"Modificar correo" puede borrar el registro anterior si lo hace el mismo navegador que lo creó (DEC-074)? |
+| 8 | ¿Cuánto dura la vacante guardada para volver a ella (hoy, 45 minutos)? ¿Qué responde Joby si el correo de recuperación no se puede enviar? |
+| 9 | Texto del aviso a la empresa cuando un seleccionado se da de baja. Qué pasa al borrado con chats, mensajes y publicaciones de comunidad. Durante los 15 días, ¿la empresa ve el CV y la copia del perfil? ¿Ve las postulaciones canceladas por la baja? |
+| 10 | ¿Cómo se confirma la matrícula al registrarse? ¿Un egresado puede volver a Activo? |
+| 11 | Al pedir cambios a una empresa aprobada, ¿se exige siempre una CSF nueva? Si una empresa en correcciones subió una CSF sin enviarla y la suspenden, ¿se borra? Textos nuevos del rechazo y de la suspensión. |
+| 12 | Tras un rechazo, ¿la empresa sigue viendo a sus candidatos y sus CV? ¿Sus vacantes pausadas pasan a Cerradas? En correcciones, ¿abrir un expediente lo marca "Vista"? |
+| 13 | Vigencia e intentos del código para cambiar el correo. Cuando el admin cambia el correo de una empresa: verificación, autorización y contraseña. Cómo pide una empresa aprobada cambiar sus datos de verificación. ¿El historial de la CSF va en una tabla propia o en la bitácora del 22? |
+| 14 | Ocultar los enlaces internos a empresas no aprobadas (muro, tarjetas de logro; DEC-027). HZ-49 solo se mitiga mientras `decodeId` acepte números. |
+| 15 | Texto del error para una fecha fuera de "mañana a 90 días". ¿`/tv` también lleva `noindex`? |
+| 16 | Dónde va el campo de teléfono del estudiante en su perfil y qué formato acepta. Título del aviso de selección en la campana. |
+| 17 | Etiqueta de los mensajes de Joby en la tarjeta. Texto del botón para una postulación cancelada cuando ya pasaron sus 5 minutos. ¿Se borran los CV que ya nadie usa? |
+| 18 | En la campana de la empresa, ¿"no ha visto" es "sigue en Enviada" o "no vista en la campana"? En el resumen diario, ¿"nueva" es la que terminó sus 5 minutos desde la corrida anterior? ¿Los correos de experiencias se quitan o se quedan (DEC-058)? ¿Un admin desactivado sigue recibiendo correos? |
+| 19 | Límite de envíos del Centro de ayuda: cuántos, en qué periodo, por correo o por conexión, y qué mensaje se muestra (DEC-066). ¿Marcar una consulta como atendida va a la bitácora del 22? |
+| 20 | Mensajes para una cuenta desactivada (sesión cortada y al iniciar sesión). Mensaje neutro para los candidatos de una empresa desactivada. ¿Se avisa por correo al desactivar o reactivar? En comunidad, ¿se ocultan las publicaciones de una cuenta desactivada o salen como "Usuario no disponible"? |
+| 21 | ¿Desde qué estados se puede retirar una vacante (abierta, pausada, vencida)? |
+| 22 | En qué pantalla se ve la bitácora. Dónde edita sus datos un admin normal. Vigencia del enlace para que un admin nuevo cree su contraseña. ¿Se quita el acceso de los admins al expediente del estudiante (DEC-045)? |
+| 23 | Qué cuenta como un uso de la IA, cuántos y en qué periodo (RN-GEN-02). ¿Importar reemplaza o agrega experiencias y educación? ¿Se quita `cv-optimize`, que ninguna pantalla usa? |
+| 24 | Si alguien que no es estudiante verifica su código desde la app, ¿se verifica la cuenta sin darle sesión o se rechaza? ¿Se quiere versión iOS o publicar en tiendas? Sin chat ni comunidad, la app queda casi vacía. |
+| 25 | El texto del mensaje al cerrar una vacante: se usa el de hoy salvo que el PM elija otro. |
+
 ## Pendientes
 
 No son ticket todavía.
@@ -377,7 +411,7 @@ No son ticket todavía.
 |---|---|---|
 | Chat | Decidir si entra en la versión final (P-GEN-05). Será un ticket: corregirlo o apagarlo con un interruptor | RN-NOT-11 · HZ-22, HZ-24, HZ-70, HZ-74, HZ-80 |
 | Producción | Decidir dónde se aloja Joby (P-GEN-06). Será un ticket: sacar imágenes y PDFs de la base de datos, programar la tarea diaria, etc. | — |
-| Comunidad y testimonios | Se definen después (DEC-058) | HZ-26, HZ-60, HZ-69, HZ-83 |
+| Comunidad, testimonios, experiencias e insignias | Se definen después (DEC-058). Lo que sí entra al MVP de HZ-59 y HZ-79 está en el 16, y lo de HZ-60 para empresas suspendidas, en el 12 | HZ-26, HZ-69, HZ-83; resto de HZ-59, HZ-60 y HZ-79 |
 | Retirarse después de 5 minutos | No se corrige (DEC-038) | HZ-43 |
 
 ## Tickets anteriores
