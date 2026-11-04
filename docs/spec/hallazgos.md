@@ -104,6 +104,15 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-85 | ⚪ Bajo | 0 | POS | El aviso de estadía solo lo exige el navegador | ✅ DEC-044, DEC-064 | KAN-51 |
 | HZ-86 | ⚪ Bajo | 0 | EMP | Una prueba de integración de la cola de correos falla siempre | — | — |
 | HZ-87 | 🟡 Medio | 0 | NOT | Sin `RESEND_API_KEY`, `npm run build` falla y la tarea diaria no corre | — | KAN-29 |
+| HZ-88 | ⚪ Bajo | 0 | VAC | Al editar una vacante, el formulario no deja acortar la fecha límite y el servidor sí | — | KAN-40 |
+| HZ-89 | 🟡 Medio | 0 | CTA | El aviso de baja dice "tienes hasta el X", pero la cuenta se borra en la madrugada del día X | — | KAN-34 |
+| HZ-90 | ⚪ Bajo | 0 | POS | El mensaje de reserva de plaza muestra solo la fecha, aunque vence a una hora exacta | DEC-024 | KAN-41 |
+| HZ-91 | ⚪ Bajo | 2 | GEN | La acreditación de experiencias compara fechas de calendario con instantes | DEC-058 (se define después) | — |
+| HZ-92 | ⚪ Bajo | 0 | GEN | Las APIs JSON devuelven `fecha_limite` como instante a las 00:00Z | — | KAN-49 |
+| HZ-93 | 🟡 Medio | 0 | CTA | Cualquiera puede agotar los reenvíos del código de un registro pendiente sabiendo su correo | — | KAN-52 |
+| HZ-94 | ⚪ Bajo | 0 | CTA | Dos acciones del registro revelan si un correo es de empresa o tiene un registro pendiente | — | KAN-52 |
+| HZ-95 | ⚪ Bajo | 0 | CTA | Un enlace con `?email=` pone a cualquiera en la pantalla del código de otro correo | — | KAN-52 |
+| HZ-96 | 🟡 Medio | 0 | EMP | El registro de empresa crea la cuenta antes de enviar el código y falla si el envío falla | — | KAN-29 |
 
 ---
 
@@ -573,6 +582,63 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
   Vercel, el despliegue fallaría y la tarea diaria no correría.
 - **Ticket:** KAN-29, que cambia `mail.ts` y el envío de `registroEmpresa.ts`: crear el cliente al enviar,
   no al cargar el módulo.
+
+### HZ-88 · Al editar una vacante, el formulario no deja acortar la fecha límite y el servidor sí
+- **Severidad:** ⚪ Bajo · **Verificado en código** (2026-11-03, KAN-27)
+- **Evidencia:** al editar, la fecha mínima del campo es la fecha límite original
+  (`src/components/empresa/FormularioVacante.tsx:412-417`), mientras el servidor acepta cualquier fecha
+  desde mañana.
+- **Pregunta:** ¿una empresa puede acortar la fecha límite? Va con el límite de 90 días de KAN-40.
+
+### HZ-89 · El aviso de baja dice "tienes hasta el X", pero la cuenta se borra en la madrugada del día X
+- **Severidad:** 🟡 Medio · **Verificado en código** (2026-11-03, KAN-27)
+- **Evidencia:** el texto de la baja (`src/actions/perfil/cuenta.ts:233-256`, `src/actions/auth.ts:46-56`)
+  y la tarea diaria, que borra en la corrida de la 1:00 del día X (`src/lib/tareaDiaria/cuentasProgramadas.ts:12-14`).
+- **Impacto:** el estudiante pierde el último día que el aviso le promete. Se decide si cambia el texto o
+  el borrado espera una corrida más (DEC-010, DEC-061).
+
+### HZ-90 · El mensaje de reserva de plaza muestra solo la fecha, aunque vence a una hora exacta
+- **Severidad:** ⚪ Bajo · **Verificado en código** (2026-11-03, KAN-27)
+- **Evidencia:** `src/lib/postulaciones/seleccionarCandidato.ts:214` dice "reservada hasta el 5 nov 2026";
+  "Mis postulaciones" sí muestra la hora.
+- **Nota:** KAN-41 deja de usar las reservas (DEC-024); si se quitan, este hallazgo desaparece con ellas.
+
+### HZ-91 · La acreditación de experiencias compara fechas de calendario con instantes
+- **Severidad:** ⚪ Bajo · **Verificado en código** (2026-11-03, KAN-27)
+- **Evidencia:** `src/actions/experiencias/acreditaciones.ts:151-152, 263-264` compara en milisegundos, así
+  que "en curso" cambia a las 19:00 de Chetumal del día anterior.
+- **Decisión:** las experiencias se definen después (DEC-058).
+
+### HZ-92 · Las APIs JSON devuelven `fecha_limite` como instante a las 00:00Z
+- **Severidad:** ⚪ Bajo · **Sospecha** (ninguna pantalla del repositorio la muestra así)
+- **Evidencia:** `/api/vacantes` y `/api/v1` devuelven la fecha límite en ISO a las 00:00Z. Un cliente que
+  la convierta a su hora local, como la app, mostraría el día anterior.
+
+### HZ-93 · Cualquiera puede agotar los reenvíos del código de un registro pendiente sabiendo su correo
+- **Severidad:** 🟡 Medio · **Verificado en código** (2026-11-03, KAN-32)
+- **Evidencia:** `reenviarOTPAction(correo)` (`src/actions/auth.ts`) es una acción pública que solo recibe el
+  correo: reemplaza el código del dueño, gasta sus 4 reenvíos y extiende el vencimiento, así que la
+  matrícula o el RFC siguen ocupados. Sus errores distinguen "Usuario no encontrado" de "ya está
+  verificado", y eso revela qué correos tienen cuenta.
+- **Relacionado:** HZ-06, HZ-11.
+
+### HZ-94 · Dos acciones del registro revelan si un correo es de empresa o tiene un registro pendiente
+- **Severidad:** ⚪ Bajo · **Verificado en código** (2026-11-03, KAN-32)
+- **Evidencia:** `prepararModificacionCorreoAction` devuelve el rol de la cuenta y
+  `establecerCookieRegistroPendienteAction` responde distinto si el correo tiene un registro pendiente
+  (`src/actions/auth.ts`).
+
+### HZ-95 · Un enlace con `?email=` pone a cualquiera en la pantalla del código de otro correo
+- **Severidad:** ⚪ Bajo · **Verificado en código** (2026-11-03, KAN-32)
+- **Evidencia:** el middleware guarda la cookie `registro_pendiente` con cualquier `?email=`
+  (`src/middleware.ts:10-21`). Desde KAN-32 la cookie se borra sola si ese correo no existe o ya está
+  verificado, pero un enlace armado sigue llevando a la pantalla del código de otra persona.
+
+### HZ-96 · El registro de empresa crea la cuenta antes de enviar el código y falla si el envío falla
+- **Severidad:** 🟡 Medio · **Verificado en código** (2026-11-03, KAN-32)
+- **Evidencia:** `registrarEmpresa` (`src/actions/registroEmpresa.ts`) crea el usuario y después llama a
+  Resend; si el envío falla, responde con error aunque la cuenta ya existe.
+- **Ticket:** KAN-29, que cambia ese envío.
 ## Etapa 2 · Funciones extra (congelar o definir después, DEC-058)
 
 ### HZ-22 · El panel del estudiante depende de comunidad y chat
