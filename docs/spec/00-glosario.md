@@ -43,7 +43,7 @@ Donde el significado no está claro se marca ❓.
 |---|---|
 | `ABIERTA` | Recibe postulaciones (si la empresa está aprobada y no venció la fecha límite) |
 | `PAUSADA` | No recibe postulaciones nuevas; las existentes se pueden seguir evaluando |
-| `VENCIDA` | Pasó su fecha límite. Hoy solo se marca cuando la empresa abre su panel (HZ-12). A los 30 días se cierran sus pendientes (DEC-031) |
+| `VENCIDA` | Pasó su fecha límite. La marca la tarea diaria la noche siguiente (KAN-28) y también la empresa al abrir su panel (HZ-12). A los 30 días se cierran sus pendientes (DEC-031) |
 | `CERRADA` | Hoy tiene dos sentidos: "recepción cerrada" (las existentes siguen evaluables) o concluida. **Decidido (DEC-033):** solo "Cerrar vacante": terminó y todos sus candidatos tienen respuesta. También queda CERRADA cuando la escuela la retira (DEC-046) |
 | **Proceso concluido** | `procesoConcluidoAt` con fecha: la selección terminó. Causa: `CANCELADA_EMPRESA` (la empresa usó "Cerrar vacante", DEC-033) o `CUPO_CUBIERTO` (se llenaron las plazas; se retira, DEC-024). Se agrega la causa "retirada por la escuela" (DEC-046) |
 | **Plazas** (`numPosiciones`) | Cuántas personas busca la vacante (1–99). ⚫ Se retira (DEC-025) |
@@ -87,8 +87,8 @@ Donde el significado no está claro se marca ❓.
 |---|---|
 | **Notificación (in-app)** | Aviso dentro de la plataforma (campana). Modelo `Notificacion` |
 | **Outbox / cola de correos** | Tabla `OutboxEvento` donde se encolan correos para enviarse después. Decidido (DEC-052): los correos salen al momento y la cola queda para reintentos |
-| **Cron** | Proceso automático programado. `/api/cron/process-outbox` envía la cola, cierra vacantes por lotes y vence reservas; `/api/cron/cleanup-users` borra cuentas programadas. ⚠️ Hoy **nada los ejecuta** (HZ-02). Vencer reservas se retira (DEC-024); ver **Tarea diaria** (DEC-052) |
-| **Tarea diaria** | Decidida (DEC-052): un proceso que corre una vez al día y hace lo que ninguna persona dispara (borrados, cierres a 30 días, recordatorios, resumen a empresas, reintentos). Ver RN-NOT-09 |
+| **Cron** | Proceso automático programado. `/api/cron/diaria` corre la **Tarea diaria** con Vercel Cron (`vercel.json`, 06:00 UTC); sustituye a `/api/cron/process-outbox` y `/api/cron/cleanup-users`, que nunca se programaron (HZ-02). Vencer reservas sigue en la tarea hasta que se retire (DEC-024, KAN-41) |
+| **Tarea diaria** | Decidida (DEC-052): un proceso que corre una vez al día, a la 1:00 de Chetumal, y hace lo que ninguna persona dispara (borrados, cierres a 30 días, recordatorios, resumen a empresas, reintentos). Existe desde KAN-28 en `/api/cron/diaria`; el resumen a empresas y otros trabajos llegan con sus tickets. Ver RN-NOT-09 |
 | **Campana** | Lista de avisos dentro de la app, con contador de no leídos. Hoy solo la tiene el estudiante; se agrega a empresa y admin (DEC-053, DEC-055) |
 | **Trabajo de cierre** | `TrabajoCierre`: tarea que rechaza por lotes a los pendientes de una vacante concluida. Depende del cron. Decidido: "Cerrar vacante" resuelve a los pendientes, incluidos los que están en gracia, en la misma operación, sin depender de una tarea (DEC-033, DEC-067) |
 | **Bitácora** | Registro de cada acción administrativa y automática (quién, cuándo, qué, motivo). Decidida (DEC-050); hoy solo existe en parte (`HistorialComunicacion`, `ReporteEvento`, `PostulacionEvento`) |

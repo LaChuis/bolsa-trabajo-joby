@@ -204,7 +204,7 @@ Decisión: 🟢 Aprobada (DEC-024, DEC-030, DEC-033) · Código: ❌ Hoy crea un
 Decisión: 🟢 Aprobada (DEC-073) · Código: ❌ No cumple (la empresa no ve reservas declinadas o vencidas, HZ-33; se resuelve al retirar las plazas, DEC-024)
 
 ### RN-POS-10 · Toda postulación termina con una respuesta para el estudiante
-Decisión: 🟢 Aprobada (empresa: DEC-019, DEC-023, DEC-026 · vacante cerrada o vencida: DEC-031, DEC-033 · retirada por la escuela: DEC-046) · Código: ❌ No cumple (HZ-27)
+Decisión: 🟢 Aprobada (empresa: DEC-019, DEC-023, DEC-026 · vacante cerrada o vencida: DEC-031, DEC-033 · retirada por la escuela: DEC-046) · Código: 🟠 Parcial (la vacante vencida ya se resuelve a los 30 días, KAN-28; faltan empresa no aprobada, KAN-37, "Cerrar vacante" al momento, KAN-50, y el retiro por la escuela, KAN-46; HZ-27)
 Ningún evento (pausa, vencimiento, cierre, retiro por la escuela, suspensión de la empresa) deja una
 postulación "en proceso" sin plazo.
 

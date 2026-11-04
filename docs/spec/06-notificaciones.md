@@ -26,7 +26,7 @@ Avisos dentro de la app, correos y tareas programadas (cron).
 |---|---|---|
 | Correo directo | `sendEmail` (`src/lib/mail.ts:16-101`), al momento, fuera de transacciones | ✅ Si `RESEND_API_KEY` está configurada (sin ella, Resend falla al cargar el módulo) |
 | Aviso en la app | Tabla `Notificacion` (`prisma/schema.prisma:435-452`), creada en la misma operación | ✅ Solo el estudiante tiene dónde verlo |
-| Correo por cola | Tabla `OutboxEvento` → `/api/cron/process-outbox` | ❌ Nada ejecuta el cron (HZ-02) |
+| Correo por cola | Tabla `OutboxEvento` → tarea diaria (`/api/cron/diaria`) | 🟠 Sale una vez al día, a la 1:00 de Chetumal (KAN-28); el envío al momento es KAN-29 (HZ-02) |
 
 - Remitente: `Joby <no-reply@jobychetumal.online>` (`mail.ts:37`); el registro de empresa usa otro
   cliente y otra plantilla (`registroEmpresa.ts:11,181-244`).
@@ -74,14 +74,30 @@ Los avisos nunca se borran, salvo al borrar al usuario.
 
 | Ruta | Qué hace | Protegida con | ¿Programada? |
 |---|---|---|---|
-| `/api/cron/process-outbox` | En paralelo: envía hasta 25 correos de la cola (crea ahí el aviso de "postulación nueva"), cierra hasta 25 postulaciones de **una** vacante y vence hasta 25 reservas | `GET` con `Authorization: Bearer CRON_SECRET` | ❌ No hay `vercel.json`, CI ni otro programador en el repositorio (HZ-02) |
-| `/api/cron/cleanup-users` | Borra todas las cuentas cuya baja venció, una por una; el primer error corta el lote | Igual | ❌ |
+| `/api/cron/diaria` | La tarea diaria (RN-NOT-09, KAN-28): corre sus trabajos en orden, cada uno por lotes y sin tope, y responde cuántos procesó y cuántos fallaron | `GET` con `Authorization: Bearer CRON_SECRET` (lo envía Vercel Cron) | ✅ `vercel.json`: `0 6 * * *` (06:00 UTC, 1:00 de Chetumal; en el plan Hobby, dentro de esa hora) |
 
-- La cola reintenta a los 3, 9 y 27 minutos y al cuarto fallo marca `ERROR`
-  (`outboxProcessor.ts:142-156`).
-- Procesos que hoy dependen de una acción de usuario: marcar vacantes vencidas (solo al abrir la
-  empresa su lista, HZ-12), vencer una reserva (si el estudiante responde tarde), borrar registros sin
-  verificar (al volver a registrarse, HZ-38) y vencer invitaciones de chat (al intentar aceptarlas).
+Sustituye a `/api/cron/process-outbox` (25 correos, 25 postulaciones de **una** vacante y 25 reservas por
+corrida) y a `/api/cron/cleanup-users` (el primer error cortaba el lote), que nunca se programaron.
+
+| Orden | Trabajo | Qué toca |
+|---|---|---|
+| 1 | `registrosSinVerificar` | Borra `User` (y su `Estudiante` o `Empresa`) sin verificar 7 días después del último código (RN-CTA-05) |
+| 2 | `cuentasProgramadas` | Borra las cuentas cuya baja programada cae hoy o antes (DEC-010; qué se borra lo corrige KAN-34) |
+| 3 | `vacantesVencidas` | `Vacante` ABIERTA o PAUSADA con fecha límite anterior a hoy → VENCIDA (RN-VAC-04) |
+| 4 | `cierresPorLotes` | Termina cada `TrabajoCierre` pendiente ("Concluir selección" y cupo cubierto) |
+| 5 | `reservasVencidas` | `AsignacionPlaza` reservada y vencida → VENCIDA (se retira con KAN-41) |
+| 6 | `recordatoriosSinRespuesta` | Encola el correo a la empresa los días 15 y 27 después de la fecha límite (RN-VAC-07) |
+| 7 | `cierresSinRespuesta` | El día 30, `Postulacion` pendiente → RECHAZADA con mensaje de Joby, aviso y correo (RN-VAC-07) |
+| 8 | `correos` | Envía la cola `OutboxEvento` con `sendEmail`, incluido lo que encolaron los trabajos anteriores |
+
+- Cada trabajo procesa todo lo pendiente por lotes de 100; si un elemento falla, lo anota en los logs y
+  sigue; si un trabajo falla, los demás corren igual. Puede correr dos veces seguidas sin duplicar nada.
+- La corrida tiene 50 segundos; los trabajos 1 a 7 se detienen a los 40 para dejar 10 a los correos. Si
+  se agota, la respuesta (`completa: false`) y los logs lo dicen, y la siguiente corrida sigue.
+- La cola espera 3, 9 y 27 minutos entre intentos y al cuarto fallo marca `ERROR`
+  (`outboxProcessor.ts:142-156`); con una corrida al día, cada corrida reintenta una vez lo que falló.
+- Procesos que todavía dependen de una acción de usuario: vencer invitaciones de chat (al intentar
+  aceptarlas).
 - No hay manejo de zona horaria: todo depende de la del servidor (decidido: hora de Chetumal, DEC-061).
 
 ❓ Puede existir un programador externo fuera del repositorio; hay que confirmarlo con el equipo.
@@ -107,7 +123,7 @@ la empresa hace una consulta y cuenta las postulaciones cuya ventana de gracia y
 que no ha visto (DEC-068). Una postulación cancelada dentro de la gracia nunca aparece.
 
 ### RN-NOT-03 · Qué avisos van por correo
-Decisión: 🟢 Aprobada (DEC-053) · Código: 🟠 Implementado vía cola, sin ejecutarse (HZ-02)
+Decisión: 🟢 Aprobada (DEC-053) · Código: 🟠 Implementado vía cola; la tarea diaria la envía una vez al día y el envío al momento es KAN-29 (HZ-02)
 
 | Destinatario | Por correo | Solo en la campana |
 |---|---|---|
@@ -137,7 +153,7 @@ La campana de la empresa cuenta las postulaciones nuevas al abrirla (consulta al
 programada; RN-NOT-02, DEC-068).
 
 ### RN-NOT-09 · Una tarea diaria hace lo que ninguna persona dispara
-Decisión: 🟢 Aprobada (DEC-052, DEC-061, DEC-067) · Código: ❌ No cumple (HZ-02)
+Decisión: 🟢 Aprobada (DEC-052, DEC-061, DEC-067) · Código: 🟠 Parcial (la tarea, su programación y sus primeros trabajos existen desde KAN-28; faltan los trabajos de KAN-34, KAN-37, KAN-38 y KAN-43)
 - Corre una vez al día y procesa todo lo pendiente.
 - Hace: purga de registros sin verificar (DEC-006), borrado de cuentas dadas de baja (DEC-010), borrado
   de CSF nunca enviadas (DEC-021), cierre de procesos de empresas suspendidas (DEC-026), vacantes
@@ -147,6 +163,12 @@ Decisión: 🟢 Aprobada (DEC-052, DEC-061, DEC-067) · Código: ❌ No cumple (
   del cierre (DEC-067).
 - Corre entre la 1:00 y las 2:00 a.m. de Chetumal; un plazo de N días se cumple en la primera corrida
   cuya fecha sea igual o posterior a la de inicio más N días (DEC-061, RN-GEN-04).
+- **Implementado (KAN-28):** `/api/cron/diaria` y `vercel.json`, con la purga de registros sin
+  verificar, el borrado de cuentas dadas de baja, las vacantes vencidas con recordatorios y cierre, los
+  cierres por lotes, las reservas vencidas y el envío y reintento de la cola (tabla de la sección 1.4).
+- **Falta:** qué se borra de una cuenta dada de baja (KAN-34), el cierre de procesos de empresas
+  suspendidas (KAN-37), el borrado de CSF nunca enviadas (KAN-38) y el resumen diario a las empresas
+  (KAN-43). Cada uno se agrega a la lista de `src/lib/tareaDiaria/ejecutarTareaDiaria.ts`.
 
 ### RN-NOT-10 · Las consultas del Centro de ayuda llegan a una bandeja del panel admin
 Decisión: 🟢 Aprobada (DEC-056) · Código: ❌ No cumple (HZ-68)
