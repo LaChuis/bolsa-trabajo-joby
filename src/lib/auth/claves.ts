@@ -6,7 +6,6 @@ import { getSecreto } from "@/lib/env";
 // (RN-CTA-15). Solo corre en el servidor de Node; el middleware (Edge) no las usa.
 export type UsoClave =
     | "registro-pendiente:cookie"
-    | "registro-pendiente:enlace"
     | "registro-pendiente:app"
     | "limite-intentos:conexion";
 

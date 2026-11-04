@@ -34,7 +34,6 @@ vi.mock("@/lib/registro/accesoPendiente", () => ({
     establecerAccesoPendiente: mocks.establecerAcceso,
     obtenerRegistroPendiente: mocks.obtenerAcceso,
     borrarAccesoPendiente: vi.fn(),
-    crearEnlaceVerificacion: vi.fn(async () => "http://localhost:3000/verificar-correo/abrir?token=firmado"),
 }));
 
 import { registrarEmpresa } from "./registroEmpresa";
@@ -77,7 +76,7 @@ beforeEach(() => {
     mocks.tx.user.deleteMany.mockResolvedValue({ count: 1 });
     mocks.findUser.mockResolvedValue(null);
     mocks.findEmpresa.mockResolvedValue(null);
-    mocks.createUser.mockImplementation(async ({ data }: { data: { correo: string } }) => ({ id: 60, correo: data.correo }));
+    mocks.createUser.mockImplementation(async ({ data }: { data: { correo: string; rol: string } }) => ({ id: 60, correo: data.correo, rol: data.rol }));
     mocks.updateManyUser.mockResolvedValue({ count: 1 });
     // Por defecto, quien vuelve a registrarse escribe la contraseña de la dueña
     mocks.credenciales.mockImplementation(async () => ({ ok: true, usuario: await mocks.findUser.mock.results.at(-1)?.value }));
@@ -94,14 +93,15 @@ describe("registrarEmpresa", () => {
         const resultado = await registrarEmpresa(datosEmpresa());
         expect(resultado).toEqual({ success: true, redirect: "/verificar-correo" });
         expect(codigosEnviadosA()).toEqual(["negocio@gmail.com"]);
-        // HZ-93/HZ-95: el botón del correo lleva el enlace firmado, no `?email=`
-        expect(mocks.resendSend.mock.calls[0][0].html).toContain("/verificar-correo/abrir?token=firmado");
+        // DEC-079 (HZ-97): el botón del correo lleva a iniciar sesión como empresa, no a la pantalla del código
+        expect(mocks.resendSend.mock.calls[0][0].html).toMatch(/href="[^"]*\/login\?tipo=empresa&aviso=verificar"/);
         expect(mocks.resendSend.mock.calls[0][0].html).not.toContain("verificar-correo?email=");
+        expect(mocks.resendSend.mock.calls[0][0].html).toContain("Si no fuiste tú, ignora este correo.");
 
         const { data } = mocks.createUser.mock.calls[0][0];
         expect(data).toMatchObject({ correo: "negocio@gmail.com", rol: "EMPRESA", password_hash: "hash:Segura123", intentos_otp_fallidos: 0 });
         // El navegador que se registró queda con acceso a la pantalla del código
-        expect(mocks.establecerAcceso).toHaveBeenCalledWith({ id: 60, correo: "negocio@gmail.com" });
+        expect(mocks.establecerAcceso).toHaveBeenCalledWith(expect.objectContaining({ id: 60, correo: "negocio@gmail.com" }));
         mocks.obtenerAcceso.mockResolvedValue({ id: 60, correo: data.correo, rol: "EMPRESA", verifiedAt: null, otpCode: data.otpCode, otpExpiresAt: data.otpExpiresAt });
         mocks.updateUser.mockResolvedValue({ otpCode: data.otpCode, otpExpiresAt: data.otpExpiresAt, intentos_otp_fallidos: 1 });
 
@@ -116,7 +116,7 @@ describe("registrarEmpresa", () => {
         expect(data.correo).toBe("rh@acme.com");
         expect(data.empresa.create).toMatchObject({ rfc: "AAA010101AAA", nombre_comercial: "Tacos Don Luis", nombre: "Luis", cargo_contacto: "Dueño" });
         expect(mocks.findUser).toHaveBeenCalledWith({ where: { correo: "rh@acme.com" } });
-        expect(mocks.establecerAcceso).toHaveBeenCalledWith({ id: 60, correo: "rh@acme.com" });
+        expect(mocks.establecerAcceso).toHaveBeenCalledWith(expect.objectContaining({ id: 60, correo: "rh@acme.com" }));
     });
 
     it.each([

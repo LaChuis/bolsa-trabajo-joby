@@ -14,7 +14,8 @@
 > DEC-030 y DEC-037 a DEC-044) · Administración ✅ (2026-10-21, DEC-045 a DEC-051) · Notificaciones ✅
 > (2026-10-21, DEC-052 a DEC-057) · General (2026-10-21, DEC-058 a DEC-062; P-GEN-04 pospuesta el
 > 2026-10-28, DEC-076) · Verificación de consistencia (2026-10-21, DEC-063 a DEC-073) · Aclaraciones
-> de Cuentas (2026-10-23, DEC-074 y DEC-075) · Tickets del MVP (2026-10-29, DEC-077).
+> de Cuentas (2026-10-23, DEC-074 y DEC-075) · Tickets del MVP (2026-10-29, DEC-077) · Código de
+> verificación (2026-11-04, KAN-52: DEC-078 y DEC-079).
 
 ## Por qué existe
 

@@ -34,8 +34,9 @@ Vinculación si la UT desactiva los correos de egresados (DEC-004, P-GEN-04).
 
    Si algo falla, no se crea nada y la respuesta dice qué falta (RN-CTA-07, KAN-32).
 3. Crea `User` + `Estudiante` y genera un OTP de 6 dígitos válido 15 minutos; deja una cookie
-   `registro_pendiente` firmada y envía el correo directamente (sin cola). El botón del correo lleva un
-   enlace firmado, no `?email=` (KAN-52).
+   `registro_pendiente` firmada y envía el correo directamente (sin cola). El botón del correo lleva a
+   iniciar sesión, no a la pantalla del código, y el correo dice «Si no fuiste tú, ignora este correo.»
+   (DEC-079, KAN-52).
 4. Si el correo ya existe **sin verificar**, no cambia nada (RN-CTA-06, KAN-52):
    - con la misma contraseña, lleva a la pantalla del código; si el código ya no sirve, pide uno nuevo
      con la espera de reenvío vigente;
@@ -63,16 +64,20 @@ Vinculación si la UT desactiva los correos de egresados (DEC-004, P-GEN-04).
    - Con el RFC de otro registro sin verificar pasa lo mismo que con la matrícula (RN-CTA-06).
 
 ### 1.3 Verificación de correo (OTP) — `src/lib/registro/codigoVerificacion.ts`
-- Código de 6 dígitos, 15 minutos. Reenvío con espera escalonada: 1 min → 5 min → 15 min → 1 h →
-  bloqueado.
+- Código de 6 dígitos, 15 minutos. Reenvío con espera escalonada: 1 min → 5 min → 15 min → 1 h → 24
+  horas. Pasadas las 24 horas, la espera vuelve a empezar desde 1 minuto (DEC-078).
 - El código deja de servir al quinto intento fallido; un código nuevo vuelve a dar 5 (RN-CTA-04, KAN-52).
   El login ya no reinicia el código ni la espera de reenvío (HZ-06).
 - **Quién llega a la pantalla del código (KAN-52, HZ-93, HZ-95).** Solo quien demuestra que el registro
   es suyo, de una de estas formas (`src/lib/registro/accesoPendiente.ts`):
   - la cookie `registro_pendiente` firmada, que dura 15 minutos y la ponen el registro, el login con la
-    contraseña correcta, el reenvío y el botón del correo;
-  - el enlace firmado del botón del correo (`/verificar-correo/abrir`), que vale 7 días;
+    contraseña correcta y el reenvío;
   - una sesión abierta de esa cuenta sin verificar.
+
+  El botón del correo lleva a `/login` (con la pestaña de empresa si es una empresa). En el navegador
+  donde se registró, el middleware lo manda directo a la pantalla del código; en otro, hay que iniciar
+  sesión. Para verificar hacen falta el código y la contraseña a la vez, así que quien solo tiene el
+  correo no puede verificar un registro que hizo otra persona (DEC-079, HZ-97).
 
   `?email=` ya no sirve. Sin acceso, Joby manda a `/login` con el aviso "Inicia sesión para terminar de
   verificar tu correo." (texto provisional). Verificar, reenviar y "Modificar correo" toman el correo del
@@ -180,15 +185,15 @@ Evidencia: `correoSchema` en `src/lib/registro/esquemas.ts`, `verificarCorreoDis
 Decisión: 🟢 Aprobada (DEC-073) · Código: ✅ Cumple (login redirige a verificar; las cuentas admin no verifican su correo hasta RN-ADM-02, DEC-048)
 
 ### RN-CTA-04 · El código de verificación vence a los 15 minutos y admite 5 intentos fallidos
-Decisión: 🟢 Aprobada (DEC-007) · Código: ✅ Cumple (KAN-52)
+Decisión: 🟢 Aprobada (DEC-007, DEC-078) · Código: ✅ Cumple (KAN-52)
 - **Dado** un código de verificación vigente
 - **Cuando** se escribe mal 5 veces
 - **Entonces** el código deja de servir y hay que pedir uno nuevo (con la espera de reenvío vigente)
 - Cada intento se cuenta antes de comparar, así que ni con intentos en paralelo pasan más de 5
   (`User.intentos_otp_fallidos`). Un código nuevo, del registro o de un reenvío, vuelve a dar 5.
 - Iniciar sesión con el código vencido ya no reinicia el código ni la espera de reenvío (HZ-06).
-- Como el login ya no la reinicia, la espera queda bloqueada después del cuarto reenvío hasta la limpieza
-  de los 7 días (RN-CTA-05). Está por confirmar con el PM (fila 27 de "Detalles por definir").
+- Después del cuarto reenvío hay que esperar 24 horas; pasado ese tiempo la espera vuelve a empezar
+  desde 1 minuto (DEC-078). Son como mucho 25 intentos de código al día.
 - Igual en la app (`/api/v1/auth/verify-otp`).
 
 Evidencia: `src/lib/registro/codigoVerificacion.ts`; pruebas en `codigoVerificacion.test.ts`,
@@ -222,6 +227,9 @@ Decisión: 🟢 Aprobada (DEC-073, DEC-074) · Código: ✅ Cumple (KAN-32)
 - **Desde KAN-52 (HZ-93):** tampoco se gastan sus reenvíos ni se usa su pantalla del código con solo
   saber el correo (ver 1.3). Volver a registrarse con su correo lleva a la pantalla del código solo con
   su misma contraseña.
+- **DEC-079 (HZ-97):** un registro hecho con el correo de otra persona nunca se verifica. Quien se
+  registró no recibe el código, y el dueño del correo no tiene la contraseña: el botón del correo lleva
+  a iniciar sesión. Ese registro se borra solo a los 7 días (RN-CTA-05).
 
 Evidencia:
 

@@ -5,11 +5,10 @@ const mocks = vi.hoisted(() => ({ update: vi.fn(), updateMany: vi.fn(), sendEmai
 
 vi.mock("@/lib/prisma", () => ({ prisma: { user: { update: mocks.update, updateMany: mocks.updateMany } } }));
 vi.mock("@/lib/mail", () => ({ sendEmail: mocks.sendEmail }));
-vi.mock("./accesoPendiente", () => ({ crearEnlaceVerificacion: vi.fn(async () => "http://localhost:3000/verificar-correo/abrir?token=firmado") }));
 
 import {
-    CODIGO_AGOTADO, CODIGO_VENCIDO, MAX_INTENTOS_CODIGO, REENVIOS_AGOTADOS, codigoUtilizable, comprobarCodigo,
-    esperaDeReenvioMs, nuevoCodigo, reenviarCodigo, segundosParaReenviar,
+    CODIGO_AGOTADO, CODIGO_VENCIDO, MAX_INTENTOS_CODIGO, SI_NO_FUISTE_TU, codigoUtilizable, comprobarCodigo,
+    enlaceVerificacion, esperaDeReenvioMs, nuevoCodigo, reenviarCodigo, reenviosAgotados, segundosParaReenviar,
 } from "./codigoVerificacion";
 
 const ahora = new Date("2026-11-04T12:00:00Z");
@@ -38,15 +37,16 @@ beforeEach(() => {
 afterEach(() => { vi.useRealTimers(); });
 
 describe("espera de reenvío", () => {
-    it("RN-CTA-04 1 min → 5 min → 15 min → 1 h → bloqueado", () => {
-        expect([0, 1, 2, 3, 4, 9].map(esperaDeReenvioMs)).toEqual([MIN, 5 * MIN, 15 * MIN, 60 * MIN, null, null]);
+    it("RN-CTA-04 DEC-078 1 min → 5 min → 15 min → 1 h → 24 horas", () => {
+        expect([0, 1, 2, 3, 4, 9].map(esperaDeReenvioMs)).toEqual([MIN, 5 * MIN, 15 * MIN, 60 * MIN, 24 * 60 * MIN, 24 * 60 * MIN]);
+        expect([3, 4].map(reenviosAgotados)).toEqual([false, true]);
     });
 
     it("RN-CTA-04 cuenta desde el último código enviado", () => {
         expect(segundosParaReenviar({ intentos_reenvio: 1, ultimo_reenvio_at: new Date(ahora.getTime() - 2 * MIN) }, ahora)).toBe(180);
         expect(segundosParaReenviar({ intentos_reenvio: 1, ultimo_reenvio_at: new Date(ahora.getTime() - 6 * MIN) }, ahora)).toBe(0);
         expect(segundosParaReenviar({ intentos_reenvio: 0, ultimo_reenvio_at: null }, ahora)).toBe(0);
-        expect(segundosParaReenviar({ intentos_reenvio: 4, ultimo_reenvio_at: null }, ahora)).toBeNull();
+        expect(segundosParaReenviar({ intentos_reenvio: 4, ultimo_reenvio_at: new Date(ahora.getTime() - 60 * MIN) }, ahora)).toBe(23 * 60 * 60);
     });
 });
 
@@ -69,24 +69,43 @@ describe("código nuevo (RN-CTA-04)", () => {
 describe("reenviarCodigo (RN-CTA-04, HZ-93)", () => {
     it("RN-CTA-04 respeta la espera y no genera otro código", async () => {
         expect(await reenviarCodigo(pendiente({ intentos_reenvio: 1, ultimo_reenvio_at: new Date("2026-11-04T11:58:00Z") }))).toEqual({
-            ok: false, tiempo_restante: 180, error: "Debes esperar 180 segundos antes de solicitar otro código.",
+            ok: false, tiempo_restante: 180, error: "Debes esperar 3 minutos antes de solicitar otro código.",
         });
         expect(mocks.updateMany).not.toHaveBeenCalled();
     });
 
-    it("RN-CTA-04 con los reenvíos agotados, bloquea", async () => {
-        expect(await reenviarCodigo(pendiente({ intentos_reenvio: 4 }))).toEqual({ ok: false, bloqueado: true, error: REENVIOS_AGOTADOS });
+    it("RN-CTA-04 DEC-078 después del cuarto reenvío, espera 24 horas", async () => {
+        const hace5Horas = new Date(ahora.getTime() - 5 * 60 * MIN);
+        expect(await reenviarCodigo(pendiente({ intentos_reenvio: 4, ultimo_reenvio_at: hace5Horas }))).toEqual({
+            ok: false, bloqueado: true, tiempo_restante: 19 * 60 * 60,
+            error: "Ya pediste varios códigos seguidos. Podrás pedir otro en 19 horas.",
+        });
         expect(mocks.updateMany).not.toHaveBeenCalled();
     });
 
-    it("RN-CTA-04 un código nuevo vuelve a dar 5 intentos y va al dueño con el enlace firmado", async () => {
+    it("RN-CTA-04 DEC-078 pasadas las 24 horas, manda un código y la espera vuelve a empezar desde 1 minuto", async () => {
+        const ayer = new Date(ahora.getTime() - 25 * 60 * MIN);
+        expect(await reenviarCodigo(pendiente({ intentos_reenvio: 4, ultimo_reenvio_at: ayer }))).toEqual({ ok: true });
+        const { where, data } = mocks.updateMany.mock.calls[0][0];
+        expect(where).toMatchObject({ intentos_reenvio: 4, ultimo_reenvio_at: ayer });
+        expect(data).toMatchObject({ intentos_reenvio: 0, intentos_otp_fallidos: 0, ultimo_reenvio_at: ahora });
+        expect(esperaDeReenvioMs(data.intentos_reenvio)).toBe(MIN);
+    });
+
+    it("RN-CTA-04 un código nuevo vuelve a dar 5 intentos y va al dueño", async () => {
         expect(await reenviarCodigo(pendiente({ intentos_otp_fallidos: 5 }))).toEqual({ ok: true });
         const { where, data } = mocks.updateMany.mock.calls[0][0];
         expect(where).toEqual({ id: 3, verifiedAt: null, intentos_reenvio: 0, ultimo_reenvio_at: new Date("2026-11-04T11:55:00Z") });
         expect(data).toMatchObject({ intentos_otp_fallidos: 0, ultimo_reenvio_at: ahora, intentos_reenvio: { increment: 1 }, otpExpiresAt: new Date(ahora.getTime() + 15 * MIN) });
-        expect(mocks.sendEmail).toHaveBeenCalledWith(expect.objectContaining({
-            to: "ana@utchetumal.edu.mx", buttonUrl: "http://localhost:3000/verificar-correo/abrir?token=firmado",
-        }));
+        expect(mocks.sendEmail).toHaveBeenCalledWith(expect.objectContaining({ to: "ana@utchetumal.edu.mx" }));
+    });
+
+    it("DEC-079 HZ-97 el botón del correo lleva a iniciar sesión y el correo dice qué hacer si no fuiste tú", async () => {
+        await reenviarCodigo(pendiente());
+        const correo = mocks.sendEmail.mock.calls[0][0];
+        expect(correo.buttonUrl).toMatch(/\/login\?aviso=verificar$/);
+        expect(correo.message).toContain(SI_NO_FUISTE_TU);
+        expect(enlaceVerificacion({ rol: "EMPRESA" })).toMatch(/\/login\?tipo=empresa&aviso=verificar$/);
     });
 
     it("RN-CTA-04 dos reenvíos a la vez: solo uno genera código", async () => {

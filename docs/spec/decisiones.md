@@ -1226,6 +1226,42 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 - **Alternativas descartadas:** 3 a 4 tickets por función (DEC-062); una meta de un mes.
 - **Reglas afectadas:** proceso (`tickets.md` y la plantilla de ticket del `README.md`).
 
+### DEC-078 · Tras el cuarto reenvío del código se esperan 24 horas y la espera vuelve a empezar
+- **Fecha:** 2026-11-04 · **Decidió:** PM · **Estado:** Vigente
+- **Pregunta:** — (fila 27 de "Detalles por definir" en `tickets.md`, KAN-52)
+- **Decisión:** la espera entre reenvíos sigue siendo 1 min → 5 min → 15 min → 1 h. Después del cuarto
+  reenvío hay que esperar 24 horas. Pasado ese tiempo, el siguiente código abre una espera nueva que
+  empieza en 1 minuto.
+- **Motivo:** desde KAN-52 iniciar sesión ya no reinicia la espera (HZ-06). Sin una salida, quien pedía
+  4 reenvíos se quedaba sin código hasta la limpieza de los 7 días, que es demasiado. Con 24 horas son
+  como mucho 25 intentos al día (5 códigos × 5 intentos), y adivinar un código de 6 dígitos así es
+  prácticamente imposible.
+- **Alternativas descartadas:** dejarlo bloqueado hasta la limpieza de los 7 días; esperas de 1 o 2 horas
+  (permitirían cientos de intentos al día).
+- **Reglas afectadas:** RN-CTA-04.
+
+### DEC-079 · El botón del correo lleva a iniciar sesión, y el correo dice "si no fuiste tú, ignóralo"
+- **Fecha:** 2026-11-04 · **Decidió:** PM · **Estado:** Vigente
+- **Pregunta:** — (HZ-97, revisión de KAN-52)
+- **Decisión:**
+  - El botón de los correos con el código ya no abre la pantalla del código: lleva a iniciar sesión, con
+    la pestaña de empresa si es una empresa. En el navegador donde se registró sigue entrando directo,
+    porque la cookie del registro lo manda a la pantalla del código.
+  - Para verificar hacen falta el código, que llega al correo, y la contraseña o el navegador del
+    registro.
+  - Todos los correos con el código dicen: «Si no fuiste tú, ignora este correo. Sin este código nadie
+    puede activar la cuenta.»
+- **Motivo:** si alguien registra el correo de otra persona con su propia contraseña, el dueño del correo
+  ya no puede verificarlo por error desde el botón. Así la cuenta nunca queda verificada con la contraseña
+  y los datos de otro. A quien se registró casi no le cambia nada: en otra computadora inicia sesión.
+- **Alternativas descartadas:**
+  - pedir una contraseña nueva al verificar desde el correo: el dueño se quedaría con los datos que puso
+    el otro;
+  - dejar el enlace firmado que abría la pantalla del código.
+
+  El enlace "No fui yo", que borraría el registro al momento, queda para después.
+- **Reglas afectadas:** RN-CTA-06. Resuelve HZ-97.
+
 ## Acuerdos heredados por ratificar
 
 Acuerdos registrados por el equipo antes de este spec, en `LINEA_BASE_UX.md` y `LINEA_BASE_EMPRESA.md`

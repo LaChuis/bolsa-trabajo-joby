@@ -15,8 +15,7 @@ import {
     type DatosRegistroEstudiante,
 } from "@/lib/registro/esquemas"
 import { AVISO_MATRICULA_PENDIENTE, codigoVencido, rutaPantallaCodigo } from "@/lib/registro/registroPendiente"
-import { nuevoCodigo } from "@/lib/registro/codigoVerificacion"
-import { crearEnlaceVerificacion } from "@/lib/registro/accesoPendiente"
+import { SI_NO_FUISTE_TU, enlaceVerificacion, nuevoCodigo } from "@/lib/registro/codigoVerificacion"
 import { establecerCookieRegistroPendiente, responderCorreoRegistrado, type ResultadoRegistro } from "./_registroPendiente"
 const resend = new Resend(process.env.RESEND_API_KEY)
 
@@ -127,9 +126,9 @@ export async function registrarEstudiante(datos: DatosRegistroEstudiante, redire
             to: registro.correo,
             subject: 'Tu código de verificación - Joby',
             title: '¡Bienvenido a la bolsa de trabajo!',
-            message: `Casi todo está listo. Para completar la creación de tu cuenta, por favor verifica tu correo ingresando este código de 6 dígitos:\n\n${codigo.otpCode}\n\nEste código expira automáticamente en 15 minutos.`,
+            message: `Casi todo está listo. Para completar la creación de tu cuenta, por favor verifica tu correo ingresando este código de 6 dígitos:\n\n${codigo.otpCode}\n\nEste código expira automáticamente en 15 minutos.\n\n${SI_NO_FUISTE_TU}`,
             buttonText: "Ir a verificar mi cuenta",
-            buttonUrl: await crearEnlaceVerificacion(nuevoUsuario),
+            buttonUrl: enlaceVerificacion(nuevoUsuario),
             type: "SUCCESS"
         })
 

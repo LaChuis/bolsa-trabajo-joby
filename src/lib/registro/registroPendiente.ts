@@ -32,6 +32,13 @@ const DESTINO_POR_DEFECTO = "/login";
 export const AVISO_INICIA_SESION_PARA_VERIFICAR = "Inicia sesión para terminar de verificar tu correo.";
 export const LOGIN_PARA_VERIFICAR = "/login?aviso=verificar";
 
+/** Texto de una espera para la pantalla y los mensajes: "45 segundos", "4 minutos", "23 horas". */
+export function describirEspera(segundos: number): string {
+    const [cantidad, unidad] = segundos < 60 ? [segundos, "segundo"] : segundos < 3600
+        ? [Math.ceil(segundos / 60), "minuto"] : [Math.ceil(segundos / 3600), "hora"];
+    return `${cantidad} ${unidad}${cantidad === 1 ? "" : "s"}`;
+}
+
 /** Volver a registrarse con otra contraseña da el mismo mensaje que una cuenta verificada (RN-CTA-06). */
 export const CORREO_YA_REGISTRADO = "Este correo ya está registrado en Joby.";
 

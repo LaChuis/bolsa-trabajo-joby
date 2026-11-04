@@ -62,9 +62,17 @@ describe("/verificar-correo sin acceso al registro (HZ-93, HZ-95)", () => {
         expect(pantalla?.redirect).toBe(esperado);
     });
 
-    it("RN-CTA-04 la espera de reenvío sale de la base: tras el cuarto reenvío, bloqueado", async () => {
-        mocks.obtener.mockResolvedValue({ ...pendiente, intentos_reenvio: 4, ultimo_reenvio_at: new Date() });
-        expect((await abrirPagina({})).pantalla).toMatchObject({ isInitiallyBlocked: true, initialCooldown: 0 });
+    it("RN-CTA-04 DEC-078 la espera sale de la base: tras el cuarto reenvío, 24 horas", async () => {
+        mocks.obtener.mockResolvedValue({ ...pendiente, intentos_reenvio: 4, ultimo_reenvio_at: new Date(Date.now() - 3600_000) });
+        const { pantalla } = await abrirPagina({});
+        expect(pantalla?.isInitiallyBlocked).toBe(true);
+        expect(pantalla?.initialCooldown).toBeGreaterThan(22.9 * 3600);
+        expect(pantalla?.initialCooldown).toBeLessThanOrEqual(23 * 3600);
+    });
+
+    it("RN-CTA-04 DEC-078 pasadas las 24 horas, ya puede pedir otro código", async () => {
+        mocks.obtener.mockResolvedValue({ ...pendiente, intentos_reenvio: 4, ultimo_reenvio_at: new Date(Date.now() - 25 * 3600_000) });
+        expect((await abrirPagina({})).pantalla).toMatchObject({ isInitiallyBlocked: false, initialCooldown: 0 });
     });
 });
 

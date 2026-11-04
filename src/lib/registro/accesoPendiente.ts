@@ -5,23 +5,21 @@ import { RolUsuario, type User } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/session";
 import { derivarClave } from "@/lib/auth/claves";
-import { urlDeLaApp } from "@/lib/urlApp";
 import { COOKIE_REGISTRO_PENDIENTE, MINUTOS_COOKIE_REGISTRO_PENDIENTE } from "./registroPendiente";
 
-// HZ-93/HZ-95: a la pantalla del código solo llega quien demuestra que el registro es suyo. Puede
-// demostrarlo de tres formas: la cookie firmada que dejan el registro y el login con la contraseña
-// correcta, el enlace firmado del correo, o una sesión abierta de esa cuenta. El correo que mande el
-// navegador no cuenta. Tampoco cuenta `?email=`.
+// HZ-93/HZ-95: a la pantalla del código solo llega quien demuestra que el registro es suyo. Lo demuestra
+// con la cookie firmada que dejan el registro y el login con la contraseña correcta, o con una sesión
+// abierta de esa cuenta. El correo que mande el navegador no cuenta, ni `?email=`. El botón del correo
+// tampoco basta: lleva a iniciar sesión, porque quien tiene el correo no siempre es quien se registró
+// (DEC-079, HZ-97).
 
-export type UsoAcceso = "cookie" | "enlace" | "app";
+export type UsoAcceso = "cookie" | "app";
 
-/** El enlace del correo dura lo mismo que un registro sin verificar (RN-CTA-05). */
-export const DIAS_ENLACE_VERIFICACION = 7;
+/** El token de la app dura un día, para esperar la escalera de reenvío sin volver a pedir la contraseña. */
 const HORAS_TOKEN_APP = 24;
 
 const DURACION_SEGUNDOS: Record<UsoAcceso, number> = {
     cookie: MINUTOS_COOKIE_REGISTRO_PENDIENTE * 60,
-    enlace: DIAS_ENLACE_VERIFICACION * 24 * 60 * 60,
     app: HORAS_TOKEN_APP * 60 * 60,
 };
 
@@ -98,12 +96,6 @@ export async function establecerAccesoPendiente(cuenta: Cuenta): Promise<void> {
 export async function borrarAccesoPendiente(): Promise<void> {
     const cookieStore = await cookies();
     cookieStore.delete(COOKIE_REGISTRO_PENDIENTE);
-}
-
-/** Enlace del botón del correo: lleva a la pantalla del código desde cualquier navegador. */
-export async function crearEnlaceVerificacion(cuenta: Cuenta): Promise<string> {
-    const token = await firmarAcceso(cuenta, "enlace");
-    return `${urlDeLaApp()}/verificar-correo/abrir?token=${encodeURIComponent(token)}`;
 }
 
 /**

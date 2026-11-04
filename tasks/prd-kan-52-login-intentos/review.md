@@ -337,3 +337,12 @@ opciones para el PM.
 
 **Estado tras las correcciones: APROBADO**, con la verificación de la tarea 7.1 repetida después de los
 cambios, incluido `npm run build`.
+
+## Cambios posteriores por decisión del PM (2026-11-04)
+
+- **DEC-078:** tras el cuarto reenvío ya no queda bloqueado hasta la limpieza. Se esperan 24 horas y la
+  escalera vuelve a empezar desde 1 minuto. La pantalla muestra «Podrás pedir otro en N horas».
+- **DEC-079 (resuelve HZ-97):** el botón del correo lleva a iniciar sesión. Se quitaron
+  `/verificar-correo/abrir` y el token "enlace". Todos los correos con el código dicen «Si no fuiste tú,
+  ignora este correo. Sin este código nadie puede activar la cuenta.»
+- Se volvió a correr la verificación completa de la tarea 7.1 después de estos cambios.

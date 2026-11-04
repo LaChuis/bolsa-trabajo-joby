@@ -30,7 +30,6 @@ vi.mock("@/lib/prisma", async () => {
 const avisos = vi.hoisted(() => ({ enviados: [] as string[] }));
 vi.mock("@/lib/mail", () => ({ sendEmail: vi.fn(async ({ to }: { to: string }) => { avisos.enviados.push(to); return { success: true }; }) }));
 vi.mock("next/server", () => ({ after: (tarea: () => unknown) => { void tarea(); } }));
-vi.mock("@/lib/registro/accesoPendiente", () => ({ crearEnlaceVerificacion: vi.fn(async () => "http://localhost/enlace") }));
 
 import bcrypt from "bcryptjs";
 import {

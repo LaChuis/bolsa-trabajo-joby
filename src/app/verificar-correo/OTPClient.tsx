@@ -8,7 +8,7 @@ import { ArrowLeft, Loader2, Mail } from "lucide-react"
 import Link from "next/link"
 import { useCountdown } from "@/hooks/useCountdown"
 import { CACHE_REGISTRO_EMPRESA, CACHE_REGISTRO_ESTUDIANTE } from "@/lib/registro/cacheRegistro"
-import { LOGIN_PARA_VERIFICAR } from "@/lib/registro/registroPendiente"
+import { LOGIN_PARA_VERIFICAR, describirEspera } from "@/lib/registro/registroPendiente"
 import { esRutaInterna } from "@/lib/rutaInterna"
 
 interface OTPClientProps {
@@ -151,7 +151,7 @@ export default function OTPClient({
     }
 
     const handleResendClick = async () => {
-        if (cooldown > 0 || isBlocked) return
+        if (cooldown > 0) return
         setIsResending(true)
         const idCarga = toast.loading("Generando nuevo código...")
         
@@ -161,12 +161,13 @@ export default function OTPClient({
             // Sincronizar el cooldown del cliente con el tiempo restante real devuelto por el servidor
             if ("sinAcceso" in res && res.sinAcceso) {
                 router.push(LOGIN_PARA_VERIFICAR)
-            } else if ("bloqueado" in res && res.bloqueado) {
-                setIsBlocked(true)
             } else if ("tiempo_restante" in res && res.tiempo_restante) {
+                // DEC-078: tras el cuarto reenvío la espera es de 24 horas, y después vuelve a empezar
+                setIsBlocked(Boolean("bloqueado" in res && res.bloqueado))
                 startCountdown(res.tiempo_restante)
             }
         } else {
+            setIsBlocked(false)
             toast.success("Te hemos enviado un nuevo código al correo.", { id: idCarga })
             startCountdown(60) // Cooldown de 60 segundos
             setOtp(Array(6).fill(""))
@@ -238,16 +239,16 @@ export default function OTPClient({
                     ¿No recibiste el correo?{" "}
                     <button 
                         onClick={handleResendClick} 
-                        disabled={isResending || isVerifying || cooldown > 0 || isBlocked}
+                        disabled={isResending || isVerifying || cooldown > 0}
                         className="font-bold text-teal-600 hover:underline disabled:opacity-50 disabled:hover:no-underline"
                     >
-                        {isResending 
-                            ? "Enviando..." 
-                            : isBlocked 
-                                ? "Reenvíos bloqueados"
-                                : cooldown > 0 
-                                    ? `Reenviar en ${cooldown}s` 
-                                    : "Reenviar código"}
+                        {isResending
+                            ? "Enviando..."
+                            : cooldown > 0
+                                ? isBlocked
+                                    ? `Ya pediste varios códigos. Podrás pedir otro en ${describirEspera(cooldown)}`
+                                    : `Reenviar en ${describirEspera(cooldown)}`
+                                : "Reenviar código"}
                     </button>
                 </p>
             </div>

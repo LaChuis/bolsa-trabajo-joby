@@ -2,7 +2,7 @@ import { redirect } from "next/navigation"
 import { cookies } from "next/headers"
 import OTPClient from "./OTPClient"
 import { obtenerRegistroPendiente } from "@/lib/registro/accesoPendiente"
-import { segundosParaReenviar } from "@/lib/registro/codigoVerificacion"
+import { reenviosAgotados, segundosParaReenviar } from "@/lib/registro/codigoVerificacion"
 import { COOKIE_REGISTRO_PENDIENTE, LOGIN_PARA_VERIFICAR } from "@/lib/registro/registroPendiente"
 import { esRutaInterna } from "@/lib/rutaInterna"
 
@@ -29,7 +29,7 @@ export default async function VerificarCorreoPage({ searchParams }: PageProps) {
         redirect(`/verificar-correo/limpiar${desde ? `?desde=${encodeURIComponent(desde)}` : ""}`)
     }
 
-    // Consultar el cooldown restante real en la base de datos
+    // Consultar el cooldown restante real en la base de datos. Tras el cuarto reenvío son 24 horas (DEC-078)
     const segundos = segundosParaReenviar(user);
 
     return (
@@ -38,8 +38,8 @@ export default async function VerificarCorreoPage({ searchParams }: PageProps) {
                 email={user.correo}
                 // RN-CTA-09: solo rutas internas
                 redirect={esRutaInterna(params.redirect) ? params.redirect : undefined}
-                initialCooldown={segundos ?? 0}
-                isInitiallyBlocked={segundos === null}
+                initialCooldown={segundos}
+                isInitiallyBlocked={segundos > 0 && reenviosAgotados(user.intentos_reenvio)}
                 status={params.status}
             />
         </div>

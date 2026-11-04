@@ -35,7 +35,6 @@ vi.mock("@/lib/auth/credenciales", () => ({ comprobarCredenciales: mocks.credenc
 vi.mock("@/lib/auth/conexion", () => ({ ipDeLaPeticion: vi.fn(async () => "203.0.113.7") }));
 vi.mock("@/lib/registro/accesoPendiente", () => ({
     establecerAccesoPendiente: mocks.establecerAcceso,
-    crearEnlaceVerificacion: vi.fn(async () => "http://localhost:3000/verificar-correo/abrir?token=firmado"),
 }));
 
 import { registrarEstudiante, verificarCorreoDisponibleRegistro } from "./registro";
@@ -162,9 +161,11 @@ describe("registrarEstudiante", () => {
             periodo_academico: 3, carreraId: 4, universidadId: 1,
         });
         expect(correosEnviados()).toEqual(["nuevo@utchetumal.edu.mx"]);
-        // HZ-93/HZ-95: este navegador queda con acceso firmado, y el botón del correo lleva un enlace firmado
+        // HZ-93/HZ-95: este navegador queda con acceso firmado. DEC-079 (HZ-97): el botón del correo lleva a
+        // iniciar sesión y el correo dice qué hacer si no fuiste tú
         expect(mocks.establecerAcceso).toHaveBeenCalledWith({ id: 50, correo: "nuevo@utchetumal.edu.mx" });
-        expect(mocks.sendEmail.mock.calls[0][0].buttonUrl).toBe("http://localhost:3000/verificar-correo/abrir?token=firmado");
+        expect(mocks.sendEmail.mock.calls[0][0].buttonUrl).toMatch(/\/login\?aviso=verificar$/);
+        expect(mocks.sendEmail.mock.calls[0][0].message).toContain("Si no fuiste tú, ignora este correo.");
         expect(data).toMatchObject({ intentos_otp_fallidos: 0, otpCode: expect.stringMatching(/^\d{6}$/) });
     });
 

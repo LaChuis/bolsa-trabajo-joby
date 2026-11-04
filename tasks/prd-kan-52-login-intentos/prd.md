@@ -15,9 +15,13 @@ Entrar a Joby tiene seis huecos de seguridad (HZ-06, HZ-08, HZ-11, HZ-45, HZ-84,
 Afecta a estudiantes, empresas y admins al entrar, en la web y en la app (`/m` y `/api/v1`). Fuente:
 ticket KAN-52 (ticket 27 de `docs/spec/tickets.md`) y las reglas de `docs/spec/01-cuentas.md`.
 
-**Decisión del PM (2026-11-04):** para la pantalla del código se eligió la opción 1: solo llega quien
-demuestra que el registro es suyo (el navegador donde se registró o inició sesión, el botón del correo o
-su contraseña). Con solo el correo, Joby pide iniciar sesión.
+**Decisiones del PM (2026-11-04):**
+- Para la pantalla del código se eligió la opción 1: solo llega quien demuestra que el registro es suyo,
+  desde el navegador donde se registró o inició sesión, o con su contraseña. Con solo el correo, Joby
+  pide iniciar sesión.
+- Tras la revisión, el botón del correo también lleva a iniciar sesión, y los correos dicen «Si no fuiste
+  tú, ignora este correo» (DEC-079, HZ-97).
+- Tras el cuarto reenvío se esperan 24 horas y la espera vuelve a empezar (DEC-078).
 
 ## Objectives
 
@@ -67,14 +71,15 @@ su contraseña). Con solo el correo, Joby pide iniciar sesión.
 4. **Código con 5 intentos (RN-CTA-04).** Cada intento se cuenta antes de comparar, así que ni con
    intentos en paralelo pasan más de 5. Al quinto fallo el código deja de servir y hay que pedir otro, con
    la espera de reenvío de siempre. Un código nuevo vuelve a dar 5 intentos. El login ya no toca el
-   código ni la espera.
+   código ni la espera. Tras el cuarto reenvío se esperan 24 horas y la espera vuelve a empezar desde 1
+   minuto (DEC-078).
 5. **Redirecciones internas (RN-CTA-09).** `/login`, `/m/login` y la pantalla del código solo siguen
    rutas que empiezan con una sola "/". Cualquier otra lleva al inicio del rol.
 6. **Acceso a la pantalla del código (opción 1).**
    - La cookie `registro_pendiente` va firmada y solo la ponen el registro, el login con la contraseña
-     correcta, el botón del correo y el reenvío.
-   - El botón del correo lleva un enlace firmado que vale 7 días, lo mismo que dura un registro sin
-     verificar.
+     correcta y el reenvío.
+   - El botón del correo lleva a iniciar sesión (DEC-079). En el navegador del registro entra directo a
+     la pantalla del código.
    - Una sesión abierta de una cuenta sin verificar también sirve.
    - `?email=` ya no sirve de nada. Sin acceso, Joby manda a `/login` con el aviso "Inicia sesión para
      terminar de verificar tu correo." (texto provisional).
@@ -99,8 +104,11 @@ su contraseña). Con solo el correo, Joby pide iniciar sesión.
   un botón a `/recuperar-contrasena`. Texto provisional.
 - **Código:** al quinto fallo dice "El código dejó de servir después de 5 intentos. Pide uno nuevo.".
 - **Pantalla del código sin acceso:** manda a `/login` con el aviso de arriba.
-- **Ana en otra computadora:** inicia sesión con su contraseña y llega a su pantalla del código. También
-  puede abrir el botón del correo.
+- **Ana en otra computadora:** inicia sesión con su contraseña y llega a su pantalla del código. El botón
+  del correo la lleva a ese mismo login.
+- **Reenvíos agotados:** «Ya pediste varios códigos seguidos. Podrás pedir otro en N horas.» (provisional).
+- **Correos con el código:** «Si no fuiste tú, ignora este correo. Sin este código nadie puede activar la
+  cuenta.»
 
 ## High-Level Technical Constraints
 
