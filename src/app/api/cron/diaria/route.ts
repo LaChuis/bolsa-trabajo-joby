@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
 
+// La tarea se da 50 s (`ejecutarTareaDiaria`). Sin Fluid Compute, el plan Hobby de Vercel corta una
+// función a los 10 s salvo que la ruta pida más; 60 s es válido en todos los planes.
+export const maxDuration = 60;
+
 /**
  * Tarea diaria (RN-NOT-09). Vercel Cron la llama a las 06:00 UTC (1:00 de Chetumal, `vercel.json`)
  * con `Authorization: Bearer ${CRON_SECRET}`; cualquier otro programador puede llamarla igual.
