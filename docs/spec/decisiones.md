@@ -982,6 +982,8 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
   DEC-031) se cuentan en fechas de Chetumal y se cumplen en la primera corrida diaria cuya fecha sea
   igual o posterior a la de inicio más N días; hasta esa corrida siguen valiendo la reactivación y el
   levantamiento de la suspensión.
+- **Precisión (2026-11-03):** una sola hora oficial aunque la empresa o el estudiante estén en otra
+  ciudad; junto a la fecha límite se indica «hora de Chetumal» (por confirmar con el PM).
 - **Reglas afectadas:** RN-VAC-04, RN-NOT-09, RN-GEN-04. Corrige HZ-12.
 
 ### DEC-062 · Tickets por sección, pocos y detallados; sin épicas por ahora
