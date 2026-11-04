@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { prisma } from '@/lib/prisma';
 import { getSession } from '@/lib/session';
+import { estaEncendido, responderFuncionApagada } from '@/lib/interruptores';
 import { z } from 'zod';
 
 // Esquema de validación con Zod
@@ -36,6 +37,8 @@ function parseFechaSegura(fechaStr: string | null | undefined, esObligatoria = f
 }
 
 export async function POST(request: Request) {
+  if (!estaEncendido('cvIa')) return responderFuncionApagada();
+
   try {
     // 1. Validar autenticación
     const session = await getSession();
