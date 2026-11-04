@@ -637,8 +637,16 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 ### HZ-96 · El registro de empresa crea la cuenta antes de enviar el código y falla si el envío falla
 - **Severidad:** 🟡 Medio · **Verificado en código** (2026-11-03, KAN-32)
 - **Evidencia:** `registrarEmpresa` (`src/actions/registroEmpresa.ts`) crea el usuario y después llama a
-  Resend; si el envío falla, responde con error aunque la cuenta ya existe.
+  Resend; si el envío falla, responde con error aunque la cuenta ya existe. Si la empresa vuelve a
+  intentarlo, la pantalla del código le dice "Ya tienes un código de verificación activo", aunque nunca
+  le llegó.
+- **Estudiantes (2026-11-04):** `registrarEstudiante` sí lleva a la pantalla del código con
+  `warning=mail_failed` (`src/actions/registro.ts`), pero esa pantalla no lee el parámetro: el estudiante
+  no se entera de que el código no salió.
+- **Cuándo pasa:** solo cuando el envío falla, por ejemplo al agotarse los 100 correos al día del plan
+  gratis de Resend. ZeptoMail entra antes de que haya usuarios reales (DEC-066).
 - **Ticket:** KAN-29, que cambia ese envío.
+
 ## Etapa 2 · Funciones extra (congelar o definir después, DEC-058)
 
 ### HZ-22 · El panel del estudiante depende de comunidad y chat
