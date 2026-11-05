@@ -331,8 +331,8 @@ Ver también RN-ADM-05.
     termina la tarea diaria.
   - Si tenía la baja solicitada, se cancela el borrado de los 15 días (DEC-011).
   - La persona recibe un correo al desactivar y al reactivar, sin el motivo (PM, 2026-11-04).
-  - **Falta (segundo MR de KAN-45):** que no se muestre en ninguna pantalla y que aparezca como "Usuario
-    no disponible" donde hay historial (RN-GEN-05, DEC-069).
+  - **No se muestra en ninguna pantalla** y, donde hay historial, aparece como "Usuario no disponible"
+    (RN-GEN-05, DEC-069, `src/lib/cuentas/visibilidad.ts`).
 
 Evidencia: `src/lib/cuentas/desactivacion.ts`, `src/actions/adminCuentas.ts`,
 `src/lib/trabajos/procesarCierreVacante.ts`. Pruebas en `desactivacion.test.ts`,

@@ -73,7 +73,7 @@ En Jira cada ticket es un ticket normal (Historia o Tarea), sin subtareas. KAN t
 | Fila | Empieza con | Sigue con | Después |
 |---|---|---|---|
 | Base y arquitectura (PM) | 1 ✅, 2 ✅ | 4, 5 ✅, 3 ✅, 28 (producción) | 18, 19 y, al final, 23 |
-| Cuentas | 6 ✅, 7 ✅ | 27 ✅ y 20 🟠, 8, 9, 10 | 24 |
+| Cuentas | 6 ✅, 7 ✅ | 27 ✅, 20 ✅, 8, 9, 10 | 24 |
 | Empresa | 13, 11 | 12 | 14, 22 |
 | Vacante y postulación | 25, 26 | 15, 16, 17 | 21 |
 
@@ -91,7 +91,7 @@ Si son tres personas, la fila de vacante y postulación la toma quien termine pr
 | 4 | [Base] Correos: que salgan al momento, con ZeptoMail y sin código HTML inseguro | RN-NOT-01 · DEC-052, DEC-066 | HZ-71, HZ-02 (envío al momento), HZ-87, HZ-96 | ZeptoMail antes de que haya usuarios reales, con tope de 1,000 correos al día; incluye el envío directo de `registroEmpresa.ts:181` | KAN-29 |
 | 5 | [Base] Interruptores para el reloj, las suscripciones y el CV con IA, y quitar las páginas de prueba | RN-GEN-01, RN-GEN-02 · DEC-058, DEC-060 | HZ-17, HZ-56, HZ-78 | ✅ En `develop` (MR !16, 2026-11-03). Los tres vienen encendidos (PM, 2026-11-03). El chat no se incluye (P-GEN-05) | KAN-30 |
 | 6 | [Seguridad] Claves secretas obligatorias y sin contraseña de admin por defecto | RN-CTA-15 | HZ-05, HZ-19 (contraseña por defecto) | ✅ En `develop` (MR !18, 2026-11-03). Poner las claves en Vercel y cambiar la contraseña por defecto en producción va en el 28. Los permisos de superadmin de HZ-19 van en el 22 | KAN-31 |
-| 28 | [Producción] Poner en producción la base, las claves y la tarea diaria | RN-CTA-15, RN-NOT-09, RN-GEN-01 | HZ-03, HZ-05, HZ-19 (contraseña en producción), HZ-02 (programar la tarea) | Lo hace el PM, a mano: claves en Vercel, alinear la base de producción y marcar la migración base, aplicar las migraciones siguientes con `npx prisma migrate deploy` (desde el 2026-11-04, la de KAN-52) y pasar `develop` a `main`. No decide dónde se aloja Joby (P-GEN-06) | por crear |
+| 28 | [Producción] Poner en producción la base, las claves y la tarea diaria | RN-CTA-15, RN-NOT-09, RN-GEN-01 | HZ-03, HZ-05, HZ-19 (contraseña en producción), HZ-02 (programar la tarea) | Lo hace el PM, a mano: claves en Vercel, alinear la base de producción y marcar la migración base, aplicar las migraciones siguientes con `npx prisma migrate deploy` (la de KAN-52 y la de KAN-45). La de KAN-45 quita `User.activo`, así que se aplica junto con el despliegue y pasar `develop` a `main`. No decide dónde se aloja Joby (P-GEN-06) | por crear |
 
 ### Cuentas
 
@@ -134,7 +134,7 @@ Si son tres personas, la fila de vacante y postulación la toma quien termine pr
 
 | # | Ticket | Reglas y decisiones | Hallazgos | Notas | Jira |
 |---|---|---|---|---|---|
-| 20 | [Escuela] Desactivar cuentas y cerrar sus sesiones | RN-CTA-10, RN-CTA-11, RN-CTA-17, RN-ADM-05, RN-ADM-09, RN-GEN-05 · DEC-014, DEC-045 | HZ-32, HZ-44 (estudiantes) | 🟠 En revisión. Primer MR (!25): estado de la cuenta en una columna (DEC-014), corte de sesiones al desactivar o cambiar la contraseña, desactivar y reactivar con sus cierres y correos, y la sección Estudiantes del panel. Segundo MR: una cuenta desactivada o dada de baja no se muestra en ninguna pantalla (RN-GEN-05). La forma de cortar sesiones que usa el 8 ya existe. Migración `kan45_estado_cuenta`. Dudas para el PM en Detalles por definir | KAN-45 |
+| 20 | [Escuela] Desactivar cuentas y cerrar sus sesiones | RN-CTA-10, RN-CTA-11, RN-CTA-17, RN-ADM-05, RN-ADM-09, RN-GEN-05 · DEC-014, DEC-045 | HZ-32, HZ-44 (estudiantes) | ✅ En `develop` (MR !25 y !26, 2026-11-05): estado de la cuenta en una sola columna (DEC-014), corte de sesiones al desactivar o al cambiar la contraseña, desactivar y reactivar con sus cierres y correos, la sección Estudiantes del panel, y una cuenta desactivada o dada de baja no se muestra en ninguna pantalla (RN-GEN-05; también cierra HZ-99). La forma de cortar sesiones que usa el 8 ya existe. Su migración `kan45_estado_cuenta` se aplica en el 28. Dudas para el PM en Detalles por definir | KAN-45 |
 | 22 | [Escuela] Admins, superadmin y registro de acciones de los admins | RN-ADM-02, RN-ADM-07, RN-ADM-10 · DEC-048, DEC-050 | HZ-18, HZ-19 (permisos de superadmin), HZ-36, HZ-57 | Toca `adminEmpresas.ts`, igual que el 11 y el 12: va en la fila de empresa | KAN-47 |
 
 ### Al final y app
