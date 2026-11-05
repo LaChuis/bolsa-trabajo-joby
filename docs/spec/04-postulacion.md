@@ -53,8 +53,9 @@ le falta (`ProfileWarningModal.tsx:26-60`).
 - Desde KAN-54, la vacante muestra lo que de verdad puede hacer (`estadoBotonPostular`, HZ-66):
   - sin postulación, o cancelada por él y todavía en la gracia: el botón para postular;
   - cancelada por él y fuera de la gracia: «Postulación cancelada» y «Ya no puedes volver a postularte a
-    esta vacante.» (provisional);
+    esta vacante.»;
   - cancelada con la baja o la desactivación de la cuenta: «Postulación cancelada» y el aviso de la cuenta;
+  - «Postulación cancelada» y el texto de debajo son provisionales (ticket 29 en `tickets.md`);
   - en cualquier otro estado: «Solicitud Enviada con Éxito».
 - El modal para postularse cabe en cualquier pantalla y se desplaza por dentro (HZ-101, KAN-54).
 - El aviso a la empresa de una postulación nueva se crea solo cuando corre el cron (HZ-02).

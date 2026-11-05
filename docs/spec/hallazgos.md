@@ -472,7 +472,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 - **Resuelto en parte (2026-11-03, KAN-28):** el borrado de las cuentas dadas de baja ya no se detiene en el primer error: cada cuenta se borra por separado y las demás siguen. Qué se borra y las relaciones que lo bloquean siguen en KAN-34.
 - **Resuelto (2026-11-05, KAN-34):** las relaciones `Restrict` que impedían borrar la cuenta ahora dejan el registro sin autor (`SET NULL`), y los permisos de sus documentos se borran (migración `kan34_baja_conserva_historial`, DEC-080). Antes de borrar, la tarea deja sin autor, en instrucciones aparte, mensajes, invitaciones, publicaciones, comentarios y reportes: en una sola cascada, PostgreSQL rechazaba el borrado al poner en null dos llaves de la misma fila de `Mensaje`. Los reportes sobre su testimonio se desligan antes, porque el testimonio se borra en cascada y su llave impedía el borrado (lo encontró la revisión). Se comprobó contra PostgreSQL con un estudiante con chat, documento compartido, publicación, comentario, reportes, un testimonio reportado y reacciones (`src/lib/cuentas/baja.integration.test.ts`).
 
-### HZ-66 · Tras cancelar dentro de la gracia, la vacante muestra "Solicitud Enviada con Éxito"
+### HZ-66 · Con una postulación cancelada, la vacante muestra "Solicitud Enviada con Éxito"
 - **Severidad:** ⚪ Bajo · **Verificado**
 - **Evidencia:** `src/app/perfil-publico-empresa/[id]/page.tsx:219-227` marca `yaPostulado` con
   cualquier postulación, incluida una CANCELADA, y el botón queda desactivado con ese texto
@@ -484,7 +484,8 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 - **Resuelto (2026-11-05, KAN-54):** `estadoBotonPostular` (`src/lib/reglasPostulacion.ts`) decide el
   botón con la misma regla que la acción de postular. Lo cancelado dentro de la gracia se puede volver a
   enviar desde la vacante. Pasada la gracia dice «Postulación cancelada» con «Ya no puedes volver a
-  postularte a esta vacante.» (provisional), y lo cancelado con la cuenta, con el aviso de la cuenta.
+  postularte a esta vacante.», y lo cancelado con la cuenta, con el aviso de la cuenta. «Postulación
+  cancelada» y el texto de debajo son provisionales (ticket 29 en `tickets.md`).
 
 ### HZ-67 · "Mensaje de la empresa" muestra textos del sistema y del estudiante
 - **Severidad:** ⚪ Bajo · **Verificado**
@@ -718,9 +719,12 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
   la misma posición de un ternario y React reutilizaba el mismo `<button>`. El clic en «Continuar» pasa al
   último paso mientras dura el clic, el botón ya es `type="submit"` y el navegador envía el formulario.
 - **Cuándo pasa:** con el paso 3 ya lleno, por ejemplo al regresar porque la matrícula ya estaba
-  registrada. Igual en el registro de empresa.
+  registrada. En el registro de empresa no pasa con un solo clic, porque su paso 1 consulta el correo en
+  el servidor antes de avanzar. Con un doble clic sí pasaba en los dos: el segundo clic caía sobre
+  «Finalizar y Crear Cuenta», que aparece en el mismo lugar (revisión de KAN-54).
 - **Resuelto (2026-11-05, KAN-54):** cada botón lleva su `key`, así React pone uno nuevo y el del clic ya
-  no envía nada.
+  no envía nada. Al llegar al último paso, el freno de 600 ms que ya tenía el envío descarta el segundo
+  clic de un doble clic, y el foco pasa al título del paso.
 
 ### HZ-101 · En una vacante de estadía, el modal para postularse no cabe en la pantalla y no se desplaza
 - **Severidad:** 🟡 Medio · **Verificado en el navegador** (2026-11-05, prueba visual)

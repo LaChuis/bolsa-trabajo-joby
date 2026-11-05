@@ -591,7 +591,7 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
   proceso; quitar la gracia y permitir retirarse mientras esté en proceso.
 - **Corregido (2026-11-05, KAN-54):** tras cancelar dentro de la gracia, la vacante mostraba "Solicitud
   Enviada con Éxito" aunque podía volver a postular (HZ-66). Ahora deja postular, y pasada la gracia dice
-  «Postulación cancelada».
+  «Postulación cancelada» (texto provisional).
 - **Reglas afectadas:** RN-POS-03, RN-POS-04. HZ-43 se cierra sin cambio.
 
 ### DEC-039 · Para postular se pide ubicación, biografía, una habilidad y un CV
