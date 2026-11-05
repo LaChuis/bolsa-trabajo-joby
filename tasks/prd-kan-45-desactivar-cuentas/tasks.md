@@ -37,10 +37,14 @@ Detalle técnico en `techspec.md`. Puerta de cada tarea:
 
 ## Segundo MR
 
-- [ ] 7.0 RN-GEN-05: una cuenta desactivada no se muestra en ninguna pantalla
-  - [ ] 7.1 Perfiles públicos de estudiante y empresa
-  - [ ] 7.2 Comunidad: publicaciones ocultas; comentarios como "Usuario no disponible"
-  - [ ] 7.3 Chat y notificaciones: "Usuario no disponible"
-  - [ ] 7.4 Testimonios
-  - [ ] 7.5 Vistas de candidatos de la empresa y de empresas del estudiante con historial
-  - [ ] 7.6 Acciones que interactúan con otra cuenta (seguir, conectar, invitar, comentar)
+- [x] 7.0 RN-GEN-05: una cuenta desactivada no se muestra en ninguna pantalla
+  - [x] 7.1 Perfiles públicos de estudiante y empresa
+  - [x] 7.2 Comunidad: publicaciones ocultas; comentarios como "Usuario no disponible"
+  - [x] 7.3 Chat y notificaciones: "Usuario no disponible"
+  - [x] 7.4 Testimonios
+  - [x] 7.5 Vistas de candidatos de la empresa y de empresas del estudiante con historial
+  - [x] 7.6 Acciones que interactúan con otra cuenta (seguir, conectar, invitar, comentar)
+  - [x] 7.7 `src/lib/cuentas/visibilidad.ts`: un solo criterio (cuenta activa y, si es empresa, aprobada)
+  - [x] 7.8 Vacantes, recomendaciones, landing y `/api/v1/postulaciones`
+- [ ] 8.0 Verificación del segundo MR: `vitest` (UTC y `America/Cancun`), `tsc`, lint, build y revisión
+  independiente

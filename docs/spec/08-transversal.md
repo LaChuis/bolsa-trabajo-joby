@@ -128,7 +128,7 @@ las fechas en pantallas y correos, y la tarea diaria. La fecha límite incluye e
   ciudad; junto a la fecha límite se indica «hora de Chetumal» (por confirmar con el PM).
 
 ### RN-GEN-05 · Una cuenta desactivada o dada de baja no se muestra en ninguna pantalla
-Decisión: 🟢 Aprobada (DEC-069) · Código: ❌ No cumple (HZ-41, HZ-63)
+Decisión: 🟢 Aprobada (DEC-069) · Código: ✅ Cumple (KAN-45; HZ-63 va en KAN-39)
 - **Dado** una cuenta que no está ACTIVA (desactivada o dada de baja), o una empresa que no está
   APROBADA
 - **Cuando** alguien abre el perfil público del estudiante, el perfil público de la empresa, la
@@ -137,6 +137,15 @@ Decisión: 🟢 Aprobada (DEC-069) · Código: ❌ No cumple (HZ-41, HZ-63)
 - **Y** donde haya historial (conversaciones, comentarios, postulaciones) aparece como "Usuario no
   disponible"
 - Aplica en la web y en la app (`/api/v1`) (DEC-064).
+- **Cómo se cumple (KAN-45):** `src/lib/cuentas/visibilidad.ts` define qué se muestra.
+  - **No aparece:** perfiles públicos, publicaciones, testimonios, conexiones, sugerencias, invitaciones de
+    chat, vacantes y conteos.
+  - **Aparece como "Usuario no disponible", sin foto ni enlace:** comentarios, conversaciones, mensajes,
+    notificaciones, candidatos, postulaciones y experiencias. En una conversación así no se puede
+    escribir.
+  - **No deja seguir, conectar, invitar, escribir, comentar ni reaccionar:** responde «Esta cuenta ya no
+    está disponible.». Dejar de seguir sí se puede.
+  - **Nunca se aplica a la propia cuenta.** El admin ve todo.
 
 ## 4. Preguntas abiertas de este dominio
 

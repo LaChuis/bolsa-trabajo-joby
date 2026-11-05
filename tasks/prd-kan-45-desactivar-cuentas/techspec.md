@@ -93,3 +93,25 @@ Un token sin `sv`, es decir anterior a KAN-45, deja de servir: hay que entrar ot
 - **Una cuenta `PENDIENTE` no se desactiva:** se borra sola a los 7 días.
 - **Pendiente, segundo MR:** RN-GEN-05 en unas 35 consultas. El barrido de pantallas se hizo con un
   agente.
+
+## Segundo MR · RN-GEN-05
+
+**Un solo criterio.** `src/lib/cuentas/visibilidad.ts` define qué cuenta se muestra a los demás: cuenta
+`ACTIVA` y, si es empresa, `APROBADA`.
+
+- **Filtros para el `where`:** `ESTUDIANTE_VISIBLE`, `EMPRESA_VISIBLE` y `PERFIL_VISIBLE`.
+- **Para el historial:** los `SELECT_VISIBILIDAD_*` y los predicados `estudianteVisible`, `empresaVisible`
+  y `perfilVisible`.
+- **Textos:** `USUARIO_NO_DISPONIBLE` y `AVISO_CUENTA_NO_DISPONIBLE`.
+
+| Área | No aparece | "Usuario no disponible" | Acción rechazada |
+|---|---|---|---|
+| Público | `/p/[id]` (acceso restringido), `/perfil-publico-empresa/[id]` (404), experiencias del muro, testimonios | — | crear testimonio |
+| Vacantes | `filtroVacanteVisibleParaEstudiantes()` en catálogo, inicio, TV, recomendaciones, `/api/vacantes` | — | postular (ya lo cerraba la transacción) |
+| Comunidad | publicaciones (muro y grupos), conexiones, sugerencias, solicitudes de seguimiento; conteos | comentarios, empresa de una tarjeta de logro | seguir, conectar, comentar, reaccionar, compartir |
+| Chat | invitaciones recibidas y enviadas | contraparte, remitente, empresa con acceso a un documento | escribir, invitar, abrir chat, compartir o descargar documento |
+| Notificaciones | — | quien la generó (`src/lib/notificaciones/actorNotificacion.ts`) | — |
+| Empresa y estudiante | selector de empresas en el perfil | candidatos, expediente, experiencias por confirmar; empresa en mis postulaciones, estadías y `/api/v1/postulaciones` (`empresaEnHistorial.ts`) | pedir confirmación |
+
+Nunca se aplica a la propia cuenta, y el admin ve todo. Las cachés del chat (5 y 10 s) se invalidan al
+desactivar.
