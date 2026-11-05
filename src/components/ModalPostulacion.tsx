@@ -82,16 +82,22 @@ export default function ModalPostulacion({
 
     return (
         <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-300">
-            <div className="bg-white rounded-[40px] w-full max-w-lg overflow-hidden shadow-2xl animate-in zoom-in-95 slide-in-from-bottom-4 duration-300 border border-white/20">
+            {/* HZ-101: el panel nunca pasa del alto de la pantalla; si no cabe, el formulario se desplaza por dentro */}
+            <div
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="titulo-modal-postulacion"
+                className="bg-white rounded-[40px] w-full max-w-lg max-h-full flex flex-col overflow-hidden shadow-2xl animate-in zoom-in-95 slide-in-from-bottom-4 duration-300 border border-white/20"
+            >
                 {/* Header */}
-                <div className="bg-gradient-to-br from-gray-900 to-gray-800 p-8 text-white relative h-32 flex flex-col justify-end">
+                <div className="bg-gradient-to-br from-gray-900 to-gray-800 p-8 text-white relative h-32 shrink-0 flex flex-col justify-end">
                     <button 
                         onClick={onClose}
                         className="absolute top-6 right-6 p-2 hover:bg-white/10 rounded-full transition-all"
                     >
                         <X className="w-5 h-5" />
                     </button>
-                    <h2 className="text-2xl font-black leading-tight">
+                    <h2 id="titulo-modal-postulacion" className="text-2xl font-black leading-tight">
                         {isEdit ? "Editar Postulación" : "Postularse a Vacante"}
                     </h2>
                     <p className="text-gray-400 text-xs font-bold uppercase tracking-widest mt-1 truncate">
@@ -99,7 +105,7 @@ export default function ModalPostulacion({
                     </p>
                 </div>
 
-                <form onSubmit={handleSubmit} className="p-8">
+                <form onSubmit={handleSubmit} className="p-8 min-h-0 overflow-y-auto overscroll-contain">
                     {requiereAvisoEstadia && (
                         <div className="mb-6 rounded-2xl border border-amber-200 bg-amber-50 p-4 space-y-3">
                             <div className="flex items-start gap-3">
