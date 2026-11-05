@@ -50,8 +50,13 @@ le falta (`ProfileWarningModal.tsx:26-60`).
 - Durante **5 minutos** el estudiante puede editarla, cancelarla o reactivarla desde "Mis postulaciones"
   (contador "EDITABLE: m:ss") y la empresa todavía no la ve.
 - Pasado ese tiempo **no puede retirarse ni volver a postular** a esa vacante (HZ-43).
-- ⚠️ Tras cancelar dentro de la gracia, la vacante le muestra "Solicitud Enviada con Éxito" aunque podría
-  volver a postular (HZ-66).
+- Desde KAN-54, la vacante muestra lo que de verdad puede hacer (`estadoBotonPostular`, HZ-66):
+  - sin postulación, o cancelada por él y todavía en la gracia: el botón para postular;
+  - cancelada por él y fuera de la gracia: «Postulación cancelada» y «Ya no puedes volver a postularte a
+    esta vacante.» (provisional);
+  - cancelada con la baja o la desactivación de la cuenta: «Postulación cancelada» y el aviso de la cuenta;
+  - en cualquier otro estado: «Solicitud Enviada con Éxito».
+- El modal para postularse cabe en cualquier pantalla y se desplaza por dentro (HZ-101, KAN-54).
 - El aviso a la empresa de una postulación nueva se crea solo cuando corre el cron (HZ-02).
 
 ### 1.3 Decisión de la empresa — `postulaciones.ts:436-700`, `src/lib/transicionesPostulacion.ts`
@@ -161,9 +166,10 @@ Decisión: 🟢 Aprobada (DEC-038) · Código: ✅ Cumple (KAN-34)
 Dentro de los 5 minutos de gracia puede cancelar y reactivar; después no puede volver a postular. Lo que
 se canceló con la baja o la desactivación de la cuenta no se reactiva ni se vuelve a enviar, aunque
 siguiera dentro de la gracia (`canceladaConLaCuenta`).
+La vacante aplica la misma regla en su botón (`estadoBotonPostular`, KAN-54).
 
 ### RN-POS-04 · El estudiante puede editar o cancelar su postulación solo durante 5 minutos
-Decisión: 🟢 Aprobada (DEC-038) · Código: ✅ Cumple (el botón de la vacante dice "enviada" tras cancelar, HZ-66)
+Decisión: 🟢 Aprobada (DEC-038) · Código: ✅ Cumple (desde KAN-54 el botón de la vacante deja volver a postular dentro de la gracia, HZ-66)
 Durante ese tiempo la empresa no la ve. Después no puede retirarse.
 
 ### RN-POS-05 · La empresa ve la postulación tal como se envió (copia del perfil y del CV)
@@ -251,4 +257,4 @@ P-POS-01 a P-POS-10 en [`preguntas-abiertas.md`](preguntas-abiertas.md#postulaci
 ## 4. Hallazgos relacionados
 
 HZ-04, HZ-09, HZ-13, HZ-15, HZ-16, HZ-23, HZ-27, HZ-33, HZ-40, HZ-43, HZ-58, HZ-61, HZ-62, HZ-64, HZ-66,
-HZ-67 en [`hallazgos.md`](hallazgos.md).
+HZ-67, HZ-101 en [`hallazgos.md`](hallazgos.md).

@@ -55,6 +55,9 @@ Vinculación si la UT desactiva los correos de egresados (DEC-004, P-GEN-04).
    - con el código vigente, no continúa y muestra un aviso que no revela el otro correo.
 6. El borrador del formulario en `sessionStorage` no guarda la contraseña (HZ-20).
 7. "Modificar correo" regresa al formulario sin borrar el registro anterior.
+8. «Continuar» solo pasa al siguiente paso; la cuenta se crea únicamente con «Finalizar y Crear Cuenta»,
+   en el último. Antes, al volver al paso 2 con el paso 3 ya lleno, un clic en «Continuar» la creaba
+   (HZ-100, resuelto en KAN-54). Igual en el registro de empresa.
 
 ### 1.2 Registro de empresa — `src/actions/registroEmpresa.ts`
 1. Captura nombre comercial, contacto (nombre, cargo), correo, contraseña; RFC opcional.

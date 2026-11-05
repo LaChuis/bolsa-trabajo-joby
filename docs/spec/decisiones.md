@@ -589,8 +589,9 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 - **Motivo:** decisión del PM; el mecanismo ya funciona y tiene pruebas.
 - **Alternativas descartadas:** mantener la gracia y además permitir retirarse mientras esté en
   proceso; quitar la gracia y permitir retirarse mientras esté en proceso.
-- **Pendiente de corregir:** tras cancelar dentro de la gracia, la vacante muestra "Solicitud Enviada
-  con Éxito" aunque puede volver a postular (HZ-66).
+- **Corregido (2026-11-05, KAN-54):** tras cancelar dentro de la gracia, la vacante mostraba "Solicitud
+  Enviada con Éxito" aunque podía volver a postular (HZ-66). Ahora deja postular, y pasada la gracia dice
+  «Postulación cancelada».
 - **Reglas afectadas:** RN-POS-03, RN-POS-04. HZ-43 se cierra sin cambio.
 
 ### DEC-039 · Para postular se pide ubicación, biografía, una habilidad y un CV
