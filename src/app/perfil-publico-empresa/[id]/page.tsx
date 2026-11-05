@@ -33,7 +33,7 @@ import ModalReportar from "@/components/comunidad/ModalReportar";
 import PublicacionCard from "@/components/comunidad/PublicacionCard";
 import { obtenerTestimoniosEmpresaAction } from "@/actions/empresas/testimonios";
 import SeccionTestimoniosEmpresa from "@/components/empresa/SeccionTestimoniosEmpresa";
-import { leerIntencionPostular } from "@/lib/intentPostulacion";
+import { intencionEsDe, leerIntencionPostular } from "@/lib/intentPostulacion";
 import { esVisibleParaEstudiantes, filtroFechaLimiteVigente } from "@/lib/vacanteEstatus";
 import { textoCierrePostulaciones } from "@/lib/vacanteFechaLimite";
 import { fechaGuardadaComoCalendario } from "@/lib/fechasChetumal";
@@ -211,9 +211,10 @@ export default async function EmpresaPublicPage({ params, searchParams }: Params
         ? esVisibleParaEstudiantes({ ...highlightedVacante, empresa })
         : false;
 
+    // RN-CTA-16: la vacante guardada de otra cuenta (un equipo compartido) no abre el formulario
     const intentActivo = await leerIntencionPostular();
     const intentParaEstaVacante = intentActivo && highlightedVacante
-        ? intentActivo.vacanteId === highlightedVacante.id
+        ? intentActivo.vacanteId === highlightedVacante.id && (!session || intencionEsDe(intentActivo, session.userId))
         : false;
     let yaPostulado = false;
     let tieneCVPerfil = false;

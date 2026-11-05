@@ -4,14 +4,19 @@ const mocks = vi.hoisted(() => ({
     credenciales: vi.fn(), updateUser: vi.fn(), updateManyUser: vi.fn(), createSession: vi.fn(), sendEmail: vi.fn(),
     obtener: vi.fn(), establecerAcceso: vi.fn(), borrarAcceso: vi.fn(),
     comprobarCodigo: vi.fn(), reenviarCodigo: vi.fn(), ip: vi.fn(), destinoTrasVerificar: vi.fn(),
+    leerIntencion: vi.fn(), crearIntencion: vi.fn(), limpiarIntencion: vi.fn(), borrarCookie: vi.fn(),
 }));
 
 vi.mock("@/lib/prisma", () => ({ prisma: { user: { update: mocks.updateUser, updateMany: mocks.updateManyUser } } }));
 vi.mock("@/lib/session", () => ({ createSession: mocks.createSession }));
 vi.mock("@/lib/mail", () => ({ sendEmail: mocks.sendEmail }));
-vi.mock("next/headers", () => ({ cookies: vi.fn(async () => ({ delete: vi.fn() })) }));
+vi.mock("next/headers", () => ({ cookies: vi.fn(async () => ({ delete: mocks.borrarCookie })) }));
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
-vi.mock("@/lib/intentPostulacion", () => ({ leerIntencionPostular: vi.fn(async () => null), esRutaInternaPermitida: vi.fn(() => false) }));
+vi.mock("@/lib/intentPostulacion", async (importOriginal) => ({
+    ...(await importOriginal<typeof import("@/lib/intentPostulacion")>()),
+    leerIntencionPostular: mocks.leerIntencion, crearIntencionPostular: mocks.crearIntencion,
+    limpiarIntencionPostular: mocks.limpiarIntencion,
+}));
 vi.mock("@/lib/postulaciones/regresoAVacante", () => ({ destinoTrasVerificar: mocks.destinoTrasVerificar }));
 vi.mock("@/lib/auth/credenciales", () => ({ comprobarCredenciales: mocks.credenciales }));
 vi.mock("@/lib/auth/conexion", () => ({ ipDeLaPeticion: mocks.ip }));
@@ -55,6 +60,7 @@ beforeEach(() => {
     vi.setSystemTime(ahora);
     mocks.ip.mockResolvedValue(IP);
     mocks.destinoTrasVerificar.mockResolvedValue(null);
+    mocks.leerIntencion.mockResolvedValue(null);
     mocks.credenciales.mockResolvedValue({ ok: true, usuario: usuario() });
     mocks.updateUser.mockResolvedValue({});
     mocks.updateManyUser.mockResolvedValue({ count: 1 });
@@ -75,6 +81,30 @@ describe("loginAction (HZ-10)", () => {
         expect(await auth.loginAction(formulario({ password: "x" }))).toEqual({ error: "Por favor, llena todos los campos." });
         expect(mocks.credenciales).not.toHaveBeenCalled();
     });
+});
+
+describe("vacante guardada al entrar (RN-CTA-16)", () => {
+    const VACANTE = "/perfil-publico-empresa/abc?vacante=xyz";
+
+    it("RN-CTA-16 quien ya tenía cuenta vuelve directo a la vacante, que pasa a ser de su cuenta", async () => {
+        mocks.leerIntencion.mockResolvedValue({ vacanteId: 7, redirect: VACANTE, regresarAlCompletar: false });
+        expect(await entrar({ email: ANA, tipo: "estudiante" })).toEqual({ success: true, rol: "ESTUDIANTE", redirect: VACANTE });
+        expect(mocks.crearIntencion).toHaveBeenCalledWith(expect.objectContaining({ vacanteId: 7, usuarioId: 3 }));
+    });
+
+    it("RN-CTA-16 la vacante que guardó otra cuenta en este navegador no se usa y se borra", async () => {
+        mocks.leerIntencion.mockResolvedValue({ vacanteId: 7, redirect: VACANTE, usuarioId: 8 });
+        expect(await entrar({ email: ANA, tipo: "estudiante" })).toEqual({ success: true, rol: "ESTUDIANTE" });
+        expect(mocks.limpiarIntencion).toHaveBeenCalled();
+        expect(mocks.crearIntencion).not.toHaveBeenCalled();
+    });
+
+    it.each(["logoutAction", "logoutAdminAction", "mobileLogoutAction"] as const)(
+        "RN-CTA-16 %s borra la vacante guardada junto con la sesión", async (accion) => {
+            await auth[accion]();
+            expect(mocks.borrarCookie).toHaveBeenCalledWith("session");
+            expect(mocks.limpiarIntencion).toHaveBeenCalled();
+        });
 });
 
 describe("cada rol por su acceso (RN-CTA-08, DEC-075)", () => {
@@ -212,6 +242,15 @@ describe("pantalla del código con acceso (RN-CTA-04)", () => {
         mocks.destinoTrasVerificar.mockResolvedValue("/perfil");
         expect(await auth.verificarOTPAction("123456")).toEqual({ success: true, rol: "ESTUDIANTE", redirect: "/perfil" });
         expect(mocks.destinoTrasVerificar).toHaveBeenCalledWith(3);
+    });
+
+    it("RN-CTA-16 si falla decidir el destino, la verificación igual sale bien y va al inicio", async () => {
+        vi.spyOn(console, "error").mockImplementation(() => {});
+        mocks.obtener.mockResolvedValue(pendiente);
+        mocks.comprobarCodigo.mockResolvedValue({ ok: true });
+        mocks.destinoTrasVerificar.mockRejectedValue(new Error("base caída"));
+        expect(await auth.verificarOTPAction("123456")).toEqual({ success: true, rol: "ESTUDIANTE", redirect: null });
+        expect(mocks.createSession).toHaveBeenCalledWith(3, 2);
     });
 
     it("RN-CTA-16 una empresa no usa la vacante guardada", async () => {

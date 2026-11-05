@@ -30,7 +30,8 @@ describe("destino después de verificar (RN-CTA-16, DEC-008)", () => {
     it("RN-CTA-16 quien se registró desde una vacante va a completar su perfil, y Joby promete regresarlo", async () => {
         mocks.estudiante.mockResolvedValue(vacio);
         expect(await destinoTrasVerificar(3)).toBe("/perfil");
-        expect(mocks.crear).toHaveBeenCalledWith({ vacanteId: 7, redirect: VACANTE, regresarAlCompletar: true });
+        // La vacante queda ligada a la cuenta que la verificó
+        expect(mocks.crear).toHaveBeenCalledWith({ vacanteId: 7, redirect: VACANTE, regresarAlCompletar: true, usuarioId: 3 });
     });
 
     it("RN-CTA-16 si su perfil ya tiene lo necesario, va directo a la vacante", async () => {
@@ -48,6 +49,12 @@ describe("destino después de verificar (RN-CTA-16, DEC-008)", () => {
         mocks.leer.mockResolvedValue(null);
         expect(await destinoTrasVerificar(3)).toBeNull();
         expect(mocks.estudiante).not.toHaveBeenCalled();
+    });
+
+    it("RN-CTA-16 la vacante guardada de otra cuenta (un equipo compartido) se ignora", async () => {
+        mocks.leer.mockResolvedValue({ vacanteId: 7, redirect: VACANTE, usuarioId: 8 });
+        expect(await destinoTrasVerificar(3)).toBeNull();
+        expect(mocks.crear).not.toHaveBeenCalled();
     });
 
     it("RN-CTA-09 una vacante guardada con una ruta no permitida se ignora", async () => {

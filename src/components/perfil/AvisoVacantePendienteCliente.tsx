@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { BellRing, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
-import { fijarRegresoAVacanteAction } from "@/actions/intentPostulacion";
+import { consumirRegresoAVacanteAction } from "@/actions/intentPostulacion";
 
 type Props = {
     titulo: string;
@@ -13,33 +13,45 @@ type Props = {
     destino: string;
     /** El perfil ya tiene lo necesario para postular (RN-POS-02). */
     listo: boolean;
+    /** Lo que le falta al perfil para postular, si no está listo. */
+    faltantes: string[];
     /** Joby prometió regresarlo a la vacante al terminar su perfil. */
     regresoPendiente: boolean;
+    /** En `/perfil`, el regreso es automático; en los pasos de "Completa tu Perfil", solo con el enlace. */
+    regresarAutomaticamente: boolean;
 };
 
 export const AVISO_REGRESO_A_VACANTE = "Tu perfil ya tiene lo necesario. Te llevamos a la vacante para que envíes tu postulación.";
 
 /**
- * RN-CTA-16: mientras al perfil le falte algo, Joby promete regresar al estudiante a la vacante; en
- * cuanto lo tiene (al guardar, la página se vuelve a pintar con `listo`), lo lleva de regreso una vez.
+ * RN-CTA-16: en cuanto el perfil tiene lo necesario (al guardar, la página se vuelve a pintar con
+ * `listo`), cumple la promesa de regresarlo a la vacante una sola vez. El servidor decide si la promesa
+ * sigue en pie (`consumirRegresoAVacanteAction`), así que dos avisos a la vez no lo llevan dos veces.
  */
-export default function AvisoVacantePendienteCliente({ titulo, empresa, destino, listo, regresoPendiente }: Props) {
+export default function AvisoVacantePendienteCliente({
+    titulo, empresa, destino, listo, faltantes, regresoPendiente, regresarAutomaticamente,
+}: Props) {
     const router = useRouter();
     const regresando = useRef(false);
+    const montado = useRef(false);
 
     useEffect(() => {
-        if (regresando.current) return;
-        if (!listo) {
-            if (!regresoPendiente) void fijarRegresoAVacanteAction(true);
-            return;
-        }
-        if (!regresoPendiente) return;
+        montado.current = true;
+        return () => { montado.current = false; };
+    }, []);
+
+    useEffect(() => {
+        if (!regresarAutomaticamente || !listo || !regresoPendiente || regresando.current) return;
         regresando.current = true;
-        void fijarRegresoAVacanteAction(false).then(() => {
-            toast.success(AVISO_REGRESO_A_VACANTE);
-            router.push(destino);
-        });
-    }, [listo, regresoPendiente, destino, router]);
+        consumirRegresoAVacanteAction()
+            .then(({ regresar }) => {
+                // Si ya se fue a otra página, no lo saca de ahí
+                if (!regresar || !montado.current) return;
+                toast.success(AVISO_REGRESO_A_VACANTE, { id: "regreso-a-vacante" });
+                router.push(destino);
+            })
+            .catch(() => { regresando.current = false; });
+    }, [regresarAutomaticamente, listo, regresoPendiente, destino, router]);
 
     return (
         <div role="status" className="flex items-start gap-3 rounded-2xl border border-primary/20 bg-primary/5 px-5 py-4 text-sm text-foreground">
@@ -56,7 +68,8 @@ export default function AvisoVacantePendienteCliente({ titulo, empresa, destino,
                     <>
                         <p className="font-bold">Completa tu perfil para postularte a «{titulo}»</p>
                         <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                            {empresa}. Cuando tu perfil tenga lo necesario, te llevamos de regreso a la vacante.
+                            {empresa}.{faltantes.length > 0 && ` Te falta: ${faltantes.join(", ")}.`}
+                            {regresoPendiente && " Cuando tu perfil tenga lo necesario, te llevamos de regreso a la vacante."}
                         </p>
                     </>
                 )}

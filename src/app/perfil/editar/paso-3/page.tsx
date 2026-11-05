@@ -35,7 +35,7 @@ export default async function Paso3Page() {
     return (
         <div className="animate-in fade-in slide-in-from-right-4 duration-300">
             <div className="mb-6 empty:hidden">
-                <AvisoVacantePendiente usuarioId={session.userId} />
+                <AvisoVacantePendiente usuarioId={session.userId} regresarAutomaticamente={false} />
             </div>
             <h2 className="text-xl font-bold text-gray-800 border-b border-gray-100 pb-2 mb-6">Escaparate Digital</h2>
             <FormPaso3

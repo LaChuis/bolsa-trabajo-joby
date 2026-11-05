@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => {
         transaction: vi.fn(),
         sendEmail: vi.fn(), cookieSet: vi.fn(), cookieDelete: vi.fn(),
         hash: vi.fn(), credenciales: vi.fn(), establecerAcceso: vi.fn(),
+        leerIntencion: vi.fn(), limpiarIntencion: vi.fn(),
     };
 });
 
@@ -30,7 +31,10 @@ vi.mock("@/lib/session", () => ({ createSession: vi.fn() }));
 vi.mock("bcryptjs", () => ({ default: { genSalt: vi.fn(async () => "sal"), hash: mocks.hash, compare: vi.fn() } }));
 vi.mock("next/headers", () => ({ cookies: vi.fn(async () => ({ set: mocks.cookieSet, delete: mocks.cookieDelete })) }));
 vi.mock("resend", () => ({ Resend: class { emails = { send: vi.fn() }; } }));
-vi.mock("@/lib/intentPostulacion", () => ({ leerIntencionPostular: vi.fn(async () => null), esRutaInternaPermitida: vi.fn(() => false) }));
+vi.mock("@/lib/intentPostulacion", async (importOriginal) => ({
+    ...(await importOriginal<typeof import("@/lib/intentPostulacion")>()),
+    leerIntencionPostular: mocks.leerIntencion, limpiarIntencionPostular: mocks.limpiarIntencion,
+}));
 vi.mock("@/lib/auth/credenciales", () => ({ comprobarCredenciales: mocks.credenciales }));
 vi.mock("@/lib/auth/conexion", () => ({ ipDeLaPeticion: vi.fn(async () => "203.0.113.7") }));
 vi.mock("@/lib/registro/accesoPendiente", () => ({
@@ -73,6 +77,7 @@ beforeEach(() => {
     mocks.tx.$queryRaw.mockResolvedValue([]);
     mocks.tx.user.deleteMany.mockResolvedValue({ count: 1 });
     mocks.findUser.mockResolvedValue(null);
+    mocks.leerIntencion.mockResolvedValue(null);
     mocks.findEstudiante.mockResolvedValue(null);
     mocks.findCarrera.mockResolvedValue({ id: 4 });
     mocks.findUniversidad.mockResolvedValue({ id: 1 });
@@ -140,6 +145,30 @@ describe("verificarCorreoDisponibleRegistro (paso 1 de la empresa)", () => {
         expect(mocks.updateManyUser).not.toHaveBeenCalled();
         expect(mocks.sendEmail).not.toHaveBeenCalled();
         expect(mocks.establecerAcceso).not.toHaveBeenCalled();
+    });
+});
+
+describe("vacante guardada al registrarse (RN-CTA-16)", () => {
+    const VACANTE = "/perfil-publico-empresa/abc?vacante=xyz";
+
+    it("RN-CTA-16 quien llega al registro desde la vacante la conserva hasta la pantalla del código", async () => {
+        mocks.leerIntencion.mockResolvedValue({ vacanteId: 7, redirect: VACANTE });
+        const resultado = await registrarEstudiante(datosEstudiante(), VACANTE);
+        expect(resultado).toEqual({ success: true, redirect: `/verificar-correo?redirect=${encodeURIComponent(VACANTE)}` });
+        expect(mocks.limpiarIntencion).not.toHaveBeenCalled();
+    });
+
+    it("RN-CTA-16 quien se registra sin pasar por una vacante no hereda la que guardó otro visitante", async () => {
+        mocks.leerIntencion.mockResolvedValue({ vacanteId: 7, redirect: VACANTE });
+        expect(await registrarEstudiante(datosEstudiante())).toEqual({ success: true, redirect: "/verificar-correo" });
+        expect(mocks.limpiarIntencion).toHaveBeenCalled();
+    });
+
+    it("RN-CTA-16 la vacante guardada que ya es de otra cuenta no pasa a la cuenta nueva", async () => {
+        mocks.leerIntencion.mockResolvedValue({ vacanteId: 7, redirect: "/perfil-publico-empresa/otra?vacante=1", usuarioId: 8 });
+        const resultado = await registrarEstudiante(datosEstudiante(), VACANTE);
+        expect(resultado).toEqual({ success: true, redirect: `/verificar-correo?redirect=${encodeURIComponent(VACANTE)}` });
+        expect(mocks.limpiarIntencion).toHaveBeenCalled();
     });
 });
 

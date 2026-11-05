@@ -2,7 +2,8 @@
 
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
-import { crearIntencionPostular, leerIntencionPostular } from "@/lib/intentPostulacion";
+import { crearIntencionPostular, intencionEsDe, leerIntencionPostular } from "@/lib/intentPostulacion";
+import { getSession } from "@/lib/session";
 import { encodeId } from "@/lib/hash";
 import { prisma } from "@/lib/prisma";
 import { fechaLimiteVigente } from "@/lib/fechasChetumal";
@@ -49,10 +50,13 @@ export async function iniciarIntencionPostularAction(input: {
     }
 
     const hashVacante = encodeId(vacante.id);
+    // Con sesión («Completar mi Perfil»), la vacante queda ligada a la cuenta; sin sesión, al entrar.
+    const session = await getSession();
     await crearIntencionPostular({
         vacanteId: vacante.id,
         redirect: `/perfil-publico-empresa/${encodeId(vacante.empresaId)}?vacante=${hashVacante}`,
         regresarAlCompletar: parsed.data.regresarAlCompletar,
+        ...(session ? { usuarioId: session.userId } : {}),
     });
 
     revalidatePath("/");
@@ -60,14 +64,15 @@ export async function iniciarIntencionPostularAction(input: {
 }
 
 /**
- * RN-CTA-16: marca (o quita) que Joby regresa al estudiante a la vacante guardada en cuanto su perfil
- * tenga lo necesario. Lo usa el aviso del perfil; sin vacante guardada no hace nada.
+ * RN-CTA-16: el aviso del perfil cumple la promesa de regresar al estudiante a la vacante. Quita la
+ * marca y responde `regresar: true` solo a la primera llamada que la encontró puesta, así que dos
+ * avisos a la vez (o un reintento) no lo llevan dos veces. La vacante conserva su vencimiento.
  */
-export async function fijarRegresoAVacanteAction(regresarAlCompletar: boolean) {
+export async function consumirRegresoAVacanteAction(): Promise<{ regresar: boolean }> {
+    const session = await getSession();
+    if (!session) return { regresar: false };
     const intencion = await leerIntencionPostular();
-    if (!intencion) return { success: false as const };
-    if (intencion.regresarAlCompletar !== regresarAlCompletar) {
-        await crearIntencionPostular({ ...intencion, regresarAlCompletar });
-    }
-    return { success: true as const, destino: intencion.redirect };
+    if (!intencionEsDe(intencion, session.userId) || !intencion.regresarAlCompletar) return { regresar: false };
+    await crearIntencionPostular({ ...intencion, usuarioId: session.userId, regresarAlCompletar: false });
+    return { regresar: true };
 }

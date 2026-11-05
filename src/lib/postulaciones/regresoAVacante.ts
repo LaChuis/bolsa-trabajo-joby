@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { crearIntencionPostular, esRutaInternaPermitida, leerIntencionPostular } from "@/lib/intentPostulacion";
+import { crearIntencionPostular, esRutaInternaPermitida, intencionEsDe, leerIntencionPostular } from "@/lib/intentPostulacion";
 import { perfilListoParaPostular } from "@/lib/perfilEstudiante";
 
 /** Lo que pide `perfilListoParaPostular`, sin traer las experiencias y proyectos completos. */
@@ -17,12 +17,13 @@ export const SELECT_PERFIL_PARA_POSTULAR = {
  */
 export async function destinoTrasVerificar(usuarioId: number): Promise<string | null> {
     const intencion = await leerIntencionPostular();
-    if (!intencion || !esRutaInternaPermitida(intencion.redirect)) return null;
+    if (!intencionEsDe(intencion, usuarioId) || !esRutaInternaPermitida(intencion.redirect)) return null;
 
     const estudiante = await prisma.estudiante.findUnique({ where: { usuarioId }, select: SELECT_PERFIL_PARA_POSTULAR });
     if (!estudiante) return null;
     if (perfilListoParaPostular(estudiante)) return intencion.redirect;
 
-    await crearIntencionPostular({ ...intencion, regresarAlCompletar: true });
+    // La vacante pasa a ser de esta cuenta, con la promesa de regresarla al completar su perfil
+    await crearIntencionPostular({ ...intencion, usuarioId, regresarAlCompletar: true });
     return "/perfil";
 }

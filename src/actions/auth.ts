@@ -4,8 +4,9 @@ import { prisma } from "@/lib/prisma"
 import { createSession } from "@/lib/session"
 import { redirect } from "next/navigation"
 import { sendEmail } from "@/lib/mail"
-import { leerIntencionPostular } from "@/lib/intentPostulacion"
-import { esRutaInternaPermitida } from "@/lib/intentPostulacion"
+import {
+  crearIntencionPostular, esRutaInternaPermitida, intencionEsDe, leerIntencionPostular, limpiarIntencionPostular,
+} from "@/lib/intentPostulacion"
 import { destinoTrasVerificar } from "@/lib/postulaciones/regresoAVacante"
 import { formatearInstante } from "@/lib/fechasChetumal"
 import { normalizarCorreo } from "@/lib/registro/esquemas"
@@ -71,9 +72,9 @@ export async function loginAction(formData: FormData) {
     if ((user.rol === "ESTUDIANTE" || user.rol === "EMPRESA") && user.estadoCuenta === "PENDIENTE") {
       await establecerAccesoPendiente(user)
 
-      // Priorizar intent de postulación sobre el redirect explícito
+      // Priorizar intent de postulación sobre el redirect explícito (RN-CTA-16: solo la de esta cuenta)
       const intent = await leerIntencionPostular();
-      const destino = intent?.redirect && esRutaInternaPermitida(intent.redirect)
+      const destino = intencionEsDe(intent, user.id) && esRutaInternaPermitida(intent.redirect)
         ? intent.redirect
         : (esRutaInternaPermitida(redirectUrl) ? redirectUrl : "");
 
@@ -83,11 +84,14 @@ export async function loginAction(formData: FormData) {
     // Creamos la cookie de sesión
     await createSession(user.id, user.sesionVersion)
 
-    // Si el usuario tenía un intent de postulación, redirigir a la vacante
+    // RN-CTA-16: con una vacante guardada en este navegador, el estudiante vuelve directo a ella y la
+    // vacante pasa a ser de su cuenta. La de otra cuenta (un equipo compartido) se descarta.
     const intent = await leerIntencionPostular();
-    if (intent && esRutaInternaPermitida(intent.redirect) && user.rol === "ESTUDIANTE") {
+    if (user.rol === "ESTUDIANTE" && intencionEsDe(intent, user.id) && esRutaInternaPermitida(intent.redirect)) {
+      if (intent.usuarioId === undefined) await crearIntencionPostular({ ...intent, usuarioId: user.id });
       return { success: true, rol: user.rol, redirect: intent.redirect };
     }
+    if (intent) await limpiarIntencionPostular();
 
     return { success: true, rol: user.rol }
 
@@ -97,21 +101,26 @@ export async function loginAction(formData: FormData) {
   }
 }
 
+// RN-CTA-16: al cerrar sesión también se borra la vacante guardada, para que no le toque a quien use
+// el navegador después.
 export async function logoutAction() {
   const cookieStore = await cookies()
   cookieStore.delete("session")
+  await limpiarIntencionPostular()
   redirect("/login")
 }
 
 export async function logoutAdminAction() {
   const cookieStore = await cookies()
   cookieStore.delete("session")
+  await limpiarIntencionPostular()
   redirect("/admin/login")
 }
 
 export async function mobileLogoutAction() {
   const cookieStore = await cookies()
   cookieStore.delete("session")
+  await limpiarIntencionPostular()
   redirect("/m/login")
 }
 
@@ -141,8 +150,14 @@ export async function verificarOTPAction(codigo: string) {
     await createSession(user.id, user.sesionVersion)
 
     // RN-CTA-16 (DEC-008): con una vacante guardada, el estudiante va a completar su perfil y Joby lo
-    // regresa a la vacante al terminar; si su perfil ya tiene lo necesario, va directo a ella.
-    const redirect = user.rol === "ESTUDIANTE" ? await destinoTrasVerificar(user.id) : null
+    // regresa a la vacante al terminar; si su perfil ya tiene lo necesario, va directo a ella. La cuenta
+    // ya quedó verificada y con sesión: si esto falla, se sigue al inicio en vez de responder con error.
+    const redirect = user.rol === "ESTUDIANTE"
+      ? await destinoTrasVerificar(user.id).catch((error) => {
+        console.error("Error al decidir el destino después de verificar:", error)
+        return null
+      })
+      : null
 
     return { success: true, rol: user.rol, redirect }
   } catch (error) {
