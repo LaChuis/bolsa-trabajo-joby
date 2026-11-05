@@ -5,7 +5,7 @@ import { redirect } from "next/navigation"
 import { Resend } from "resend"
 import { sendEmail } from "@/lib/mail"
 import { toTitleCase } from "@/lib/toTitleCase"
-import { leerIntencionPostular, esRutaInternaPermitida } from "@/lib/intentPostulacion"
+import { leerIntencionPostular, esRutaInternaPermitida, limpiarIntencionPostular } from "@/lib/intentPostulacion"
 import { eliminarCuentaNoVerificada } from "@/lib/postulaciones/cascadasCuenta"
 import { ErrorProcesoSeleccion } from "@/lib/postulaciones/transaccion"
 import {
@@ -21,11 +21,14 @@ const resend = new Resend(process.env.RESEND_API_KEY)
 
 export async function registrarEstudiante(datos: DatosRegistroEstudiante, redirectTarget?: string): Promise<ResultadoRegistro> {
     try {
-        // Priorizar intent de postulación sobre cualquier redirect explícito
+        // RN-CTA-16: la vacante guardada solo sirve a quien llega al registro desde una vacante (con
+        // `redirect`) y si no es de otra cuenta; si no, se descarta para no dársela a otro visitante.
         const intent = await leerIntencionPostular();
-        const destinoFinal = intent && esRutaInternaPermitida(intent.redirect)
-            ? intent.redirect
-            : (esRutaInternaPermitida(redirectTarget ?? "") ? redirectTarget ?? "" : "");
+        const vieneDeVacante = esRutaInternaPermitida(redirectTarget ?? "");
+        const intentDeEsteRegistro = vieneDeVacante && intent?.usuarioId === undefined && esRutaInternaPermitida(intent?.redirect ?? "")
+            ? intent : null;
+        if (intent && !intentDeEsteRegistro) await limpiarIntencionPostular();
+        const destinoFinal = intentDeEsteRegistro?.redirect ?? (vieneDeVacante ? redirectTarget ?? "" : "");
 
         // RN-CTA-07: el servidor revisa todo lo que revisa el formulario; si algo falla, no se crea nada
         const validacion = registroEstudianteSchema.safeParse(datos)

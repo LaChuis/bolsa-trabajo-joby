@@ -359,8 +359,9 @@ La escuela la desactiva (RN-CTA-11). Nadie debe borrar una empresa directamente 
 arrastra vacantes y postulaciones (HZ-37).
 
 ### RN-CTA-14 · Recuperar la contraseña usa un enlace de un solo uso que vence a los 15 minutos
-Decisión: 🟢 Aprobada (enlace: DEC-073) · 🟢 cierre de sesiones (DEC-007) · Código: ✅ Cumple (el cierre de sesiones, desde KAN-45)
-Al restablecer la contraseña se cierran todas las sesiones abiertas (ver RN-CTA-17).
+Decisión: 🟢 Aprobada (enlace: DEC-073) · 🟢 cierre de sesiones (DEC-007) · Código: ✅ Cumple (el cierre de sesiones, desde KAN-45; el mensaje, desde KAN-33)
+Al restablecer la contraseña se cierran todas las sesiones abiertas, en la web y en la app (ver
+RN-CTA-17). Pedir el enlace responde siempre lo mismo, exista o no el correo (HZ-11).
 
 ### RN-CTA-15 · Los secretos de la aplicación son obligatorios
 Decisión: 🟢 Aprobada (DEC-073; el PM la extendió a todos los entornos el 2026-11-03, KAN-31) · Código: ✅ Cumple
@@ -374,13 +375,29 @@ Sin `SESSION_SECRET`, `ENCRYPTION_KEY` o `POSTULAR_INTENT_SECRET` la aplicación
   (`src/lib/env.ts`).
 
 ### RN-CTA-16 · La intención de postularse sobrevive al login, registro, verificación y perfil
-Decisión: 🟢 Aprobada (DEC-008) · Código: 🟠 Parcial (HZ-39)
+Decisión: 🟢 Aprobada (DEC-008) · Código: ✅ Cumple (KAN-33)
 - **Dado** un visitante que presionó "Postular" en una vacante y eligió registrarse
 - **Cuando** verifica su cuenta
 - **Entonces** va a completar su perfil con un aviso que nombra la vacante
 - **Y cuando** su perfil cumple el mínimo para postular (RN-POS-02, DEC-039)
 - **Entonces** la app lo regresa a esa vacante
 Un usuario que ya tenía cuenta e inicia sesión vuelve directo a la vacante (como hoy).
+
+**Cómo se cumple (KAN-33):**
+- "Iniciar Sesión para Postularte", "Regístrate aquí" y "Completar mi Perfil" guardan la vacante en una
+  cookie firmada que dura 24 horas desde que se guarda (PM, 2026-11-05); cambiarla no reinicia el plazo.
+- La vacante queda ligada a la cuenta al entrar o al verificar; otra cuenta en el mismo navegador la
+  ignora, cerrar sesión la borra y quien se registra sin pasar por una vacante no la hereda.
+- Al verificar la cuenta, `destinoTrasVerificar` lo manda a `/perfil` si su perfil no tiene lo necesario
+  y marca que hay que regresarlo; "Completar mi Perfil" también lo marca. Entrar a su perfil por su
+  cuenta no marca nada.
+- El aviso del perfil y de los pasos de "Completa tu Perfil" nombra la vacante y dice qué falta. Con la
+  marca, en cuanto el perfil cumple el mínimo (`perfilListoParaPostular`), `/perfil` lo lleva de regreso
+  una sola vez; en los pasos solo ofrece "Ir a la vacante", para no sacarlo a mitad de uno. Sin la marca,
+  con el perfil listo, ofrece "Ir a la vacante".
+- El aviso no aparece si la vacante ya no recibe postulaciones o si ya se postuló a ella.
+- Mientras KAN-51 no ajuste el mínimo a RN-POS-02, sigue pidiendo foto y una experiencia o proyecto, y la
+  experiencia que se agrega en `/perfil` no cuenta (HZ-09); el aviso dice qué falta.
 
 ### RN-CTA-17 · La sesión dura 7 días y cambiar la contraseña la cierra en todos los dispositivos
 Decisión: 🟢 Aprobada (DEC-007) · Código: ✅ Cumple (KAN-45)

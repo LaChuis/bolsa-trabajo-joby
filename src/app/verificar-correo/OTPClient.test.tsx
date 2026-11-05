@@ -80,6 +80,14 @@ describe("pantalla del código (RN-CTA-04, RN-CTA-09, HZ-93)", () => {
         await waitFor(() => expect(mocks.push).toHaveBeenCalledWith(destino));
     });
 
+    it("RN-CTA-16 el destino que decide el servidor va antes que el redirect de la dirección", async () => {
+        mocks.verificar.mockResolvedValue({ success: true, rol: "ESTUDIANTE", redirect: "/perfil" });
+        render(<OTPClient email="ana@utchetumal.edu.mx" redirect="/v/abc123" />);
+        escribirCodigo("123456");
+        await waitFor(() => expect(mocks.push).toHaveBeenCalledWith("/perfil"));
+        expect(mocks.push).not.toHaveBeenCalledWith("/v/abc123");
+    });
+
     it("RN-CTA-04 DEC-078 tras el cuarto reenvío, el botón dice cuántas horas faltan", async () => {
         mocks.reenviar.mockResolvedValue({ error: "Ya pediste varios códigos seguidos. Podrás pedir otro en 23 horas.", bloqueado: true, tiempo_restante: 23 * 3600 });
         render(<OTPClient email="ana@utchetumal.edu.mx" />);

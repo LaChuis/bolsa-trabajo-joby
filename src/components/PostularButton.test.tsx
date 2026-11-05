@@ -1,15 +1,16 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ iniciarIntencion: vi.fn() }));
+const mocks = vi.hoisted(() => ({ iniciarIntencion: vi.fn(), push: vi.fn() }));
 
 vi.mock("@/actions/intentPostulacion", () => ({ iniciarIntencionPostularAction: mocks.iniciarIntencion }));
 vi.mock("./ModalPostulacion", () => ({ default: () => <div>Formulario de postulación</div> }));
 vi.mock("./LoginModal", () => ({ default: () => <div>Inicio de sesión</div> }));
 vi.mock("./ProfileWarningModal", () => ({ default: () => null }));
 vi.mock("sonner", () => ({ toast: { error: vi.fn() } }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mocks.push }) }));
 
 import PostularButton from "./PostularButton";
 
@@ -43,5 +44,14 @@ describe("PostularButton", () => {
         render(<PostularButton {...props} />);
         fireEvent.click(screen.getByRole("button", { name: /enviar mi postulación/i }));
         expect(screen.getByText("Formulario de postulación")).toBeInTheDocument();
+    });
+
+    it("RN-CTA-16 \"Regístrate aquí\" guarda la vacante igual que iniciar sesión y lleva al registro", async () => {
+        mocks.iniciarIntencion.mockResolvedValue({ success: true, vacanteId: 3 });
+        const vacante = "/perfil-publico-empresa/abc?vacante=xyz";
+        render(<PostularButton {...props} isLoggedIn={false} redirectAlLogin={vacante} />);
+        fireEvent.click(screen.getByRole("link", { name: /regístrate aquí/i }));
+        await waitFor(() => expect(mocks.push).toHaveBeenCalledWith(`/registro?redirect=${encodeURIComponent(vacante)}`));
+        expect(mocks.iniciarIntencion).toHaveBeenCalledWith({ vacanteId: 3, redirect: vacante });
     });
 });

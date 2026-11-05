@@ -71,3 +71,12 @@ export function calcularProgresoEstudiante(estudiante: EstudianteParaProgreso): 
 
     return { progreso, faltantes, faltantesAlerta };
 }
+
+/**
+ * El perfil tiene lo necesario para postular. Es la misma revisión en el botón de la vacante, en la
+ * acción de postular y en el regreso a la vacante después del registro (RN-CTA-16). El mínimo lo
+ * fija RN-POS-02; cuando cambie (KAN-51), se cambia solo aquí.
+ */
+export function perfilListoParaPostular(estudiante: EstudianteParaProgreso & { perfil_completado_at: Date | null }): boolean {
+    return Boolean(estudiante.perfil_completado_at) || calcularProgresoEstudiante(estudiante).progreso >= 100;
+}

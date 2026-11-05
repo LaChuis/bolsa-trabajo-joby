@@ -140,8 +140,12 @@ export default function OTPClient({
                 sessionStorage.removeItem(CACHE_REGISTRO_ESTUDIANTE)
                 sessionStorage.removeItem(CACHE_REGISTRO_EMPRESA)
             }
+            // RN-CTA-16: el destino que decide el servidor (la vacante guardada o completar el perfil) va primero.
             // RN-CTA-09: el redirect solo si es una ruta interna; si no, el inicio del rol
-            if (esRutaInterna(redirect)) {
+            const destinoServidor = "redirect" in res ? res.redirect : null
+            if (esRutaInterna(destinoServidor)) {
+                router.push(destinoServidor)
+            } else if (esRutaInterna(redirect)) {
                 router.push(redirect)
             } else {
                 const target = "rol" in res && res.rol === "EMPRESA" ? "/empresa/inicio" : "/inicio"

@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { getUsuarioAutenticado } from "@/lib/auth/requireUser";
 import { revalidatePath } from "next/cache";
 import { esVisibleParaEstudiantes } from "@/lib/vacanteEstatus";
-import { calcularProgresoEstudiante } from "@/lib/perfilEstudiante";
+import { calcularProgresoEstudiante, perfilListoParaPostular } from "@/lib/perfilEstudiante";
 import { construirSnapshotPerfil, construirSnapshotVacante } from "@/lib/postulaciones/snapshot";
 import { EstatusPostulacion, RolUsuario } from "@prisma/client";
 import { encodeId } from "@/lib/utils/hash";
@@ -44,8 +44,8 @@ export async function postularVacanteAction(formData: FormData) {
         }
 
         // Regla D02: Requisitos de perfil completo
-        const { progreso, faltantes } = calcularProgresoEstudiante(estudiante);
-        if (progreso < 100 && !estudiante.perfil_completado_at) {
+        if (!perfilListoParaPostular(estudiante)) {
+            const { faltantes } = calcularProgresoEstudiante(estudiante);
             return { error: `Tu perfil debe estar completo al 100%. Te falta: ${faltantes.join(", ")}.` };
         }
 
@@ -142,8 +142,8 @@ export async function postularVacanteAction(formData: FormData) {
             });
             if (!estudiante) throw new ErrorProcesoSeleccion("No autorizado.");
             if (estudiante.estatus_academico === "INACTIVO") throw new ErrorProcesoSeleccion("Tu estatus académico actual no permite enviar postulaciones.");
-            const { progreso, faltantes } = calcularProgresoEstudiante(estudiante);
-            if (progreso < 100 && !estudiante.perfil_completado_at) {
+            if (!perfilListoParaPostular(estudiante)) {
+                const { faltantes } = calcularProgresoEstudiante(estudiante);
                 throw new ErrorProcesoSeleccion(`Tu perfil debe estar completo al 100%. Te falta: ${faltantes.join(", ")}.`);
             }
             if (opcionCV === "perfil" && !estudiante.cv_url) throw new ErrorProcesoSeleccion("No tienes un CV registrado en tu perfil. Por favor sube uno nuevo.");
