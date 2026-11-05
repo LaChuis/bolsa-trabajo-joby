@@ -8,13 +8,19 @@ function getClaveIntencion() {
 }
 
 const COOKIE = "postular_intent";
-const MAX_AGE_SECONDS = 45 * 60;
+// RN-CTA-16: la vacante guardada dura 24 horas, lo que tarda registrarse y completar el perfil (PM, 2026-11-05).
+export const MAX_AGE_SECONDS = 24 * 60 * 60;
 
 const RUTAS_PERMITIDAS = /^\/(v|e|perfil-publico-empresa)\/[A-Za-z0-9_-]+(\?.*)?$/;
 
 export type PostularIntentPayload = {
     vacanteId: number;
     redirect: string;
+    /**
+     * RN-CTA-16: Joby mandó al estudiante a completar su perfil y lo regresa a la vacante en cuanto
+     * tenga lo necesario. Sin esto, entrar a su perfil no lo saca de ahí.
+     */
+    regresarAlCompletar?: boolean;
 };
 
 export async function crearIntencionPostular(payload: PostularIntentPayload): Promise<void> {
@@ -22,6 +28,7 @@ export async function crearIntencionPostular(payload: PostularIntentPayload): Pr
     const token = await new SignJWT({
         vacanteId: payload.vacanteId,
         redirect: payload.redirect,
+        ...(payload.regresarAlCompletar ? { regresarAlCompletar: true } : {}),
     })
         .setProtectedHeader({ alg: "HS256" })
         .setIssuedAt()
@@ -50,7 +57,7 @@ export async function leerIntencionPostular(): Promise<PostularIntentPayload | n
         const redirect = typeof payload.redirect === "string" ? payload.redirect : "";
         if (!Number.isInteger(vacanteId) || vacanteId < 1) return null;
         if (!esRutaInternaPermitida(redirect)) return null;
-        return { vacanteId, redirect };
+        return { vacanteId, redirect, regresarAlCompletar: payload.regresarAlCompletar === true };
     } catch (error) {
         console.warn("Intención de postulación inválida o expirada:", error);
         return null;

@@ -3,13 +3,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
     vacante: vi.fn(),
     crearIntencion: vi.fn(),
+    leerIntencion: vi.fn(),
 }));
 
 vi.mock("@/lib/prisma", () => ({ prisma: { vacante: { findUnique: mocks.vacante } } }));
-vi.mock("@/lib/intentPostulacion", () => ({ crearIntencionPostular: mocks.crearIntencion }));
+vi.mock("@/lib/intentPostulacion", () => ({ crearIntencionPostular: mocks.crearIntencion, leerIntencionPostular: mocks.leerIntencion }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
-import { iniciarIntencionPostularAction } from "./intentPostulacion";
+import { fijarRegresoAVacanteAction, iniciarIntencionPostularAction } from "./intentPostulacion";
 
 const entrada = { vacanteId: 3, redirect: "/v/abc" };
 
@@ -53,5 +54,36 @@ describe("iniciarIntencionPostularAction", () => {
         vi.setSystemTime(new Date("2026-11-11T05:00:00.000Z"));
         mocks.vacante.mockResolvedValue(vacanteCon(null));
         expect(await iniciarIntencionPostularAction(entrada)).toEqual({ success: true, vacanteId: 3 });
+    });
+});
+
+describe("regreso a la vacante al completar el perfil (RN-CTA-16)", () => {
+    beforeEach(() => {
+        vi.resetAllMocks();
+    });
+
+    it("RN-CTA-16 guarda la vacante con la promesa de regresar al completar el perfil", async () => {
+        mocks.vacante.mockResolvedValue(vacanteCon(null));
+        await iniciarIntencionPostularAction({ ...entrada, regresarAlCompletar: true });
+        expect(mocks.crearIntencion).toHaveBeenCalledWith(expect.objectContaining({ vacanteId: 3, regresarAlCompletar: true }));
+    });
+
+    it("RN-CTA-16 marcar o quitar el regreso conserva la vacante guardada", async () => {
+        const guardada = { vacanteId: 3, redirect: "/perfil-publico-empresa/a?vacante=b", regresarAlCompletar: false };
+        mocks.leerIntencion.mockResolvedValue(guardada);
+        expect(await fijarRegresoAVacanteAction(true)).toEqual({ success: true, destino: guardada.redirect });
+        expect(mocks.crearIntencion).toHaveBeenCalledWith({ ...guardada, regresarAlCompletar: true });
+    });
+
+    it("RN-CTA-16 si ya estaba marcado, no vuelve a firmar la cookie", async () => {
+        mocks.leerIntencion.mockResolvedValue({ vacanteId: 3, redirect: "/v/abc", regresarAlCompletar: true });
+        await fijarRegresoAVacanteAction(true);
+        expect(mocks.crearIntencion).not.toHaveBeenCalled();
+    });
+
+    it("RN-CTA-16 sin vacante guardada no hace nada", async () => {
+        mocks.leerIntencion.mockResolvedValue(null);
+        expect(await fijarRegresoAVacanteAction(false)).toEqual({ success: false });
+        expect(mocks.crearIntencion).not.toHaveBeenCalled();
     });
 });

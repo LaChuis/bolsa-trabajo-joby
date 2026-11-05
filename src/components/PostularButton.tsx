@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { ChevronRight, CheckCircle2, CalendarX2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import ModalPostulacion from "./ModalPostulacion";
@@ -45,6 +46,8 @@ export default function PostularButton({
         ? `${window.location.pathname}${window.location.search}`
         : "");
     const [cargandoIntent, setCargandoIntent] = useState(false);
+    const router = useRouter();
+    const rutaRegistro = `/registro?redirect=${encodeURIComponent(redirectUrl)}`;
 
     useEffect(() => {
         if (autoAbrirModal && recibePostulaciones && isLoggedIn && esPerfilCompleto && !inicial) {
@@ -73,6 +76,15 @@ export default function PostularButton({
             return;
         }
         setShowLoginModal(true);
+    };
+
+    // RN-CTA-16: "Regístrate aquí" guarda la vacante igual que "Iniciar Sesión para Postularte".
+    const manejarRegistro = async (evento: React.MouseEvent<HTMLAnchorElement>) => {
+        evento.preventDefault();
+        if (cargandoIntent) return;
+        setCargandoIntent(true);
+        await iniciarIntencionPostularAction({ vacanteId, redirect: redirectUrl }).catch(() => null);
+        router.push(rutaRegistro);
     };
 
     if (inicial) {
@@ -115,7 +127,8 @@ export default function PostularButton({
                 <div className="text-center text-sm font-semibold text-gray-500">
                     ¿No tienes cuenta?{" "}
                     <Link
-                        href={`/registro?redirect=${encodeURIComponent(redirectUrl)}`}
+                        href={rutaRegistro}
+                        onClick={manejarRegistro}
                         className="text-teal-600 hover:underline hover:text-teal-700 font-bold"
                     >
                         Regístrate aquí
@@ -145,6 +158,8 @@ export default function PostularButton({
                 </button>
                 {showProfileWarningModal && (
                     <ProfileWarningModal
+                        vacanteId={vacanteId}
+                        redirect={redirectUrl}
                         onClose={() => setShowProfileWarningModal(false)}
                     />
                 )}

@@ -1,13 +1,29 @@
 "use client";
 
+import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { X, AlertTriangle, ArrowRight } from "lucide-react";
-import Link from "next/link";
+import { iniciarIntencionPostularAction } from "@/actions/intentPostulacion";
 
 interface ProfileWarningModalProps {
+    vacanteId: number;
+    /** La vacante a la que Joby regresa al estudiante cuando su perfil tenga lo necesario. */
+    redirect: string;
     onClose: () => void;
 }
 
-export default function ProfileWarningModal({ onClose }: ProfileWarningModalProps) {
+export default function ProfileWarningModal({ vacanteId, redirect, onClose }: ProfileWarningModalProps) {
+    const router = useRouter();
+    const [guardando, setGuardando] = useState(false);
+
+    // RN-CTA-16 (HZ-39): guarda la vacante para regresar a ella al terminar el perfil.
+    const completarPerfil = async () => {
+        if (guardando) return;
+        setGuardando(true);
+        await iniciarIntencionPostularAction({ vacanteId, redirect, regresarAlCompletar: true }).catch(() => null);
+        router.push("/perfil");
+    };
+
     return (
         <div className="fixed inset-0 z-[150] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-300">
             <div className="bg-white rounded-[32px] w-full max-w-md overflow-hidden shadow-2xl animate-in zoom-in-95 duration-300 border border-gray-100">
@@ -62,13 +78,15 @@ export default function ProfileWarningModal({ onClose }: ProfileWarningModalProp
                     </div>
 
                     <div className="flex flex-col gap-2 pt-2">
-                        <Link
-                            href="/perfil"
-                            className="w-full h-12 bg-gray-900 hover:bg-teal-600 text-white rounded-2xl text-sm font-bold shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer animate-pulse"
+                        <button
+                            type="button"
+                            onClick={completarPerfil}
+                            disabled={guardando}
+                            className="w-full h-12 bg-gray-900 hover:bg-teal-600 text-white rounded-2xl text-sm font-bold shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer animate-pulse disabled:opacity-60"
                         >
                             Completar mi Perfil
                             <ArrowRight className="w-4 h-4" />
-                        </Link>
+                        </button>
                         <button
                             type="button"
                             onClick={onClose}

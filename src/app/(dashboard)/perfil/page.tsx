@@ -27,6 +27,7 @@ import { encryptId } from "@/lib/utils/encryption";
 import { calcularProgresoEstudiante } from "@/lib/perfilEstudiante";
 import { estaEncendido } from "@/lib/interruptores";
 import { EMPRESA_VISIBLE } from "@/lib/cuentas/visibilidad";
+import AvisoVacantePendiente from "@/components/perfil/AvisoVacantePendiente";
 
 interface ExperienciaResumen {
     id: number;
@@ -118,6 +119,9 @@ export default async function PerfilPage() {
 
     return (
         <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 max-w-7xl mx-auto space-y-6 pb-16">
+            {/* RN-CTA-16: la vacante que eligió antes de completar su perfil */}
+            <AvisoVacantePendiente usuarioId={session.userId} />
+
             {/* VOLVER */}
             <div>
                 <Link

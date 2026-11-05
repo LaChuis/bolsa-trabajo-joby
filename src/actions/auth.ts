@@ -6,6 +6,7 @@ import { redirect } from "next/navigation"
 import { sendEmail } from "@/lib/mail"
 import { leerIntencionPostular } from "@/lib/intentPostulacion"
 import { esRutaInternaPermitida } from "@/lib/intentPostulacion"
+import { destinoTrasVerificar } from "@/lib/postulaciones/regresoAVacante"
 import { formatearInstante } from "@/lib/fechasChetumal"
 import { normalizarCorreo } from "@/lib/registro/esquemas"
 import { comprobarCredenciales } from "@/lib/auth/credenciales"
@@ -139,11 +140,9 @@ export async function verificarOTPAction(codigo: string) {
     // Iniciar Sesión automáticamente
     await createSession(user.id, user.sesionVersion)
 
-    // Si el usuario tenía un intent de postulación, redirigir a la vacante
-    const intent = await leerIntencionPostular();
-    const redirect = intent && esRutaInternaPermitida(intent.redirect) && user.rol === "ESTUDIANTE"
-      ? intent.redirect
-      : null;
+    // RN-CTA-16 (DEC-008): con una vacante guardada, el estudiante va a completar su perfil y Joby lo
+    // regresa a la vacante al terminar; si su perfil ya tiene lo necesario, va directo a ella.
+    const redirect = user.rol === "ESTUDIANTE" ? await destinoTrasVerificar(user.id) : null
 
     return { success: true, rol: user.rol, redirect }
   } catch (error) {

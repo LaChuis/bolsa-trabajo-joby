@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
     credenciales: vi.fn(), updateUser: vi.fn(), updateManyUser: vi.fn(), createSession: vi.fn(), sendEmail: vi.fn(),
     obtener: vi.fn(), establecerAcceso: vi.fn(), borrarAcceso: vi.fn(),
-    comprobarCodigo: vi.fn(), reenviarCodigo: vi.fn(), ip: vi.fn(),
+    comprobarCodigo: vi.fn(), reenviarCodigo: vi.fn(), ip: vi.fn(), destinoTrasVerificar: vi.fn(),
 }));
 
 vi.mock("@/lib/prisma", () => ({ prisma: { user: { update: mocks.updateUser, updateMany: mocks.updateManyUser } } }));
@@ -12,6 +12,7 @@ vi.mock("@/lib/mail", () => ({ sendEmail: mocks.sendEmail }));
 vi.mock("next/headers", () => ({ cookies: vi.fn(async () => ({ delete: vi.fn() })) }));
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
 vi.mock("@/lib/intentPostulacion", () => ({ leerIntencionPostular: vi.fn(async () => null), esRutaInternaPermitida: vi.fn(() => false) }));
+vi.mock("@/lib/postulaciones/regresoAVacante", () => ({ destinoTrasVerificar: mocks.destinoTrasVerificar }));
 vi.mock("@/lib/auth/credenciales", () => ({ comprobarCredenciales: mocks.credenciales }));
 vi.mock("@/lib/auth/conexion", () => ({ ipDeLaPeticion: mocks.ip }));
 vi.mock("@/lib/registro/accesoPendiente", () => ({
@@ -53,6 +54,7 @@ beforeEach(() => {
     vi.useFakeTimers();
     vi.setSystemTime(ahora);
     mocks.ip.mockResolvedValue(IP);
+    mocks.destinoTrasVerificar.mockResolvedValue(null);
     mocks.credenciales.mockResolvedValue({ ok: true, usuario: usuario() });
     mocks.updateUser.mockResolvedValue({});
     mocks.updateManyUser.mockResolvedValue({ count: 1 });
@@ -202,6 +204,21 @@ describe("pantalla del código con acceso (RN-CTA-04)", () => {
         expect(mocks.comprobarCodigo).toHaveBeenCalledWith(pendiente, "123456");
         expect(mocks.borrarAcceso).toHaveBeenCalled();
         expect(mocks.createSession).toHaveBeenCalledWith(3, 2);
+    });
+
+    it("RN-CTA-16 un estudiante con una vacante guardada va a donde decide el regreso a la vacante", async () => {
+        mocks.obtener.mockResolvedValue(pendiente);
+        mocks.comprobarCodigo.mockResolvedValue({ ok: true });
+        mocks.destinoTrasVerificar.mockResolvedValue("/perfil");
+        expect(await auth.verificarOTPAction("123456")).toEqual({ success: true, rol: "ESTUDIANTE", redirect: "/perfil" });
+        expect(mocks.destinoTrasVerificar).toHaveBeenCalledWith(3);
+    });
+
+    it("RN-CTA-16 una empresa no usa la vacante guardada", async () => {
+        mocks.obtener.mockResolvedValue({ ...pendiente, rol: "EMPRESA", estudiante: null });
+        mocks.comprobarCodigo.mockResolvedValue({ ok: true });
+        expect(await auth.verificarOTPAction("123456")).toEqual({ success: true, rol: "EMPRESA", redirect: null });
+        expect(mocks.destinoTrasVerificar).not.toHaveBeenCalled();
     });
 
     it("RN-CTA-04 un código agotado no inicia sesión", async () => {

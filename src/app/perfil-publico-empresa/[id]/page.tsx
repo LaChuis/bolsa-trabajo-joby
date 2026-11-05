@@ -27,7 +27,7 @@ import PostularButton from "@/components/PostularButton";
 import { cn } from "@/lib/utils";
 import GallerySection from "@/components/GallerySection";
 import { headers } from "next/headers";
-import { calcularProgresoEstudiante } from "@/lib/perfilEstudiante";
+import { perfilListoParaPostular } from "@/lib/perfilEstudiante";
 import BotonSeguirEmpresa from "@/components/comunidad/BotonSeguirEmpresa";
 import ModalReportar from "@/components/comunidad/ModalReportar";
 import PublicacionCard from "@/components/comunidad/PublicacionCard";
@@ -245,8 +245,7 @@ export default async function EmpresaPublicPage({ params, searchParams }: Params
 
         if (usuarioInfo?.estudiante) {
             tieneCVPerfil = !!usuarioInfo.estudiante.cv_url;
-            const { progreso } = calcularProgresoEstudiante(usuarioInfo.estudiante);
-            esPerfilCompleto = progreso >= 100 || !!usuarioInfo.estudiante.perfil_completado_at;
+            esPerfilCompleto = perfilListoParaPostular(usuarioInfo.estudiante);
 
             if (highlightedVacanteId) {
                 const postulacion = await prisma.postulacion.findUnique({

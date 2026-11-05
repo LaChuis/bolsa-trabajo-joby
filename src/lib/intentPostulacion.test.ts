@@ -45,7 +45,23 @@ describe("clave de la intención de postular", () => {
         await crearIntencionPostular(INTENCION);
         const token = cookieStore.set.mock.calls[0][1];
         cookieStore.get.mockReturnValue({ value: token });
-        await expect(leerIntencionPostular()).resolves.toEqual(INTENCION);
+        await expect(leerIntencionPostular()).resolves.toEqual({ ...INTENCION, regresarAlCompletar: false });
+    });
+
+    it("RN-CTA-16 la vacante guardada dura 24 horas", async () => {
+        const antes = Math.floor(Date.now() / 1000);
+        await crearIntencionPostular(INTENCION);
+        const [, token, opciones] = cookieStore.set.mock.calls[0];
+        expect(opciones).toMatchObject({ maxAge: 24 * 60 * 60, httpOnly: true, sameSite: "lax", path: "/" });
+        const { exp } = JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString());
+        expect(exp - antes).toBeGreaterThanOrEqual(24 * 60 * 60);
+        expect(exp - antes).toBeLessThanOrEqual(24 * 60 * 60 + 2);
+    });
+
+    it("RN-CTA-16 recuerda si Joby debe regresarlo a la vacante al completar su perfil", async () => {
+        await crearIntencionPostular({ ...INTENCION, regresarAlCompletar: true });
+        cookieStore.get.mockReturnValue({ value: cookieStore.set.mock.calls[0][1] });
+        await expect(leerIntencionPostular()).resolves.toEqual({ ...INTENCION, regresarAlCompletar: true });
     });
 
     it("RN-CTA-15 sin POSTULAR_INTENT_SECRET no usa SESSION_SECRET: falla y no guarda la cookie", async () => {
