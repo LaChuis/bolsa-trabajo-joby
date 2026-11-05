@@ -21,6 +21,9 @@ export const MAX_CARACTERES_MOTIVO = 500;
 
 const ESTADOS_QUE_SE_DESACTIVAN: readonly EstadoCuenta[] = [EstadoCuenta.ACTIVA, EstadoCuenta.BAJA_SOLICITADA];
 const ROLES_QUE_SE_DESACTIVAN: readonly RolUsuario[] = [RolUsuario.ESTUDIANTE, RolUsuario.EMPRESA];
+/** Si otra transacción tiene la vacante, el cierre inmediato reintenta antes de dejarlo a la tarea diaria. */
+const REINTENTOS_SI_OCUPADA = 3;
+const ESPERA_SI_OCUPADA_MS = 300;
 
 // Textos provisionales, por confirmar con el PM (fila 20 de "Detalles por definir").
 export const CORREO_DESACTIVADA = {
@@ -86,6 +89,11 @@ async function cerrarProcesosEstudiante(tx: Prisma.TransactionClient, estudiante
                 usuarioId: post.vacante.empresa.usuarioId, titulo: "Una persona seleccionada ya no está disponible",
                 mensaje, enlace: "/empresa/inicio", tipo: "GENERAL",
             } });
+            await tx.$executeRaw`
+                INSERT INTO "BandejaEstado" ("usuarioId", "revision", "updatedAt")
+                VALUES (${post.vacante.empresa.usuarioId}, 1, NOW())
+                ON CONFLICT ("usuarioId")
+                DO UPDATE SET "revision" = "BandejaEstado"."revision" + 1, "updatedAt" = NOW()`;
             await tx.outboxEvento.create({ data: {
                 tipo: "ESTADO_CUENTA", postulacionId: null,
                 destinatarioEmail: post.vacante.empresa.usuario.correo,
@@ -134,7 +142,13 @@ async function cerrarVacantesEmpresa(tx: Prisma.TransactionClient, empresaId: nu
             });
             if (cambio.count !== 1) throw new ErrorProcesoSeleccion("Una vacante cambió durante la desactivación. Vuelve a intentarlo.");
         } else if (vacante.causaConclusion !== CAUSA_EMPRESA_DESACTIVADA) {
-            // Ya concluida por otra causa: su propio trabajo de cierre resuelve a sus candidatos
+            // Ya concluida por otra causa: su propio trabajo de cierre resuelve a sus candidatos. Se procesa
+            // ahora junto con los demás, para que no esperen a la tarea diaria.
+            const propio = await tx.trabajoCierre.findFirst({
+                where: { vacanteId: vacante.id, estado: { in: ["PENDIENTE", "EN_PROCESO"] } },
+                select: { id: true },
+            });
+            if (propio) trabajos.push(propio.id);
             continue;
         }
         const totalAfectadas = await tx.postulacion.count({ where: { vacanteId: vacante.id, estatus: { in: PENDIENTES } } });
@@ -194,6 +208,11 @@ export async function desactivarCuenta(adminUsuarioId: number, usuarioId: number
         if (cuenta.rol === RolUsuario.EMPRESA && cuenta.empresa) {
             trabajosCierre = await cerrarVacantesEmpresa(tx, cuenta.empresa.id, ahora);
         }
+        // Los correos que aún esperaban salir hacia esta cuenta ya no se mandan (p. ej. "nueva postulación")
+        await tx.outboxEvento.updateMany({
+            where: { destinatarioEmail: cuenta.correo, estado: { in: ["PENDIENTE", "ERROR"] } },
+            data: { estado: "OMITIDO" },
+        });
         await encolarCorreoCuenta(tx, cuenta, CORREO_DESACTIVADA, "DANGER");
         return { trabajosCierre };
     });
@@ -205,7 +224,7 @@ export async function reactivarCuenta(adminUsuarioId: number, usuarioId: number,
     await ejecutarTransaccionSeleccion(async (tx) => {
         await bloquearAdmin(tx, adminUsuarioId);
         const cuenta = await bloquearCuentaCascada(tx, usuarioId);
-        if (!cuenta || cuenta.estadoCuenta !== EstadoCuenta.DESACTIVADA) {
+        if (!cuenta || !ROLES_QUE_SE_DESACTIVAN.includes(cuenta.rol) || cuenta.estadoCuenta !== EstadoCuenta.DESACTIVADA) {
             throw new ErrorProcesoSeleccion("Esta cuenta no está desactivada.");
         }
         const ahora = new Date();
@@ -229,8 +248,15 @@ export async function reactivarCuenta(adminUsuarioId: number, usuarioId: number,
  */
 export async function procesarCierresDesactivacion(trabajos: number[], maxLotes = 40): Promise<void> {
     for (const trabajoId of trabajos) {
+        let reintentos = 0;
         for (let lote = 0; lote < maxLotes; lote++) {
             const resultado = await procesarLoteCierreVacante(25, trabajoId);
+            // Otra transacción tiene la vacante (p. ej. alguien postulando justo ahora): espera y reintenta
+            if (resultado.busy && reintentos < REINTENTOS_SI_OCUPADA) {
+                reintentos++;
+                await new Promise((resolver) => setTimeout(resolver, ESPERA_SI_OCUPADA_MS * reintentos));
+                continue;
+            }
             if (resultado.finalizado || resultado.procesados === 0 || resultado.error || resultado.busy) break;
         }
     }

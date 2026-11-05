@@ -137,7 +137,7 @@ describe("suspension de cuenta con plazas asignadas", () => {
             vacante: {
                 id: 5, titulo: "Dev Jr", estatus: "CERRADA", causaConclusion: "CUPO_CUBIERTO", numPosiciones: 1,
                 fecha_limite: new Date("2026-12-01T12:00:00Z"), updatedAt: vacanteUpdatedAt,
-                empresa: { nombre_comercial: "Acme", estatus_verificacion: "APROBADA", usuario: { id: 70, correo: "rh@acme.mx" } },
+                empresa: { nombre_comercial: "Acme", estatus_verificacion: "APROBADA", usuario: { id: 70, correo: "rh@acme.mx", estadoCuenta: "ACTIVA" as const } },
                 ...vacante,
             },
         };
@@ -181,7 +181,7 @@ describe("suspension de cuenta con plazas asignadas", () => {
 
     it("reabre en PAUSADA si la empresa no esta aprobada", async () => {
         mocks.tx.asignacionPlaza.findMany.mockResolvedValue([asignacion("CONFIRMADA", {
-            empresa: { nombre_comercial: "Acme", estatus_verificacion: "SUSPENDIDA", usuario: { id: 70, correo: "rh@acme.mx" } },
+            empresa: { nombre_comercial: "Acme", estatus_verificacion: "SUSPENDIDA", usuario: { id: 70, correo: "rh@acme.mx", estadoCuenta: "ACTIVA" as const } },
         })]);
         expect(await suspenderCuentaEstudiante({ passwordActual: "password" })).toEqual({ success: true });
         expect(mocks.tx.vacante.updateMany).toHaveBeenCalledWith(expect.objectContaining({

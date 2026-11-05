@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => {
     const tx = {
         $queryRaw: vi.fn(async () => []),
+        $executeRaw: vi.fn(async () => 1),
         user: { findUnique: vi.fn(), updateMany: vi.fn() },
         postulacion: { findMany: vi.fn(), updateMany: vi.fn(), count: vi.fn() },
         postulacionEvento: { create: vi.fn() },
@@ -122,6 +123,17 @@ describe("desactivar una cuenta (RN-CTA-11, RN-CTA-10, DEC-011)", () => {
         expect(mocks.tx.outboxEvento.create).not.toHaveBeenCalled();
     });
 
+    it("RN-CTA-11 los correos que esperaban salir hacia la cuenta desactivada ya no se mandan", async () => {
+        await desactivarCuenta(ADMIN, 7, "Motivo");
+        expect(mocks.tx.outboxEvento.updateMany).toHaveBeenCalledWith({
+            where: { destinatarioEmail: "ana@utchetumal.edu.mx", estado: { in: ["PENDIENTE", "ERROR"] } },
+            data: { estado: "OMITIDO" },
+        });
+        // El aviso de la desactivación se encola después, así que sí sale
+        expect(mocks.tx.outboxEvento.updateMany.mock.invocationCallOrder.at(-1)!)
+            .toBeLessThan(mocks.tx.outboxEvento.create.mock.invocationCallOrder.at(-1)!);
+    });
+
     it("RN-CTA-11 avisa a la persona por correo, sin el motivo", async () => {
         await desactivarCuenta(ADMIN, 7, "Acoso en comunidad");
         const correo = mocks.tx.outboxEvento.create.mock.calls.at(-1)![0].data;
@@ -158,6 +170,8 @@ describe("desactivar a un estudiante (RN-CTA-11, DEC-024)", () => {
             usuarioId: 8, mensaje: "La persona que seleccionaste para «Practicante de soporte» ya no está disponible en Joby.",
         });
         expect(mocks.tx.outboxEvento.create.mock.calls[0][0].data).toMatchObject({ destinatarioEmail: "rh@acme.com", tipo: "ESTADO_CUENTA" });
+        // La campana de la empresa se entera del aviso
+        expect(mocks.tx.$executeRaw.mock.calls[0].slice(1)).toEqual([8]);
     });
 
     it("no toca vacantes cuando se desactiva un estudiante", async () => {
@@ -195,6 +209,34 @@ describe("desactivar a una empresa (RN-CTA-11, RN-EMP-09)", () => {
         expect(mocks.tx.vacante.updateMany).not.toHaveBeenCalled();
     });
 
+    it("RN-CTA-11 si esa vacante tiene su cierre pendiente, se procesa de inmediato con los demás", async () => {
+        mocks.tx.vacante.findMany.mockResolvedValue([
+            { id: 30, procesoConcluidoAt: ahora, causaConclusion: "CANCELADA_EMPRESA", cerrada_en: ahora, updatedAt: ahora },
+        ]);
+        mocks.tx.trabajoCierre.findFirst.mockResolvedValue({ id: 77 });
+        expect(await desactivarCuenta(ADMIN, 8, "Motivo")).toEqual({ trabajosCierre: [77] });
+        expect(mocks.tx.trabajoCierre.create).not.toHaveBeenCalled();
+        expect(mocks.tx.vacante.updateMany).not.toHaveBeenCalled();
+    });
+
+    it("RN-CTA-11 si alguien tiene la vacante ocupada, espera y reintenta antes de dejarla a la tarea diaria", async () => {
+        mocks.lote
+            .mockResolvedValueOnce({ procesados: 0, finalizado: false, busy: true })
+            .mockResolvedValueOnce({ procesados: 4, finalizado: true });
+        const proceso = procesarCierresDesactivacion([930]);
+        await vi.advanceTimersByTimeAsync(1_000);
+        await proceso;
+        expect(mocks.lote).toHaveBeenCalledTimes(2);
+    });
+
+    it("si la vacante sigue ocupada tras los reintentos, la deja a la tarea diaria", async () => {
+        mocks.lote.mockResolvedValue({ procesados: 0, finalizado: false, busy: true });
+        const proceso = procesarCierresDesactivacion([930]);
+        await vi.advanceTimersByTimeAsync(5_000);
+        await proceso;
+        expect(mocks.lote).toHaveBeenCalledTimes(4);
+    });
+
     it("RN-CTA-11 procesa los cierres de inmediato, lote por lote, hasta terminar", async () => {
         mocks.lote.mockResolvedValueOnce({ procesados: 25, finalizado: false }).mockResolvedValueOnce({ procesados: 3, finalizado: true });
         await procesarCierresDesactivacion([930]);
@@ -222,6 +264,11 @@ describe("reactivar una cuenta (RN-CTA-11)", () => {
         expect(mocks.tx.outboxEvento.create.mock.calls[0][0].data).toMatchObject({
             asunto: "Tu cuenta de Joby está activa de nuevo", enlace: expect.stringMatching(/\/login$/),
         });
+    });
+
+    it("una cuenta de admin no se reactiva por aquí", async () => {
+        mocks.cuenta.mockResolvedValue(estudiante({ rol: "ADMIN", estadoCuenta: "DESACTIVADA" }));
+        await expect(reactivarCuenta(ADMIN, 7, "")).rejects.toThrow("Esta cuenta no está desactivada.");
     });
 
     it("solo se reactiva una cuenta desactivada", async () => {

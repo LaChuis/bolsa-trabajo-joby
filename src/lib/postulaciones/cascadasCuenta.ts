@@ -78,7 +78,7 @@ export async function liberarPlazasPorSuspensionEstudiante(
             postulacion: { select: { estudiante: { select: { nombre: true, apellidoPaterno: true } } } },
             vacante: { include: { empresa: { select: {
                 nombre_comercial: true, estatus_verificacion: true,
-                usuario: { select: { id: true, correo: true } },
+                usuario: { select: { id: true, correo: true, estadoCuenta: true } },
             } } } },
         },
     });
@@ -88,8 +88,9 @@ export async function liberarPlazasPorSuspensionEstudiante(
         const empresa = vacante.empresa;
         let estatusReapertura: EstatusVacante | null = null;
 
+        // Una empresa desactivada no recupera vacantes: su cierre es definitivo (RN-CTA-11, KAN-45)
         if (asignacion.estatus === "CONFIRMADA" && vacante.estatus === EstatusVacante.CERRADA &&
-            vacante.causaConclusion === "CUPO_CUBIERTO") {
+            vacante.causaConclusion === "CUPO_CUBIERTO" && empresa.usuario.estadoCuenta === EstadoCuenta.ACTIVA) {
             const confirmadasRestantes = await tx.asignacionPlaza.count({ where: {
                 vacanteId: vacante.id, estatus: "CONFIRMADA", postulacion: { estudianteId: { not: estudianteId } },
             } });

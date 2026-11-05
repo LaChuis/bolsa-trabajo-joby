@@ -9,6 +9,7 @@ vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }
 vi.mock("@/lib/session", () => ({ getSession: mocks.session }));
 vi.mock("@/lib/prisma", () => ({ prisma: { user: { findUnique: mocks.findUser } } }));
 vi.mock("@/lib/cuentas/desactivacion", () => ({
+    MAX_CARACTERES_MOTIVO: 500,
     desactivarCuenta: mocks.desactivar, reactivarCuenta: mocks.reactivar, procesarCierresDesactivacion: mocks.cierres,
 }));
 
@@ -45,6 +46,11 @@ describe("acciones de la escuela sobre las cuentas (RN-ADM-05, DEC-045)", () => 
         expect(mocks.after).toHaveBeenCalledOnce();
         await mocks.after.mock.calls[0][0]();
         expect(mocks.cierres).toHaveBeenCalledWith([930]);
+    });
+
+    it.each([[0, "x"], [-3, "x"], [1.5, "x"], ["7", "x"], [7, "m".repeat(501)]])("valida la entrada (%j)", async (usuarioId, motivo) => {
+        expect(await desactivarCuentaAction(usuarioId as number, motivo)).toMatchObject({ error: expect.any(String) });
+        expect(mocks.desactivar).not.toHaveBeenCalled();
     });
 
     it("muestra el error de la regla, no uno interno", async () => {

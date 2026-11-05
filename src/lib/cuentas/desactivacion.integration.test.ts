@@ -30,6 +30,7 @@ vi.mock("@/lib/prisma", async () => {
 vi.mock("next/headers", () => ({ cookies: vi.fn(async () => ({ get: () => undefined })), headers: vi.fn(async () => ({ get: () => null })) }));
 
 import { desactivarCuenta, procesarCierresDesactivacion, reactivarCuenta } from "./desactivacion";
+import { liberarPlazasPorSuspensionEstudiante } from "@/lib/postulaciones/cascadasCuenta";
 import { signSessionToken, verifySessionToken } from "@/lib/session";
 
 const PREFIJO = "kan45-int";
@@ -138,6 +139,27 @@ describe.skipIf(!runtime.url)("desactivar cuentas en PostgreSQL (RN-CTA-11)", ()
             mensajePublico: "Esta vacante se cerró y tu postulación ya no continuará. Gracias por tu interés; sigue explorando otras vacantes en Joby.",
         });
         expect((await db().trabajoCierre.findUniqueOrThrow({ where: { id: trabajosCierre[0] } })).estado).toBe("COMPLETADO");
+    });
+
+    it("RN-CTA-11 la vacante de una empresa desactivada no se reabre cuando un seleccionado se da de baja", async () => {
+        const admin = await crearAdmin();
+        const { usuario, vacante } = await crearEmpresaConVacante();
+        const eva = await crearEstudiante("eva", "9900000005");
+        const ahora = new Date();
+        await db().vacante.update({ where: { id: vacante.id }, data: {
+            estatus: "CERRADA", causaConclusion: "CUPO_CUBIERTO", procesoConcluidoAt: ahora, cerrada_en: ahora, numPosiciones: 1,
+        } });
+        const postulacion = await db().postulacion.create({ data: { estudianteId: eva.estudiante!.id, vacanteId: vacante.id, estatus: "ACEPTADA" } });
+        await db().asignacionPlaza.create({ data: {
+            vacanteId: vacante.id, postulacionId: postulacion.id, estatus: "CONFIRMADA", expiraAt: ahora,
+        } });
+
+        await desactivarCuenta(admin.id, usuario.id, "Empresa fraudulenta");
+        // La baja de Eva libera su plaza; antes eso reabría la vacante aunque la empresa ya no estuviera en Joby
+        await db().$transaction((tx) => liberarPlazasPorSuspensionEstudiante(tx, eva.estudiante!.id, new Date()));
+
+        expect(await db().vacante.findUniqueOrThrow({ where: { id: vacante.id } }))
+            .toMatchObject({ estatus: "CERRADA", causaConclusion: "CUPO_CUBIERTO" });
     });
 
     it("RN-CTA-11 no se desactiva dos veces ni una cuenta de admin", async () => {

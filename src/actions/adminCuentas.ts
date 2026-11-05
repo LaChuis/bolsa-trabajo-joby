@@ -6,7 +6,19 @@ import { getSession } from "@/lib/session"
 import { prisma } from "@/lib/prisma"
 import { puedeAcceder, type AccionAdministrativa } from "@/lib/permisosAdmin"
 import { ErrorProcesoSeleccion } from "@/lib/postulaciones/transaccion"
-import { desactivarCuenta, procesarCierresDesactivacion, reactivarCuenta } from "@/lib/cuentas/desactivacion"
+import { z } from "zod"
+import { MAX_CARACTERES_MOTIVO, desactivarCuenta, procesarCierresDesactivacion, reactivarCuenta } from "@/lib/cuentas/desactivacion"
+
+const entradaSchema = z.object({
+    usuarioId: z.number().int().positive(),
+    motivo: z.string().max(MAX_CARACTERES_MOTIVO, `El motivo no puede pasar de ${MAX_CARACTERES_MOTIVO} caracteres.`),
+})
+
+function leerEntrada(usuarioId: unknown, motivo: unknown) {
+    const entrada = entradaSchema.safeParse({ usuarioId, motivo: motivo ?? "" })
+    if (!entrada.success) throw new ErrorProcesoSeleccion(entrada.error.issues[0]?.message ?? "Datos inválidos.")
+    return entrada.data
+}
 
 // RN-CTA-11, RN-ADM-05 (DEC-011, DEC-045): la escuela desactiva o reactiva cuentas de estudiantes y
 // empresas desde su panel.
@@ -41,7 +53,8 @@ function revalidarPaneles() {
 export async function desactivarCuentaAction(usuarioId: number, motivo: string) {
     try {
         const adminId = await adminConPermiso("admin.cuentas.desactivar")
-        const { trabajosCierre } = await desactivarCuenta(adminId, Number(usuarioId), String(motivo ?? ""))
+        const entrada = leerEntrada(usuarioId, motivo)
+        const { trabajosCierre } = await desactivarCuenta(adminId, entrada.usuarioId, entrada.motivo)
         // "De inmediato": los candidatos de una empresa reciben su respuesta en cuanto termina la desactivación
         if (trabajosCierre.length > 0) {
             after(() => procesarCierresDesactivacion(trabajosCierre).catch((error) => {
@@ -58,7 +71,8 @@ export async function desactivarCuentaAction(usuarioId: number, motivo: string) 
 export async function reactivarCuentaAdminAction(usuarioId: number, motivo: string) {
     try {
         const adminId = await adminConPermiso("admin.cuentas.reactivar")
-        await reactivarCuenta(adminId, Number(usuarioId), String(motivo ?? ""))
+        const entrada = leerEntrada(usuarioId, motivo)
+        await reactivarCuenta(adminId, entrada.usuarioId, entrada.motivo)
         revalidarPaneles()
         return { success: true as const }
     } catch (error) {
