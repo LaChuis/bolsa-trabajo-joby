@@ -1,11 +1,77 @@
 "use server";
 
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getUsuarioAutenticado } from "@/lib/auth/requireUser";
-import { obtenerOCrearPerfilComunidad, existeBloqueoBilateral } from "@/actions/comunidad/helpers";
+import {
+    SELECT_AUTOR_PUBLICACION, autorPublicacionVisible, existeBloqueoBilateral,
+    obtenerOCrearPerfilComunidad,
+} from "@/actions/comunidad/helpers";
 import { revalidatePath } from "next/cache";
 import { checkRateLimit } from "@/lib/rateLimit";
 import { crearNotificacion } from "@/lib/notificaciones/crearNotificacion";
+import {
+    AVISO_CUENTA_NO_DISPONIBLE,
+    SELECT_VISIBILIDAD_EMPRESA,
+    SELECT_VISIBILIDAD_ESTUDIANTE,
+    perfilVisible,
+    SELECT_VISIBILIDAD_PERFIL,
+} from "@/lib/cuentas/visibilidad";
+
+const INCLUDE_AUTOR_COMENTARIO = {
+    autorPerfil: {
+        include: {
+            estudiante: {
+                select: {
+                    id: true,
+                    nombre: true,
+                    apellidoPaterno: true,
+                    foto_perfil_url: true,
+                    carrera: { select: { nombre: true } },
+                    ...SELECT_VISIBILIDAD_ESTUDIANTE,
+                }
+            },
+            empresa: {
+                select: {
+                    id: true,
+                    nombre_comercial: true,
+                    logo_url: true,
+                    ...SELECT_VISIBILIDAD_EMPRESA,
+                }
+            }
+        }
+    }
+} satisfies Prisma.ComentarioPublicacionInclude;
+
+type ComentarioLeido = Prisma.ComentarioPublicacionGetPayload<{ include: typeof INCLUDE_AUTOR_COMENTARIO }>;
+
+/**
+ * RN-GEN-05 (PM, 2026-11-04): el comentario de una cuenta que ya no se muestra se queda, pero su autor sale
+ * como "Usuario no disponible": sin nombre, foto ni datos del perfil. Los propios nunca se ocultan.
+ */
+function mostrarAutorComentario<T extends ComentarioLeido>(comentario: T, miUsuarioId: number | null) {
+    const { autorPerfil } = comentario;
+    const esMio = miUsuarioId !== null && comentario.autorUsuarioId === miUsuarioId;
+    if (!esMio && !perfilVisible(autorPerfil)) {
+        return { ...comentario, autorPerfil: { noDisponible: true as const, estudiante: null, empresa: null } };
+    }
+    const { estudiante, empresa } = autorPerfil;
+    return {
+        ...comentario,
+        autorPerfil: {
+            ...autorPerfil,
+            noDisponible: false as const,
+            estudiante: estudiante ? {
+                id: estudiante.id,
+                nombre: estudiante.nombre,
+                apellidoPaterno: estudiante.apellidoPaterno,
+                foto_perfil_url: estudiante.foto_perfil_url,
+                carrera: estudiante.carrera,
+            } : null,
+            empresa: empresa ? { id: empresa.id, nombre_comercial: empresa.nombre_comercial, logo_url: empresa.logo_url } : null,
+        },
+    };
+}
 
 /**
  * Publica un nuevo comentario en una publicación de la comunidad.
@@ -48,12 +114,18 @@ export async function crearComentarioAction(input: {
             autorPerfilId: true,
             creadoPorUsuarioId: true,
             activa: true,
-            ocultaPorModeracion: true
+            ocultaPorModeracion: true,
+            ...SELECT_AUTOR_PUBLICACION,
         }
     });
 
     if (!pub || !pub.activa || pub.ocultaPorModeracion) {
         return { success: false, error: "La publicación no está disponible para interactuar." };
+    }
+
+    // RN-GEN-05: no se comenta la publicación de una cuenta que ya no se muestra.
+    if (pub.autorPerfilId !== perfilInfo.perfil.id && !autorPublicacionVisible(pub)) {
+        return { success: false, error: AVISO_CUENTA_NO_DISPONIBLE };
     }
 
     const bloqueado = await existeBloqueoBilateral(perfilInfo.perfil.id, pub.autorPerfilId);
@@ -63,16 +135,24 @@ export async function crearComentarioAction(input: {
 
     let parentData: { id: number; raizId: number | null; parentId: number | null; publicacionId: number; autorUsuarioId: number } | null = null;
     if (input.parentId) {
-        parentData = await prisma.comentarioPublicacion.findUnique({
+        const padre = await prisma.comentarioPublicacion.findUnique({
             where: { id: input.parentId },
-            select: { id: true, raizId: true, parentId: true, publicacionId: true, autorUsuarioId: true },
+            select: {
+                id: true, raizId: true, parentId: true, publicacionId: true, autorUsuarioId: true,
+                autorPerfil: { select: SELECT_VISIBILIDAD_PERFIL },
+            },
         });
-        if (!parentData || parentData.publicacionId !== pub.id) {
+        if (!padre || padre.publicacionId !== pub.id) {
             return { success: false, error: "El comentario padre no pertenece a esta publicación." };
         }
-        if (parentData.parentId !== null) {
+        if (padre.parentId !== null) {
             return { success: false, error: "Solo se permite responder a comentarios raíz." };
         }
+        // RN-GEN-05: no se responde a "Usuario no disponible".
+        if (padre.autorUsuarioId !== usuario.id && !perfilVisible(padre.autorPerfil)) {
+            return { success: false, error: AVISO_CUENTA_NO_DISPONIBLE };
+        }
+        parentData = padre;
     }
 
     const raizIdFinal = parentData ? (parentData.raizId ?? parentData.id) : null;
@@ -88,28 +168,7 @@ export async function crearComentarioAction(input: {
                 contenido: limpio,
                 activo: true
             },
-            include: {
-                autorPerfil: {
-                    include: {
-                        estudiante: {
-                            select: {
-                                id: true,
-                                nombre: true,
-                                apellidoPaterno: true,
-                                foto_perfil_url: true,
-                                carrera: { select: { nombre: true } }
-                            }
-                        },
-                        empresa: {
-                            select: {
-                                id: true,
-                                nombre_comercial: true,
-                                logo_url: true
-                            }
-                        }
-                    }
-                }
-            }
+            include: INCLUDE_AUTOR_COMENTARIO
         });
         await tx.publicacion.update({
             where: { id: pub.id },
@@ -145,7 +204,7 @@ export async function crearComentarioAction(input: {
 
     return {
         success: true,
-        comentario
+        comentario: mostrarAutorComentario(comentario, usuario.id)
     };
 }
 
@@ -243,6 +302,8 @@ export async function obtenerComentariosPublicacionAction(input: {
     limite?: number;
 }) {
     const limite = input.limite ?? 10;
+    const usuario = await getUsuarioAutenticado({ incluirDetalles: false });
+    const miUsuarioId = usuario?.id ?? null;
 
     const raices = await prisma.comentarioPublicacion.findMany({
         where: {
@@ -255,28 +316,7 @@ export async function obtenerComentariosPublicacionAction(input: {
         cursor: input.cursor ? { id: input.cursor } : undefined,
         skip: input.cursor ? 1 : 0,
         orderBy: { createdAt: "asc" },
-        include: {
-            autorPerfil: {
-                include: {
-                    estudiante: {
-                        select: {
-                            id: true,
-                            nombre: true,
-                            apellidoPaterno: true,
-                            foto_perfil_url: true,
-                            carrera: { select: { nombre: true } }
-                        }
-                    },
-                    empresa: {
-                        select: {
-                            id: true,
-                            nombre_comercial: true,
-                            logo_url: true
-                        }
-                    }
-                }
-            }
-        },
+        include: INCLUDE_AUTOR_COMENTARIO,
     });
 
     let siguienteCursor: number | null = null;
@@ -300,28 +340,7 @@ export async function obtenerComentariosPublicacionAction(input: {
         },
         orderBy: { createdAt: "asc" },
         take: MAX_RESPUESTAS_INICIALES + 1,
-        include: {
-            autorPerfil: {
-                include: {
-                    estudiante: {
-                        select: {
-                            id: true,
-                            nombre: true,
-                            apellidoPaterno: true,
-                            foto_perfil_url: true,
-                            carrera: { select: { nombre: true } }
-                        }
-                    },
-                    empresa: {
-                        select: {
-                            id: true,
-                            nombre_comercial: true,
-                            logo_url: true
-                        }
-                    }
-                }
-            }
-        },
+        include: INCLUDE_AUTOR_COMENTARIO,
     });
 
     const hayOverflow = respuestasRaw.length > MAX_RESPUESTAS_INICIALES;
@@ -360,8 +379,8 @@ export async function obtenerComentariosPublicacionAction(input: {
             ? (conteosPorRaiz[r.id] ?? todasDelRaiz.length)
             : todasDelRaiz.length;
         return {
-            ...r,
-            respuestas: todasDelRaiz.slice(0, RESPUESTAS_VISIBLES_POR_RAIZ),
+            ...mostrarAutorComentario(r, miUsuarioId),
+            respuestas: todasDelRaiz.slice(0, RESPUESTAS_VISIBLES_POR_RAIZ).map(resp => mostrarAutorComentario(resp, miUsuarioId)),
             totalRespuestas: totalReal,
             respuestasRestantes: Math.max(0, totalReal - RESPUESTAS_VISIBLES_POR_RAIZ),
         };
@@ -432,28 +451,7 @@ export async function obtenerMasRespuestasHiloAction(input: {
         cursor: input.cursor ? { id: input.cursor } : undefined,
         skip: input.cursor ? 1 : 0,
         orderBy: { createdAt: "asc" },
-        include: {
-            autorPerfil: {
-                include: {
-                    estudiante: {
-                        select: {
-                            id: true,
-                            nombre: true,
-                            apellidoPaterno: true,
-                            foto_perfil_url: true,
-                            carrera: { select: { nombre: true } }
-                        }
-                    },
-                    empresa: {
-                        select: {
-                            id: true,
-                            nombre_comercial: true,
-                            logo_url: true
-                        }
-                    }
-                }
-            }
-        },
+        include: INCLUDE_AUTOR_COMENTARIO,
     });
 
     let siguienteCursor: number | null = null;
@@ -462,5 +460,9 @@ export async function obtenerMasRespuestasHiloAction(input: {
         siguienteCursor = next ? next.id : null;
     }
 
-    return { success: true, respuestas, siguienteCursor };
+    return {
+        success: true,
+        respuestas: respuestas.map(r => mostrarAutorComentario(r, usuario.id)),
+        siguienteCursor,
+    };
 }

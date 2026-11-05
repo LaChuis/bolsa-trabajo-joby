@@ -7,6 +7,7 @@ import { revalidatePath } from "next/cache";
 import { existeBloqueoBilateral, obtenerOCrearPerfilComunidad } from "./helpers";
 import { checkRateLimit } from "@/lib/rateLimit";
 import { crearNotificacion } from "@/lib/notificaciones/crearNotificacion";
+import { AVISO_CUENTA_NO_DISPONIBLE, PERFIL_VISIBLE, perfilVisible, SELECT_VISIBILIDAD_PERFIL } from "@/lib/cuentas/visibilidad";
 
 /**
  * Envía una solicitud de seguimiento a otro perfil (estudiante o empresa).
@@ -41,15 +42,16 @@ export async function enviarSolicitudSeguimientoAction(input: {
 
         const perfilDestino = await prisma.perfilComunidad.findUnique({
             where: { id: receptorPerfilId },
-            select: {
-                id: true,
-                estudiante: { select: { id: true } },
-                empresa: { select: { id: true, estatus_verificacion: true } },
-            },
+            select: { id: true, ...SELECT_VISIBILIDAD_PERFIL },
         });
 
         if (!perfilDestino) {
             return { error: "El perfil destino no existe." };
+        }
+
+        // RN-GEN-05: no se pide seguir a una cuenta que ya no se muestra.
+        if (!perfilVisible(perfilDestino)) {
+            return { error: AVISO_CUENTA_NO_DISPONIBLE };
         }
 
         const bloqueado = await existeBloqueoBilateral(miPerfilId, receptorPerfilId);
@@ -160,6 +162,7 @@ export async function responderSolicitudSeguimientoAction(input: {
                 receptorPerfilId: true,
                 solicitantePerfilId: true,
                 estatus: true,
+                solicitante: { select: SELECT_VISIBILIDAD_PERFIL },
             },
         });
 
@@ -171,6 +174,10 @@ export async function responderSolicitudSeguimientoAction(input: {
         }
         if (solicitud.estatus !== "PENDIENTE") {
             return { error: `La solicitud ya fue ${solicitud.estatus.toLowerCase()}.` };
+        }
+        // RN-GEN-05: no se acepta a una cuenta que ya no se muestra (rechazarla sí se puede).
+        if (aceptar && !perfilVisible(solicitud.solicitante)) {
+            return { error: AVISO_CUENTA_NO_DISPONIBLE };
         }
 
         await prisma.$transaction(async (tx) => {
@@ -310,6 +317,8 @@ export async function obtenerSolicitudesSeguimientoRecibidasAction(input?: {
             where: {
                 receptorPerfilId: resolved.perfil.id,
                 estatus: "PENDIENTE",
+                // RN-GEN-05: no aparecen solicitantes que ya no se muestran.
+                solicitante: PERFIL_VISIBLE,
             },
             take: limite + 1,
             cursor: input?.cursor ? { id: input.cursor } : undefined,

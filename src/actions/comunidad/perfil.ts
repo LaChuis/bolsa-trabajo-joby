@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { obtenerOCrearPerfilComunidad } from "./helpers";
+import { PERFIL_VISIBLE } from "@/lib/cuentas/visibilidad";
 
 const actualizarPerfilSchema = z.object({
     presenciaSocialActiva: z.boolean(),
@@ -28,12 +29,13 @@ export async function obtenerMiPerfilComunidadAction() {
 
         const { perfil, tipo } = resolved;
 
+        // RN-GEN-05: solo cuentan las cuentas que se muestran.
         const conteoSeguidores = await prisma.seguimiento.count({
-            where: { seguidoPerfilId: perfil.id }
+            where: { seguidoPerfilId: perfil.id, seguidor: PERFIL_VISIBLE }
         });
 
         const conteoSeguidos = await prisma.seguimiento.count({
-            where: { seguidorPerfilId: perfil.id }
+            where: { seguidorPerfilId: perfil.id, seguido: PERFIL_VISIBLE }
         });
 
         return {
