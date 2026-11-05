@@ -14,8 +14,8 @@ hallazgos (DEC-077). Se crearon en Jira (proyecto **KAN**) el 2026-10-30, de KAN
   No indican orden: el orden está en el [reparto](#reparto-por-sección).
 - **Sin fechas:** no hay fecha límite ni plan obligatorio (DEC-077).
 - **Estado (2026-11-05):** en `develop` están el 1 (MR !15), el 2 (!20), el 3 (!17), el 5 (!16), el 6 (!18),
-  el 7 (!21), el 27 (!22 y !23) y el 20 (!25, !26 y !27). Están marcados con ✅ en su fila y como Finalizado en
-  Jira. Sus pasos en producción van en el 28 (KAN-53).
+  el 7 (!21), el 27 (!22 y !23), el 20 (!25, !26 y !27), el 8 (!29), el 9 (!30) y el 10 (!31). Están marcados
+  con ✅ en su fila y como Finalizado en Jira. Sus pasos en producción van en el 28 (KAN-53).
 
 ## Cómo se escribe un ticket
 
@@ -59,7 +59,8 @@ En Jira cada ticket es un ticket normal (Historia o Tarea), sin subtareas. KAN t
    - Los que cambian la base ya se pueden hacer completos: 27 (tabla de intentos), 10 (quita el
      estatus "inactivo"), 16 (teléfono del estudiante), 17 (guarda el CV una sola vez), 19 (bandeja de
      consultas), 9 (conserva las postulaciones al borrar la cuenta) y 20 (estado de la cuenta y corte de
-     sesiones). Probablemente también 8 y 21.
+     sesiones). Probablemente también 21. Ya están en `develop` el 27, el 20, el 9 y el 10; el 8 no cambió la
+     base.
 3. **Todo correo nuevo usa `sendEmail` de `src/lib/mail.ts`;** nadie llama a Resend directo. Así el
    cambio de proveedor (ticket 4) solo toca `mail.ts` y el envío del código del registro de empresa
    (`src/actions/registroEmpresa.ts:181`), que hoy llama a Resend directo y le toca al 4.
@@ -101,9 +102,9 @@ Si son tres personas, la fila de vacante y postulación la toma quien termine pr
 | # | Ticket | Reglas y decisiones | Hallazgos | Notas | Jira |
 |---|---|---|---|---|---|
 | 7 | [Cuentas] Registro: correo de empresa, validaciones y registros pendientes | RN-CTA-02, RN-CTA-06, RN-CTA-07, RN-EMP-02 · DEC-005, DEC-074 | HZ-01, HZ-07, HZ-10, HZ-14, HZ-20 | ✅ En `develop` (MR !21, 2026-11-03). Dos textos provisionales esperan al PM (ver Detalles por definir). El límite de intentos del código quedó en el 27 (KAN-52) | KAN-32 |
-| 8 | [Cuentas] Recuperar la contraseña y volver a la vacante después de entrar | RN-CTA-14, RN-CTA-16 · DEC-008 | HZ-39, HZ-11 (mensaje de recuperación) | ✅ Hecho (2026-11-05): la vacante guardada dura 24 horas y la guardan los tres botones; al verificar, el estudiante va a completar su perfil y Joby lo regresa a la vacante en cuanto tiene lo necesario (`perfilListoParaPostular`, que el 26 ajusta al mínimo de RN-POS-02). La vacante guardada es de la cuenta que la usa y se borra al cerrar sesión. Pedir el enlace de recuperación responde siempre lo mismo y en el mismo tiempo, en la web y en la app. Mientras el 26 no cambie el mínimo, la experiencia que se agrega en `/perfil` no cuenta (HZ-09). Sin cambios en la base | KAN-33 |
-| 9 | [Cuentas] Dar de baja al estudiante sin borrar su historial | RN-CTA-12, RN-CTA-19, RN-POS-03 · DEC-009, DEC-080, DEC-081 | HZ-31, HZ-37, HZ-41, HZ-65, HZ-89 | ✅ Hecho (2026-11-05): la baja cancela lo que estaba en proceso y no borra nada; la empresa sigue viendo lo que ya tenía y recibe un aviso en su campana si el estudiante estaba seleccionado. Tras reactivar no se vuelve a enviar lo cancelado. A los 15 días se borran la cuenta, el perfil, el CV, las fotos y los documentos, y lo demás se conserva como «Estudiante dado de baja» (DEC-080); se borra al terminar el último día que promete el aviso (DEC-081). Su migración `kan34_baja_conserva_historial` se aplica en el 28 | KAN-34 |
-| 10 | [Cuentas] Matrícula y estatus académico del estudiante | RN-CTA-20, RN-CTA-21 · DEC-013, DEC-082 | HZ-21 | ✅ Hecho (2026-11-05): la matrícula se escribe dos veces al registrarse y la escuela la corrige desde la ficha del estudiante, con motivo y registro en la bitácora (`BitacoraAdmin`, que el 22 completa). El estudiante cambia su estatus y su cuatrimestre en Configuración, y un egresado puede volver a Activo. `INACTIVO` ya no existe. Su migración `kan35_matricula_estatus` se aplica en el 28 | KAN-35 |
+| 8 | [Cuentas] Recuperar la contraseña y volver a la vacante después de entrar | RN-CTA-14, RN-CTA-16 · DEC-008 | HZ-39, HZ-11 (mensaje de recuperación) | ✅ En `develop` (MR !29, 2026-11-05): la vacante guardada dura 24 horas y la guardan los tres botones; al verificar, el estudiante va a completar su perfil y Joby lo regresa a la vacante en cuanto tiene lo necesario (`perfilListoParaPostular`, que el 26 ajusta al mínimo de RN-POS-02). La vacante guardada es de la cuenta que la usa y se borra al cerrar sesión. Pedir el enlace de recuperación responde siempre lo mismo y en el mismo tiempo, en la web y en la app. Mientras el 26 no cambie el mínimo, la experiencia que se agrega en `/perfil` no cuenta (HZ-09). Sin cambios en la base | KAN-33 |
+| 9 | [Cuentas] Dar de baja al estudiante sin borrar su historial | RN-CTA-12, RN-CTA-19, RN-POS-03 · DEC-009, DEC-080, DEC-081 | HZ-31, HZ-37, HZ-41, HZ-65, HZ-89 | ✅ En `develop` (MR !30, 2026-11-05): la baja cancela lo que estaba en proceso y no borra nada; la empresa sigue viendo lo que ya tenía y recibe un aviso en su campana si el estudiante estaba seleccionado. Tras reactivar no se vuelve a enviar lo cancelado. A los 15 días se borran la cuenta, el perfil, el CV, las fotos y los documentos, y lo demás se conserva como «Estudiante dado de baja» (DEC-080); se borra al terminar el último día que promete el aviso (DEC-081). Su migración `kan34_baja_conserva_historial` se aplica en el 28 | KAN-34 |
+| 10 | [Cuentas] Matrícula y estatus académico del estudiante | RN-CTA-20, RN-CTA-21 · DEC-013, DEC-082 | HZ-21 | ✅ En `develop` (MR !31, 2026-11-05): la matrícula se escribe dos veces al registrarse y la escuela la corrige desde la ficha del estudiante, con motivo y registro en la bitácora (`BitacoraAdmin`, que el 22 completa). El estudiante cambia su estatus y su cuatrimestre en Configuración, y un egresado puede volver a Activo. `INACTIVO` ya no existe. Su migración `kan35_matricula_estatus` se aplica en el 28 | KAN-35 |
 | 27 | [Cuentas] Iniciar sesión y código de verificación: cada quien por su acceso y con límite de intentos | RN-CTA-04, RN-CTA-06, RN-CTA-08, RN-CTA-09, RN-CTA-18 · DEC-007, DEC-073, DEC-075, DEC-078, DEC-079 | HZ-06, HZ-08, HZ-11, HZ-45, HZ-84, HZ-93, HZ-94, HZ-95, HZ-97 | ✅ En `develop` (MR !22 y !23, 2026-11-04): límite de intentos en la tabla `ContadorIntentos`, 5 intentos del código, reenvíos a las 24 horas y pantalla del código solo para el dueño. Textos provisionales esperan al PM (ver Detalles por definir). Aplicar su migración en producción va en el 28. [Redactado completo](#tickets-redactados-completos) | KAN-52 |
 
 ### Empresa
