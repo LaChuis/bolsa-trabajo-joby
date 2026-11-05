@@ -2,6 +2,17 @@ import { prisma } from "@/lib/prisma";
 import { EstatusPostulacion, Prisma, RolUsuario, type TrabajoCierre } from "@prisma/client";
 import { ejecutarTransaccionSeleccion, ErrorProcesoSeleccion } from "@/lib/postulaciones/transaccion";
 
+/** Causa de conclusión de las vacantes de una empresa que la escuela desactivó (RN-CTA-11, KAN-45). */
+export const CAUSA_EMPRESA_DESACTIVADA = "EMPRESA_DESACTIVADA";
+const CAUSAS_SOPORTADAS = ["CUPO_CUBIERTO", "CANCELADA_EMPRESA", CAUSA_EMPRESA_DESACTIVADA];
+
+/**
+ * RN-CTA-11: mensaje neutro para los candidatos de una empresa desactivada; no dice por qué (PM,
+ * 2026-11-04). Texto provisional, fila 20 de "Detalles por definir".
+ */
+export const MENSAJE_VACANTE_CERRADA =
+    "Esta vacante se cerró y tu postulación ya no continuará. Gracias por tu interés; sigue explorando otras vacantes en Joby.";
+
 type ResultadoLote = { procesados: number; finalizado: boolean; cursor?: number; error?: string; busy?: boolean };
 
 async function intentarBloquearVacante(tx: Prisma.TransactionClient, vacanteId: number) {
@@ -56,7 +67,7 @@ export async function procesarLoteCierreVacante(limiteLote = 25, trabajoId?: num
                 reclamado = referencia;
                 const errorDatos = !vacante.procesoConcluidoAt
                     ? "Trabajo de cierre inconsistente: la vacante no tiene procesoConcluidoAt."
-                    : !["CUPO_CUBIERTO", "CANCELADA_EMPRESA"].includes(vacante.causaConclusion ?? "")
+                    : !CAUSAS_SOPORTADAS.includes(vacante.causaConclusion ?? "")
                         ? `Causa de conclusion no soportada: ${vacante.causaConclusion ?? "null"}.`
                         : undefined;
                 const candidatos = await tx.postulacion.findMany({
@@ -87,7 +98,15 @@ export async function procesarLoteCierreVacante(limiteLote = 25, trabajoId?: num
                     if (cambio.count !== 1) throw new ErrorProcesoSeleccion("El trabajo cambió durante el cierre.");
                     return { error: errorDatos };
                 }
-                const resolucion = vacante.causaConclusion === "CANCELADA_EMPRESA" ? {
+                const resolucion = vacante.causaConclusion === CAUSA_EMPRESA_DESACTIVADA ? {
+                    motivo: CAUSA_EMPRESA_DESACTIVADA,
+                    prefijoOutbox: "rechazo-empresa-desactivada",
+                    mensajePublico: MENSAJE_VACANTE_CERRADA,
+                    titulo: "La vacante se cerró",
+                    notificacion: `La vacante "${vacante.titulo}" se cerró y tu postulación ya no continuará. Gracias por tu interés; sigue explorando otras vacantes en Joby.`,
+                    asunto: `Actualización: ${vacante.titulo}`,
+                    correo: `La vacante "${vacante.titulo}" se cerró y tu postulación ya no continuará.\n\nGracias por tu interés; sigue explorando otras vacantes en la Bolsa de Trabajo Joby.`,
+                } : vacante.causaConclusion === "CANCELADA_EMPRESA" ? {
                     motivo: "CANCELADA_EMPRESA",
                     prefijoOutbox: "rechazo-cierre-empresa",
                     mensajePublico: "Convocatoria concluida: La empresa dio por concluido el proceso de selección. Tu candidatura no fue seleccionada.",
@@ -156,8 +175,9 @@ export async function procesarLoteCierreVacante(limiteLote = 25, trabajoId?: num
                             postulacionId: post.id,
                             secuencia: nuevaVersion,
                             tipo: "RECHAZADA",
-                            actorRol: RolUsuario.EMPRESA,
-                            actorId: vacante.empresa.usuarioId,
+                            // Una empresa desactivada no decide: el cierre lo hace la escuela
+                            actorRol: resolucion.motivo === CAUSA_EMPRESA_DESACTIVADA ? RolUsuario.ADMIN : RolUsuario.EMPRESA,
+                            actorId: resolucion.motivo === CAUSA_EMPRESA_DESACTIVADA ? null : vacante.empresa.usuarioId,
                             estatusAnterior: post.estatus,
                             estatusNuevo: EstatusPostulacion.RECHAZADA,
                             mensajePublico: resolucion.mensajePublico,
