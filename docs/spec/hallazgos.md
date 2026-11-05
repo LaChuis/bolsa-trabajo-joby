@@ -250,7 +250,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
   el aviso de acceso equivocado solo sale con la contraseña correcta).
 - **Ticket:** `[HZ-11] Limitar intentos de login y unificar mensajes de error`
 - **Resuelto en el login (2026-11-04, KAN-52):** la contraseña se revisa antes que el acceso, y con un correo inexistente se compara contra un hash de relleno. El login de la web y de la app y "Reactivar cuenta" dicen "Credenciales incorrectas." y tienen el límite de dos niveles en la base (`src/lib/auth/credenciales.ts`, `limiteIntentos.ts`). Falta el mensaje de recuperación (`recovery.ts`), que es de KAN-33.
-- **Resuelto en la recuperación (2026-11-05, KAN-33):** pedir el enlace en la web y en la app (`src/lib/auth/recuperacion.ts`) responde siempre «Si el correo está registrado, recibirás un enlace de recuperación. Si no te llega en unos minutos, revisa tu carpeta de spam o vuelve a intentarlo.», exista o no el correo, aunque se haya pedido hace menos de 2 minutos o el correo no haya salido (PM, 2026-11-05). «Reenviar correo de recuperación» ya no dice que se envió un enlace nuevo.
+- **Resuelto en la recuperación (2026-11-05, KAN-33):** pedir el enlace en la web y en la app (`src/lib/auth/recuperacion.ts`) responde siempre «Si el correo está registrado, recibirás un enlace de recuperación. Si no te llega en unos minutos, revisa tu carpeta de spam o vuelve a intentarlo.», exista o no el correo, aunque se haya pedido hace menos de 2 minutos o el correo no haya salido (PM, 2026-11-05). La búsqueda del correo y el envío corren después de responder (`after`), así que la respuesta también tarda lo mismo. «Reenviar correo de recuperación» ya no dice que se envió un enlace nuevo.
 
 ### HZ-12 · Vencimiento perezoso y desfase de zona horaria
 - **Severidad:** 🟡 Medio · **Verificado** (el desfase depende de la zona del servidor)
@@ -964,6 +964,9 @@ cuando el PM lo pida (DEC-077).
   - "Completar mi Perfil", en "Perfil Incompleto", también guarda la vacante.
   - En cuanto su perfil tiene lo necesario para postular (`perfilListoParaPostular`, la misma revisión que
     usa la acción de postular), Joby lo regresa a la vacante, donde se abre el formulario.
+  - La vacante guardada queda ligada a la cuenta y se borra al cerrar sesión.
+  - Mientras KAN-51 no ajuste el mínimo, la experiencia que se agrega en `/perfil` no cuenta (HZ-09); el
+    aviso dice qué falta.
 
 ### HZ-40 · Los requisitos para postular contradicen D-03
 - **Severidad:** ⚪ Bajo · **Verificado**
