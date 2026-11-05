@@ -7,6 +7,13 @@ import { revalidatePath, revalidateTag, unstable_cache } from "next/cache";
 import { sendEmail } from "@/lib/mail";
 import { emitirNuevoMensaje, emitirEventoPerfil } from "@/lib/chatPubSub";
 import { obtenerSolicitudesContactoAction } from "@/actions/chat/solicitudes";
+import {
+    AVISO_CUENTA_NO_DISPONIBLE,
+    SELECT_VISIBILIDAD_EMPRESA,
+    SELECT_VISIBILIDAD_ESTUDIANTE,
+    perfilVisible,
+    SELECT_VISIBILIDAD_PERFIL,
+} from "@/lib/cuentas/visibilidad";
 
 
 export interface EnviarMensajeInput {
@@ -74,7 +81,9 @@ export async function enviarMensajeAction(input: EnviarMensajeInput) {
     const conversacion = await prisma.conversacion.findUnique({
         where: { id: input.conversacionId },
         include: {
-            participantes: true
+            participantes: {
+                include: { perfil: { select: SELECT_VISIBILIDAD_PERFIL } }
+            }
         }
     });
 
@@ -94,6 +103,11 @@ export async function enviarMensajeAction(input: EnviarMensajeInput) {
     // Identificar a la contraparte para verificar bloqueos bilaterales
     const contraparte = conversacion.participantes.find(p => p.perfilId !== perfilInfo.perfil.id);
     if (contraparte) {
+        // RN-GEN-05: no se escribe a una cuenta que ya no se muestra.
+        if (!perfilVisible(contraparte.perfil)) {
+            return { success: false, error: AVISO_CUENTA_NO_DISPONIBLE };
+        }
+
         const bloqueado = await existeBloqueoBilateral(perfilInfo.perfil.id, contraparte.perfilId);
         if (bloqueado) {
             return { success: false, error: "No se puede enviar mensajes a este perfil debido a un bloqueo de interacción." };
@@ -325,14 +339,16 @@ export async function consultarMensajesDeltaAction(input: { conversacionId: numb
                                 id: true,
                                 nombre: true,
                                 apellidoPaterno: true,
-                                foto_perfil_url: true
+                                foto_perfil_url: true,
+                                ...SELECT_VISIBILIDAD_ESTUDIANTE
                             }
                         },
                         empresa: {
                             select: {
                                 id: true,
                                 nombre_comercial: true,
-                                logo_url: true
+                                logo_url: true,
+                                ...SELECT_VISIBILIDAD_EMPRESA
                             }
                         }
                     }
@@ -349,7 +365,8 @@ export async function consultarMensajesDeltaAction(input: { conversacionId: numb
             select: {
                 perfilId: true,
                 ultimaLecturaSecuencia: true,
-                ultimaLecturaAt: true
+                ultimaLecturaAt: true,
+                perfil: { select: SELECT_VISIBILIDAD_PERFIL }
             }
         }),
         prisma.participanteConversacion.findMany({
@@ -395,10 +412,19 @@ export async function consultarMensajesDeltaAction(input: { conversacionId: numb
         };
     });
 
+    const miPerfilId = perfilInfo.perfil.id;
+
     return {
         success: true,
-        mensajes,
-        participantes,
+        // RN-GEN-05: el mensaje de una cuenta que ya no se muestra se conserva, sin su nombre ni su foto.
+        mensajes: mensajes.map(m => m.emisorPerfilId === miPerfilId || perfilVisible(m.emisorPerfil)
+            ? m
+            : { ...m, emisorPerfil: { id: m.emisorPerfil.id, estudiante: null, empresa: null, disponible: false } }),
+        // RN-GEN-05: tampoco se muestra si está en línea.
+        participantes: participantes.map(({ perfil, ...p }) => ({
+            ...p,
+            ultimaLecturaAt: p.perfilId === miPerfilId || perfilVisible(perfil) ? p.ultimaLecturaAt : null
+        })),
         resumenBandeja
     };
 }
@@ -432,6 +458,11 @@ export async function marcarLecturaConversacionAction(input: { conversacionId: n
     }
 }
 
+function aIso(fecha: Date | string | null): string | null {
+    if (!fecha) return null;
+    return fecha instanceof Date ? fecha.toISOString() : fecha;
+}
+
 /**
  * Implementación cacheable de la bandeja de entrada para un perfil dado.
  * Se cachea por 5s con tag por perfil para evitar golpear Prisma en cada polling del dock.
@@ -457,7 +488,8 @@ const _obtenerBandejaPorPerfilCache = unstable_cache(
                                                 nombre: true,
                                                 apellidoPaterno: true,
                                                 foto_perfil_url: true,
-                                                carrera: { select: { nombre: true } }
+                                                carrera: { select: { nombre: true } },
+                                                ...SELECT_VISIBILIDAD_ESTUDIANTE
                                             }
                                         },
                                         empresa: {
@@ -465,7 +497,8 @@ const _obtenerBandejaPorPerfilCache = unstable_cache(
                                                 id: true,
                                                 nombre_comercial: true,
                                                 logo_url: true,
-                                                municipio: true
+                                                municipio: true,
+                                                ...SELECT_VISIBILIDAD_EMPRESA
                                             }
                                         }
                                     }
@@ -504,6 +537,10 @@ const _obtenerBandejaPorPerfilCache = unstable_cache(
             const contraparte = conv.participantes.find(p => p.perfilId !== perfilId);
             const ultimoMensaje = conv.mensajes[0] || null;
             const noLeidos = Math.max(0, conv.ultimaSecuencia - part.ultimaLecturaSecuencia);
+            // RN-GEN-05: la conversación es historial; si la otra cuenta ya no se muestra, queda como
+            // "Usuario no disponible": sin nombre, foto ni presencia, y sin poder responderle.
+            const mostrarParticipante = (p: (typeof conv.participantes)[number]) =>
+                p.perfilId === perfilId || perfilVisible(p.perfil);
 
             return {
                 id: conv.id,
@@ -518,7 +555,7 @@ const _obtenerBandejaPorPerfilCache = unstable_cache(
                 participantes: conv.participantes.map(p => ({
                     perfilId: p.perfilId,
                     ultimaLecturaSecuencia: p.ultimaLecturaSecuencia,
-                    ultimaLecturaAt: p.ultimaLecturaAt ? (p.ultimaLecturaAt instanceof Date ? p.ultimaLecturaAt.toISOString() : p.ultimaLecturaAt) : null
+                    ultimaLecturaAt: mostrarParticipante(p) ? aIso(p.ultimaLecturaAt) : null
                 })),
                 ultimoMensaje: ultimoMensaje ? {
                     cuerpo: ultimoMensaje.cuerpo,
@@ -526,12 +563,19 @@ const _obtenerBandejaPorPerfilCache = unstable_cache(
                     createdAt: ultimoMensaje.createdAt,
                     esMio: ultimoMensaje.emisorPerfilId === perfilId
                 } : null,
-                contraparte: contraparte ? {
+                contraparte: !contraparte ? null : mostrarParticipante(contraparte) ? {
                     perfilId: contraparte.perfil.id,
+                    disponible: true,
                     estudiante: contraparte.perfil.estudiante,
                     empresa: contraparte.perfil.empresa,
-                    ultimaLecturaAt: contraparte.ultimaLecturaAt ? (contraparte.ultimaLecturaAt instanceof Date ? contraparte.ultimaLecturaAt.toISOString() : contraparte.ultimaLecturaAt) : null
-                } : null
+                    ultimaLecturaAt: aIso(contraparte.ultimaLecturaAt)
+                } : {
+                    perfilId: contraparte.perfil.id,
+                    disponible: false,
+                    estudiante: null,
+                    empresa: null,
+                    ultimaLecturaAt: null
+                }
             };
         });
     },

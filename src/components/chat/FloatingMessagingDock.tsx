@@ -34,6 +34,8 @@ import {
     Sparkles
 } from "lucide-react";
 import { fechaEnChetumal, formatearInstante, hoyEnChetumal } from "@/lib/fechasChetumal";
+import { AVISO_CUENTA_NO_DISPONIBLE } from "@/lib/cuentas/visibilidad";
+import { contraparteDisponible, nombreDeContraparte, subtituloDeContraparte } from "@/components/chat/contraparte";
 
 function formatearFechaCorta(fechaInput: string | Date | null | undefined) {
     if (!fechaInput) return "";
@@ -467,25 +469,18 @@ export function FloatingMessagingDock({ chatInicial }: FloatingMessagingDockProp
         contraparteUltimaLecturaAt &&
         (Date.now() - new Date(contraparteUltimaLecturaAt).getTime() < 60000)
     );
-    const nombreContraparte =
-        contraparteActiva?.empresa?.nombre_comercial ||
-        (contraparteActiva?.estudiante
-            ? `${contraparteActiva.estudiante.nombre} ${contraparteActiva.estudiante.apellidoPaterno}`
-            : "Chat");
+    // RN-GEN-05: con una cuenta que ya no se muestra queda el historial, sin poder responderle.
+    const puedeResponder = contraparteDisponible(contraparteActiva);
+    const nombreContraparte = nombreDeContraparte(contraparteActiva, "Chat");
     const avatarContraparte =
         contraparteActiva?.empresa?.logo_url || contraparteActiva?.estudiante?.foto_perfil_url;
-    const subtituloContraparte =
-        contraparteActiva?.empresa
-            ? (conversacionActiva?.vacante?.titulo ? `Vacante: ${conversacionActiva.vacante.titulo}` : contraparteActiva.empresa.municipio || "Empresa")
-            : contraparteActiva?.estudiante?.carrera?.nombre || "Estudiante UTCH";
+    const subtituloContraparte = subtituloDeContraparte(contraparteActiva, conversacionActiva?.vacante?.titulo);
 
     // Filtrar conversaciones
     const conversacionesFiltradas = conversaciones.filter((c) => {
         if (!filtroBusqueda.trim()) return true;
         const query = filtroBusqueda.toLowerCase();
-        const nombre =
-            c.contraparte?.empresa?.nombre_comercial ||
-            `${c.contraparte?.estudiante?.nombre || ""} ${c.contraparte?.estudiante?.apellidoPaterno || ""}`;
+        const nombre = nombreDeContraparte(c.contraparte, "");
         const vacante = c.vacante?.titulo || "";
         const ultimo = c.ultimoMensaje?.cuerpo || "";
         return (
@@ -664,8 +659,9 @@ export function FloatingMessagingDock({ chatInicial }: FloatingMessagingDockProp
                                 <button
                                     type="button"
                                     onClick={() => setModalCompartirOpen(true)}
+                                    disabled={!puedeResponder}
                                     title="Adjuntar documento o CV"
-                                    className="p-2 text-slate-400 hover:text-teal-700 hover:bg-teal-50 rounded-xl transition-colors shrink-0"
+                                    className="p-2 text-slate-400 hover:text-teal-700 hover:bg-teal-50 rounded-xl transition-colors shrink-0 disabled:opacity-40 disabled:pointer-events-none"
                                 >
                                     <Paperclip className="w-4 h-4" />
                                 </button>
@@ -674,13 +670,14 @@ export function FloatingMessagingDock({ chatInicial }: FloatingMessagingDockProp
                                     type="text"
                                     value={textoInput}
                                     onChange={(e) => setTextoInput(e.target.value)}
-                                    placeholder="Escribe un mensaje..."
-                                    className="flex-1 bg-slate-100 hover:bg-slate-100/80 focus:bg-white text-slate-800 text-xs px-3 py-2 rounded-xl border border-transparent focus:border-teal-400 focus:outline-hidden transition-all"
+                                    disabled={!puedeResponder}
+                                    placeholder={puedeResponder ? "Escribe un mensaje..." : AVISO_CUENTA_NO_DISPONIBLE}
+                                    className="flex-1 bg-slate-100 hover:bg-slate-100/80 focus:bg-white text-slate-800 text-xs px-3 py-2 rounded-xl border border-transparent focus:border-teal-400 focus:outline-hidden transition-all disabled:cursor-not-allowed"
                                 />
 
                                 <button
                                     type="submit"
-                                    disabled={!textoInput.trim() || enviando}
+                                    disabled={!puedeResponder || !textoInput.trim() || enviando}
                                     title="Enviar mensaje"
                                     className={`p-2 rounded-xl shrink-0 transition-all ${
                                         textoInput.trim() && !enviando
@@ -828,11 +825,7 @@ export function FloatingMessagingDock({ chatInicial }: FloatingMessagingDockProp
                                 ) : (
                                     conversacionesFiltradas.map((conv) => {
                                         const contra = conv.contraparte;
-                                        const nombre =
-                                            contra?.empresa?.nombre_comercial ||
-                                            (contra?.estudiante
-                                                ? `${contra.estudiante.nombre} ${contra.estudiante.apellidoPaterno}`
-                                                : "Chat");
+                                        const nombre = nombreDeContraparte(contra, "Chat");
                                         const avatar = contra?.empresa?.logo_url || contra?.estudiante?.foto_perfil_url;
                                         const ultimoMsg = conv.ultimoMensaje;
                                         const esActivo = chatActivoId === conv.id;
