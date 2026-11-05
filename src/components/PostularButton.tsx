@@ -14,6 +14,10 @@ import {
     AVISO_CANCELADA_CON_LA_CUENTA, AVISO_CANCELADA_FUERA_DE_GRACIA, type EstadoBotonPostular,
 } from "@/lib/reglasPostulacion";
 
+/** Botón gris desactivado: vacante que ya no recibe postulaciones o postulación cancelada. */
+const CLASE_BOTON_DESACTIVADO =
+    "w-full py-5 font-black rounded-[24px] text-xl flex items-center justify-center gap-3 bg-gray-50 text-gray-500 border border-gray-200 cursor-not-allowed shadow-none px-8";
+
 interface PostularButtonProps {
     vacanteId: number;
     vacanteTitulo: string;
@@ -93,7 +97,7 @@ export default function PostularButton({
         router.push(rutaRegistro);
     };
 
-    if (estadoPostulacion === "ENVIADA") {
+    if (estadoPostulacion === "YA_POSTULADO") {
         return (
             <button
                 disabled
@@ -105,14 +109,14 @@ export default function PostularButton({
         );
     }
 
-    // HZ-66: una postulación cancelada no aparece como enviada
+    // HZ-66: una postulación cancelada no aparece como enviada. «Postulación cancelada» es provisional (KAN-54).
     if (estadoPostulacion === "CANCELADA" || estadoPostulacion === "CANCELADA_CON_LA_CUENTA") {
         return (
             <div className="w-full space-y-3">
                 <button
                     type="button"
                     disabled
-                    className="w-full py-5 font-black rounded-[24px] text-xl flex items-center justify-center gap-3 bg-gray-50 text-gray-500 border border-gray-200 cursor-not-allowed shadow-none px-8"
+                    className={CLASE_BOTON_DESACTIVADO}
                 >
                     <XCircle className="w-6 h-6" />
                     Postulación cancelada
@@ -129,7 +133,7 @@ export default function PostularButton({
             <button
                 type="button"
                 disabled
-                className="w-full py-5 font-black rounded-[24px] text-xl flex items-center justify-center gap-3 bg-gray-50 text-gray-500 border border-gray-200 cursor-not-allowed shadow-none px-8"
+                className={CLASE_BOTON_DESACTIVADO}
             >
                 <CalendarX2 className="w-6 h-6" />
                 Esta vacante ya no recibe postulaciones

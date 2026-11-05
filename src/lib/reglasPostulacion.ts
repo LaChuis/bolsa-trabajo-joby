@@ -39,7 +39,7 @@ export function canceladaConLaCuenta(postulacion: { estatus: EstatusPostulacion;
 export const AVISO_CANCELADA_FUERA_DE_GRACIA = "Ya no puedes volver a postularte a esta vacante.";
 
 /** Qué ofrece la vacante al estudiante según su postulación. */
-export type EstadoBotonPostular = "PUEDE_POSTULAR" | "ENVIADA" | "CANCELADA" | "CANCELADA_CON_LA_CUENTA";
+export type EstadoBotonPostular = "PUEDE_POSTULAR" | "YA_POSTULADO" | "CANCELADA" | "CANCELADA_CON_LA_CUENTA";
 
 /**
  * RN-POS-03, RN-POS-04 (DEC-038, HZ-66): lo que el estudiante canceló dentro de sus 5 minutos se puede
@@ -51,7 +51,7 @@ export function estadoBotonPostular(
     ahora: Date = new Date(),
 ): EstadoBotonPostular {
     if (!postulacion) return "PUEDE_POSTULAR";
-    if (postulacion.estatus !== EstatusPostulacion.CANCELADA) return "ENVIADA";
+    if (postulacion.estatus !== EstatusPostulacion.CANCELADA) return "YA_POSTULADO";
     if (canceladaConLaCuenta(postulacion)) return "CANCELADA_CON_LA_CUENTA";
     return new Date(postulacion.editableHasta).getTime() > ahora.getTime() ? "PUEDE_POSTULAR" : "CANCELADA";
 }

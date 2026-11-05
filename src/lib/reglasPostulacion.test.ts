@@ -41,8 +41,8 @@ describe("estadoBotonPostular (RN-POS-03, RN-POS-04, HZ-66)", () => {
         EstatusPostulacion.ENVIADA, EstatusPostulacion.VISTA, EstatusPostulacion.EN_REVISION,
         EstatusPostulacion.ACEPTADA, EstatusPostulacion.RECHAZADA,
     ])("RN-POS-03 una postulación %s se muestra como enviada", (estatus) => {
-        expect(estadoBotonPostular(postulacion(estatus, DENTRO_DE_LA_GRACIA), HOY)).toBe("ENVIADA");
-        expect(estadoBotonPostular(postulacion(estatus, FUERA_DE_LA_GRACIA), HOY)).toBe("ENVIADA");
+        expect(estadoBotonPostular(postulacion(estatus, DENTRO_DE_LA_GRACIA), HOY)).toBe("YA_POSTULADO");
+        expect(estadoBotonPostular(postulacion(estatus, FUERA_DE_LA_GRACIA), HOY)).toBe("YA_POSTULADO");
     });
 });
 

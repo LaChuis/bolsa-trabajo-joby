@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { EstadoCuenta, EstatusEmpresa, EstatusPostulacion, RolUsuario } from "@prisma/client";
 import { ESTUDIANTE_VISIBLE, PERFIL_VISIBLE } from "@/lib/cuentas/visibilidad";
 import { encodeId } from "@/lib/hash";
+import { MOTIVO_CUENTA_DESACTIVADA } from "@/lib/reglasPostulacion";
 
 const mocks = vi.hoisted(() => ({
     getSession: vi.fn(),
@@ -18,6 +19,7 @@ const mocks = vi.hoisted(() => ({
     findVacante: vi.fn(),
     findPostulacion: vi.fn(),
     testimonios: vi.fn(),
+    leerIntencion: vi.fn(),
     PostularButton: vi.fn(() => null),
 }));
 
@@ -39,7 +41,10 @@ vi.mock("next/navigation", () => ({
     redirect: (ruta: string): never => { throw new Error(`REDIRECT:${ruta}`); },
 }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers({ host: "localhost:3000" }) }));
-vi.mock("@/lib/intentPostulacion", () => ({ leerIntencionPostular: async () => null }));
+vi.mock("@/lib/intentPostulacion", () => ({
+    leerIntencionPostular: mocks.leerIntencion,
+    intencionEsDe: (intencion: { usuarioId?: number }, usuarioId: number) => !intencion.usuarioId || intencion.usuarioId === usuarioId,
+}));
 vi.mock("@/actions/empresas/testimonios", () => ({ obtenerTestimoniosEmpresaAction: mocks.testimonios }));
 vi.mock("@/components/ShareButton", () => ({ default: () => null }));
 vi.mock("@/components/PostularButton", () => ({ default: mocks.PostularButton }));
@@ -81,6 +86,14 @@ function abrirPerfil(vacante?: number) {
     });
 }
 
+/** Si algún texto del árbol que devuelve la página contiene `texto`. */
+function contieneTexto(nodo: ReactNode, texto: string): boolean {
+    if (typeof nodo === "string") return nodo.includes(texto);
+    if (Array.isArray(nodo)) return nodo.some((hijo) => contieneTexto(hijo, texto));
+    if (!isValidElement<{ children?: ReactNode }>(nodo)) return false;
+    return contieneTexto(nodo.props.children, texto);
+}
+
 /** Las props con las que la página pinta `PostularButton`, buscándolo en el árbol que devuelve. */
 function propsDelBotonPostular(nodo: ReactNode): Record<string, unknown> | null {
     if (Array.isArray(nodo)) {
@@ -105,6 +118,7 @@ describe("/perfil-publico-empresa/[id]", () => {
         mocks.findPublicaciones.mockResolvedValue([]);
         mocks.findExperiencias.mockResolvedValue([]);
         mocks.findVacante.mockResolvedValue(null);
+        mocks.leerIntencion.mockResolvedValue(null);
         mocks.testimonios.mockResolvedValue({ success: true, testimonios: [], estadisticas: null });
     });
 
@@ -192,16 +206,30 @@ describe("/perfil-publico-empresa/[id]", () => {
         const gracia = (minutos: number) => new Date(Date.now() + minutos * 60_000);
         it.each([
             { caso: "sin postulación", postulacion: null, estado: "PUEDE_POSTULAR" },
-            { caso: "cancelada con la cuenta", postulacion: { estatus: EstatusPostulacion.CANCELADA, motivoResolucion: "CUENTA_DESACTIVADA", editableHasta: gracia(1) }, estado: "CANCELADA_CON_LA_CUENTA" },
+            { caso: "cancelada con la cuenta", postulacion: { estatus: EstatusPostulacion.CANCELADA, motivoResolucion: MOTIVO_CUENTA_DESACTIVADA, editableHasta: gracia(1) }, estado: "CANCELADA_CON_LA_CUENTA" },
             { caso: "cancelada por el estudiante y fuera de la gracia", postulacion: { estatus: EstatusPostulacion.CANCELADA, motivoResolucion: null, editableHasta: gracia(-1) }, estado: "CANCELADA" },
             { caso: "cancelada por el estudiante dentro de la gracia", postulacion: { estatus: EstatusPostulacion.CANCELADA, motivoResolucion: null, editableHasta: gracia(1) }, estado: "PUEDE_POSTULAR" },
-            { caso: "en revisión", postulacion: { estatus: EstatusPostulacion.EN_REVISION, motivoResolucion: null, editableHasta: gracia(-1) }, estado: "ENVIADA" },
+            { caso: "en revisión", postulacion: { estatus: EstatusPostulacion.EN_REVISION, motivoResolucion: null, editableHasta: gracia(-1) }, estado: "YA_POSTULADO" },
         ])("HZ-66 $caso: el botón recibe $estado", async ({ postulacion, estado }) => {
             mocks.findPostulacion.mockResolvedValue(postulacion);
 
             const pagina = await abrirPerfil(VACANTE_ID);
 
             expect(propsDelBotonPostular(pagina)).toMatchObject({ vacanteId: VACANTE_ID, estadoPostulacion: estado });
+        });
+
+        it.each([
+            { caso: "si puede postular", postulacion: null, sale: true },
+            { caso: "no con una cancelada con la cuenta", postulacion: { estatus: EstatusPostulacion.CANCELADA, motivoResolucion: MOTIVO_CUENTA_DESACTIVADA, editableHasta: gracia(1) }, sale: false },
+            { caso: "no con una cancelada fuera de la gracia", postulacion: { estatus: EstatusPostulacion.CANCELADA, motivoResolucion: null, editableHasta: gracia(-1) }, sale: false },
+            { caso: "no con una ya enviada", postulacion: { estatus: EstatusPostulacion.ENVIADA, motivoResolucion: null, editableHasta: gracia(1) }, sale: false },
+        ])("HZ-66 con la vacante guardada, el aviso «Continúa tu postulación» sale $caso", async ({ postulacion, sale }) => {
+            mocks.leerIntencion.mockResolvedValue({ vacanteId: VACANTE_ID, redirect: "/x", usuarioId: USUARIO_ESTUDIANTE_ID });
+            mocks.findPostulacion.mockResolvedValue(postulacion);
+
+            const pagina = await abrirPerfil(VACANTE_ID);
+
+            expect(contieneTexto(pagina, "Continúa tu postulación cuando estés listo.")).toBe(sale);
         });
     });
 

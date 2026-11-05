@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useId, useState, useTransition } from "react";
 import {
     X,
     FileText,
@@ -41,6 +41,7 @@ export default function ModalPostulacion({
     onSuccess
 }: ModalPostulacionProps) {
     useScrollLock();
+    const idTitulo = useId();
     const [isPending, startTransition] = useTransition();
     const [opcionCV, setOpcionCV] = useState<"perfil" | "nuevo">(tieneCVPerfil ? "perfil" : "nuevo");
     const [archivoNuevo, setArchivoNuevo] = useState<File | null>(null);
@@ -85,19 +86,20 @@ export default function ModalPostulacion({
             {/* HZ-101: el panel nunca pasa del alto de la pantalla; si no cabe, el formulario se desplaza por dentro */}
             <div
                 role="dialog"
-                aria-modal="true"
-                aria-labelledby="titulo-modal-postulacion"
+                aria-labelledby={idTitulo}
                 className="bg-white rounded-[40px] w-full max-w-lg max-h-full flex flex-col overflow-hidden shadow-2xl animate-in zoom-in-95 slide-in-from-bottom-4 duration-300 border border-white/20"
             >
                 {/* Header */}
                 <div className="bg-gradient-to-br from-gray-900 to-gray-800 p-8 text-white relative h-32 shrink-0 flex flex-col justify-end">
-                    <button 
+                    <button
+                        type="button"
                         onClick={onClose}
+                        aria-label="Cerrar"
                         className="absolute top-6 right-6 p-2 hover:bg-white/10 rounded-full transition-all"
                     >
                         <X className="w-5 h-5" />
                     </button>
-                    <h2 id="titulo-modal-postulacion" className="text-2xl font-black leading-tight">
+                    <h2 id={idTitulo} className="text-2xl font-black leading-tight">
                         {isEdit ? "Editar Postulación" : "Postularse a Vacante"}
                     </h2>
                     <p className="text-gray-400 text-xs font-bold uppercase tracking-widest mt-1 truncate">

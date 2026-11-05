@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ iniciarIntencion: vi.fn(), push: vi.fn() }));
@@ -37,15 +37,16 @@ describe("PostularButton", () => {
     });
 
     it("si ya postuló, sigue mostrando la solicitud enviada", () => {
-        render(<PostularButton {...props} recibePostulaciones={false} estadoPostulacion="ENVIADA" />);
+        render(<PostularButton {...props} recibePostulaciones={false} estadoPostulacion="YA_POSTULADO" />);
         expect(screen.getByRole("button", { name: /solicitud enviada/i })).toBeDisabled();
     });
 
     it.each([
         ["CANCELADA_CON_LA_CUENTA", AVISO_CANCELADA_CON_LA_CUENTA],
         ["CANCELADA", AVISO_CANCELADA_FUERA_DE_GRACIA],
-    ] as const)("HZ-66 una postulación %s dice «Postulación cancelada», no «enviada», y no abre el formulario", (estado, aviso) => {
+    ] as const)("HZ-66 una postulación %s dice «Postulación cancelada», no «enviada», y no abre el formulario", async (estado, aviso) => {
         render(<PostularButton {...props} estadoPostulacion={estado} autoAbrirModal />);
+        await act(() => new Promise((resolver) => setTimeout(resolver, 0))); // deja correr la apertura automática
         const boton = screen.getByRole("button", { name: /postulación cancelada/i });
         expect(boton).toBeDisabled();
         expect(screen.getByText(aviso)).toBeInTheDocument();
