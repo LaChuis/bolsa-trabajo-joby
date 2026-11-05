@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 import PostulacionCard from "./PostulacionCard";
 import { EstatusPostulacion, EstatusVacante } from "@prisma/client";
 import { postulacionesVisibles } from "@/lib/reglasPostulacion";
+import { SELECT_EMPRESA_HISTORIAL, empresaEnHistorial } from "@/lib/cuentas/empresaEnHistorial";
 import {
     FILTROS_POSTULACIONES,
     FiltroPostulaciones,
@@ -58,9 +59,11 @@ export default async function MisPostulacionesPage(props: {
         take: POSTULACIONES_POR_PAGINA + 1,
         ...(cursorNum ? { cursor: { id: cursorNum }, skip: 1 } : {}),
         orderBy: { createdAt: "desc" },
+        // RN-GEN-05: la copia de la vacante trae el nombre real de la empresa y la tarjeta no la usa
+        omit: { vacante_snapshot: true },
         include: {
             vacante: {
-                include: { empresa: true }
+                include: { empresa: { select: SELECT_EMPRESA_HISTORIAL } }
             },
             asignacionPlaza: true,
             solicitudesContacto: {
@@ -112,6 +115,15 @@ export default async function MisPostulacionesPage(props: {
         const pb = prioridadOrdenEstatus(b.vacante.estatus as EstatusVacante)
         if (pa !== pb) return pa - pb
         return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    }).map((p) => {
+        // RN-GEN-05: una empresa que ya no se muestra aparece como "Usuario no disponible", sin logo, y su
+        // invitación de chat ya no se anuncia (en /mensajes tampoco aparece).
+        const empresa = empresaEnHistorial(p.vacante.empresa);
+        return {
+            ...p,
+            vacante: { ...p.vacante, empresa },
+            solicitudesContacto: empresa.disponible ? p.solicitudesContacto : [],
+        };
     });
 
     // Conteos por estatus (para los chips de filtro).

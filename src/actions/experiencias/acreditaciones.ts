@@ -4,6 +4,8 @@ import { prisma } from "@/lib/prisma";
 import { getUsuarioAutenticado } from "@/lib/auth/requireUser";
 import { obtenerOCrearPerfilComunidad } from "@/actions/comunidad/helpers";
 import { revalidatePath } from "next/cache";
+import { SELECT_EMPRESA_HISTORIAL, empresaEnHistorial, type EmpresaEnHistorial } from "@/lib/cuentas/empresaEnHistorial";
+import { USUARIO_NO_DISPONIBLE, estudianteVisible } from "@/lib/cuentas/visibilidad";
 
 export interface EstadiaAcreditadaItem {
     id: number;
@@ -27,12 +29,8 @@ export interface EstadiaAcreditadaItem {
     esRechazada?: boolean;
     esConfirmada?: boolean;
     contadorRecordatorios?: number;
-    empresa: {
-        id: number;
-        nombre_comercial: string;
-        logo_url?: string | null;
-        estatus_verificacion?: string;
-    };
+    /** RN-GEN-05: con `disponible: false` llega sin nombre ni logo. */
+    empresa: EmpresaEnHistorial;
     vacante: {
         id: number;
         titulo: string;
@@ -67,14 +65,7 @@ export async function obtenerEstadiasYPostulacionesAceptadasAction(): Promise<Es
         include: {
             vacante: {
                 include: {
-                    empresa: {
-                        select: {
-                            id: true,
-                            nombre_comercial: true,
-                            logo_url: true,
-                            estatus_verificacion: true
-                        }
-                    }
+                    empresa: { select: SELECT_EMPRESA_HISTORIAL }
                 }
             }
         },
@@ -93,14 +84,7 @@ export async function obtenerEstadiasYPostulacionesAceptadasAction(): Promise<Es
             postulacionId: { in: postIds }
         },
         include: {
-            empresa: {
-                select: {
-                    id: true,
-                    nombre_comercial: true,
-                    logo_url: true,
-                    estatus_verificacion: true
-                }
-            }
+            empresa: { select: SELECT_EMPRESA_HISTORIAL }
         }
     });
 
@@ -131,14 +115,7 @@ export async function obtenerEstadiasYPostulacionesAceptadasAction(): Promise<Es
                     compartidaEnMuro: false
                 },
                 include: {
-                    empresa: {
-                        select: {
-                            id: true,
-                            nombre_comercial: true,
-                            logo_url: true,
-                            estatus_verificacion: true
-                        }
-                    }
+                    empresa: { select: SELECT_EMPRESA_HISTORIAL }
                 }
             });
         }
@@ -205,7 +182,7 @@ export async function obtenerEstadiasYPostulacionesAceptadasAction(): Promise<Es
             compartidaEnMuro: exp.compartidaEnMuro,
             puedeRecordar,
             horasRestantesCooldown,
-            empresa: exp.empresa || post.vacante.empresa,
+            empresa: empresaEnHistorial(exp.empresa ?? post.vacante.empresa),
             vacante: {
                 id: post.vacante.id,
                 titulo: post.vacante.titulo,
@@ -451,9 +428,14 @@ export async function otorgarInsigniaEmpresaAction(input: OtorgarInsigniaInput) 
     revalidatePath("/perfil");
     revalidatePath("/empresa/experiencias");
 
+    // RN-GEN-05: la empresa no ve el nombre de un estudiante que ya no se muestra.
+    const nombreParaEmpresa = estudianteVisible(exp.estudiante)
+        ? `${exp.estudiante.nombre} ${exp.estudiante.apellidoPaterno}`
+        : USUARIO_NO_DISPONIBLE;
+
     return {
         success: true,
-        mensaje: `Insignia oficial otorgada con éxito a ${exp.estudiante.nombre} ${exp.estudiante.apellidoPaterno}.`
+        mensaje: `Insignia oficial otorgada con éxito a ${nombreParaEmpresa}.`
     };
 }
 

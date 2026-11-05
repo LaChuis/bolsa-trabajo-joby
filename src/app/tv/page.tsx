@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import VacantesCarousel from "@/components/VacantesCarousel";
 import { Metadata } from "next";
-import { filtroFechaLimiteVigente } from "@/lib/vacanteEstatus";
+import { filtroVacanteVisibleParaEstudiantes } from "@/lib/vacanteEstatus";
 
 export const dynamic = "force-dynamic";
 
@@ -11,15 +11,9 @@ export const metadata: Metadata = {
 };
 
 export default async function TVDisplayPage() {
-    // Obtener todas las vacantes abiertas y vigentes de empresas aprobadas
+    // Vacantes abiertas y vigentes de empresas aprobadas con la cuenta activa (RN-GEN-05)
     const vacantes = await prisma.vacante.findMany({
-        where: {
-            estatus: "ABIERTA",
-            empresa: {
-                estatus_verificacion: "APROBADA",
-            },
-            AND: [filtroFechaLimiteVigente()],
-        },
+        where: filtroVacanteVisibleParaEstudiantes(),
         include: {
             empresa: {
                 select: {

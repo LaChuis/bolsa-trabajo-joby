@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { getUsuarioAutenticado } from "@/lib/auth/requireUser";
 import { TipoNotificacion } from "@prisma/client";
 import NotificacionesCliente from "@/components/notificaciones/NotificacionesCliente";
+import { SELECT_ACTOR_NOTIFICACION, describirActorNotificacion } from "@/lib/notificaciones/actorNotificacion";
 
 export const metadata: Metadata = {
     title: "Notificaciones | Joby UTCH",
@@ -41,24 +42,7 @@ export default async function NotificacionesPage({ searchParams }: Props) {
             skip: cursor ? 1 : 0,
             orderBy: { createdAt: "desc" },
             include: {
-                actorPerfil: {
-                    select: {
-                        id: true,
-                        estudiante: {
-                            select: {
-                                nombre: true,
-                                apellidoPaterno: true,
-                                foto_perfil_url: true,
-                            },
-                        },
-                        empresa: {
-                            select: {
-                                nombre_comercial: true,
-                                logo_url: true,
-                            },
-                        },
-                    },
-                },
+                actorPerfil: { select: SELECT_ACTOR_NOTIFICACION },
             },
         }),
         prisma.notificacion.count({ where: { usuarioId: usuario.id } }),
@@ -80,14 +64,7 @@ export default async function NotificacionesPage({ searchParams }: Props) {
         datos: n.datos,
         leidaAt: n.leidaAt?.toISOString() ?? null,
         createdAt: n.createdAt.toISOString(),
-        actor: n.actorPerfil
-            ? {
-                nombre: n.actorPerfil.estudiante
-                    ? `${n.actorPerfil.estudiante.nombre} ${n.actorPerfil.estudiante.apellidoPaterno}`
-                    : n.actorPerfil.empresa?.nombre_comercial ?? null,
-                avatar: n.actorPerfil.estudiante?.foto_perfil_url ?? n.actorPerfil.empresa?.logo_url ?? null,
-            }
-            : null,
+        actor: describirActorNotificacion(n.actorPerfil),
     }));
 
     const filtros = [

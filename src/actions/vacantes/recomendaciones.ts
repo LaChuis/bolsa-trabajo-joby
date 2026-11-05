@@ -2,6 +2,7 @@
 
 import { prisma } from "@/lib/prisma";
 import { getUsuarioAutenticado } from "@/lib/auth/requireUser";
+import { filtroVacanteVisibleParaEstudiantes } from "@/lib/vacanteEstatus";
 
 export interface RecomendacionExplicable {
     vacanteId: number;
@@ -48,8 +49,9 @@ export async function obtenerRecomendacionesExplicablesAction(): Promise<{
         return { success: false, error: "Estudiante no encontrado." };
     }
 
+    // RN-VAC-04 + RN-GEN-05: solo vacantes que el estudiante puede ver (empresa aprobada y activa, vigente).
     const vacantes = await prisma.vacante.findMany({
-        where: { estatus: "ABIERTA" },
+        where: filtroVacanteVisibleParaEstudiantes(),
         include: {
             empresa: {
                 select: {

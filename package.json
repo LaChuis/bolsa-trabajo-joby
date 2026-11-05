@@ -10,6 +10,7 @@
     "lint": "eslint",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:integracion": "vitest run --no-file-parallelism .integration.test.",
     "test:coverage": "vitest run --coverage",
     "seed:stress": "tsx prisma/seed-stress.ts"
   },

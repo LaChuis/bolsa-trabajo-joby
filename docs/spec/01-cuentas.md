@@ -13,7 +13,8 @@ cuentas para los tres roles.
   y HZ-07 y HZ-10 en KAN-32.
 - Desde KAN-45 la escuela desactiva y reactiva cuentas de estudiantes y empresas desde su panel, y las
   sesiones se cortan al desactivar o al cambiar la contraseña (HZ-32). El estado de la cuenta vive en
-  una sola columna (DEC-014). Falta ocultar las cuentas desactivadas en todas las pantallas (RN-GEN-05).
+  una sola columna (DEC-014). Una cuenta desactivada o dada de baja no se muestra en ninguna pantalla, y
+  donde hay historial aparece como "Usuario no disponible" (RN-GEN-05).
 - Darse de baja como estudiante **borra sus postulaciones** (HZ-31).
 - No existe la baja de empresa ni de admin.
 
@@ -303,7 +304,7 @@ Evidencia: `src/lib/session.ts`, `src/lib/auth/estadoCuenta.ts`, `src/actions/au
 `desactivacion.integration.test.ts`.
 
 ### RN-CTA-11 · La escuela puede desactivar y reactivar cuentas de estudiantes y empresas
-Decisión: 🟢 Aprobada (DEC-011, DEC-014, DEC-069; pantalla: DEC-045, RN-ADM-09) · Código: 🟠 Parcial (falta ocultarla en todas las pantallas, RN-GEN-05)
+Decisión: 🟢 Aprobada (DEC-011, DEC-014, DEC-069; pantalla: DEC-045, RN-ADM-09) · Código: ✅ Cumple (KAN-45)
 - **Dado** una cuenta activa de estudiante o empresa
 - **Cuando** la escuela la desactiva con un motivo
 - **Entonces** no puede iniciar sesión, sus sesiones abiertas dejan de servir y no se muestra en

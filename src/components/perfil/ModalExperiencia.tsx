@@ -58,9 +58,10 @@ export function ModalExperiencia({
     useEffect(() => {
         if (experienciaAEditar) {
             setTipo(experienciaAEditar.tipo || "EMPLEO_FORMAL");
+            // RN-GEN-05: el nombre de una empresa que ya no se muestra no se copia al editar.
             setEmpresaNombreExterno(
                 experienciaAEditar.empresaNombreExterno ||
-                experienciaAEditar.empresa?.nombre_comercial ||
+                (experienciaAEditar.empresa?.disponible === false ? "" : experienciaAEditar.empresa?.nombre_comercial) ||
                 ""
             );
             setPuestoFuncion(experienciaAEditar.puestoFuncion || "");

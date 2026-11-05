@@ -21,8 +21,14 @@ type PropsTabla = ComponentProps<typeof TablaCandidatosClient>;
 const candidato: PropsTabla["candidatos"][number] = {
     id: 10, estatus: EstatusPostulacion.ENVIADA, version: 7,
     createdAt: new Date("2026-10-01T12:00:00Z"), primeraVistaAt: null, cv_url_snapshot: "/cv.pdf",
-    perfil_snapshot: { bio: "Bio historica", habilidades: ["React"], idiomas: [] },
+    perfil_snapshot: { bio: "Bio historica", habilidades: ["React"], idiomas: [] }, disponible: true,
     estudiante: { id: 3, nombre: "Ana", apellidoPaterno: "Perez", matricula: "123" },
+};
+/** Como llega desde la página cuando la cuenta del estudiante ya no se muestra. */
+const oculto: PropsTabla["candidatos"][number] = {
+    ...candidato, id: 11, estatus: EstatusPostulacion.ACEPTADA, disponible: false,
+    perfil_snapshot: null, cv_url_snapshot: null,
+    estudiante: { id: 3, nombre: "", apellidoPaterno: "", matricula: "" },
 };
 const props: PropsTabla = { candidatos: [candidato] };
 
@@ -78,5 +84,19 @@ describe("TablaCandidatosClient", () => {
         rerender(<TablaCandidatosClient {...props} candidatos={[{ ...candidato, perfil_snapshot: { bio: {}, habilidades: [42] } }]} />);
         expect(screen.queryByText("React")).not.toBeInTheDocument();
         expect(screen.getByText(/Sin biografía capturada/)).toBeInTheDocument();
+    });
+
+    it("RN-GEN-05 muestra al estudiante oculto como Usuario no disponible, sin matrícula ni enlace al expediente", () => {
+        render(<TablaCandidatosClient {...props} candidatos={[oculto]} />);
+        expect(screen.getByText("Usuario no disponible")).toBeInTheDocument();
+        expect(screen.getByText("SELECCIONADO")).toBeInTheDocument();
+        expect(screen.queryByText(/Matrícula/)).not.toBeInTheDocument();
+        expect(screen.queryByText(/Sin biografía capturada/)).not.toBeInTheDocument();
+        expect(screen.queryByRole("link", { name: "Ver" })).not.toBeInTheDocument();
+    });
+
+    it("RN-GEN-05 no ofrece decidir sobre un estudiante oculto aunque la candidatura siga abierta", () => {
+        render(<TablaCandidatosClient {...props} candidatos={[{ ...oculto, estatus: EstatusPostulacion.EN_REVISION }]} />);
+        expect(screen.queryByRole("button", { name: "Decidir" })).not.toBeInTheDocument();
     });
 });

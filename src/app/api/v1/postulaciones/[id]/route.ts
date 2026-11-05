@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/session";
 import { cancelarPostulacionAction } from "@/actions/postulaciones";
+import { SELECT_EMPRESA_HISTORIAL, empresaEnHistorialParaApp } from "@/lib/cuentas/empresaEnHistorial";
 
 export const dynamic = "force-dynamic";
 
@@ -56,9 +57,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
                         horario: true,
                         fecha_limite: true,
                         estatus: true,
-                        empresa: {
-                            select: { id: true, nombre_comercial: true, logo_url: true },
-                        },
+                        empresa: { select: SELECT_EMPRESA_HISTORIAL },
                     },
                 },
             },
@@ -77,7 +76,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
                 canceladaAt: postulacion.canceladaAt?.toISOString() ?? null,
                 resueltaAt: postulacion.resueltaAt?.toISOString() ?? null,
                 createdAt: postulacion.createdAt.toISOString(),
-                vacante: postulacion.vacante,
+                vacante: { ...postulacion.vacante, empresa: empresaEnHistorialParaApp(postulacion.vacante.empresa) },
             },
         });
     } catch (error) {

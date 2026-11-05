@@ -1,9 +1,11 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { EstatusVacante } from "@prisma/client";
+import { EstadoCuenta, EstatusVacante } from "@prisma/client";
+import { EMPRESA_VISIBLE } from "@/lib/cuentas/visibilidad";
 import {
   esVisibleParaEstudiantes,
   esEditableCompleta,
   filtroFechaLimiteVigente,
+  filtroVacanteVisibleParaEstudiantes,
   prioridadOrdenEstatus,
   etiquetaEstatusVacante,
   ordenarVacantesPorEstatus,
@@ -115,6 +117,48 @@ describe("vacanteEstatus", () => {
           fecha_limite: null,
         }),
       ).toBe(true);
+    });
+  });
+
+  describe("RN-GEN-05 vacantes de empresas que no se muestran", () => {
+    const abiertaDe = (estadoCuenta: EstadoCuenta) => ({
+      estatus: EstatusVacante.ABIERTA,
+      fecha_limite: fecha("2026-06-20"),
+      empresa: { estatus_verificacion: "APROBADA", usuario: { estadoCuenta } },
+    });
+
+    it.each([EstadoCuenta.DESACTIVADA, EstadoCuenta.BAJA_SOLICITADA, EstadoCuenta.PENDIENTE])(
+      "RN-GEN-05: no visible si la cuenta de la empresa está %s",
+      (estado) => {
+        expect(esVisibleParaEstudiantes(abiertaDe(estado))).toBe(false);
+      },
+    );
+
+    it("RN-GEN-05: visible si la empresa aprobada tiene la cuenta activa", () => {
+      expect(esVisibleParaEstudiantes(abiertaDe(EstadoCuenta.ACTIVA))).toBe(true);
+    });
+
+    it("RN-GEN-05: un usuario leído sin estadoCuenta no decide (compatibilidad con quien no lo lee)", () => {
+      expect(
+        esVisibleParaEstudiantes({
+          estatus: EstatusVacante.ABIERTA,
+          fecha_limite: null,
+          empresa: { estatus_verificacion: "APROBADA", usuario: { id: 1 } },
+        }),
+      ).toBe(true);
+    });
+
+    it("RN-GEN-05: filtroVacanteVisibleParaEstudiantes exige ABIERTA, vigente y empresa aprobada con cuenta activa", () => {
+      const ahora = new Date("2026-11-11T04:59:00.000Z");
+      expect(filtroVacanteVisibleParaEstudiantes(ahora)).toEqual({
+        estatus: EstatusVacante.ABIERTA,
+        empresa: EMPRESA_VISIBLE,
+        AND: [filtroFechaLimiteVigente(ahora)],
+      });
+      expect(EMPRESA_VISIBLE).toEqual({
+        usuario: { estadoCuenta: EstadoCuenta.ACTIVA },
+        estatus_verificacion: "APROBADA",
+      });
     });
   });
 

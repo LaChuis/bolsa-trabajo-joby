@@ -57,7 +57,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-38 | 🟡 Medio | 3-4 | CTA | Los registros sin verificar nunca se eliminan | ✅ DEC-006 | KAN-28 ✅ |
 | HZ-39 | 🟡 Medio | 3-4 | CTA | El retorno a la vacante tras registrarse (D-01) funciona a medias | ✅ DEC-008 | KAN-33 |
 | HZ-40 | ⚪ Bajo | 3-4 | POS | Los requisitos para postular contradicen D-03 | ✅ DEC-013, DEC-039 | KAN-51 |
-| HZ-41 | ⚪ Bajo | 3-4 | CTA | El perfil público de un estudiante dado de baja sigue visible | ✅ DEC-009, DEC-069 | KAN-34 |
+| HZ-41 | ⚪ Bajo | 3-4 | CTA | El perfil público de un estudiante dado de baja sigue visible | ✅ DEC-009, DEC-069 | KAN-45 ✅ |
 | HZ-42 | ⚪ Bajo | 3-4 | VAC | Editar una vacante no exige empresa aprobada | ✅ DEC-034, DEC-035 | KAN-40 |
 | HZ-43 | 🟡 Medio | 3-4 | POS | El estudiante no puede retirarse pasados 5 minutos | ✅ DEC-038 (no se corrige) | — |
 | HZ-44 | 🟡 Medio | 3-4 | ADM | La escuela no puede administrar estudiantes ni vacantes | ✅ DEC-045, DEC-046 | KAN-46, KAN-45 🟠 |
@@ -115,6 +115,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-96 | 🟡 Medio | 0 | EMP | El registro de empresa crea la cuenta antes de enviar el código y falla si el envío falla | — | KAN-29 |
 | HZ-97 | 🟡 Medio | 0 | CTA | Alguien puede registrar el correo de otra persona con su propia contraseña | ✅ DEC-079 | KAN-52 ✅ |
 | HZ-98 | ⚪ Bajo | 0 | CTA | Cambiar la contraseña y darse de baja revisan la contraseña sin límite de intentos | — | — |
+| HZ-99 | 🟡 Medio | 2 | GEN | Los mensajes del chat mandan el documento completo al navegador | — | KAN-45 ✅ |
 
 ---
 
@@ -680,6 +681,21 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 - **Cuándo pasa:** solo con una sesión abierta, por ejemplo en una computadora compartida que alguien
   dejó con la sesión iniciada.
 
+### HZ-99 · Los mensajes del chat mandan el documento completo al navegador
+- **Severidad:** 🟡 Medio · **Verificado en código** (2026-11-04, KAN-45)
+- **Evidencia:** `src/actions/chat/mensajes.ts` incluía `documento: true` en los cuatro lugares donde
+  devuelve mensajes: reintento, envío, choque de idempotencia y consulta. Eso manda al navegador `DocumentoEstudiante.archivoUrl`, que es el
+  archivo entero en base64 (`src/actions/chat/documentos.ts:129`).
+- **Impacto:**
+  - Quien recibió un documento lo sigue teniendo en el chat aunque el estudiante revoque el permiso, o
+    aunque la cuenta se oculte (RN-GEN-05).
+  - Esto se salta la ruta de descarga, que sí revisa el permiso.
+  - Además, cada consulta de mensajes pesa lo que pesa el archivo.
+- **Resuelto (KAN-45):**
+  - Los mensajes traen solo el título, el nombre, el tipo y el tamaño (`SELECT_DOCUMENTO_EN_MENSAJE`).
+  - El chat flotante descarga por `/api/chat/documentos/[id]/descargar`, igual que la bandeja.
+  - El mensaje de una cuenta oculta llega sin documento.
+
 ## Etapa 2 · Funciones extra (congelar o definir después, DEC-058)
 
 ### HZ-22 · El panel del estudiante depende de comunidad y chat
@@ -877,8 +893,7 @@ cuando el PM lo pida (DEC-077).
   - Las sesiones se cortan: el token lleva `User.sesionVersion`, y `getSession()` revisa en la base el
     estado y la versión. La versión sube al desactivar o al cambiar o restablecer la contraseña.
   - `activo` se reemplazó por `User.estadoCuenta` (DEC-014).
-  - Que una cuenta desactivada no se muestre en ninguna pantalla (RN-GEN-05) va en el segundo MR de
-    KAN-45.
+  - Una cuenta desactivada no se muestra en ninguna pantalla (RN-GEN-05, segundo MR de KAN-45).
 
 ### HZ-33 · La reserva de plaza es opaca para ambos lados
 - **Severidad:** 🟠 Alto · **Verificado**
@@ -950,6 +965,8 @@ cuando el PM lo pida (DEC-077).
 - **Evidencia:** `src/app/p/[id]/page.tsx:37-57` no filtra `deletedAt`; el correo de baja dice que ya
   no es visible.
 - **Decisión:** DEC-069: una cuenta dada de baja o desactivada no se muestra en ninguna pantalla.
+- **Resuelto (KAN-45, RN-GEN-05):** `/p/[id]` muestra "Acceso restringido" si la cuenta no está activa,
+  salvo a su dueño.
 
 ### HZ-42 · Editar una vacante no exige empresa aprobada
 - **Severidad:** ⚪ Bajo · **Verificado en código**

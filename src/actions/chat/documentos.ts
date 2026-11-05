@@ -5,6 +5,14 @@ import { getUsuarioAutenticado } from "@/lib/auth/requireUser";
 import { obtenerOCrearPerfilComunidad, existeBloqueoBilateral } from "@/actions/comunidad/helpers";
 import { revalidatePath } from "next/cache";
 import { detectarEsPdfPorBytes, detectarTipoImagenPorBytes } from "@/lib/fileSecurity";
+import {
+    AVISO_CUENTA_NO_DISPONIBLE,
+    SELECT_VISIBILIDAD_EMPRESA,
+    SELECT_VISIBILIDAD_ESTUDIANTE,
+    USUARIO_NO_DISPONIBLE,
+    perfilVisible,
+    SELECT_VISIBILIDAD_PERFIL,
+} from "@/lib/cuentas/visibilidad";
 
 export interface SubirDocumentoInput {
     titulo: string;
@@ -31,10 +39,12 @@ export async function obtenerMisDocumentosAction() {
                 include: {
                     beneficiario: {
                         include: {
+                            estudiante: { select: SELECT_VISIBILIDAD_ESTUDIANTE },
                             empresa: {
                                 select: {
                                     id: true,
-                                    nombre_comercial: true
+                                    nombre_comercial: true,
+                                    ...SELECT_VISIBILIDAD_EMPRESA
                                 }
                             }
                         }
@@ -45,7 +55,20 @@ export async function obtenerMisDocumentosAction() {
         orderBy: { createdAt: "desc" }
     });
 
-    return documentos;
+    // RN-GEN-05: quién tiene acceso al documento es historial; una cuenta que ya no se muestra
+    // aparece como "Usuario no disponible" (el estudiante puede seguir revocándole el acceso).
+    return documentos.map(documento => ({
+        ...documento,
+        permisos: documento.permisos.map(permiso => perfilVisible(permiso.beneficiario) ? permiso : {
+            ...permiso,
+            beneficiario: {
+                id: permiso.beneficiario.id,
+                disponible: false,
+                estudiante: null,
+                empresa: permiso.beneficiario.empresa ? { nombre_comercial: USUARIO_NO_DISPONIBLE } : null
+            }
+        })
+    }));
 }
 
 /**
@@ -202,7 +225,7 @@ export async function compartirDocumentoEnChatAction(input: { documentoId: numbe
     // Verificar conversación
     const conversacion = await prisma.conversacion.findUnique({
         where: { id: input.conversacionId },
-        include: { participantes: true }
+        include: { participantes: { include: { perfil: { select: SELECT_VISIBILIDAD_PERFIL } } } }
     });
 
     if (!conversacion || conversacion.estatus !== "ACTIVA") {
@@ -217,6 +240,11 @@ export async function compartirDocumentoEnChatAction(input: { documentoId: numbe
     const contraparte = conversacion.participantes.find(p => p.perfilId !== perfilInfo.perfil.id);
     if (!contraparte) {
         return { success: false, error: "No se identificó a la empresa participante." };
+    }
+
+    // RN-GEN-05: no se comparte nada con una cuenta que ya no se muestra.
+    if (!perfilVisible(contraparte.perfil)) {
+        return { success: false, error: AVISO_CUENTA_NO_DISPONIBLE };
     }
 
     // Verificar bloqueo
@@ -363,7 +391,8 @@ export async function validarDescargaDocumentoAction(input: { permisoId: number 
             documento: true,
             conversacion: {
                 include: { participantes: true }
-            }
+            },
+            otorgadoPor: { select: SELECT_VISIBILIDAD_PERFIL }
         }
     });
 
@@ -396,6 +425,11 @@ export async function validarDescargaDocumentoAction(input: { permisoId: number 
 
     if (permiso.conversacion.estatus !== "ACTIVA") {
         return { autorizado: false, error: "La conversación ya no se encuentra activa." };
+    }
+
+    // RN-GEN-05: el documento de una cuenta que ya no se muestra deja de verse.
+    if (!perfilVisible(permiso.otorgadoPor)) {
+        return { autorizado: false, error: AVISO_CUENTA_NO_DISPONIBLE };
     }
 
     // Verificar que no haya bloqueo

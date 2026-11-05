@@ -26,6 +26,7 @@ import { obtenerEstadiasYPostulacionesAceptadasAction } from "@/actions/experien
 import { encryptId } from "@/lib/utils/encryption";
 import { calcularProgresoEstudiante } from "@/lib/perfilEstudiante";
 import { estaEncendido } from "@/lib/interruptores";
+import { EMPRESA_VISIBLE } from "@/lib/cuentas/visibilidad";
 
 interface ExperienciaResumen {
     id: number;
@@ -74,8 +75,9 @@ export default async function PerfilPage() {
         }),
         obtenerMisExperienciasAction(),
         obtenerEstadiasYPostulacionesAceptadasAction(),
+        // RN-GEN-05: solo se pueden elegir empresas que se muestran (cuenta activa y aprobada).
         prisma.empresa.findMany({
-            where: { estatus_verificacion: "APROBADA" },
+            where: EMPRESA_VISIBLE,
             select: { id: true, nombre_comercial: true, logo_url: true },
             orderBy: { nombre_comercial: "asc" },
         }),
