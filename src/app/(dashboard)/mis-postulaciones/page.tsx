@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 import PostulacionCard from "./PostulacionCard";
 import { EstatusPostulacion, EstatusVacante } from "@prisma/client";
 import { postulacionesVisibles } from "@/lib/reglasPostulacion";
+import { SELECT_EMPRESA_HISTORIAL, empresaEnHistorial } from "@/lib/cuentas/empresaEnHistorial";
 import {
     FILTROS_POSTULACIONES,
     FiltroPostulaciones,
@@ -60,7 +61,7 @@ export default async function MisPostulacionesPage(props: {
         orderBy: { createdAt: "desc" },
         include: {
             vacante: {
-                include: { empresa: true }
+                include: { empresa: { select: SELECT_EMPRESA_HISTORIAL } }
             },
             asignacionPlaza: true,
             solicitudesContacto: {
@@ -112,7 +113,11 @@ export default async function MisPostulacionesPage(props: {
         const pb = prioridadOrdenEstatus(b.vacante.estatus as EstatusVacante)
         if (pa !== pb) return pa - pb
         return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-    });
+    }).map((p) => ({
+        ...p,
+        // RN-GEN-05: una empresa que ya no se muestra aparece como "Usuario no disponible", sin logo.
+        vacante: { ...p.vacante, empresa: empresaEnHistorial(p.vacante.empresa) },
+    }));
 
     // Conteos por estatus (para los chips de filtro).
     const enProceso =

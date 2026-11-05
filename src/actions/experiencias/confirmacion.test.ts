@@ -19,14 +19,16 @@ vi.mock("@/lib/prisma", () => ({
     prisma: {
         user: { findUnique: vi.fn() },
         postulacion: { findMany: vi.fn() },
-        experienciaEstudiante: { findUnique: vi.fn(), findMany: vi.fn(), create: vi.fn() },
+        experienciaEstudiante: { findUnique: vi.fn(), findMany: vi.fn(), create: vi.fn(), update: vi.fn() },
         perfilComunidad: { findUnique: vi.fn(), create: vi.fn() },
         $transaction: transaction,
     },
 }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
-import { obtenerSolicitudesValidacionEmpresaAction, validarExperienciaInstitucionalAction } from "./confirmacion";
+import {
+    obtenerSolicitudesValidacionEmpresaAction, solicitarConfirmacionEmpresaAction, validarExperienciaInstitucionalAction,
+} from "./confirmacion";
 import { getSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 
@@ -165,5 +167,58 @@ describe("obtenerSolicitudesValidacionEmpresaAction", () => {
                 postulacionId: post.id, estatusConfirmacion: "SOLICITADA_EMPRESA", habilidades: ["Excel"],
             }),
         });
+    });
+});
+
+describe("cuentas que ya no se muestran (RN-GEN-05)", () => {
+    const usuarioEmpresa = { ...cuenta, rol: RolUsuario.EMPRESA, verifiedAt: fecha, estudiante: null, admin: null, empresa };
+    function experienciaDe(estadoCuenta: "ACTIVA" | "DESACTIVADA" | "BAJA_SOLICITADA", id: number) {
+        return {
+            ...experiencia, id, estatusConfirmacion: "SOLICITADA_EMPRESA" as const,
+            estudiante: {
+                id: estudiante.id, nombre: "Diego", apellidoPaterno: "Perez", apellidoMaterno: "Lopez",
+                matricula: "1234567890", foto_perfil_url: "/foto.png", carrera: { nombre: "TI" },
+                usuario: { estadoCuenta },
+            },
+            postulacion: { vacante: null }, confirmaciones: [],
+        };
+    }
+
+    it.each(["DESACTIVADA", "BAJA_SOLICITADA"] as const)("RN-GEN-05 la empresa ve al estudiante %s como Usuario no disponible, sin foto ni matrícula", async (estadoCuenta) => {
+        vi.mocked(prisma.user.findUnique).mockResolvedValue(usuarioEmpresa);
+        vi.mocked(prisma.experienciaEstudiante.findMany).mockImplementation((async (args: { select?: unknown }) =>
+            args.select ? [] : [experienciaDe(estadoCuenta, 50), experienciaDe("ACTIVA", 51)]) as never);
+
+        const { pendientes, historial } = await obtenerSolicitudesValidacionEmpresaAction();
+
+        expect(historial.map((e) => e.estudiante)).toEqual([
+            { id: 42, nombre: "Usuario no disponible", apellidoPaterno: "", apellidoMaterno: null, matricula: "", foto_perfil_url: null, carrera: null },
+            { id: 42, nombre: "Diego", apellidoPaterno: "Perez", apellidoMaterno: "Lopez", matricula: "1234567890", foto_perfil_url: "/foto.png", carrera: { nombre: "TI" } },
+        ]);
+        expect(pendientes).toHaveLength(2);
+        expect(JSON.stringify(historial)).not.toContain("estadoCuenta");
+    });
+
+    it("RN-GEN-05 la empresa lee el estado de la cuenta y no recibe la copia del perfil de la postulación", async () => {
+        vi.mocked(prisma.user.findUnique).mockResolvedValue(usuarioEmpresa);
+        await obtenerSolicitudesValidacionEmpresaAction();
+        const consulta = vi.mocked(prisma.experienciaEstudiante.findMany).mock.calls
+            .map(([args]) => args).find((args) => args?.include);
+        expect(consulta?.include?.estudiante).toMatchObject({ select: { usuario: { select: { estadoCuenta: true } } } });
+        expect(consulta?.include?.postulacion).toEqual({ select: { vacante: expect.anything() } });
+    });
+
+    it.each([
+        { caso: "desactivada", cambios: { usuario: { estadoCuenta: "DESACTIVADA" as const } } },
+        { caso: "con baja solicitada", cambios: { usuario: { estadoCuenta: "BAJA_SOLICITADA" as const } } },
+    ])("RN-GEN-05 el estudiante no puede pedir confirmación a una empresa $caso", async ({ cambios }) => {
+        const usuarioEstudiante = { ...cuenta, rol: RolUsuario.ESTUDIANTE, verifiedAt: fecha, estudiante, empresa: null, admin: null };
+        vi.mocked(prisma.user.findUnique).mockResolvedValue(usuarioEstudiante);
+        vi.mocked(prisma.experienciaEstudiante.findUnique).mockResolvedValue({ ...experiencia, empresa: { ...empresa, ...cambios } } as never);
+
+        expect(await solicitarConfirmacionEmpresaAction({ experienciaId: 50 })).toEqual({
+            success: false, error: "Esta cuenta ya no está disponible.",
+        });
+        expect(prisma.experienciaEstudiante.update).not.toHaveBeenCalled();
     });
 });

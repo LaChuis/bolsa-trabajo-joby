@@ -4,6 +4,11 @@ import { prisma } from "@/lib/prisma";
 import { getUsuarioAutenticado } from "@/lib/auth/requireUser";
 import { obtenerOCrearPerfilComunidad, existeBloqueoBilateral } from "@/actions/comunidad/helpers";
 import { revalidatePath } from "next/cache";
+import type { EstadoCuenta } from "@prisma/client";
+import {
+    AVISO_CUENTA_NO_DISPONIBLE, SELECT_VISIBILIDAD_ESTUDIANTE, USUARIO_NO_DISPONIBLE,
+    empresaVisible, estudianteVisible,
+} from "@/lib/cuentas/visibilidad";
 
 /**
  * El estudiante envía una solicitud de confirmación a una empresa registrada en Joby.
@@ -20,7 +25,7 @@ export async function solicitarConfirmacionEmpresaAction(input: {
 
     const exp = await prisma.experienciaEstudiante.findUnique({
         where: { id: input.experienciaId },
-        include: { empresa: true }
+        include: { empresa: { include: { usuario: { select: { estadoCuenta: true } } } } }
     });
 
     if (!exp || exp.estudianteId !== usuario.estudiante.id) {
@@ -39,6 +44,11 @@ export async function solicitarConfirmacionEmpresaAction(input: {
             success: false,
             error: "La empresa aún no se encuentra aprobada institucionalmente para emitir confirmaciones."
         };
+    }
+
+    // RN-GEN-05: no se escribe a una empresa que ya no se muestra.
+    if (!empresaVisible(exp.empresa)) {
+        return { success: false, error: AVISO_CUENTA_NO_DISPONIBLE };
     }
 
     // Verificar bloqueos entre estudiante y empresa
@@ -260,7 +270,7 @@ export async function obtenerSolicitudesValidacionEmpresaAction() {
     }
 
     // 2. Traer todas las experiencias de la empresa con sus datos enriquecidos
-    const todas = await prisma.experienciaEstudiante.findMany({
+    const experienciasLeidas = await prisma.experienciaEstudiante.findMany({
         where: { empresaId: usuario.empresa.id },
         include: {
             estudiante: {
@@ -271,11 +281,13 @@ export async function obtenerSolicitudesValidacionEmpresaAction() {
                     apellidoMaterno: true,
                     matricula: true,
                     foto_perfil_url: true,
-                    carrera: { select: { nombre: true } }
+                    carrera: { select: { nombre: true } },
+                    ...SELECT_VISIBILIDAD_ESTUDIANTE
                 }
             },
+            // Solo la vacante: la copia del perfil de la postulación no sale de aquí.
             postulacion: {
-                include: {
+                select: {
                     vacante: {
                         select: {
                             id: true,
@@ -294,18 +306,46 @@ export async function obtenerSolicitudesValidacionEmpresaAction() {
         orderBy: { updatedAt: "desc" }
     });
 
-    const pendientes = todas.filter(
+    const experiencias = experienciasLeidas.map(({ estudiante, ...experiencia }) => ({
+        ...experiencia,
+        estudiante: estudianteParaEmpresa(estudiante),
+    }));
+
+    const pendientes = experiencias.filter(
         e => e.estatusConfirmacion === "SOLICITADA_EMPRESA" ||
              e.estatusConfirmacion === "CORRECCION_SOLICITADA" ||
              (e.postulacionId !== null && e.estatusConfirmacion === "DECLARADA")
     );
-    const confirmadas = todas.filter(
+    const confirmadas = experiencias.filter(
         e => e.estatusConfirmacion === "CONFIRMADA_EMPRESA" || e.estatusConfirmacion === "CONFIRMADA_INSTITUCION"
     );
 
     return {
         pendientes,
         confirmadas,
-        historial: todas
+        historial: experiencias
+    };
+}
+
+interface EstudianteLeidoParaEmpresa {
+    id: number;
+    nombre: string;
+    apellidoPaterno: string;
+    apellidoMaterno: string | null;
+    matricula: string;
+    foto_perfil_url: string | null;
+    carrera: { nombre: string } | null;
+    usuario: { estadoCuenta: EstadoCuenta } | null;
+}
+
+/** RN-GEN-05: un estudiante que ya no se muestra queda como "Usuario no disponible", sin foto ni matrícula. */
+function estudianteParaEmpresa(estudiante: EstudianteLeidoParaEmpresa) {
+    if (estudianteVisible(estudiante)) {
+        const { id, nombre, apellidoPaterno, apellidoMaterno, matricula, foto_perfil_url, carrera } = estudiante;
+        return { id, nombre, apellidoPaterno, apellidoMaterno, matricula, foto_perfil_url, carrera };
+    }
+    return {
+        id: estudiante.id, nombre: USUARIO_NO_DISPONIBLE, apellidoPaterno: "", apellidoMaterno: null,
+        matricula: "", foto_perfil_url: null, carrera: null,
     };
 }

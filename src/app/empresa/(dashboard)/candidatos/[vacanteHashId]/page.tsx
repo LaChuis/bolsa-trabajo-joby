@@ -2,6 +2,7 @@ import { getUsuarioAutenticado } from "@/lib/auth/requireUser";
 import { EstatusEmpresa } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { esCandidaturaVisibleParaEmpresa } from "@/lib/reglasPostulacion";
+import { SELECT_VISIBILIDAD_ESTUDIANTE, estudianteVisible } from "@/lib/cuentas/visibilidad";
 import { decodeId } from "@/lib/utils/hash";
 import { notFound, redirect } from "next/navigation";
 import { ChevronLeft, Calendar } from "lucide-react";
@@ -41,7 +42,7 @@ export default async function CandidatosVacantePage({ params }: { params: Promis
                     cv_url_snapshot: true,
                     perfil_snapshot: true,
                     estudiante: {
-                        select: { id: true, nombre: true, apellidoPaterno: true, matricula: true },
+                        select: { id: true, nombre: true, apellidoPaterno: true, matricula: true, ...SELECT_VISIBILIDAD_ESTUDIANTE },
                     },
                 },
                 orderBy: { createdAt: "desc" }
@@ -57,6 +58,25 @@ export default async function CandidatosVacantePage({ params }: { params: Promis
     const postulacionesVisibles = vacante.postulaciones.filter((postulacion) =>
         esCandidaturaVisibleParaEmpresa(postulacion)
     );
+
+    // RN-GEN-05: la postulación de un estudiante que ya no se muestra queda con su estatus, pero sin
+    // nombre, matrícula, expediente ni CV ("Usuario no disponible").
+    const candidatos = postulacionesVisibles.map(({ estudiante, ...postulacion }) => estudianteVisible(estudiante)
+        ? {
+            ...postulacion,
+            disponible: true,
+            estudiante: {
+                id: estudiante.id, nombre: estudiante.nombre,
+                apellidoPaterno: estudiante.apellidoPaterno, matricula: estudiante.matricula,
+            },
+        }
+        : {
+            ...postulacion,
+            disponible: false,
+            perfil_snapshot: null,
+            cv_url_snapshot: null,
+            estudiante: { id: estudiante.id, nombre: "", apellidoPaterno: "", matricula: "" },
+        });
 
     return (
         <div className="max-w-7xl mx-auto px-6 py-12">
@@ -88,7 +108,7 @@ export default async function CandidatosVacantePage({ params }: { params: Promis
             </div>
 
             <TablaCandidatosClient
-                candidatos={postulacionesVisibles}
+                candidatos={candidatos}
                 puedeDecidir={usuario.empresa.estatus_verificacion === EstatusEmpresa.APROBADA && !vacante.procesoConcluidoAt}
             />
         </div>

@@ -44,6 +44,8 @@ interface EmpresaMin {
     nombre_comercial: string;
     logo_url?: string | null;
     estatus_verificacion?: string;
+    /** RN-GEN-05: false si la empresa ya no se muestra. */
+    disponible?: boolean;
 }
 
 interface ConfirmacionItem {
@@ -521,16 +523,18 @@ export function SeccionExperiencias({
                                                         : "Presumir en Muro 🌟"}
                                                 </JobyButton>
 
-                                                <JobyButton
-                                                    variant="outline"
-                                                    size="sm"
-                                                    onClick={() => {
-                                                        setEstadiaParaTestimonio(estadia);
-                                                        setExperienciaParaTestimonio(estadia as unknown as ExperienciaItem);
-                                                    }}
-                                                >
-                                                    Evaluar Empresa
-                                                </JobyButton>
+                                                {estadia.empresa.disponible && (
+                                                    <JobyButton
+                                                        variant="outline"
+                                                        size="sm"
+                                                        onClick={() => {
+                                                            setEstadiaParaTestimonio(estadia);
+                                                            setExperienciaParaTestimonio(estadia as unknown as ExperienciaItem);
+                                                        }}
+                                                    >
+                                                        Evaluar Empresa
+                                                    </JobyButton>
+                                                )}
                                             </div>
 
                                             {estadia.compartidaEnMuro && (

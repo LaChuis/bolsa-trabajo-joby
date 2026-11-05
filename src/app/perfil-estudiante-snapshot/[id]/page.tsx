@@ -17,13 +17,18 @@ import {
     UserCircle,
     MapPin,
     GraduationCap,
-    ExternalLink
+    ExternalLink,
+    UserX
 } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { encodeId, decodeId } from "@/lib/utils/hash";
 import ExpedienteDecisionBar from "@/components/empresa/ExpedienteDecisionBar";
 import { formatearFechaGuardada, formatearInstante } from "@/lib/fechasChetumal";
+import {
+    AVISO_CUENTA_NO_DISPONIBLE, SELECT_VISIBILIDAD_EMPRESA, SELECT_VISIBILIDAD_ESTUDIANTE, USUARIO_NO_DISPONIBLE,
+    empresaVisible, estudianteVisible,
+} from "@/lib/cuentas/visibilidad";
 
 export default async function PerfilSnapshotPage({ params }: { params: Promise<{ id: string }> }) {
     const { id } = await params;
@@ -69,7 +74,9 @@ export default async function PerfilSnapshotPage({ params }: { params: Promise<{
             perfil_snapshot: true,
             vacante_snapshot: true,
             cv_url_snapshot: true,
-            vacante: { select: { procesoConcluidoAt: true } },
+            // RN-GEN-05: solo el estado de las cuentas, para saber si se muestran; nunca el perfil vivo.
+            estudiante: { select: SELECT_VISIBILIDAD_ESTUDIANTE },
+            vacante: { select: { procesoConcluidoAt: true, empresa: { select: SELECT_VISIBILIDAD_EMPRESA } } },
         },
     });
 
@@ -81,7 +88,11 @@ export default async function PerfilSnapshotPage({ params }: { params: Promise<{
             ? `/empresa/candidatos/${encodeId(postulacion.vacanteId)}` 
             : "/mis-postulaciones";
 
-    const snap = leerSnapshotPerfil(postulacion.perfil_snapshot);
+    // RN-GEN-05: la empresa no ve el expediente de un estudiante que ya no se muestra (queda la postulación
+    // con su estatus) y el estudiante no ve el nombre de una empresa que ya no se muestra.
+    const estudianteOculto = empresa !== null && !estudianteVisible(postulacion.estudiante);
+    const empresaOculta = estudiante !== null && !empresaVisible(postulacion.vacante.empresa);
+    const snap = leerSnapshotPerfil(estudianteOculto ? null : postulacion.perfil_snapshot);
     const snapV2 = snap && "version" in snap ? snap : null;
     const esV2 = snapV2 !== null;
     const identidad = snapV2?.identidad;
@@ -128,7 +139,7 @@ export default async function PerfilSnapshotPage({ params }: { params: Promise<{
             </header>
 
             <main className="max-w-4xl mx-auto px-4 md:px-6 pt-8 w-full space-y-6">
-                {empresa?.estatus_verificacion === EstatusEmpresa.APROBADA && (
+                {empresa?.estatus_verificacion === EstatusEmpresa.APROBADA && !estudianteOculto && (
                     <ExpedienteDecisionBar
                         postulacionId={postulacion.id}
                         nombreCandidato={identidad ? `${identidad.nombre} ${identidad.apellidoPaterno}` : "Candidato"}
@@ -139,7 +150,19 @@ export default async function PerfilSnapshotPage({ params }: { params: Promise<{
                     />
                 )}
 
-                {/* Banner informativo de snapshot */}
+                {estudianteOculto ? (
+                    <div className="bg-slate-100/70 rounded-[24px] p-6 border border-slate-200/80 flex items-start gap-4 shadow-sm">
+                        <div className="p-2.5 bg-slate-200/70 rounded-xl shrink-0">
+                            <UserX className="w-5 h-5 text-slate-600" />
+                        </div>
+                        <div>
+                            <h5 className="text-xs font-black text-slate-800 uppercase tracking-wider mb-1">{USUARIO_NO_DISPONIBLE}</h5>
+                            <p className="text-[11px] font-semibold text-slate-500 leading-relaxed">
+                                {AVISO_CUENTA_NO_DISPONIBLE} Se conserva el estatus de la postulación, sin los datos del candidato.
+                            </p>
+                        </div>
+                    </div>
+                ) : (
                 <div className="bg-slate-100/70 rounded-[24px] p-6 border border-slate-200/80 flex items-start gap-4 shadow-sm">
                     <div className="p-2.5 bg-slate-200/70 rounded-xl shrink-0">
                         <Clock className="w-5 h-5 text-slate-600" />
@@ -155,13 +178,14 @@ export default async function PerfilSnapshotPage({ params }: { params: Promise<{
                         </p>
                     </div>
                 </div>
+                )}
 
                 {/* Detalles de la postulación (Vacante, estatus y fecha de envío) */}
                 <div className="bg-white rounded-[24px] p-6 border border-slate-200/80 shadow-sm grid grid-cols-1 md:grid-cols-3 gap-6">
                     <div className="space-y-1">
                         <p className="text-[10px] text-slate-400 font-black uppercase tracking-widest">Vacante Asociada</p>
                         <p className="text-sm font-black text-slate-800 leading-snug">{vacanteSnapshot?.titulo ?? "Vacante sin datos históricos"}</p>
-                        <p className="text-[11px] font-bold text-teal-600 uppercase">{vacanteSnapshot?.empresaNombre ?? "Empresa sin datos históricos"}</p>
+                        <p className="text-[11px] font-bold text-teal-600 uppercase">{empresaOculta ? USUARIO_NO_DISPONIBLE : vacanteSnapshot?.empresaNombre ?? "Empresa sin datos históricos"}</p>
                     </div>
                     <div className="space-y-1">
                         <p className="text-[10px] text-slate-400 font-black uppercase tracking-widest">Estatus de Postulación</p>
@@ -397,6 +421,7 @@ export default async function PerfilSnapshotPage({ params }: { params: Promise<{
                 )}
 
                 {/* Currículum Adjunto */}
+                {!estudianteOculto && (
                 <div className="space-y-4">
                     <h3 className="text-xs font-black text-slate-400 uppercase tracking-widest flex items-center gap-2 ml-2">
                         <ShieldCheck className="w-4 h-4 text-teal-600" />
@@ -444,6 +469,7 @@ export default async function PerfilSnapshotPage({ params }: { params: Promise<{
                         </div>
                     )}
                 </div>
+                )}
             </main>
         </div>
     );
