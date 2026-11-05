@@ -202,12 +202,12 @@ export default function TablaCandidatosClient({
                                                     c.estatus === EstatusPostulacion.EN_REVISION && "bg-indigo-50 text-indigo-700 border-indigo-200",
                                                     c.estatus === EstatusPostulacion.ACEPTADA && "bg-emerald-50 text-emerald-700 border-emerald-200",
                                                     c.estatus === EstatusPostulacion.RECHAZADA && "bg-slate-100 text-slate-500 border-slate-200",
-                                                    c.estatus === EstatusPostulacion.CANCELADA && "bg-rose-50 text-rose-700 border-rose-200"
+                                                    c.estatus === EstatusPostulacion.CANCELADA && "bg-destructive/10 text-destructive border-destructive/20"
                                                 )}>
                                                     {c.estatus === EstatusPostulacion.ACEPTADA ? "SELECCIONADO" : c.estatus}
                                                 </span>
                                                 {c.canceladaPorBaja && (
-                                                    <p className="mt-1.5 text-[11px] font-semibold text-slate-500">{MOTIVO_CANCELADA_POR_BAJA}</p>
+                                                    <p className="mt-1.5 text-[11px] font-semibold text-muted-foreground">{MOTIVO_CANCELADA_POR_BAJA}</p>
                                                 )}
                                             </td>
 

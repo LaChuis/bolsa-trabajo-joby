@@ -562,6 +562,8 @@ suite("Phase2/Phase3 PostgreSQL real: locks, CAS, worker and outbox", () => {
             expect(boxes).toHaveLength(selection.success ? 3 : 2);
             expect(boxes.every((box) => box.estado === "OMITIDO")).toBe(true);
             expect(await prisma.asignacionPlaza.count({ where: { postulacionId: postId } })).toBe(0);
+            // RN-NOT-03: the company only hears about it in its bell, with no email
+            expect(await prisma.outboxEvento.count({ where: { destinatarioEmail: f.company.correo, tipo: "AVISO_EMPRESA" } })).toBe(0);
             const occupied = await prisma.asignacionPlaza.count({ where: { vacanteId: f.vacancy.id, OR: [
                 { estatus: "CONFIRMADA" }, { estatus: "RESERVADA", expiraAt: { gt: new Date() } },
             ] } });

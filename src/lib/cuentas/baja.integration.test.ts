@@ -30,11 +30,18 @@ vi.mock("@/lib/prisma", async () => {
     return { prisma: runtime.client };
 });
 vi.mock("@/lib/session", () => ({ getSession: vi.fn(async () => runtime.sesion), createSession: vi.fn() }));
+vi.mock("@/lib/auth/requireUser", () => ({
+    getUsuarioAutenticado: vi.fn(async () => runtime.sesion && runtime.client!.user.findUnique({
+        where: { id: runtime.sesion.userId }, include: { estudiante: true, empresa: true, admin: true },
+    })),
+}));
 vi.mock("@/lib/mail", () => ({ sendEmail: vi.fn(async () => ({ success: true })) }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn(), unstable_cache: (fn: unknown) => fn }));
 vi.mock("next/headers", () => ({ cookies: vi.fn(async () => ({ get: () => undefined, delete: vi.fn() })), headers: vi.fn(async () => ({ get: () => null })) }));
 
 import { suspenderCuentaEstudiante } from "@/actions/perfil/cuenta";
+import { reactivarPostulacionAction } from "@/actions/postulaciones";
+import { AVISO_CANCELADA_CON_LA_CUENTA } from "@/lib/reglasPostulacion";
 import { borrarCuentasProgramadas } from "@/lib/tareaDiaria/cuentasProgramadas";
 import { hoyEnChetumal } from "@/lib/fechasChetumal";
 
@@ -51,6 +58,7 @@ describe.skipIf(!runtime.url)("baja del estudiante y borrado a los 15 días en P
 
     async function limpiar() {
         await db().reporte.deleteMany({ where: { claveDeduplicacion: { startsWith: PREFIJO } } });
+        await db().passwordResetToken.deleteMany({ where: { email: { contains: PREFIJO } } });
         await db().publicacion.deleteMany({ where: { contenido: { startsWith: PREFIJO } } });
         await db().conversacion.deleteMany({ where: { vacante: { titulo: { startsWith: PREFIJO } } } });
         await db().postulacion.deleteMany({ where: { vacante: { titulo: { startsWith: PREFIJO } } } });
@@ -97,6 +105,14 @@ describe.skipIf(!runtime.url)("baja del estudiante y borrado a los 15 días en P
         await postular("enviada", "ENVIADA", hace(60));
         await postular("revision", "EN_REVISION", hace(60));
         const { v: vSeleccion, p: pSeleccion } = await postular("seleccionada", "ACEPTADA", hace(60));
+        await db().asignacionPlaza.create({ data: {
+            vacanteId: vSeleccion.id, postulacionId: pSeleccion.id, estatus: "RESERVADA", expiraAt: new Date(Date.now() + 86400000),
+        } });
+        // Otra seleccionada que ya había declinado su oferta: su asignación es historial
+        const { v: vDeclinada, p: pDeclinada } = await postular("declinada", "ACEPTADA", hace(60));
+        await db().asignacionPlaza.create({ data: {
+            vacanteId: vDeclinada.id, postulacionId: pDeclinada.id, estatus: "DECLINADA", expiraAt: hace(10), respondidaAt: hace(20),
+        } });
         await postular("rechazada", "RECHAZADA", hace(60));
         await postular("gracia", "ENVIADA", new Date(Date.now() + 3 * 60 * 1000));
 
@@ -138,10 +154,39 @@ describe.skipIf(!runtime.url)("baja del estudiante y borrado a los 15 días en P
         await db().reporte.create({ data: {
             tipoDestino: "PERFIL_ESTUDIANTE", tipo: "SPAM", perfilReportadoId: perfilAna.id, claveDeduplicacion: `${PREFIJO}-recibido`,
             denunciantePerfilId: perfilEmpresa.id, denuncianteUsuarioId: empresa.id,
+            evidencia: { create: { contenidoTexto: "Estudiante: Ana Baja. Carrera: TI", metadatosSnapshot: { estudianteId: ids.estudiante } } },
+        } });
+        await db().reporte.create({ data: {
+            tipoDestino: "PUBLICACION", tipo: "SPAM", publicacionId: suya.id, claveDeduplicacion: `${PREFIJO}-su-publicacion`,
+            denunciantePerfilId: perfilEmpresa.id, denuncianteUsuarioId: empresa.id,
+            evidencia: { create: { contenidoTexto: `${PREFIJO} de Ana`, metadatosSnapshot: { autorNombre: "Ana Baja", version: 1 } } },
+        } });
+        // Su testimonio de una estadía, reportado por la empresa
+        const experiencia = await db().experienciaEstudiante.create({ data: {
+            estudianteId: ids.estudiante, perfilId: perfilAna.id, empresaId: empresa.empresa!.id, puestoFuncion: "Soporte", fechaInicio: hace(60 * 24 * 90),
+        } });
+        const testimonio = await db().testimonioEmpresa.create({ data: {
+            empresaId: empresa.empresa!.id, estudianteId: ids.estudiante, experienciaId: experiencia.id,
+            calidadAprendizaje: 4, apoyoTutorEmpresarial: 4, ambienteLaboral: 4, cumplimientoApoyos: 4,
+        } });
+        await db().reporte.create({ data: {
+            tipoDestino: "TESTIMONIO_EMPRESA", tipo: "SPAM", testimonioId: testimonio.id, claveDeduplicacion: `${PREFIJO}-testimonio`,
+            denunciantePerfilId: perfilEmpresa.id, denuncianteUsuarioId: empresa.id,
+        } });
+        // Reacciona y comparte la publicación de la empresa
+        await db().reaccionPublicacion.create({ data: { publicacionId: deEmpresa.id, perfilId: perfilAna.id } });
+        await db().compartidoPublicacion.create({ data: { publicacionId: deEmpresa.id, actorPerfilId: perfilAna.id, plataforma: "LINK_COPIADO" } });
+        await db().publicacion.update({ where: { id: deEmpresa.id }, data: { conteoReacciones: 1, conteoCompartidos: 1 } });
+        await db().seguimiento.create({ data: { seguidorPerfilId: perfilAna.id, seguidoPerfilId: perfilEmpresa.id } });
+        // Su enlace de recuperación y un correo suyo en cola
+        await db().passwordResetToken.create({ data: { email: correo("ana"), tokenHash: `${PREFIJO}-hash`, expiresAt: new Date(Date.now() + 60000) } });
+        await db().outboxEvento.create({ data: {
+            tipo: "CAMBIO_ESTATUS", destinatarioEmail: correo("ana"), destinatarioNombre: "Ana Baja", asunto: "Prueba", titulo: "Prueba",
+            mensaje: "Hola Ana", claveDeduplicacion: `${PREFIJO}-outbox-ana`, estado: "ENVIADO",
         } });
         Object.assign(ids, {
             conversacion: conversacion.id, documento: documento.id, permiso: permiso.id, suya: suya.id, comentario: comentario.id,
-            perfilEmpresa: perfilEmpresa.id, solicitud: solicitud.id,
+            perfilEmpresa: perfilEmpresa.id, solicitud: solicitud.id, deEmpresa: deEmpresa.id, testimonio: testimonio.id,
         });
     });
 
@@ -161,17 +206,32 @@ describe.skipIf(!runtime.url)("baja del estudiante y borrado a los 15 días en P
             expect(await estatus(clave)).toMatchObject({ estatus: "CANCELADA", motivoResolucion: "BAJA_ESTUDIANTE" });
         }
         expect((await estatus("seleccionada")).estatus).toBe("ACEPTADA");
+        expect((await estatus("declinada")).estatus).toBe("ACEPTADA");
         expect((await estatus("rechazada")).estatus).toBe("RECHAZADA");
-        expect(await db().postulacion.count({ where: { estudianteId: ids.estudiante } })).toBe(5);
+        expect(await db().postulacion.count({ where: { estudianteId: ids.estudiante } })).toBe(6);
 
-        const aviso = await db().notificacion.findFirst({ where: { usuarioId: ids.empresaUsuario, titulo: "Una persona seleccionada ya no está disponible" } });
-        expect(aviso?.mensaje).toContain("ya no está disponible en Joby");
+        // La plaza reservada se libera; la declinada queda como historial
+        expect(await db().asignacionPlaza.findUnique({ where: { postulacionId: ids.seleccionada } })).toBeNull();
+        expect((await db().asignacionPlaza.findUniqueOrThrow({ where: { postulacionId: ids.declinada } })).estatus).toBe("DECLINADA");
+        // Un solo aviso a la empresa, en su campana y sin el nombre; ninguno por la que ya había declinado
+        const avisos = await db().notificacion.findMany({ where: { usuarioId: ids.empresaUsuario } });
+        expect(avisos.map((a) => a.titulo)).toEqual(["Plaza liberada"]);
+        expect(avisos[0].mensaje).toContain("ya no está disponible en Joby");
+        expect(avisos[0].mensaje).not.toContain("Ana");
         // RN-NOT-03: a la empresa no le llega correo por esto
         expect(await db().outboxEvento.count({ where: { destinatarioEmail: correo("empresa") } })).toBe(0);
         expect((await db().user.findUniqueOrThrow({ where: { id: ids.ana } })).estadoCuenta).toBe("BAJA_SOLICITADA");
     });
 
-    it("RN-CTA-19 HZ-37 HZ-65 a los 15 días se borra la cuenta aunque tenga chat, documentos, publicaciones y reportes", async () => {
+    it("RN-POS-03 RN-CTA-19 al reactivar la cuenta, la postulación cancelada con la baja no se reactiva aunque siga en su gracia", async () => {
+        await db().user.update({ where: { id: ids.ana }, data: { estadoCuenta: "ACTIVA", deletedAt: null, scheduledDeletionAt: null } });
+        expect(await reactivarPostulacionAction(ids.gracia)).toEqual({ error: AVISO_CANCELADA_CON_LA_CUENTA });
+        expect((await db().postulacion.findUniqueOrThrow({ where: { id: ids.gracia } })).estatus).toBe("CANCELADA");
+        // Vuelve a pedir su baja para la prueba del borrado
+        await db().user.update({ where: { id: ids.ana }, data: { estadoCuenta: "BAJA_SOLICITADA", deletedAt: new Date() } });
+    });
+
+    it("RN-CTA-19 HZ-37 HZ-65 a los 15 días se borra la cuenta aunque tenga chat, documentos, publicaciones, un testimonio reportado y reacciones", async () => {
         await db().user.update({ where: { id: ids.ana }, data: { scheduledDeletionAt: hace(60 * 48) } });
         const hoy = hoyEnChetumal();
         const resultado = await borrarCuentasProgramadas({ hoy, presupuesto: { agotado: () => false } });
@@ -180,13 +240,21 @@ describe.skipIf(!runtime.url)("baja del estudiante y borrado a los 15 días en P
         expect(await db().estudiante.findUnique({ where: { id: ids.estudiante } })).toBeNull();
         expect(await db().documentoEstudiante.findUnique({ where: { id: ids.documento } })).toBeNull();
         expect(await db().permisoDocumento.findUnique({ where: { id: ids.permiso } })).toBeNull();
+        // Su testimonio se borra con la cuenta; el reporte sobre él se conserva
+        expect(await db().testimonioEmpresa.findUnique({ where: { id: ids.testimonio } })).toBeNull();
+        expect(await db().reporte.findUniqueOrThrow({ where: { claveDeduplicacion: `${PREFIJO}-testimonio` } })).toMatchObject({ testimonioId: null });
+        // Sus reacciones y compartidos se borran y los contadores bajan
+        expect(await db().publicacion.findUniqueOrThrow({ where: { id: ids.deEmpresa } })).toMatchObject({ conteoReacciones: 0, conteoCompartidos: 0 });
+        // Su correo ya no queda en la cola ni en un enlace de recuperación
+        expect(await db().outboxEvento.count({ where: { destinatarioEmail: correo("ana") } })).toBe(0);
+        expect(await db().passwordResetToken.count({ where: { email: correo("ana") } })).toBe(0);
     });
 
     it("RN-CTA-12 las postulaciones se conservan sin estudiante, sin copia del perfil y sin CV", async () => {
         const conservadas = await db().postulacion.findMany({
-            where: { id: { in: ["enviada", "revision", "seleccionada", "rechazada", "gracia"].map((c) => ids[c]) } },
+            where: { id: { in: ["enviada", "revision", "seleccionada", "declinada", "rechazada", "gracia"].map((c) => ids[c]) } },
         });
-        expect(conservadas).toHaveLength(5);
+        expect(conservadas).toHaveLength(6);
         for (const p of conservadas) {
             expect(p).toMatchObject({ estudianteId: null, cv_url_snapshot: null, perfil_snapshot: null });
         }
@@ -199,10 +267,16 @@ describe.skipIf(!runtime.url)("baja del estudiante y borrado a los 15 días en P
             ["¿Puedes el lunes?", false, null],
             ["Sí, ahí estaré", true, null],
         ]);
-        expect(await db().solicitudContacto.findUniqueOrThrow({ where: { id: ids.solicitud } })).toMatchObject({ receptorPerfilId: null });
+        expect(await db().solicitudContacto.findUniqueOrThrow({ where: { id: ids.solicitud } })).toMatchObject({
+            receptorPerfilId: null, mensaje: "Invitación de chat a un estudiante que se dio de baja.",
+        });
         expect(await db().publicacion.findUniqueOrThrow({ where: { id: ids.suya } })).toMatchObject({ autorPerfilId: null, creadoPorUsuarioId: null });
         expect(await db().comentarioPublicacion.findUniqueOrThrow({ where: { id: ids.comentario } })).toMatchObject({ autorPerfilId: null, autorUsuarioId: null });
         expect(await db().reporte.findUniqueOrThrow({ where: { claveDeduplicacion: `${PREFIJO}-hecho` } })).toMatchObject({ denunciantePerfilId: null, denuncianteUsuarioId: null });
-        expect(await db().reporte.findUniqueOrThrow({ where: { claveDeduplicacion: `${PREFIJO}-recibido` } })).toMatchObject({ perfilReportadoId: null });
+        const recibido = await db().reporte.findUniqueOrThrow({ where: { claveDeduplicacion: `${PREFIJO}-recibido` }, include: { evidencia: true } });
+        expect(recibido).toMatchObject({ perfilReportadoId: null, evidencia: { contenidoTexto: "Estudiante dado de baja", metadatosSnapshot: {} } });
+        // La evidencia de su publicación reportada conserva el texto, pero no su nombre
+        const deSuPublicacion = await db().reporteEvidencia.findFirstOrThrow({ where: { reporte: { claveDeduplicacion: `${PREFIJO}-su-publicacion` } } });
+        expect(deSuPublicacion).toMatchObject({ contenidoTexto: `${PREFIJO} de Ana`, metadatosSnapshot: { autorNombre: "Estudiante dado de baja", version: 1 } });
     });
 });

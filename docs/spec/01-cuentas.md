@@ -128,7 +128,7 @@ solicitudes. Desde KAN-45 cierra todas las sesiones abiertas (RN-CTA-17).
 ### 1.7 Baja y ciclo de vida
 | Quién | Qué existe hoy |
 |---|---|
-| Estudiante | Puede **suspender** su cuenta con su contraseña (`perfil/cuenta.ts:188-266`): **borra sus postulaciones**, libera plazas, avisa a las empresas y programa el borrado definitivo a 15 días. Puede reactivar antes |
+| Estudiante | Puede **suspender** su cuenta con su contraseña (`suspenderCuentaEstudiante`): cancela sus postulaciones en proceso sin borrarlas, libera sus plazas, avisa a las empresas en su campana y programa el borrado definitivo a 15 días. Puede reactivar antes (KAN-34, RN-CTA-12) |
 | Empresa | ⬜ No puede darse de baja |
 | Admin | ⬜ No hay baja. Los admins se crean solo con `src/scripts/seed-admin.ts`, que exige `ADMIN_EMAIL` y `ADMIN_PASSWORD`: no hay contraseña por defecto y no la muestra en pantalla (KAN-31) |
 | La escuela sobre otros | Desactiva y reactiva cuentas de estudiantes y empresas desde la sección Estudiantes y la ficha de la empresa (KAN-45, RN-CTA-11). No da de baja a nadie |
@@ -357,8 +357,11 @@ El texto de `/configuracion` y el correo de baja describen este comportamiento.
   con el motivo `BAJA_ESTUDIANTE` (`cerrarProcesosEstudiante`, la misma que usa la desactivación). Las
   invitaciones de chat pendientes de esas postulaciones vencen.
 - Una postulación Seleccionada se conserva y la empresa recibe en su campana «La persona que seleccionaste
-  para «…» ya no está disponible en Joby.», sin correo (RN-NOT-03). Si ya recibió el aviso de la plaza
-  liberada, no recibe otro. Mientras existan las plazas (KAN-41), la plaza se libera como antes.
+  para «…» ya no está disponible en Joby.», sin correo (RN-NOT-03). Mientras existan las plazas (KAN-41),
+  si tenía la plaza confirmada o la reserva vigente, la plaza se libera como antes (se borra su
+  asignación y, si hace falta, se reabre la vacante) y la empresa recibe en su lugar «Plaza liberada»,
+  también solo en la campana y sin el nombre del estudiante. Si ya había declinado o dejado vencer la
+  oferta, su asignación se queda como historial y la empresa no recibe otro aviso.
 - En «Candidatos», la empresa ve las canceladas por la baja que ya tenía, con «El estudiante se dio de
   baja», y al estudiante como «Usuario no disponible». La que estaba en sus 5 minutos de gracia nunca le
   aparece.
@@ -473,10 +476,16 @@ Decisión: 🟢 Aprobada (DEC-010, DEC-014, DEC-080, DEC-081) · Código: ✅ Cu
 - **Entonces** la cuenta, su perfil, CV y fotos se borran; para volver debe registrarse de nuevo
 
 **Cómo se cumple (KAN-34):** la tarea diaria (`borrarCuentasProgramadas`) borra la cuenta en la corrida
-del día siguiente al último día que promete el aviso (DEC-081). Antes deja sin autor, en instrucciones
-aparte, lo que se conserva: mensajes, invitaciones de chat, publicaciones, comentarios y reportes
-(DEC-080), y borra sus documentos compartidos. Si una cuenta falla, las demás siguen. Al reactivar, lo que
-se canceló con la baja sigue cancelado (RN-POS-03).
+del día siguiente al último día que promete el aviso (DEC-081). Antes (`conservarSinAutor`):
+- deja sin autor, en instrucciones aparte, lo que se conserva: mensajes, invitaciones de chat,
+  publicaciones, comentarios y reportes (DEC-080);
+- quita su nombre de la evidencia de moderación y del texto de sus invitaciones;
+- borra sus documentos compartidos, sus correos en cola y su enlace de recuperación;
+- desliga de su testimonio los reportes que se le hicieron, porque el testimonio se borra con la cuenta;
+- descuenta sus reacciones y compartidos de las publicaciones de otros.
+
+Si una cuenta falla, las demás siguen. Al reactivar, lo que se canceló con la baja sigue cancelado
+(RN-POS-03).
 
 ### RN-CTA-20 · Solo la escuela corrige la matrícula; el registro pide confirmarla
 Decisión: 🟢 Aprobada (DEC-013; pantalla: DEC-045, RN-ADM-09) · Código: 🟠 Parcial (bloqueada para el estudiante; nadie puede corregirla; el registro no pide confirmación)

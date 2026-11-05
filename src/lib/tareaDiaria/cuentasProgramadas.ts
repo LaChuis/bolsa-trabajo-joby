@@ -4,6 +4,10 @@ import { inicioDelDiaEnChetumal, type FechaCalendario } from "@/lib/fechasChetum
 import { bloquearCascadasCuenta, bloquearCuentaCascada, omitirOutboxCuenta } from "@/lib/postulaciones/cascadasCuenta";
 import { ErrorProcesoSeleccion, ejecutarTransaccionSeleccion } from "@/lib/postulaciones/transaccion";
 import { recorrerPorLotes, type ContextoTrabajo, type ResultadoElemento } from "./lotes";
+import { ESTUDIANTE_DADO_DE_BAJA } from "@/lib/cuentas/visibilidad";
+
+/** RN-CTA-19: el texto de una invitación de chat conservada, sin el nombre del estudiante. */
+export const TEXTO_INVITACION_SIN_DESTINATARIO = "Invitación de chat a un estudiante que se dio de baja.";
 
 type CuentaProgramada = Pick<User, "id" | "scheduledDeletionAt" | "updatedAt">;
 
@@ -16,38 +20,87 @@ export function corteCuentasProgramadas(hoy: FechaCalendario): Date {
 }
 
 /**
- * RN-CTA-19 (DEC-010): se borran la cuenta, el perfil, el CV y las fotos (los archivos viven en la base).
- * RN-CTA-12 (DEC-009): sus postulaciones se conservan sin datos personales, sin copia del perfil ni CV, y
- * la empresa las ve como "Estudiante dado de baja". Sus conversaciones, mensajes, publicaciones,
- * comentarios y reportes se conservan sin autor (PM, 2026-11-05); sus documentos compartidos se borran.
+ * Prepara el borrado de la cuenta en instrucciones aparte (RN-CTA-19, DEC-080):
+ * - deja sin autor lo que se conserva: mensajes, invitaciones de chat, publicaciones, comentarios y
+ *   reportes. En una sola cascada, PostgreSQL pondría en null dos llaves de la misma fila (un mensaje tiene
+ *   emisor usuario y emisor perfil) y rechaza el borrado (`Mensaje_*_fkey`); los `SET NULL` del esquema
+ *   quedan de respaldo;
+ * - borra los permisos de sus documentos, que se borran con su perfil;
+ * - quita su nombre de lo que se conserva: la evidencia de moderación y el texto de sus invitaciones;
+ * - borra sus correos en cola y su enlace de recuperación;
+ * - descuenta sus reacciones y compartidos de las publicaciones de otros, porque se borran en cascada.
  */
-/**
- * Deja sin autor, en instrucciones aparte y antes de borrar la cuenta, lo que se conserva del estudiante.
- * Si se dejara a la cascada, PostgreSQL pondría en null dos llaves de la misma fila (un mensaje tiene
- * emisor usuario y emisor perfil) en una sola instrucción y rechaza el borrado (`Mensaje_*_fkey`). Los
- * `SET NULL` del esquema quedan de respaldo.
- */
-async function conservarSinAutor(tx: Prisma.TransactionClient, usuarioId: number) {
-    const perfil = await tx.perfilComunidad.findFirst({ where: { estudiante: { usuarioId } }, select: { id: true } });
-    const perfilId = perfil?.id ?? null;
-    const porUsuarioOPerfil = <U extends string, P extends string>(campoUsuario: U, campoPerfil: P) => ({
-        OR: [{ [campoUsuario]: usuarioId }, ...(perfilId ? [{ [campoPerfil]: perfilId }] : [])],
-    }) as { OR: Array<Record<U | P, number>> };
+async function conservarSinAutor(tx: Prisma.TransactionClient, usuarioId: number, correo: string) {
+    const estudiante = await tx.estudiante.findUnique({
+        where: { usuarioId }, select: { id: true, perfilComunidad: { select: { id: true } } },
+    });
+    const perfilId = estudiante?.perfilComunidad?.id ?? null;
+    const usuarioOPerfil = <W>(porUsuario: W, porPerfil: W): { OR: W[] } => ({ OR: perfilId ? [porUsuario, porPerfil] : [porUsuario] });
 
     if (perfilId) {
+        // La evidencia de moderación se conserva sin su nombre (antes de quitar el autor, que la ubica)
+        await tx.$executeRaw`
+            UPDATE "ReporteEvidencia" e
+            SET "contenidoTexto" = ${ESTUDIANTE_DADO_DE_BAJA}, "metadatosSnapshot" = '{}'::jsonb
+            FROM "Reporte" r
+            WHERE e."reporteId" = r.id AND r."perfilReportadoId" = ${perfilId}`;
+        await tx.$executeRaw`
+            UPDATE "ReporteEvidencia" e
+            SET "metadatosSnapshot" = jsonb_set(e."metadatosSnapshot", '{autorNombre}', to_jsonb(${ESTUDIANTE_DADO_DE_BAJA}::text))
+            FROM "Reporte" r JOIN "Publicacion" p ON p.id = r."publicacionId"
+            WHERE e."reporteId" = r.id AND p."autorPerfilId" = ${perfilId} AND e."metadatosSnapshot" ? 'autorNombre'`;
+        // Sus reacciones y compartidos se borran con su perfil: los contadores de los demás bajan
+        await tx.$executeRaw`
+            UPDATE "Publicacion" p SET "conteoReacciones" = GREATEST(p."conteoReacciones" - r.n, 0)
+            FROM (SELECT "publicacionId", COUNT(*)::int AS n FROM "ReaccionPublicacion" WHERE "perfilId" = ${perfilId} GROUP BY 1) r
+            WHERE p.id = r."publicacionId"`;
+        await tx.$executeRaw`
+            UPDATE "Publicacion" p SET "conteoCompartidos" = GREATEST(p."conteoCompartidos" - c.n, 0)
+            FROM (SELECT "publicacionId", COUNT(*)::int AS n FROM "CompartidoPublicacion" WHERE "actorPerfilId" = ${perfilId} GROUP BY 1) c
+            WHERE p.id = c."publicacionId"`;
         // Sus documentos se borran (RN-CTA-19); los mensajes que los mostraban se quedan sin documento
         await tx.permisoDocumento.deleteMany({ where: { OR: [{ otorgadoPorPerfilId: perfilId }, { beneficiarioPerfilId: perfilId }] } });
         await tx.reporte.updateMany({ where: { perfilReportadoId: perfilId }, data: { perfilReportadoId: null } });
         await tx.solicitudContacto.updateMany({ where: { emisorPerfilId: perfilId }, data: { emisorPerfilId: null } });
-        await tx.solicitudContacto.updateMany({ where: { receptorPerfilId: perfilId }, data: { receptorPerfilId: null } });
+        await tx.solicitudContacto.updateMany({
+            where: { receptorPerfilId: perfilId },
+            data: { receptorPerfilId: null, mensaje: TEXTO_INVITACION_SIN_DESTINATARIO },
+        });
     }
-    await tx.mensaje.updateMany({ where: porUsuarioOPerfil("emisorUsuarioId", "emisorPerfilId"), data: { emisorUsuarioId: null, emisorPerfilId: null } });
-    await tx.comentarioPublicacion.updateMany({ where: porUsuarioOPerfil("autorUsuarioId", "autorPerfilId"), data: { autorUsuarioId: null, autorPerfilId: null } });
-    await tx.publicacion.updateMany({ where: porUsuarioOPerfil("creadoPorUsuarioId", "autorPerfilId"), data: { creadoPorUsuarioId: null, autorPerfilId: null } });
-    await tx.publicacionGrupoCarrera.updateMany({ where: porUsuarioOPerfil("autorUsuarioId", "autorPerfilId"), data: { autorUsuarioId: null, autorPerfilId: null } });
-    await tx.reporte.updateMany({ where: porUsuarioOPerfil("denuncianteUsuarioId", "denunciantePerfilId"), data: { denuncianteUsuarioId: null, denunciantePerfilId: null } });
+    if (estudiante) {
+        // Sus testimonios se borran con su cuenta, como antes; los reportes sobre ellos se conservan
+        await tx.reporte.updateMany({ where: { testimonio: { estudianteId: estudiante.id } }, data: { testimonioId: null } });
+    }
+    await tx.mensaje.updateMany({
+        where: usuarioOPerfil<Prisma.MensajeWhereInput>({ emisorUsuarioId: usuarioId }, { emisorPerfilId: perfilId }),
+        data: { emisorUsuarioId: null, emisorPerfilId: null },
+    });
+    await tx.comentarioPublicacion.updateMany({
+        where: usuarioOPerfil<Prisma.ComentarioPublicacionWhereInput>({ autorUsuarioId: usuarioId }, { autorPerfilId: perfilId }),
+        data: { autorUsuarioId: null, autorPerfilId: null },
+    });
+    await tx.publicacion.updateMany({
+        where: usuarioOPerfil<Prisma.PublicacionWhereInput>({ creadoPorUsuarioId: usuarioId }, { autorPerfilId: perfilId }),
+        data: { creadoPorUsuarioId: null, autorPerfilId: null },
+    });
+    await tx.publicacionGrupoCarrera.updateMany({
+        where: usuarioOPerfil<Prisma.PublicacionGrupoCarreraWhereInput>({ autorUsuarioId: usuarioId }, { autorPerfilId: perfilId }),
+        data: { autorUsuarioId: null, autorPerfilId: null },
+    });
+    await tx.reporte.updateMany({
+        where: usuarioOPerfil<Prisma.ReporteWhereInput>({ denuncianteUsuarioId: usuarioId }, { denunciantePerfilId: perfilId }),
+        data: { denuncianteUsuarioId: null, denunciantePerfilId: null },
+    });
+    // Sus correos en cola y su enlace de recuperación llevan su correo
+    await tx.outboxEvento.deleteMany({ where: { destinatarioEmail: correo } });
+    await tx.passwordResetToken.deleteMany({ where: { email: correo } });
 }
 
+/**
+ * RN-CTA-19 (DEC-010): se borran la cuenta, el perfil, el CV y las fotos (los archivos viven en la base).
+ * RN-CTA-12 (DEC-009): sus postulaciones se conservan sin datos personales, sin copia del perfil ni CV, y
+ * la empresa las ve como "Estudiante dado de baja". Lo demás que se conserva, en `conservarSinAutor`.
+ */
 async function borrarCuentaProgramada(candidato: CuentaProgramada, corte: Date): Promise<ResultadoElemento> {
     const borrada = await ejecutarTransaccionSeleccion(async (tx) => {
         const actual = await bloquearCuentaCascada(tx, candidato.id);
@@ -61,7 +114,7 @@ async function borrarCuentaProgramada(candidato: CuentaProgramada, corte: Date):
             where: { estudiante: { usuarioId: candidato.id } },
             data: { cv_url_snapshot: null, perfil_snapshot: Prisma.DbNull },
         });
-        await conservarSinAutor(tx, candidato.id);
+        await conservarSinAutor(tx, candidato.id, actual.correo);
         const resultado = await tx.user.deleteMany({ where: {
             id: candidato.id,
             estadoCuenta: "BAJA_SOLICITADA",

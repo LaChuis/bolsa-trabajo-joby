@@ -2,7 +2,6 @@ import { EstadoCuenta, EstatusVacante, Prisma } from "@prisma/client";
 import { fechaLimiteVigente } from "@/lib/fechasChetumal";
 import { codigoVencido } from "@/lib/registro/registroPendiente";
 import { ErrorProcesoSeleccion, ejecutarTransaccionSeleccion } from "./transaccion";
-import { nombreEstudianteOBaja } from "@/lib/cuentas/visibilidad";
 
 export async function bloquearCuentaCascada(tx: Prisma.TransactionClient, usuarioId: number) {
     await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${usuarioId} FOR UPDATE`;
@@ -64,6 +63,7 @@ export async function omitirOutboxCuenta(tx: Prisma.TransactionClient, postulaci
  * cerrada por CUPO_CUBIERTO y la plaza liberada era confirmada, se reabre:
  * ABIERTA si la fecha sigue vigente, VENCIDA si ya paso (la empresa decide si extiende) y
  * PAUSADA si la empresa no esta APROBADA. Los candidatos ya rechazados por cupo no se tocan.
+ * El aviso va solo a la campana de la empresa (RN-NOT-03) y no nombra al estudiante (DEC-069).
  * Requiere que bloquearCascadasCuenta ya haya bloqueado Empresa -> Vacante -> Postulacion -> Asignacion.
  * Devuelve las postulaciones cuya empresa ya recibió este aviso.
  */
@@ -77,10 +77,9 @@ export async function liberarPlazasPorSuspensionEstudiante(
         },
         orderBy: { id: "asc" },
         include: {
-            postulacion: { select: { estudiante: { select: { nombre: true, apellidoPaterno: true } } } },
             vacante: { include: { empresa: { select: {
-                nombre_comercial: true, estatus_verificacion: true,
-                usuario: { select: { id: true, correo: true, estadoCuenta: true } },
+                estatus_verificacion: true,
+                usuario: { select: { id: true, estadoCuenta: true } },
             } } } },
         },
     });
@@ -114,7 +113,6 @@ export async function liberarPlazasPorSuspensionEstudiante(
             }
         }
 
-        const nombre = nombreEstudianteOBaja(asignacion.postulacion.estudiante);
         const plaza = asignacion.estatus === "CONFIRMADA" ? "su plaza confirmada" : "su reserva de plaza";
         const detalle = estatusReapertura === EstatusVacante.ABIERTA
             ? " La vacante se reabrió y vuelve a recibir postulaciones."
@@ -123,8 +121,8 @@ export async function liberarPlazasPorSuspensionEstudiante(
                 : estatusReapertura === EstatusVacante.PAUSADA
                     ? " La vacante se reabrió en pausa."
                     : " Ese lugar vuelve a estar disponible.";
-        const titulo = estatusReapertura ? "Plaza liberada: vacante reabierta" : "Plaza liberada por suspensión de cuenta";
-        const mensaje = `${nombre} suspendió su cuenta y ${plaza} en "${vacante.titulo}" quedó liberada.${detalle}`;
+        const titulo = estatusReapertura ? "Plaza liberada: vacante reabierta" : "Plaza liberada";
+        const mensaje = `La persona que tenía ${plaza} en «${vacante.titulo}» ya no está disponible en Joby, así que quedó liberada.${detalle}`;
 
         await tx.notificacion.create({ data: {
             usuarioId: empresa.usuario.id, titulo, mensaje, enlace: "/empresa/vacantes", tipo: "GENERAL",
@@ -135,15 +133,6 @@ export async function liberarPlazasPorSuspensionEstudiante(
             ON CONFLICT ("usuarioId")
             DO UPDATE SET "revision" = "BandejaEstado"."revision" + 1, "updatedAt" = NOW()
         `;
-        // Sin postulacionId: el correo no depende de la postulacion, que pasa a CANCELADA o se conserva.
-        await tx.outboxEvento.create({ data: {
-            tipo: "AVISO_EMPRESA", postulacionId: null,
-            destinatarioEmail: empresa.usuario.correo, destinatarioNombre: empresa.nombre_comercial,
-            asunto: `${titulo} - ${vacante.titulo}`, titulo, mensaje,
-            enlace: "/empresa/vacantes", enlaceTexto: "Ver mis vacantes", tipoColor: "WARNING",
-            claveDeduplicacion: `plaza-liberada-suspension:${asignacion.id}:${asignacion.version}`,
-            notBefore: ahora, estado: "PENDIENTE",
-        } });
     }
     return asignaciones.map((asignacion) => asignacion.postulacionId);
 }

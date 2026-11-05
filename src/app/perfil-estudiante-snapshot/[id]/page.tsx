@@ -151,7 +151,7 @@ export default async function PerfilSnapshotPage({ params }: { params: Promise<{
                         nombreCandidato={identidad ? `${identidad.nombre} ${identidad.apellidoPaterno}` : "Candidato"}
                         estatusActual={postulacion.estatus}
                         versionActual={postulacion.version}
-                        registrarPrimeraVista
+                        registrarPrimeraVista={postulacion.estatus !== "CANCELADA"}
                         puedeDecidir={!postulacion.vacante.procesoConcluidoAt}
                     />
                 )}

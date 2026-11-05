@@ -236,7 +236,10 @@ export async function suspenderCuentaEstudiante(data: {
             const avisadas = await liberarPlazasPorSuspensionEstudiante(tx, estudianteId, ahora);
             // La plaza se libera como antes, cuando se borraba la postulación con su asignación; ahora la
             // postulación se conserva y solo se borra la asignación.
-            await tx.asignacionPlaza.deleteMany({ where: { postulacion: { estudianteId } } });
+            await tx.asignacionPlaza.deleteMany({ where: {
+                postulacion: { estudianteId },
+                OR: [{ estatus: "CONFIRMADA" }, { estatus: "RESERVADA", expiraAt: { gt: ahora } }],
+            } });
             // RN-CTA-12 (DEC-009): no se borra ninguna postulación. Las que estaban en proceso pasan a
             // CANCELADA con el motivo de la baja; si estaba seleccionado, la empresa recibe un aviso en su
             // campana, sin correo (RN-NOT-03), salvo que ya lo avisó la plaza liberada.

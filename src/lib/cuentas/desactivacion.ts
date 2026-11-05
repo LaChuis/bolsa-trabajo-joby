@@ -83,6 +83,8 @@ type CierreProcesosEstudiante = {
     ahora: Date;
     /** RN-NOT-03: en la baja, el aviso a la empresa de un seleccionado va solo a la campana. */
     avisoSeleccionPorCorreo: boolean;
+    /** Si la empresa ya supo de la baja de esta cuenta (se desactiva una baja solicitada), no se repite. */
+    avisarSeleccion?: boolean;
     /** Postulaciones cuya empresa ya recibió otro aviso en esta misma operación (la plaza liberada). */
     sinAvisoSeleccion?: ReadonlySet<number>;
 };
@@ -97,11 +99,17 @@ export async function cerrarProcesosEstudiante(tx: Prisma.TransactionClient, opc
     const postulaciones = await tx.postulacion.findMany({
         where: { estudianteId, estatus: { in: [...PENDIENTES, EstatusPostulacion.ACEPTADA] } },
         orderBy: { id: "asc" },
-        include: { vacante: { select: { id: true, titulo: true, empresa: { select: { usuarioId: true, usuario: { select: { correo: true } } } } } } },
+        include: {
+            vacante: { select: { id: true, titulo: true, empresa: { select: { usuarioId: true, usuario: { select: { correo: true } } } } } },
+            asignacionPlaza: { select: { estatus: true } },
+        },
     });
     for (const post of postulaciones) {
         if (post.estatus === EstatusPostulacion.ACEPTADA) {
-            if (opciones.sinAvisoSeleccion?.has(post.id)) continue;
+            if (opciones.avisarSeleccion === false || opciones.sinAvisoSeleccion?.has(post.id)) continue;
+            // Ya había declinado o dejado vencer la oferta: la empresa ya lo sabe
+            const estatusPlaza = post.asignacionPlaza?.estatus;
+            if (estatusPlaza === "DECLINADA" || estatusPlaza === "VENCIDA") continue;
             // DEC-024: la selección se conserva; la empresa sabe que esa persona ya no está disponible
             const mensaje = `La persona que seleccionaste para «${post.vacante.titulo}» ya no está disponible en Joby.`;
             await tx.notificacion.create({ data: {
@@ -226,6 +234,8 @@ export async function desactivarCuenta(adminUsuarioId: number, usuarioId: number
             await cerrarProcesosEstudiante(tx, {
                 estudianteId: cuenta.estudiante.id, motivo: MOTIVO_CUENTA_DESACTIVADA,
                 actor: { rol: RolUsuario.ADMIN, usuarioId: adminUsuarioId }, ahora, avisoSeleccionPorCorreo: true,
+                // Una baja solicitada ya avisó a la empresa de sus seleccionados
+                avisarSeleccion: cuenta.estadoCuenta !== EstadoCuenta.BAJA_SOLICITADA,
             });
         }
         if (cuenta.rol === RolUsuario.EMPRESA && cuenta.empresa) {

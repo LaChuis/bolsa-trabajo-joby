@@ -9,14 +9,15 @@ const mocks = vi.hoisted(() => {
         postulacion: { findMany: vi.fn(), updateMany: vi.fn() },
         postulacionEvento: { create: vi.fn() },
         solicitudContacto: { updateMany: vi.fn() },
-        perfilComunidad: { findFirst: vi.fn() },
+        estudiante: { findUnique: vi.fn() },
+        passwordResetToken: { deleteMany: vi.fn() },
         permisoDocumento: { deleteMany: vi.fn() },
         mensaje: { updateMany: vi.fn() },
         comentarioPublicacion: { updateMany: vi.fn() },
         publicacion: { updateMany: vi.fn() },
         publicacionGrupoCarrera: { updateMany: vi.fn() },
         reporte: { updateMany: vi.fn() },
-        outboxEvento: { updateMany: vi.fn(), create: vi.fn() },
+        outboxEvento: { updateMany: vi.fn(), create: vi.fn(), deleteMany: vi.fn() },
         asignacionPlaza: { findMany: vi.fn(), count: vi.fn(), deleteMany: vi.fn() },
         vacante: { updateMany: vi.fn() },
         trabajoCierre: { updateMany: vi.fn() },
@@ -72,6 +73,7 @@ beforeEach(() => {
     mocks.tx.asignacionPlaza.findMany.mockResolvedValue([]);
     mocks.tx.postulacion.findMany.mockResolvedValue([]);
     mocks.tx.postulacion.updateMany.mockResolvedValue({ count: 1 });
+    mocks.tx.estudiante.findUnique.mockResolvedValue({ id: 42, perfilComunidad: { id: 55 } });
     mocks.tx.asignacionPlaza.count.mockResolvedValue(0);
     mocks.tx.vacante.updateMany.mockResolvedValue({ count: 1 });
     mocks.tx.trabajoCierre.updateMany.mockResolvedValue({ count: 1 });
@@ -184,7 +186,7 @@ describe("RN-CTA-12 la baja cancela sin borrar (DEC-009)", () => {
         mocks.tx.postulacion.findMany.mockResolvedValue([post(4, "ACEPTADA")]);
         expect(await suspenderCuentaEstudiante({ passwordActual: "password" })).toEqual({ success: true });
         expect(mocks.tx.notificacion.create).toHaveBeenCalledOnce();
-        expect(mocks.tx.notificacion.create).toHaveBeenCalledWith({ data: expect.objectContaining({ titulo: "Plaza liberada por suspensión de cuenta" }) });
+        expect(mocks.tx.notificacion.create).toHaveBeenCalledWith({ data: expect.objectContaining({ titulo: "Plaza liberada" }) });
     });
 
     it("RN-CTA-12 el correo de la baja dice que las postulaciones se cancelan, hasta cuándo puede reactivar y qué se borra después", async () => {
@@ -192,7 +194,8 @@ describe("RN-CTA-12 la baja cancela sin borrar (DEC-009)", () => {
         const { message } = mocks.email.mock.calls[0][0];
         expect(message).toContain("Tus postulaciones en proceso se cancelaron");
         expect(message).toContain("Tienes hasta el 19 de octubre de 2026");
-        expect(message).toContain("se borran tu cuenta, tu perfil, tu CV y tus fotos");
+        expect(message).toContain("se borran tu cuenta, tu perfil, tu CV, tus fotos y los documentos que compartiste");
+        expect(message).toContain("Tus mensajes, publicaciones y comentarios se conservan sin tu nombre");
         expect(message).not.toMatch(/eliminad/);
     });
 });
@@ -212,7 +215,7 @@ describe("suspension de cuenta con plazas asignadas", () => {
         };
     }
 
-    it("reabre como ABIERTA la vacante cerrada por cupo, cancela el cierre y avisa a la empresa antes de cancelar las postulaciones", async () => {
+    it("RN-CTA-12 RN-NOT-03 reabre como ABIERTA la vacante cerrada por cupo, cancela el cierre y avisa a la empresa en su campana, sin correo ni nombre", async () => {
         mocks.tx.asignacionPlaza.findMany.mockResolvedValue([asignacion("CONFIRMADA")]);
         expect(await suspenderCuentaEstudiante({ passwordActual: "password" })).toEqual({ success: true });
         expect(mocks.tx.asignacionPlaza.findMany).toHaveBeenCalledWith(expect.objectContaining({
@@ -228,12 +231,11 @@ describe("suspension de cuenta con plazas asignadas", () => {
         }));
         expect(mocks.tx.notificacion.create).toHaveBeenCalledWith({ data: expect.objectContaining({
             usuarioId: 70, titulo: "Plaza liberada: vacante reabierta",
-            mensaje: expect.stringContaining("Ana Perez suspendió su cuenta"),
+            mensaje: "La persona que tenía su plaza confirmada en «Dev Jr» ya no está disponible en Joby, así que quedó liberada. La vacante se reabrió y vuelve a recibir postulaciones.",
         }) });
-        expect(mocks.tx.outboxEvento.create).toHaveBeenCalledWith({ data: expect.objectContaining({
-            postulacionId: null, destinatarioEmail: "rh@acme.mx", claveDeduplicacion: "plaza-liberada-suspension:90:3",
-        }) });
-        expect(mocks.tx.outboxEvento.create.mock.invocationCallOrder[0])
+        expect(JSON.stringify(mocks.tx.notificacion.create.mock.calls)).not.toContain("Ana");
+        expect(mocks.tx.outboxEvento.create).not.toHaveBeenCalled();
+        expect(mocks.tx.notificacion.create.mock.invocationCallOrder[0])
             .toBeLessThan(mocks.tx.postulacion.findMany.mock.invocationCallOrder[0]);
     });
 
@@ -261,7 +263,11 @@ describe("suspension de cuenta con plazas asignadas", () => {
     it("RN-CTA-12 libera las plazas del estudiante como antes (borra sus asignaciones) y conserva sus postulaciones", async () => {
         mocks.tx.asignacionPlaza.findMany.mockResolvedValue([asignacion("CONFIRMADA")]);
         expect(await suspenderCuentaEstudiante({ passwordActual: "password" })).toEqual({ success: true });
-        expect(mocks.tx.asignacionPlaza.deleteMany).toHaveBeenCalledWith({ where: { postulacion: { estudianteId: 42 } } });
+        // Solo las que ocupan lugar: una declinada o vencida se queda como historial
+        expect(mocks.tx.asignacionPlaza.deleteMany).toHaveBeenCalledWith({ where: {
+            postulacion: { estudianteId: 42 },
+            OR: [{ estatus: "CONFIRMADA" }, { estatus: "RESERVADA", expiraAt: { gt: ahora } }],
+        } });
         expect(mocks.tx.notificacion.create.mock.invocationCallOrder[0]).toBeLessThan(mocks.tx.asignacionPlaza.deleteMany.mock.invocationCallOrder[0]);
     });
 
@@ -271,9 +277,9 @@ describe("suspension de cuenta con plazas asignadas", () => {
         expect(mocks.tx.vacante.updateMany).not.toHaveBeenCalled();
         expect(mocks.tx.trabajoCierre.updateMany).not.toHaveBeenCalled();
         expect(mocks.tx.notificacion.create).toHaveBeenCalledWith({ data: expect.objectContaining({
-            titulo: "Plaza liberada por suspensión de cuenta", mensaje: expect.stringContaining("su reserva de plaza"),
+            titulo: "Plaza liberada", mensaje: expect.stringContaining("su reserva de plaza"),
         }) });
-        expect(mocks.tx.outboxEvento.create).toHaveBeenCalledOnce();
+        expect(mocks.tx.outboxEvento.create).not.toHaveBeenCalled();
     });
 
     it("no reabre si otras plazas confirmadas siguen cubriendo el cupo", async () => {
@@ -345,7 +351,6 @@ describe("RN-NOT-09 tarea diaria: cuentas dadas de baja con candidatos obsoletos
     it("RN-CTA-19 antes de borrar la cuenta deja sin autor, en instrucciones aparte, lo que se conserva y borra sus permisos de documentos", async () => {
         mocks.candidates.mockResolvedValue([vencida()]);
         mocks.tx.user.findUnique.mockResolvedValue(vencida());
-        mocks.tx.perfilComunidad.findFirst.mockResolvedValue({ id: 55 });
         expect(await correr()).toMatchObject({ procesados: 1 });
         expect(mocks.tx.permisoDocumento.deleteMany).toHaveBeenCalledWith({ where: { OR: [{ otorgadoPorPerfilId: 55 }, { beneficiarioPerfilId: 55 }] } });
         expect(mocks.tx.mensaje.updateMany).toHaveBeenCalledWith({
@@ -358,17 +363,27 @@ describe("RN-NOT-09 tarea diaria: cuentas dadas de baja con candidatos obsoletos
             where: { OR: [{ creadoPorUsuarioId: 7 }, { autorPerfilId: 55 }] }, data: { creadoPorUsuarioId: null, autorPerfilId: null },
         });
         expect(mocks.tx.reporte.updateMany).toHaveBeenCalledWith({ where: { perfilReportadoId: 55 }, data: { perfilReportadoId: null } });
-        expect(mocks.tx.solicitudContacto.updateMany).toHaveBeenCalledWith({ where: { receptorPerfilId: 55 }, data: { receptorPerfilId: null } });
-        for (const paso of [mocks.tx.permisoDocumento.deleteMany, mocks.tx.mensaje.updateMany, mocks.tx.reporte.updateMany]) {
+        expect(mocks.tx.solicitudContacto.updateMany).toHaveBeenCalledWith({
+            where: { receptorPerfilId: 55 }, data: { receptorPerfilId: null, mensaje: "Invitación de chat a un estudiante que se dio de baja." },
+        });
+        // Los reportes sobre su testimonio se conservan; el testimonio se borra con la cuenta
+        expect(mocks.tx.reporte.updateMany).toHaveBeenCalledWith({ where: { testimonio: { estudianteId: 42 } }, data: { testimonioId: null } });
+        // Sus correos en cola y su enlace de recuperación
+        expect(mocks.tx.outboxEvento.deleteMany).toHaveBeenCalledWith({ where: { destinatarioEmail: "ana@utchetumal.edu.mx" } });
+        expect(mocks.tx.passwordResetToken.deleteMany).toHaveBeenCalledWith({ where: { email: "ana@utchetumal.edu.mx" } });
+        // Evidencia de moderación sin su nombre y contadores de reacciones y compartidos
+        expect(mocks.tx.$executeRaw).toHaveBeenCalledTimes(4);
+        for (const paso of [mocks.tx.permisoDocumento.deleteMany, mocks.tx.mensaje.updateMany, mocks.tx.reporte.updateMany, mocks.tx.outboxEvento.deleteMany]) {
             expect(paso.mock.invocationCallOrder[0]).toBeLessThan(mocks.tx.user.deleteMany.mock.invocationCallOrder[0]);
         }
     });
     it("RN-CTA-19 sin perfil de comunidad solo deja sin autor lo que firmó con su cuenta", async () => {
         mocks.candidates.mockResolvedValue([vencida()]);
         mocks.tx.user.findUnique.mockResolvedValue(vencida());
-        mocks.tx.perfilComunidad.findFirst.mockResolvedValue(null);
+        mocks.tx.estudiante.findUnique.mockResolvedValue({ id: 42, perfilComunidad: null });
         expect(await correr()).toMatchObject({ procesados: 1 });
         expect(mocks.tx.permisoDocumento.deleteMany).not.toHaveBeenCalled();
+        expect(mocks.tx.$executeRaw).not.toHaveBeenCalled();
         expect(mocks.tx.mensaje.updateMany).toHaveBeenCalledWith({ where: { OR: [{ emisorUsuarioId: 7 }] }, data: { emisorUsuarioId: null, emisorPerfilId: null } });
     });
     it("RN-CTA-12 RN-CTA-19 antes de borrar la cuenta deja sus postulaciones sin copia del perfil ni CV", async () => {

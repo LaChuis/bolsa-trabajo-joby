@@ -102,7 +102,7 @@ export default function SeccionSuspension({ isOpen, onToggle }: SeccionSuspensio
                                 <h3 className="text-base font-bold">Suspender mi cuenta</h3>
                             </div>
                             <p className="text-sm text-muted-foreground leading-relaxed font-medium">
-                                Si decides suspender tu cuenta, se cerrará tu sesión de inmediato y tu perfil ya no será visible para las empresas. Tus postulaciones en proceso se cancelarán; las empresas conservan las que ya habían recibido, sin tu nombre. Tendrás <span className="font-bold text-foreground">15 días</span> para reactivar tu cuenta volviendo a iniciar sesión, pero lo cancelado seguirá cancelado. Pasado ese plazo, se borran tu cuenta, tu perfil, tu CV y tus fotos.
+                                Si decides suspender tu cuenta, se cerrará tu sesión de inmediato y tu perfil ya no será visible para las empresas. Tus postulaciones en proceso se cancelarán; las empresas conservan las que ya habían recibido, sin tu nombre. Tendrás <span className="font-bold text-foreground">15 días</span> para reactivar tu cuenta volviendo a iniciar sesión, pero lo cancelado seguirá cancelado. Pasado ese plazo, se borran tu cuenta, tu perfil, tu CV, tus fotos y los documentos que compartiste; tus mensajes, publicaciones y comentarios se conservan sin tu nombre.
                             </p>
                             <div className="flex justify-end">
                                 <Button

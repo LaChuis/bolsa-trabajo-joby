@@ -901,6 +901,7 @@ model Publicacion {
   @@index([activa, ocultaPorModeracion, audiencia, createdAt(sort: Desc)])
   @@index([autorPerfilId, audiencia, createdAt(sort: Desc)])
   @@index([empresaId, createdAt])
+  @@index([creadoPorUsuarioId])
 }
 
 /// Reacción a publicación expresada como estado deseado
@@ -978,6 +979,9 @@ model Reporte {
 
   @@index([estatus, createdAt])
   @@index([tipoDestino, estatus])
+  @@index([denunciantePerfilId])
+  @@index([denuncianteUsuarioId])
+  @@index([perfilReportadoId])
 }
 
 /// Evidencia inmutable capturada en el servidor al momento del reporte
@@ -1135,6 +1139,8 @@ model Mensaje {
   @@unique([conversacionId, secuencia])
   @@unique([conversacionId, claveIdempotencia])
   @@index([conversacionId, createdAt])
+  @@index([emisorUsuarioId])
+  @@index([emisorPerfilId])
 }
 
 /// Repositorio personal de documentos de un estudiante ("Mis Documentos")
@@ -1235,6 +1241,7 @@ model ComentarioPublicacion {
   @@index([publicacionId, parentId, createdAt])
   @@index([raizId, createdAt])
   @@index([autorPerfilId, createdAt])
+  @@index([autorUsuarioId])
 }
 
 // -----------------------------------------------------------------------------
@@ -1389,6 +1396,7 @@ model PublicacionGrupoCarrera {
 
   @@index([grupoId, createdAt])
   @@index([autorPerfilId, createdAt])
+  @@index([autorUsuarioId])
 }
 
 enum Polaridad {

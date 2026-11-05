@@ -10,7 +10,7 @@ export function correoBaja(fechaLimite: string): string {
             "* Tu perfil ya no es visible para las empresas.",
             "* Tus postulaciones en proceso se cancelaron. Las empresas conservan las que ya habían recibido, sin tu nombre.",
             `* Tienes hasta el ${fechaLimite} para reactivar tu cuenta: inicia sesión y acepta el aviso que aparecerá. Tus postulaciones canceladas seguirán canceladas.`,
-            "* Después de esa fecha se borran tu cuenta, tu perfil, tu CV y tus fotos. Para volver a Joby tendrás que registrarte de nuevo.",
+            "* Después de esa fecha se borran tu cuenta, tu perfil, tu CV, tus fotos y los documentos que compartiste. Tus mensajes, publicaciones y comentarios se conservan sin tu nombre. Para volver a Joby tendrás que registrarte de nuevo.",
         ].join("\n"),
         "Si no realizaste esta solicitud, inicia sesión cuanto antes para cancelar el proceso.",
     ].join("\n\n");

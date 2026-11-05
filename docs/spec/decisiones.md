@@ -1273,7 +1273,15 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
   - sus invitaciones de chat;
   - sus publicaciones (en el muro y en los grupos de carrera), que ya no se muestran a nadie desde la
     baja, y sus comentarios;
-  - los reportes que hizo o que le hicieron, para el historial de moderación.
+  - los reportes que hizo o que le hicieron, para el historial de moderación, con la evidencia sin su
+    nombre.
+
+  Al implementarlo (KAN-34) se resolvió además, como antes del cambio: sus testimonios, sus
+  experiencias acreditadas, sus reacciones, compartidos, seguimientos y conexiones se borran con la
+  cuenta. Los contadores de las publicaciones bajan y los reportes sobre sus testimonios se conservan.
+  También se borran sus correos en cola y su enlace de recuperación, y el texto de sus invitaciones queda
+  sin su nombre. Por confirmar con el PM: si sus testimonios se conservan sin autor, y si los avisos ya
+  enviados a otros usuarios que lo nombran se reescriben (fila 20 de «Detalles por definir», punto 8).
 - **Motivo:** las empresas y la escuela conservan el historial completo; con saber que el autor se dio de
   baja basta.
 - **Alternativas descartadas:** borrar todo lo que escribió; borrar sus publicaciones (se recomendó
