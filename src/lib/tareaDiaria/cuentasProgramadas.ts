@@ -5,6 +5,7 @@ import { bloquearCascadasCuenta, bloquearCuentaCascada, omitirOutboxCuenta } fro
 import { ErrorProcesoSeleccion, ejecutarTransaccionSeleccion } from "@/lib/postulaciones/transaccion";
 import { recorrerPorLotes, type ContextoTrabajo, type ResultadoElemento } from "./lotes";
 import { ESTUDIANTE_DADO_DE_BAJA } from "@/lib/cuentas/visibilidad";
+import { anonimizarBitacoraDeEstudiante } from "@/lib/cuentas/bitacora";
 
 /** RN-CTA-19: el texto de una invitación de chat conservada, sin el nombre del estudiante. */
 export const TEXTO_INVITACION_SIN_DESTINATARIO = "Invitación de chat a un estudiante que se dio de baja.";
@@ -71,10 +72,7 @@ async function conservarSinAutor(tx: Prisma.TransactionClient, usuarioId: number
         // Sus testimonios se borran con su cuenta, como antes; los reportes sobre ellos se conservan
         await tx.reporte.updateMany({ where: { testimonio: { estudianteId: estudiante.id } }, data: { testimonioId: null } });
         // RN-ADM-07: la bitácora se conserva, pero sin sus datos personales (como la matrícula corregida)
-        await tx.bitacoraAdmin.updateMany({
-            where: { objetivoTipo: "ESTUDIANTE", objetivoId: estudiante.id },
-            data: { antes: Prisma.DbNull, despues: Prisma.DbNull },
-        });
+        await anonimizarBitacoraDeEstudiante(tx, estudiante.id);
     }
     await tx.mensaje.updateMany({
         where: usuarioOPerfil<Prisma.MensajeWhereInput>({ emisorUsuarioId: usuarioId }, { emisorPerfilId: perfilId }),

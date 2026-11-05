@@ -588,14 +588,16 @@ model EducacionExtra {
 
 /// RN-ADM-07 (DEC-050): bitácora de las acciones de los admins. No se edita ni se borra, y se conserva
 /// aunque se borre la cuenta del afectado, sin sus datos personales. La estrena la corrección de la
-/// matrícula (RN-CTA-20, KAN-35); KAN-47 le agrega las demás acciones y su pantalla.
+/// matrícula (RN-CTA-20, KAN-35); KAN-47 le agrega las demás acciones y su pantalla. Qué id usa cada
+/// objetivoTipo y quién puede ser el actor: src/lib/cuentas/bitacora.ts.
 model BitacoraAdmin {
   id           Int      @id @default(autoincrement())
-  adminId      Int? // null: acción automática ("Sistema") o admin ya borrado
+  actorTipo    String   @default("ADMIN") // ADMIN, SISTEMA o EMPRESA
+  adminId      Int? // el admin, si actorTipo es ADMIN; null si ese admin ya se borró
   accion       String // p. ej. "ESTUDIANTE_MATRICULA_CORREGIDA"
-  objetivoTipo String // "ESTUDIANTE", "EMPRESA", "VACANTE"…
+  objetivoTipo String // ESTUDIANTE (Estudiante.id), EMPRESA (Empresa.id), VACANTE (Vacante.id), CUENTA (User.id)
   objetivoId   Int
-  motivo       String?  @db.Text
+  motivo       String?  @db.Text // lo escribe la escuela y se conserva: sin datos personales
   antes        Json?
   despues      Json?
   createdAt    DateTime @default(now())

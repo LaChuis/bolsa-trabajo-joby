@@ -7,6 +7,9 @@ const mocks = vi.hoisted(() => {
         $queryRaw: vi.fn(),
         user: { findUnique: vi.fn(), deleteMany: vi.fn() },
         outboxEvento: { updateMany: vi.fn() },
+        // RN-ADM-07: al liberar el registro vencido se limpia la bitácora de ese estudiante
+        estudiante: { findUnique: vi.fn() },
+        bitacoraAdmin: { updateMany: vi.fn() },
     };
     return {
         tx,

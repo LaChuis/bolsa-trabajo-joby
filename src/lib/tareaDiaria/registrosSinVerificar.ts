@@ -4,6 +4,7 @@ import { inicioDelDiaEnChetumal, sumarDias, type FechaCalendario } from "@/lib/f
 import { bloquearCascadasCuenta, bloquearCuentaCascada, omitirOutboxCuenta } from "@/lib/postulaciones/cascadasCuenta";
 import { ErrorProcesoSeleccion, ejecutarTransaccionSeleccion } from "@/lib/postulaciones/transaccion";
 import { recorrerPorLotes, type ContextoTrabajo, type ResultadoElemento } from "./lotes";
+import { anonimizarBitacoraDeCuenta } from "@/lib/cuentas/bitacora";
 
 export const DIAS_REGISTRO_SIN_VERIFICAR = 7;
 
@@ -33,6 +34,8 @@ async function borrarRegistroSinVerificar(usuarioId: number, corte: Date): Promi
         await omitirOutboxCuenta(tx, postulaciones);
         // El token de recuperación se guarda por correo, sin relación con la cuenta.
         await tx.passwordResetToken.deleteMany({ where: { email: usuario.correo } });
+        // RN-ADM-07: la bitácora se conserva sin sus datos (una matrícula que corrigió la escuela)
+        await anonimizarBitacoraDeCuenta(tx, usuarioId);
         // Estudiante o Empresa se borran en cascada y liberan la matrícula o el RFC.
         const eliminado = await tx.user.deleteMany({
             where: { id: usuarioId, estadoCuenta: EstadoCuenta.PENDIENTE, updatedAt: usuario.updatedAt },

@@ -23,4 +23,10 @@ describe("borrador del registro (HZ-20)", () => {
     it.each([null, "", "no es json", "[1,2]", "null", "3"])("devuelve null con %j", (guardado) => {
         expect(leerBorradorRegistro(guardado)).toBeNull();
     });
+
+    it("RN-CTA-20 no guarda la confirmación de la matrícula: al volver, se escribe otra vez", () => {
+        const borrador = prepararBorradorRegistro({ matricula: "2300012345", matriculaConfirmacion: "2300012345", nombre: "Ana" });
+        expect(borrador).toEqual({ matricula: "2300012345", nombre: "Ana" });
+        expect(leerBorradorRegistro(JSON.stringify({ matriculaConfirmacion: "2300012345", nombre: "Ana" }))).toEqual({ nombre: "Ana" });
+    });
 });

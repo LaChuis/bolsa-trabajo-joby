@@ -12,6 +12,8 @@ export const ESTATUS_ACADEMICOS_REGISTRO = ["ACTIVO", "EGRESADO"] as const satis
 /** RN-CTA-20: la matrícula tiene exactamente 10 números. */
 export const MATRICULA_REGEX = /^\d{10}$/;
 export const MENSAJE_MATRICULA_INVALIDA = "La matrícula debe tener exactamente 10 números";
+/** RN-CTA-20: largo máximo del motivo con que la escuela corrige una matrícula. */
+export const MAX_CARACTERES_MOTIVO_MATRICULA = 500;
 /** Texto provisional (fila 10 de «Detalles por definir»). */
 export const MENSAJE_MATRICULAS_DISTINTAS = "Las matrículas no coinciden. Revísala bien: después solo la escuela puede cambiarla.";
 export const RFC_REGEX = /^[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}$/;

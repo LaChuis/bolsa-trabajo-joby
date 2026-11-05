@@ -253,7 +253,7 @@ export default function SeccionDatosPersonales({ isOpen, onToggle, estudiante, c
                                         >
                                             <option value="">Selecciona tu cuatrimestre...</option>
                                             {Array.from({ length: CUATRIMESTRE_MAXIMO }, (_, i) => i + 1).map((n) => (
-                                                <option key={n} value={String(n)}>{n}° cuatrimestre</option>
+                                                <option key={n} value={String(n)}>{n}º cuatrimestre</option>
                                             ))}
                                         </select>
                                         {errors.periodo_academico && <p className="text-xs text-destructive font-medium">{errors.periodo_academico}</p>}

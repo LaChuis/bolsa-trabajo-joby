@@ -31,7 +31,8 @@ Vinculación si la UT desactiva los correos de egresados (DEC-004, P-GEN-04).
 2. El formulario y el servidor validan con los mismos esquemas zod (`src/lib/registro/esquemas.ts`):
    - correo institucional, sin espacios y en minúsculas;
    - contraseña de 8 caracteres o más;
-   - matrícula de 10 dígitos;
+   - matrícula de 10 dígitos, escrita dos veces: la confirmación no acepta pegar ni soltar texto y no se
+     guarda en el borrador (RN-CTA-20, DEC-082);
    - estatus `ACTIVO` (con cuatrimestre del 1 al 11) o `EGRESADO`;
    - nombre, apellido y una carrera que exista.
 
@@ -503,11 +504,15 @@ Decisión: 🟢 Aprobada (DEC-013, DEC-082; pantalla: DEC-045, RN-ADM-09) · Có
   formulario y el servidor revisan que coincidan (`validarConfirmacionMatricula`).
 - En Configuración se ve bloqueada, y la acción que guarda ya no la recibe ni la revisa (HZ-21).
 - La escuela la corrige desde la ficha del estudiante (`/admin/estudiantes/[id]`), con un motivo
-  obligatorio. Pide 10 números y que no la use otra cuenta, también con dos correcciones a la vez
-  (`src/lib/cuentas/matricula.ts`).
+  obligatorio; el botón solo aparece a quien tiene el permiso `admin.estudiantes.matricula.corregir`.
+  Pide 10 números y que no la use otra cuenta, también con dos correcciones a la vez
+  (`src/lib/cuentas/matricula.ts`). Si la tiene un registro sin verificar, lo dice. No se corrige la de una
+  cuenta dada de baja.
 - Queda en la bitácora (`BitacoraAdmin`): quién, cuándo, el motivo y la matrícula de antes y de después,
-  y la ficha muestra las correcciones. Al borrarse la cuenta, el registro se conserva sin la matrícula.
-- El estudiante recibe un correo con la nueva matrícula, sin el motivo (RN-NOT-03).
+  y la ficha muestra las correcciones. Al borrarse la cuenta (baja, registro sin verificar o registro
+  vencido que se libera), el registro se conserva sin la matrícula.
+- El estudiante recibe un correo con la nueva matrícula, sin el motivo, desde la cola de correos, como
+  la desactivación (RN-NOT-03).
 
 ### RN-CTA-21 · El estudiante actualiza su estatus académico y su cuatrimestre
 Decisión: 🟢 Aprobada (DEC-013, DEC-082) · Código: ✅ Cumple (KAN-35)

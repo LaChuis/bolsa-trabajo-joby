@@ -7,6 +7,7 @@ import { formatearInstante } from "@/lib/fechasChetumal"
 import EstadoCuentaAdmin from "@/components/admin/EstadoCuentaAdmin"
 import CorregirMatriculaAdmin from "@/components/admin/CorregirMatriculaAdmin"
 import { historialMatricula } from "@/lib/cuentas/matricula"
+import { puedeAcceder } from "@/lib/permisosAdmin"
 
 export const dynamic = "force-dynamic"
 
@@ -18,7 +19,7 @@ const ESTATUS_ACADEMICO: Record<string, string> = { ACTIVO: "Activo", EGRESADO: 
  * sus postulaciones.
  */
 export default async function FichaEstudianteAdminPage(props: { params: Promise<{ id: string }> }) {
-    await exigirPermisoAdmin("admin.estudiantes.ver")
+    const adminUsuarioId = await exigirPermisoAdmin("admin.estudiantes.ver")
     const { id } = await props.params
     const estudianteId = Number(id)
     if (!Number.isInteger(estudianteId) || estudianteId < 1) notFound()
@@ -40,6 +41,9 @@ export default async function FichaEstudianteAdminPage(props: { params: Promise<
     if (!estudiante) notFound()
     const { usuario } = estudiante
     const historial = (await historialMatricula(estudianteId)).map((c) => ({ ...c, fecha: formatearInstante(c.fecha, "larga") }))
+    // El botón se muestra solo a quien el servidor le deja corregir (RN-CTA-20)
+    const perfilAdmin = await prisma.admin.findUnique({ where: { usuarioId: adminUsuarioId }, select: { esSuperAdmin: true } })
+    const puedeCorregir = puedeAcceder({ rol: "ADMIN", esSuperAdmin: perfilAdmin?.esSuperAdmin }, "admin.estudiantes.matricula.corregir")
     const nombre = [estudiante.nombre, estudiante.apellidoPaterno, estudiante.apellidoMaterno].filter(Boolean).join(" ")
 
     const datos: [string, string][] = [
@@ -66,7 +70,7 @@ export default async function FichaEstudianteAdminPage(props: { params: Promise<
                 motivo={usuario.estadoCuentaMotivo}
             />
 
-            <CorregirMatriculaAdmin estudianteId={estudianteId} matricula={estudiante.matricula} historial={historial} />
+            <CorregirMatriculaAdmin estudianteId={estudianteId} matricula={estudiante.matricula} historial={historial} puedeCorregir={puedeCorregir} />
 
             <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
                 <h2 className="text-sm font-bold text-gray-900 mb-4">Datos de la cuenta</h2>

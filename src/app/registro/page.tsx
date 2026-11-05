@@ -536,6 +536,7 @@ function RegistroContent() {
                                             autoComplete="off"
                                             placeholder="Escríbela otra vez"
                                             onPaste={(e) => e.preventDefault()}
+                                            onDrop={(e) => e.preventDefault()}
                                             {...register("matriculaConfirmacion")}
                                             className="h-11 rounded-xl text-sm"
                                         />
