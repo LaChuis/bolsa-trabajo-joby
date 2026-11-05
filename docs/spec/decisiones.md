@@ -1299,6 +1299,19 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 - **Alternativas descartadas:** cambiar el texto para que diga el día anterior.
 - **Reglas afectadas:** RN-CTA-19. Resuelve HZ-89.
 
+### DEC-082 · La matrícula se escribe dos veces al registrarse, y un egresado puede volver a Activo
+- **Fecha:** 2026-11-05 · **Decidió:** PM · **Estado:** Vigente
+- **Pregunta:** — (fila 10 de «Detalles por definir», KAN-35)
+- **Decisión:**
+  - En el paso 2 del registro, la matrícula se escribe dos veces, sin poder pegarla en la confirmación.
+    Si no coinciden, no avanza.
+  - En Configuración, un egresado puede volver a «Estudiante activo» y elegir su cuatrimestre.
+- **Motivo:** escribirla dos veces atrapa los errores de dedo, que después solo la escuela puede
+  corregir. En la UT es común terminar el TSU y seguir con la ingeniería.
+- **Alternativas descartadas:** un aviso que muestra la matrícula para confirmarla (es fácil aceptarlo
+  sin leer); que egresar sea definitivo.
+- **Reglas afectadas:** RN-CTA-20, RN-CTA-21.
+
 ## Acuerdos heredados por ratificar
 
 Acuerdos registrados por el equipo antes de este spec, en `LINEA_BASE_UX.md` y `LINEA_BASE_EMPRESA.md`

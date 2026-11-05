@@ -488,7 +488,7 @@ Si una cuenta falla, las demás siguen. Al reactivar, lo que se canceló con la 
 (RN-POS-03).
 
 ### RN-CTA-20 · Solo la escuela corrige la matrícula; el registro pide confirmarla
-Decisión: 🟢 Aprobada (DEC-013; pantalla: DEC-045, RN-ADM-09) · Código: 🟠 Parcial (bloqueada para el estudiante; nadie puede corregirla; el registro no pide confirmación)
+Decisión: 🟢 Aprobada (DEC-013, DEC-082; pantalla: DEC-045, RN-ADM-09) · Código: ✅ Cumple (KAN-35)
 - **Dado** un estudiante en `/configuracion`
 - **Entonces** ve su matrícula bloqueada ("Dato institucional bloqueado por seguridad")
 - **Dado** una matrícula mal capturada o usurpada
@@ -498,13 +498,30 @@ Decisión: 🟢 Aprobada (DEC-013; pantalla: DEC-045, RN-ADM-09) · Código: �
 - **Cuando** escribe su matrícula
 - **Entonces** se le pide confirmarla antes de crear la cuenta
 
+**Cómo se cumple (KAN-35):**
+- En el registro, la matrícula se escribe dos veces, sin poder pegarla en la confirmación (DEC-082). El
+  formulario y el servidor revisan que coincidan (`validarConfirmacionMatricula`).
+- En Configuración se ve bloqueada, y la acción que guarda ya no la recibe ni la revisa (HZ-21).
+- La escuela la corrige desde la ficha del estudiante (`/admin/estudiantes/[id]`), con un motivo
+  obligatorio. Pide 10 números y que no la use otra cuenta, también con dos correcciones a la vez
+  (`src/lib/cuentas/matricula.ts`).
+- Queda en la bitácora (`BitacoraAdmin`): quién, cuándo, el motivo y la matrícula de antes y de después,
+  y la ficha muestra las correcciones. Al borrarse la cuenta, el registro se conserva sin la matrícula.
+- El estudiante recibe un correo con la nueva matrícula, sin el motivo (RN-NOT-03).
+
 ### RN-CTA-21 · El estudiante actualiza su estatus académico y su cuatrimestre
-Decisión: 🟢 Aprobada (DEC-013) · Código: ⬜ No existe (hoy solo se capturan en el registro)
-- Los valores posibles son `ACTIVO` (con cuatrimestre) y `EGRESADO`. `INACTIVO` se elimina.
+Decisión: 🟢 Aprobada (DEC-013, DEC-082) · Código: ✅ Cumple (KAN-35)
+- Los valores posibles son `ACTIVO` (con cuatrimestre) y `EGRESADO`. `INACTIVO` se eliminó de la base
+  (migración `kan35_matricula_estatus`).
+- Un egresado puede volver a `ACTIVO`, por ejemplo al seguir con la ingeniería (DEC-082).
 - **Dado** un estudiante `ACTIVO`
 - **Cuando** en Configuración cambia su estatus a `EGRESADO`
 - **Entonces** se guarda y deja de pedirse el cuatrimestre
 - El estatus no bloquea postulaciones (RN-POS-01).
+
+**Cómo se cumple (KAN-35):** en Configuración → «Datos Personales y Academia», el estudiante elige
+«Estudiante activo» o «Egresado». Si es activo, elige su cuatrimestre (del 1 al 11); si es egresado, ya
+no se le pide y se guarda vacío. La acción revisa lo mismo (`estatusAcademicoSchema`).
 
 ## 4. Preguntas abiertas de este dominio
 

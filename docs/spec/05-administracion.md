@@ -195,8 +195,9 @@ Decisión: 🟢 Aprobada (DEC-046, DEC-067) · Código: ⬜ No existe (HZ-44)
 - Regla de la vacante: RN-VAC-12.
 
 ### RN-ADM-07 · Toda acción administrativa queda en una bitácora
-Decisión: 🟢 Aprobada (DEC-050) · Código: 🟠 Parcial (HZ-36)
+Decisión: 🟢 Aprobada (DEC-050) · Código: 🟠 Parcial (HZ-36; la tabla existe desde KAN-35 y hoy solo guarda las correcciones de matrícula)
 - Guarda quién, cuándo, qué, sobre quién o qué, motivo y estado antes y después.
+- La tabla es `BitacoraAdmin` (KAN-35). KAN-47 le agrega las demás acciones y su pantalla.
 - Incluye el envío de la solicitud de la empresa y las acciones automáticas como "Sistema".
 - No se edita ni se borra; se conserva aunque la cuenta se borre, sin datos personales.
 - Solo la ven los admins.
@@ -206,7 +207,7 @@ Decisión: 🟢 Aprobada (DEC-055; regla completa en RN-NOT-05) · Código: 🟠
 Cada solicitud manda un correo a todos los admins y un aviso a la campana del panel.
 
 ### RN-ADM-09 · La escuela busca estudiantes, corrige su matrícula y desactiva su cuenta
-Decisión: 🟢 Aprobada (DEC-045) · Código: 🟠 Parcial (falta corregir la matrícula, RN-CTA-20, KAN-35)
+Decisión: 🟢 Aprobada (DEC-045) · Código: ✅ Cumple (la corrección de la matrícula, desde KAN-35)
 - Desde KAN-45 existe la sección **Estudiantes** (`/admin/estudiantes`). Busca por nombre, apellidos,
   matrícula o correo, con 20 por página. La ficha (`/admin/estudiantes/[id]`) muestra los datos de la
   cuenta, el estatus académico y el estado de la cuenta, y permite desactivarla o reactivarla. No

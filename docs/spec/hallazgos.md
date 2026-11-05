@@ -37,7 +37,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-18 | ⚪ Bajo | 0 | ADM | Detalles del panel admin (ruta inexistente, pestaña inválida, sin paginación) | ✅ DEC-046 (tarjeta de vacantes) | KAN-47 |
 | HZ-19 | ⚪ Bajo | 0 | ADM | Permisos de superadmin incompletos y contraseña por defecto del admin | ✅ DEC-048 | KAN-31 ✅, KAN-53 (contraseña en producción), KAN-47 |
 | HZ-20 | ⚪ Bajo | 0 | CTA | La contraseña queda en `sessionStorage` durante el registro | — | KAN-32 ✅ |
-| HZ-21 | ⚪ Bajo | 0 | CTA | Configuración valida la matrícula pero no la guarda | ✅ DEC-013 (solo la escuela la corrige) | KAN-35 |
+| HZ-21 | ⚪ Bajo | 0 | CTA | Configuración valida la matrícula pero no la guarda | ✅ DEC-013 (solo la escuela la corrige) | KAN-35 ✅ |
 | HZ-22 | 🟠 Alto | 2 | GEN | El panel del estudiante depende de comunidad y chat | DEC-058 (se define después) | — |
 | HZ-23 | 🟠 Alto | 2 | POS | Aceptar a un candidato crea perfiles de comunidad y una invitación de chat | ✅ DEC-037 | KAN-41 |
 | HZ-24 | 🟡 Medio | 2 | GEN | El chat en tiempo real no funciona entre instancias de Vercel | DEC-058 (se define después) | — |
@@ -56,7 +56,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-37 | 🟠 Alto | 3-4 | CTA | El borrado de cuentas probablemente falla por relaciones | ✅ DEC-009, DEC-010, DEC-012, DEC-080 | KAN-28 🟠, KAN-34 ✅ |
 | HZ-38 | 🟡 Medio | 3-4 | CTA | Los registros sin verificar nunca se eliminan | ✅ DEC-006 | KAN-28 ✅ |
 | HZ-39 | 🟡 Medio | 3-4 | CTA | El retorno a la vacante tras registrarse (D-01) funciona a medias | ✅ DEC-008 | KAN-33 ✅ |
-| HZ-40 | ⚪ Bajo | 3-4 | POS | Los requisitos para postular contradicen D-03 | ✅ DEC-013, DEC-039 | KAN-51 |
+| HZ-40 | ⚪ Bajo | 3-4 | POS | Los requisitos para postular contradicen D-03 | ✅ DEC-013, DEC-039 | KAN-35 ✅ (INACTIVO), KAN-51 |
 | HZ-41 | ⚪ Bajo | 3-4 | CTA | El perfil público de un estudiante dado de baja sigue visible | ✅ DEC-009, DEC-069 | KAN-45 ✅ |
 | HZ-42 | ⚪ Bajo | 3-4 | VAC | Editar una vacante no exige empresa aprobada | ✅ DEC-034, DEC-035 | KAN-40 |
 | HZ-43 | 🟡 Medio | 3-4 | POS | El estudiante no puede retirarse pasados 5 minutos | ✅ DEC-038 (no se corrige) | — |
@@ -349,6 +349,8 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 - **Evidencia:** `src/actions/perfil/cuenta.ts:24-52` frente a `:83-88`.
 - **Decisión:** DEC-013: el estudiante no cambia su matrícula; solo la escuela la corrige (RN-ADM-09).
 - **Ticket:** `[HZ-21] Quitar la edición de matrícula del formulario de configuración`
+- **Resuelto (2026-11-05, KAN-35):** `actualizarConfiguracionEstudiante` ya no recibe ni revisa la
+  matrícula; la corrige la escuela desde la ficha del estudiante (RN-CTA-20).
 
 ### HZ-25 · App móvil no lista para producción y API duplicada expuesta
 - **Severidad:** 🟡 Medio · **Verificado**
@@ -978,6 +980,8 @@ cuando el PM lo pida (DEC-077).
 ### HZ-40 · Los requisitos para postular contradicen D-03
 - **Severidad:** ⚪ Bajo · **Verificado**
 - **Evidencia:** `postulaciones.ts:42` bloquea `INACTIVO`; D-03 dice no bloquear por estatus.
+- **Resuelto en parte (2026-11-05, KAN-35):** `INACTIVO` ya no existe y la acción de postular no revisa el
+  estatus. Lo demás del mínimo para postular sigue en KAN-51.
 
 ### HZ-41 · El perfil público de un estudiante dado de baja sigue visible
 - **Severidad:** ⚪ Bajo · **Verificado en código**

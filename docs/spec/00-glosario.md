@@ -22,7 +22,7 @@ Donde el significado no está claro se marca ❓.
 | **Cuenta dada de baja (estudiante)** | El estudiante pidió darse de baja: tiene `deletedAt` y una fecha de borrado definitivo a 15 días (`scheduledDeletionAt`). Puede reactivarla antes; el día 15 se borra (DEC-010). En pantalla se llama "Suspender mi cuenta" |
 | **Cuenta desactivada** | La escuela le quitó el acceso (DEC-011). Decidido: se guarda como `estadoCuenta = DESACTIVADA` (DEC-014), no con `User.activo`; hoy existe `User.activo`, pero **nada** lo pone en `false`. No confundir con el estatus académico |
 | **Estado de la cuenta** | Aprobado (DEC-014), aún no existe en el código: una columna `estadoCuenta` con `PENDIENTE`, `ACTIVA`, `BAJA_SOLICITADA` o `DESACTIVADA`. Ver `01-cuentas.md` §2.2 |
-| **Estatus académico** | Situación escolar: `ACTIVO` (estudiando) o `EGRESADO`. `INACTIVO` existe en la base pero nadie llega a él; se elimina (DEC-013). Lo actualiza el estudiante |
+| **Estatus académico** | Situación escolar: `ACTIVO` (estudiando) o `EGRESADO`. `INACTIVO` se eliminó (DEC-013, KAN-35). Lo actualiza el estudiante |
 | **Matrícula** | Identificador escolar de 10 dígitos; único por estudiante. No se coteja con un padrón. Solo la escuela la corrige (DEC-013) |
 | **CSF** | Constancia de Situación Fiscal (PDF) que la empresa sube para verificarse |
 
