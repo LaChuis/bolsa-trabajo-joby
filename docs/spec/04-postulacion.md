@@ -11,8 +11,8 @@ Requisitos para postular, ventana de gracia, decisión de la empresa, contacto, 
 - **La empresa no tiene ningún dato de contacto del estudiante** fuera del chat (HZ-64); al seleccionar
   verá su correo y un teléfono opcional, sin chat automático (DEC-037).
 - Pasados 5 minutos el estudiante no puede retirarse; se mantiene así (DEC-038).
-- Hoy se exige el 100 % del perfil, y la experiencia nueva no cuenta (HZ-09); se pasa a ubicación,
-  biografía, una habilidad y CV (DEC-039).
+- Desde KAN-51, para postular se piden estado y municipio, biografía, una habilidad y un CV en el perfil
+  actual; la foto y la experiencia ya no (DEC-039). La barra de avance cuenta la experiencia nueva (HZ-09).
 - Cada postulación copia el PDF completo del CV en la base y lo manda al navegador (HZ-16, HZ-58); se
   conserva la copia, pero cada CV se guarda una sola vez (DEC-042).
 
@@ -20,11 +20,18 @@ Requisitos para postular, ventana de gracia, decisión de la empresa, contacto, 
 
 Verificado el 2026-10-20 sobre `develop`.
 
-### 1.1 Requisitos para postular — `src/actions/postulaciones.ts:28-77`
+### 1.1 Requisitos para postular — `src/actions/postulaciones.ts`
 1. Cuenta de estudiante activa y con correo verificado.
 2. ~~Estatus académico distinto de `INACTIVO`~~: desde KAN-35 el estatus no se revisa y `INACTIVO` ya no existe.
-3. Perfil al 100 % o haberlo completado alguna vez (`perfil_completado_at`, que nunca se borra). El
-   100 % se calcula en `src/lib/perfilEstudiante.ts`:
+3. El perfil **actual** tiene estado y municipio, biografía, al menos una habilidad y un CV (RN-POS-02,
+   KAN-51). La lista está en un solo lugar, `REQUISITOS_PARA_POSTULAR` (`src/lib/perfilEstudiante.ts`), y la
+   usan la acción de postular (antes de la transacción y otra vez dentro, con la cuenta bloqueada), la app,
+   el botón y el aviso «Perfil Incompleto» de la vacante, el aviso del perfil y el regreso a la vacante
+   (RN-CTA-16). Si falta algo, la acción responde «Para postular te falta: biografía y CV.» y el aviso
+   enumera solo eso. Haber llegado al 100 % alguna vez (`perfil_completado_at`) ya no cuenta.
+
+La barra de avance del perfil no cambió; sigue sugiriendo foto y experiencia y ya no decide si puede
+postular:
 
 | Requisito | Peso |
 |---|---|
@@ -33,17 +40,15 @@ Verificado el 2026-10-20 sobre `develop`.
 | Al menos una habilidad | 20 % |
 | Foto de perfil | 15 % |
 | CV (subido, generado con plantilla o Magic CV) | 15 % |
-| Experiencia o proyecto | 10 % ⚠️ (HZ-09) |
+| Experiencia (la del perfil o la anterior) o proyecto | 10 % |
 
 4. La vacante es visible (ver `03-vacante.md`) y su proceso no ha concluido.
 5. Una sola postulación por estudiante y vacante (restricción única en la base). No hay límite de
    postulaciones activas ni por día.
 6. Si es vacante de estadía, el modal muestra el aviso de trámites en Vinculación Académica con la
-   casilla "Entiendo que…" (D-03, `avisoEstadia.ts:11-12`); solo lo exige el navegador.
-
-⚠️ HZ-09: la experiencia que el estudiante agrega hoy en `/perfil` se guarda en un modelo nuevo que
-**no cuenta** para el 100 %. El aviso "Perfil Incompleto" muestra una lista fija, no lo que de verdad
-le falta (`ProfileWarningModal.tsx:26-60`).
+   casilla "Entiendo que…" (D-03, `src/lib/avisoEstadia.ts`), también al editar. Desde KAN-51 la revisa
+   el servidor: sin `aceptaTramitesEstadia` la acción responde «Confirma que completarás los trámites de
+   estadía antes de iniciar con la empresa.», al postular y al editar, también desde la app (HZ-85).
 
 ### 1.2 Envío y ventana de gracia
 - Se guarda una copia del perfil, del CV y de las condiciones de la vacante (§1.7).
@@ -154,7 +159,7 @@ permite confirmarla (HZ-33).
 Decisión: 🟢 Aprobada (DEC-013, DEC-039) · Código: ✅ Cumple (KAN-35 quitó `INACTIVO` y su bloqueo)
 
 ### RN-POS-02 · Para postular, el perfil actual tiene ubicación, biografía, una habilidad y un CV
-Decisión: 🟢 Aprobada (DEC-039) · Código: ❌ No cumple (exige 100 % con foto y experiencia o proyecto, o haberlo tenido alguna vez; HZ-09)
+Decisión: 🟢 Aprobada (DEC-039) · Código: ✅ Cumple (KAN-51: `REQUISITOS_PARA_POSTULAR`, ver §1.1)
 - **Dado** un estudiante verificado
 - **Cuando** postula
 - **Entonces** su perfil actual debe tener estado y municipio elegidos, biografía, al menos una habilidad
@@ -248,7 +253,7 @@ Decisión: 🟢 Aprobada (DEC-037) · Código: ⬜ No existe (HZ-64)
   DEC-069).
 
 ### RN-POS-16 · En vacantes de estadía se avisa de los trámites en Vinculación antes de postular (D-03)
-Decisión: 🟢 Aprobada (DEC-044) · Código: 🟠 Parcial (solo lo exige el navegador: el servidor y la API móvil no lo piden, y el modal de edición no lo muestra, HZ-85; "Acerca de" contradice D-03)
+Decisión: 🟢 Aprobada (DEC-044) · Código: ✅ Cumple (KAN-51: lo revisan la acción y la app, el modal de edición lo muestra y «Acerca de» ya no contradice D-03)
 
 ## 3. Preguntas abiertas de este dominio
 

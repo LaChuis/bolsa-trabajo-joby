@@ -25,7 +25,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-06 | 🟠 Alto | 0 | CTA | El código de verificación no limita intentos | ✅ DEC-007 | KAN-52 ✅ |
 | HZ-07 | 🟠 Alto | 0 | CTA | Un tercero puede sobrescribir o borrar un registro pendiente | ✅ DEC-074 (se conserva liberar la matrícula o el RFC de un registro vencido) | KAN-32 ✅ |
 | HZ-08 | 🟠 Alto | 0 | CTA | Redirección abierta después del login | — | KAN-52 ✅ |
-| HZ-09 | 🟠 Alto | 0 | POS | La experiencia agregada en `/perfil` no cuenta para poder postular | ✅ DEC-039 (deja de bloquear; el indicador del perfil sigue contándola mal) | KAN-51 |
+| HZ-09 | 🟠 Alto | 0 | POS | La experiencia agregada en `/perfil` no cuenta para poder postular | ✅ DEC-039 (deja de bloquear; el indicador del perfil sigue contándola mal) | KAN-51 ✅ |
 | HZ-10 | 🟡 Medio | 0 | CTA | El servidor no valida los datos del registro | — | KAN-32 ✅ |
 | HZ-11 | 🟡 Medio | 0 | CTA | Login y reactivación sin límite de intentos; se puede saber qué correos existen | ✅ DEC-007, DEC-075 | KAN-52 ✅, KAN-33 ✅ |
 | HZ-12 | 🟡 Medio | 0 | VAC | El vencimiento de vacantes es perezoso y hay desfase de zona horaria | ✅ DEC-061, DEC-031 | KAN-27 ✅ |
@@ -56,7 +56,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-37 | 🟠 Alto | 3-4 | CTA | El borrado de cuentas probablemente falla por relaciones | ✅ DEC-009, DEC-010, DEC-012, DEC-080 | KAN-28 🟠, KAN-34 ✅ |
 | HZ-38 | 🟡 Medio | 3-4 | CTA | Los registros sin verificar nunca se eliminan | ✅ DEC-006 | KAN-28 ✅ |
 | HZ-39 | 🟡 Medio | 3-4 | CTA | El retorno a la vacante tras registrarse (D-01) funciona a medias | ✅ DEC-008 | KAN-33 ✅ |
-| HZ-40 | ⚪ Bajo | 3-4 | POS | Los requisitos para postular contradicen D-03 | ✅ DEC-013, DEC-039 | KAN-35 ✅ (INACTIVO), KAN-51 |
+| HZ-40 | ⚪ Bajo | 3-4 | POS | Los requisitos para postular contradicen D-03 | ✅ DEC-013, DEC-039 | KAN-35 ✅ (INACTIVO), KAN-51 ✅ |
 | HZ-41 | ⚪ Bajo | 3-4 | CTA | El perfil público de un estudiante dado de baja sigue visible | ✅ DEC-009, DEC-069 | KAN-45 ✅ |
 | HZ-42 | ⚪ Bajo | 3-4 | VAC | Editar una vacante no exige empresa aprobada | ✅ DEC-034, DEC-035 | KAN-40 |
 | HZ-43 | 🟡 Medio | 3-4 | POS | El estudiante no puede retirarse pasados 5 minutos | ✅ DEC-038 (no se corrige) | — |
@@ -70,7 +70,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-51 | ⚪ Bajo | 3-4 | EMP | La ubicación cuenta como capturada por valores por defecto | ✅ DEC-028 | KAN-36 |
 | HZ-52 | 🟡 Medio | 3-4 | EMP/CTA | Nadie puede cambiar el nombre comercial ni el correo de una cuenta | ✅ DEC-018, DEC-045 | KAN-38 |
 | HZ-53 | 🟡 Medio | 3-4 | EMP | La CSF no se borra si nunca se envía, su revisión se sobrescribe y no se registra quién la descarga | ✅ DEC-021, DEC-050 | KAN-38 |
-| HZ-54 | ⚪ Bajo | 3-4 | EMP/ADM | Textos de pantalla que contradicen el comportamiento | ✅ DEC-023, DEC-026, DEC-040, DEC-044 | KAN-36, KAN-37, KAN-51, KAN-41 |
+| HZ-54 | ⚪ Bajo | 3-4 | EMP/ADM | Textos de pantalla que contradicen el comportamiento | ✅ DEC-023, DEC-026, DEC-040, DEC-044 | KAN-36, KAN-37, KAN-51 ✅ ("Acerca de"), KAN-41 |
 | HZ-55 | ⚪ Bajo | 0 | ADM | El modal "Pedir nuevos cambios" no se cierra al confirmar | — | KAN-36 |
 | HZ-56 | ⚪ Bajo | 0 | GEN | `/test-slide` es una página pública en producción | ✅ DEC-058 (`/test-slide` se retira) | KAN-30 ✅ |
 | HZ-57 | ⚪ Bajo | 0 | ADM | Las acciones del admin refrescan una ruta que no existe | — | KAN-47 |
@@ -101,7 +101,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-82 | ⚪ Bajo | 0 | GEN | La portada muestra cifras fijas o que incluyen cuentas sin verificar | — (D-07) | KAN-39 |
 | HZ-83 | ⚪ Bajo | 2 | GEN | El catálogo de frases de testimonios podría estar vacío | DEC-058 (se define después) | — |
 | HZ-84 | 🟡 Medio | 0 | CTA | El login acepta cualquier valor de `tipo` y deja entrar a cualquier rol | — | KAN-52 ✅ |
-| HZ-85 | ⚪ Bajo | 0 | POS | El aviso de estadía solo lo exige el navegador | ✅ DEC-044, DEC-064 | KAN-51 |
+| HZ-85 | ⚪ Bajo | 0 | POS | El aviso de estadía solo lo exige el navegador | ✅ DEC-044, DEC-064 | KAN-51 ✅ |
 | HZ-86 | ⚪ Bajo | 0 | EMP | Una prueba de integración de la cola de correos falla siempre | — | — |
 | HZ-87 | 🟡 Medio | 0 | NOT | Sin `RESEND_API_KEY`, `npm run build` falla y la tarea diaria no corre | — | KAN-29 |
 | HZ-88 | ⚪ Bajo | 0 | VAC | Al editar una vacante, el formulario no deja acortar la fecha límite y el servidor sí | — | KAN-40 |
@@ -118,7 +118,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-99 | 🟡 Medio | 2 | GEN | Los mensajes del chat mandan el documento completo al navegador | — | KAN-45 ✅ |
 | HZ-100 | 🟡 Medio | 0 | CTA | Al volver al paso 2 del registro, «Continuar» crea la cuenta sin mostrar el paso 3 | — | KAN-54 ✅ |
 | HZ-101 | 🟡 Medio | 0 | POS | En una vacante de estadía, el modal para postularse no cabe en la pantalla y no se desplaza | — | KAN-54 ✅ |
-| HZ-102 | ⚪ Bajo | 0 | CTA | El panel del estudiante falla una vez si su perfil llega al 100 % sin marcarse | — | — |
+| HZ-102 | ⚪ Bajo | 0 | CTA | El panel del estudiante falla una vez si su perfil llega al 100 % sin marcarse | — | KAN-51 ✅ |
 
 ---
 
@@ -235,6 +235,9 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
   postular, salvo que ya hubiera llegado al 100 % antes.
 - **Ticket:** `[HZ-09] Contar la experiencia del modelo actual en el avance del perfil` (DEC-039: ya no
   bloquea la postulación; queda el indicador del perfil)
+- **Resuelto (2026-11-05, KAN-51):** postular ya no depende del 100 % (RN-POS-02), y la barra suma el 10 %
+  con las experiencias del perfil (`experienciasAcreditadas`), además de las del modelo anterior y los
+  proyectos.
 
 ### HZ-10 · El servidor no valida los datos del registro
 - **Severidad:** 🟡 Medio · **Verificado**
@@ -581,6 +584,9 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
   (`src/app/api/v1/postulaciones/route.ts:109-170`) y el modal de edición no recibe `tipoContrato`
   (`src/app/(dashboard)/mis-postulaciones/PostulacionCard.tsx:501-507`).
 - **Decisión:** DEC-044 (se mantiene el aviso); DEC-064 (las reglas del núcleo aplican igual en `/api/v1`).
+- **Resuelto (2026-11-05, KAN-51):** el modal manda `aceptaTramitesEstadia` y la acción rechaza una estadía
+  sin ella, al postular y al editar. La app la manda en JSON (`aceptaTramitesEstadia: true`) o en
+  multipart. El modal de edición recibe el tipo de contrato y muestra el aviso.
 
 ### HZ-86 · Una prueba de integración de la cola de correos falla siempre
 - **Severidad:** ⚪ Bajo · **Verificado** (la causa es una sospecha)
@@ -743,7 +749,12 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
   siguiente carga funciona. `src/app/(dashboard)/inicio/page.tsx:57` hace lo mismo.
 - **Cuándo pasa:** cuando el perfil se completa por un camino que no marca la fecha, por ejemplo
   importarlo con IA (`src/app/api/perfil/importar-ia/route.ts`, que solo llama a `revalidatePath`). Las
-  acciones del perfil sí la marcan (`src/actions/perfil/_shared.ts`).
+  acciones del perfil sí la marcan (`src/actions/perfil/_shared.ts`). Con KAN-51, que cuenta en la barra
+  la experiencia del perfil, también al agregar una experiencia (`src/actions/experiencias/gestion.ts` no
+  la marca) o al abrir el panel quien ya la tenía.
+- **Resuelto (2026-11-05, KAN-51):** al pintar, `obtenerEstudianteYSincronizarHito` guarda la fecha con
+  `marcarPerfilCompletoSiAplica(id, { revalidar: false })`, sin `revalidatePath`; la página que se está
+  pintando ya usa la fecha. Las acciones siguen revalidando.
 
 ## Etapa 2 · Funciones extra (congelar o definir después, DEC-058)
 
@@ -1024,6 +1035,7 @@ cuando el PM lo pida (DEC-077).
 - **Evidencia:** `postulaciones.ts:42` bloquea `INACTIVO`; D-03 dice no bloquear por estatus.
 - **Resuelto en parte (2026-11-05, KAN-35):** `INACTIVO` ya no existe y la acción de postular no revisa el
   estatus. Lo demás del mínimo para postular sigue en KAN-51.
+- **Resuelto (2026-11-05, KAN-51):** el mínimo es el de DEC-039 y no se mira el estatus académico.
 
 ### HZ-41 · El perfil público de un estudiante dado de baja sigue visible
 - **Severidad:** ⚪ Bajo · **Verificado en código**
@@ -1095,7 +1107,9 @@ cuando el PM lo pida (DEC-077).
     (`src/components/empresa/VacantesClient.tsx:115`), incluida la suspensión.
   - "Penalizadas sin acceso" en el panel admin (`admin/(dashboard)/page.tsx:54`): sí tienen acceso.
   - "Los alumnos de los últimos cuatrimestres aplican…" (`src/app/acerca-de/AcercaDeClient.tsx:160`):
-    cualquier estudiante puede postular (D-03, DEC-044).
+    cualquier estudiante puede postular (D-03, DEC-044). **Resuelto (KAN-51):** dice «Cualquier estudiante
+    o egresado con su cuenta verificada se postula a las vacantes que le interesan, sin importar su
+    cuatrimestre.» (texto provisional).
   - El correo de cambio de estado sin mensaje dice "…ahora se encuentra en estado: EN_REVISION", con el
     nombre interno del estado (`src/actions/postulaciones.ts:690-692`). DEC-040 define los textos
     predeterminados.
