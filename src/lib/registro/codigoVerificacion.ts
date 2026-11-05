@@ -105,7 +105,7 @@ export async function reenviarCodigo(usuario: User): Promise<ResultadoReenvio> {
     const { count } = await prisma.user.updateMany({
         where: {
             id: usuario.id,
-            verifiedAt: null,
+            estadoCuenta: "PENDIENTE",
             intentos_reenvio: usuario.intentos_reenvio,
             ultimo_reenvio_at: usuario.ultimo_reenvio_at,
         },
@@ -146,7 +146,7 @@ export async function comprobarCodigo(usuario: Pick<User, "id" | "otpCode" | "ot
     let actual: Pick<User, "otpCode" | "otpExpiresAt" | "intentos_otp_fallidos">;
     try {
         actual = await prisma.user.update({
-            where: { id: usuario.id, verifiedAt: null, intentos_otp_fallidos: { lt: MAX_INTENTOS_CODIGO } },
+            where: { id: usuario.id, estadoCuenta: "PENDIENTE", intentos_otp_fallidos: { lt: MAX_INTENTOS_CODIGO } },
             data: { intentos_otp_fallidos: { increment: 1 } },
             select: { otpCode: true, otpExpiresAt: true, intentos_otp_fallidos: true },
         });
@@ -169,8 +169,11 @@ export async function comprobarCodigo(usuario: Pick<User, "id" | "otpCode" | "ot
     }
 
     const { count } = await prisma.user.updateMany({
-        where: { id: usuario.id, verifiedAt: null, otpCode: codigo },
+        where: { id: usuario.id, estadoCuenta: "PENDIENTE", otpCode: codigo },
         data: {
+            // DEC-014: verificar el correo activa la cuenta
+            estadoCuenta: "ACTIVA",
+            estadoCuentaAt: ahora,
             verifiedAt: ahora,
             otpCode: null,
             otpExpiresAt: null,

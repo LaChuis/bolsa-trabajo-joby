@@ -17,7 +17,7 @@ vi.mock("@/components/empresa/TablaCandidatosClient", () => ({ default: mocks.ta
 import CandidatosVacantePage from "./page";
 
 type PropsTabla = ComponentProps<typeof import("@/components/empresa/TablaCandidatosClient").default>;
-type Cuenta = Pick<User, "id" | "correo" | "rol" | "activo" | "deletedAt" | "verifiedAt"> & {
+type Cuenta = Pick<User, "id" | "correo" | "rol" | "estadoCuenta" | "deletedAt" | "verifiedAt"> & {
     empresa: Pick<Empresa, "id" | "usuarioId" | "estatus_verificacion"> | null;
     estudiante: null;
     admin: null;
@@ -35,7 +35,7 @@ async function htmlPagina() {
 beforeEach(() => {
     vi.resetAllMocks();
     cuenta = {
-        id: 7, correo: "empresa@example.test", rol: RolUsuario.EMPRESA, activo: true, deletedAt: null, verifiedAt: new Date(),
+        id: 7, correo: "empresa@example.test", rol: RolUsuario.EMPRESA, estadoCuenta: "ACTIVA" as const, deletedAt: null, verifiedAt: new Date(),
         empresa: { id: 4, usuarioId: 7, estatus_verificacion: EstatusEmpresa.APROBADA }, estudiante: null, admin: null,
     };
     vacante = {
@@ -64,9 +64,9 @@ describe("CandidatosVacantePage", () => {
 
     it.each(["sin sesion", "inactiva", "eliminada", "sin verificar", "otro rol"])("rechaza cuenta %s antes de leer candidatos", async (caso) => {
         if (caso === "sin sesion") mocks.session.mockResolvedValue(null);
-        if (caso === "inactiva") cuenta.activo = false;
-        if (caso === "eliminada") cuenta.deletedAt = new Date();
-        if (caso === "sin verificar") cuenta.verifiedAt = null;
+        if (caso === "inactiva") cuenta.estadoCuenta = "DESACTIVADA";
+        if (caso === "eliminada") { cuenta.deletedAt = new Date(); cuenta.estadoCuenta = "BAJA_SOLICITADA"; }
+        if (caso === "sin verificar") { cuenta.verifiedAt = null; cuenta.estadoCuenta = "PENDIENTE"; }
         if (caso === "otro rol") cuenta.rol = RolUsuario.ESTUDIANTE;
         await expect(htmlPagina()).rejects.toThrow("REDIRECT:/login");
         expect(mocks.vacante).not.toHaveBeenCalled();

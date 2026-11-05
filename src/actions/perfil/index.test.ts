@@ -47,7 +47,7 @@ function usuarioMock() {
         correo: "diego@uni.mx",
         password_hash: "hashViejo",
         rol: "ESTUDIANTE",
-        activo: true,
+        estadoCuenta: "ACTIVA" as const,
         deletedAt: null,
         scheduledDeletionAt: null,
         verifiedAt: new Date("2026-01-01"),
@@ -149,6 +149,11 @@ describe("actualizarPasswordEstudiante", () => {
         expect(prisma.user.update).toHaveBeenCalledTimes(1);
         expect(sendEmail).toHaveBeenCalledTimes(1);
     });
+
+    it("RN-CTA-17 cambiar la contraseña cierra la sesión en todos los dispositivos", async () => {
+        await actualizarPasswordEstudiante({ passwordActual: "vieja123", passwordNuevo: "nuevaSegura1" });
+        expect(vi.mocked(prisma.user.update).mock.calls[0][0].data).toMatchObject({ sesionVersion: { increment: 1 } });
+    });
 });
 
 describe("suspenderCuentaEstudiante", () => {
@@ -171,6 +176,8 @@ describe("suspenderCuentaEstudiante", () => {
         const updateArg = vi.mocked(prisma.user.updateMany).mock.calls[0][0];
         expect(updateArg.data).toHaveProperty("deletedAt");
         expect(updateArg.data).toHaveProperty("scheduledDeletionAt");
+        // DEC-014: la baja queda en el estado de la cuenta
+        expect(updateArg.data).toMatchObject({ estadoCuenta: "BAJA_SOLICITADA" as const });
         expect(sendEmail).toHaveBeenCalledTimes(1);
     });
 });

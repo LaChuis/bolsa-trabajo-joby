@@ -31,6 +31,8 @@ export async function crearSuperAdminDesdeEntorno(
             correo,
             password_hash,
             rol: "ADMIN",
+            // Los admins no verifican su correo (RN-CTA-03): nacen activos (DEC-014)
+            estadoCuenta: "ACTIVA",
             admin: {
                 create: {
                     nombre: "",

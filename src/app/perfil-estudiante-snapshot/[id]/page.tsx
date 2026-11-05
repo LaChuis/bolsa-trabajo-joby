@@ -37,7 +37,7 @@ export default async function PerfilSnapshotPage({ params }: { params: Promise<{
     });
     if (!usuarioInfo) redirect("/login");
 
-    if ((usuarioInfo.rol === RolUsuario.EMPRESA || usuarioInfo.rol === RolUsuario.ESTUDIANTE) && !usuarioInfo.verifiedAt) {
+    if ((usuarioInfo.rol === RolUsuario.EMPRESA || usuarioInfo.rol === RolUsuario.ESTUDIANTE) && usuarioInfo.estadoCuenta === "PENDIENTE") {
         redirect("/verificar-correo");
     }
 

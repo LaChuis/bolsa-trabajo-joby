@@ -41,7 +41,7 @@ const empresa: Empresa = {
 };
 const cuenta: User & { estudiante: null; admin: null } = {
     id: 7, correo: "empresa+otp@example.test", password_hash: "hash-de-prueba",
-    rol: "EMPRESA", activo: true, verifiedAt: new Date("2026-09-01"),
+    rol: "EMPRESA", estadoCuenta: "ACTIVA" as const, estadoCuentaAt: new Date("2026-01-01T00:00:00Z"), estadoCuentaMotivo: null, estadoCuentaPorId: null, sesionVersion: 0, verifiedAt: new Date("2026-09-01"),
     otpCode: null, otpExpiresAt: null, ultimo_reenvio_at: null, intentos_reenvio: 0, intentos_otp_fallidos: 0,
     deletedAt: null, scheduledDeletionAt: null,
     aceptaTerminos: true, terminosAceptadosAt: new Date("2026-09-01"), aceptaNotificacionesEmpleo: false,
@@ -89,15 +89,15 @@ describe.each(entradas)("Autorizacion de $nombre", (entrada) => {
         expect(prisma.user.findUnique).toHaveBeenCalledWith({
             where: { id: cuenta.id },
             select: {
-                id: true, correo: true, rol: true, activo: true, verifiedAt: true, deletedAt: true,
+                id: true, correo: true, rol: true, estadoCuenta: true, verifiedAt: true, deletedAt: true,
                 estudiante: true, empresa: true, admin: true,
             },
         });
     });
 
     it.each([
-        { caso: "inactiva", cambios: { activo: false } },
-        { caso: "eliminada", cambios: { deletedAt: new Date("2026-09-01") } },
+        { caso: "inactiva", cambios: { estadoCuenta: "DESACTIVADA" as const } },
+        { caso: "eliminada", cambios: { deletedAt: new Date("2026-09-01"), estadoCuenta: "BAJA_SOLICITADA" as const } },
         { caso: "rol ESTUDIANTE", cambios: { rol: RolUsuario.ESTUDIANTE } },
         { caso: "rol ADMIN", cambios: { rol: RolUsuario.ADMIN } },
     ])("rechaza cuenta $caso antes de redirigir a OTP", async ({ cambios }) => {
@@ -123,7 +123,7 @@ describe.each(entradas)("Autorizacion de $nombre", (entrada) => {
     });
 
     it("mantiene la redireccion OTP antes del bloqueo por estado", async () => {
-        const usuario = { ...cuenta, verifiedAt: null, empresa: { ...empresa, estatus_verificacion: EstatusEmpresa.APROBADA } };
+        const usuario = { ...cuenta, verifiedAt: null, estadoCuenta: "PENDIENTE" as const, empresa: { ...empresa, estatus_verificacion: EstatusEmpresa.APROBADA } };
         vi.mocked(prisma.user.findUnique).mockResolvedValue(usuario);
 
         await expect(entrada.ejecutar()).rejects.toThrow(/^\/verificar-correo$/);

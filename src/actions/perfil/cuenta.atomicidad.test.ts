@@ -43,7 +43,7 @@ const ahora = new Date("2026-10-04T12:00:00Z");
 function cuenta() {
     return {
         id: 7, correo: "ana@utchetumal.edu.mx", password_hash: "hash", rol: "ESTUDIANTE",
-        activo: true, deletedAt: null, scheduledDeletionAt: null, verifiedAt: new Date("2026-01-01"),
+        estadoCuenta: "ACTIVA" as const, deletedAt: null, scheduledDeletionAt: null, verifiedAt: new Date("2026-01-01"),
         updatedAt: new Date("2026-01-01"), otpExpiresAt: new Date("2026-10-01"),
         estudiante: { id: 42, updatedAt: new Date("2026-01-01") }, empresa: null,
     };
@@ -93,7 +93,7 @@ describe("suspension atomica de cuenta", () => {
         expect(mocks.tx.postulacion.deleteMany).toHaveBeenCalledWith({ where: { estudianteId: 42 } });
         expect(mocks.tx.user.updateMany).toHaveBeenCalledWith(expect.objectContaining({
             where: expect.objectContaining({ id: 7, password_hash: "hash", updatedAt: cuenta().updatedAt }),
-            data: { deletedAt: ahora, scheduledDeletionAt: new Date("2026-10-19T12:00:00Z") },
+            data: { deletedAt: ahora, scheduledDeletionAt: new Date("2026-10-19T12:00:00Z"), estadoCuenta: "BAJA_SOLICITADA" as const, estadoCuentaAt: ahora },
         }));
         expect(mocks.tx.outboxEvento.updateMany.mock.invocationCallOrder[0]).toBeLessThan(mocks.tx.postulacion.deleteMany.mock.invocationCallOrder[0]);
         expect(mocks.tx.user.updateMany.mock.invocationCallOrder[0]).toBeLessThan(mocks.email.mock.invocationCallOrder[0]);
@@ -101,8 +101,8 @@ describe("suspension atomica de cuenta", () => {
     });
 
     it.each([
-        { password_hash: "otro" }, { rol: "EMPRESA" }, { activo: false }, { deletedAt: ahora },
-        { verifiedAt: null }, { estudiante: null }, { updatedAt: ahora },
+        { password_hash: "otro" }, { rol: "EMPRESA" }, { estadoCuenta: "DESACTIVADA" as const }, { estadoCuenta: "BAJA_SOLICITADA" as const },
+        { verifiedAt: null, estadoCuenta: "PENDIENTE" as const }, { estudiante: null }, { updatedAt: ahora },
         { estudiante: { id: 42, updatedAt: ahora } },
     ])("rechaza la cuenta fresca incompatible %j antes de efectos", async (cambio) => {
         mocks.tx.user.findUnique.mockResolvedValue({ ...cuenta(), ...cambio });
@@ -137,7 +137,7 @@ describe("suspension de cuenta con plazas asignadas", () => {
             vacante: {
                 id: 5, titulo: "Dev Jr", estatus: "CERRADA", causaConclusion: "CUPO_CUBIERTO", numPosiciones: 1,
                 fecha_limite: new Date("2026-12-01T12:00:00Z"), updatedAt: vacanteUpdatedAt,
-                empresa: { nombre_comercial: "Acme", estatus_verificacion: "APROBADA", usuario: { id: 70, correo: "rh@acme.mx" } },
+                empresa: { nombre_comercial: "Acme", estatus_verificacion: "APROBADA", usuario: { id: 70, correo: "rh@acme.mx", estadoCuenta: "ACTIVA" as const } },
                 ...vacante,
             },
         };
@@ -181,7 +181,7 @@ describe("suspension de cuenta con plazas asignadas", () => {
 
     it("reabre en PAUSADA si la empresa no esta aprobada", async () => {
         mocks.tx.asignacionPlaza.findMany.mockResolvedValue([asignacion("CONFIRMADA", {
-            empresa: { nombre_comercial: "Acme", estatus_verificacion: "SUSPENDIDA", usuario: { id: 70, correo: "rh@acme.mx" } },
+            empresa: { nombre_comercial: "Acme", estatus_verificacion: "SUSPENDIDA", usuario: { id: 70, correo: "rh@acme.mx", estadoCuenta: "ACTIVA" as const } },
         })]);
         expect(await suspenderCuentaEstudiante({ passwordActual: "password" })).toEqual({ success: true });
         expect(mocks.tx.vacante.updateMany).toHaveBeenCalledWith(expect.objectContaining({
@@ -223,13 +223,13 @@ describe("RN-NOT-09 tarea diaria: cuentas dadas de baja con candidatos obsoletos
     // ahora = 2026-10-04 07:00 en Chetumal: se borran las bajas programadas hasta el fin de ese día.
     const corte = new Date("2026-10-05T05:00:00.000Z");
     const correr = () => borrarCuentasProgramadas({ hoy: "2026-10-04", presupuesto: { agotado: () => false } });
-    const vencida = () => ({ ...cuenta(), scheduledDeletionAt: new Date("2026-10-01") });
+    const vencida = () => ({ ...cuenta(), estadoCuenta: "BAJA_SOLICITADA" as const, scheduledDeletionAt: new Date("2026-10-01") });
 
     it("busca por lotes las bajas programadas para hoy o antes en fechas de Chetumal", async () => {
         mocks.candidates.mockResolvedValue([]);
         expect(await correr()).toEqual({ procesados: 0, fallidos: 0, omitidos: 0, incompleto: false });
         expect(mocks.candidates).toHaveBeenCalledWith({
-            where: { id: { gt: 0 }, scheduledDeletionAt: { lt: corte } },
+            where: { id: { gt: 0 }, estadoCuenta: "BAJA_SOLICITADA" as const, scheduledDeletionAt: { lt: corte } },
             select: { id: true, scheduledDeletionAt: true, updatedAt: true },
             orderBy: { id: "asc" }, take: 100,
         });
@@ -240,7 +240,7 @@ describe("RN-NOT-09 tarea diaria: cuentas dadas de baja con candidatos obsoletos
         expect(await correr()).toEqual({ procesados: 1, fallidos: 0, omitidos: 1, incompleto: false });
         expect(mocks.tx.user.deleteMany).toHaveBeenCalledOnce();
         expect(mocks.tx.user.deleteMany).toHaveBeenCalledWith({ where: {
-            id: 8, updatedAt: vencida().updatedAt, scheduledDeletionAt: { equals: vencida().scheduledDeletionAt, lt: corte },
+            id: 8, estadoCuenta: "BAJA_SOLICITADA" as const, updatedAt: vencida().updatedAt, scheduledDeletionAt: { equals: vencida().scheduledDeletionAt, lt: corte },
         } });
     });
     it("no elimina una fecha reprogramada ni una version de cuenta distinta", async () => {
@@ -270,36 +270,36 @@ describe("RN-NOT-09 tarea diaria: cuentas dadas de baja con candidatos obsoletos
 
 describe("borrado de registros pendientes", () => {
     it("conserva la expiracion OTP esperada y rechaza una renovacion concurrente", async () => {
-        mocks.tx.user.findUnique.mockResolvedValue({ ...cuenta(), verifiedAt: null, otpExpiresAt: ahora });
+        mocks.tx.user.findUnique.mockResolvedValue({ ...cuenta(), verifiedAt: null, estadoCuenta: "PENDIENTE" as const, otpExpiresAt: ahora });
         expect(await eliminarCuentaNoVerificada(7, cuenta().otpExpiresAt)).toBe(false);
         expect(mocks.tx.user.deleteMany).not.toHaveBeenCalled();
-        mocks.tx.user.findUnique.mockResolvedValue({ ...cuenta(), verifiedAt: null });
+        mocks.tx.user.findUnique.mockResolvedValue({ ...cuenta(), verifiedAt: null, estadoCuenta: "PENDIENTE" as const });
         expect(await eliminarCuentaNoVerificada(7, cuenta().otpExpiresAt)).toBe(true);
         expect(mocks.tx.user.deleteMany).toHaveBeenCalledWith({ where: {
-            id: 7, verifiedAt: null, otpExpiresAt: { equals: cuenta().otpExpiresAt, lt: ahora },
+            id: 7, estadoCuenta: "PENDIENTE" as const, otpExpiresAt: { equals: cuenta().otpExpiresAt, lt: ahora },
         } });
     });
     it("RN-CTA-06 un codigo borrado al vencer (null) libera el registro solo si sigue en null", async () => {
-        mocks.tx.user.findUnique.mockResolvedValue({ ...cuenta(), verifiedAt: null, otpExpiresAt: null });
+        mocks.tx.user.findUnique.mockResolvedValue({ ...cuenta(), verifiedAt: null, estadoCuenta: "PENDIENTE" as const, otpExpiresAt: null });
         expect(await eliminarCuentaNoVerificada(7, null)).toBe(true);
         expect(mocks.tx.$queryRaw).toHaveBeenCalledTimes(5);
-        expect(mocks.tx.user.deleteMany).toHaveBeenCalledWith({ where: { id: 7, verifiedAt: null, otpExpiresAt: null } });
+        expect(mocks.tx.user.deleteMany).toHaveBeenCalledWith({ where: { id: 7, estadoCuenta: "PENDIENTE" as const, otpExpiresAt: null } });
     });
     it("RN-CTA-06 no borra un pendiente cuyo codigo se renovo despues de la lectura", async () => {
         const renovado = new Date("2026-10-04T12:10:00Z");
-        mocks.tx.user.findUnique.mockResolvedValue({ ...cuenta(), verifiedAt: null, otpExpiresAt: renovado });
+        mocks.tx.user.findUnique.mockResolvedValue({ ...cuenta(), verifiedAt: null, estadoCuenta: "PENDIENTE" as const, otpExpiresAt: renovado });
         expect(await eliminarCuentaNoVerificada(7, null)).toBe(false);
         expect(await eliminarCuentaNoVerificada(7, renovado)).toBe(false);
         expect(mocks.tx.user.deleteMany).not.toHaveBeenCalled();
     });
     it("borrado con count cero aborta con conflicto", async () => {
-        mocks.tx.user.findUnique.mockResolvedValue({ ...cuenta(), verifiedAt: null });
+        mocks.tx.user.findUnique.mockResolvedValue({ ...cuenta(), verifiedAt: null, estadoCuenta: "PENDIENTE" as const });
         mocks.tx.user.deleteMany.mockResolvedValue({ count: 0 });
         await expect(eliminarCuentaNoVerificada(7, cuenta().otpExpiresAt)).rejects.toThrow("El registro cambió. Vuelve a intentarlo.");
     });
     it.each(["estudiante", "empresa"])("registro %s conserva la cuenta de matricula/RFC verificada concurrentemente", async (tipo) => {
         mocks.read.mockResolvedValue(null);
-        const pendiente = { ...cuenta(), verifiedAt: null };
+        const pendiente = { ...cuenta(), verifiedAt: null, estadoCuenta: "PENDIENTE" as const };
         mocks.matricula.mockResolvedValue({ usuario: pendiente });
         mocks.rfc.mockResolvedValue({ usuario: pendiente });
         const datos = {

@@ -38,7 +38,7 @@ interface CuentaFixture {
     id: number;
     correo: string;
     rol: RolUsuario;
-    activo: boolean;
+    estadoCuenta: "PENDIENTE" | "ACTIVA" | "BAJA_SOLICITADA" | "DESACTIVADA";
     verifiedAt: Date | null;
     deletedAt: Date | null;
     empresa: (Entidad & { estatus_verificacion: EstatusEmpresa }) | null;
@@ -48,7 +48,7 @@ interface CuentaFixture {
 
 function cuentaFixture(rol: RolUsuario = RolUsuario.EMPRESA): CuentaFixture {
     return {
-        id: 7, correo: "cuenta@example.test", rol, activo: true, verifiedAt: AHORA, deletedAt: null,
+        id: 7, correo: "cuenta@example.test", rol, estadoCuenta: "ACTIVA" as const, verifiedAt: AHORA, deletedAt: null,
         empresa: rol === RolUsuario.EMPRESA ? { id: 4, usuarioId: 7, estatus_verificacion: EstatusEmpresa.APROBADA } : null,
         estudiante: rol === RolUsuario.ESTUDIANTE ? { id: 3, usuarioId: 7 } : null,
         admin: rol === RolUsuario.ADMIN ? { id: 2, usuarioId: 7 } : null,
@@ -173,27 +173,27 @@ describe("PerfilSnapshotPage autorizacion sensible", () => {
     });
 
     it.each([RolUsuario.EMPRESA, RolUsuario.ESTUDIANTE, RolUsuario.ADMIN])("rechaza cuentas inactivas o eliminadas para %s", async (rol) => {
-        cuenta = { ...cuentaFixture(rol), activo: false };
+        cuenta = { ...cuentaFixture(rol), estadoCuenta: "DESACTIVADA" as const };
         await expect(htmlSnapshot()).rejects.toThrow("REDIRECT:/login");
-        cuenta = { ...cuentaFixture(rol), deletedAt: AHORA };
+        cuenta = { ...cuentaFixture(rol), deletedAt: AHORA, estadoCuenta: "BAJA_SOLICITADA" as const };
         await expect(htmlSnapshot()).rejects.toThrow("REDIRECT:/login");
         expect(mocks.findPostulacion).not.toHaveBeenCalled();
     });
 
     it.each([RolUsuario.EMPRESA, RolUsuario.ESTUDIANTE])("exige email verificado para %s antes del snapshot", async (rol) => {
-        cuenta = { ...cuentaFixture(rol), verifiedAt: null };
+        cuenta = { ...cuentaFixture(rol), verifiedAt: null, estadoCuenta: "PENDIENTE" as const };
         await expect(htmlSnapshot()).rejects.toThrow(/^REDIRECT:\/verificar-correo$/);
         expect(mocks.findPostulacion).not.toHaveBeenCalled();
     });
 
     it("preserva la excepcion sin OTP del administrador legitimo y usa auth basica", async () => {
-        cuenta = { ...cuentaFixture(RolUsuario.ADMIN), verifiedAt: null };
+        cuenta = { ...cuentaFixture(RolUsuario.ADMIN), verifiedAt: null, estadoCuenta: "PENDIENTE" as const };
         expect(await htmlSnapshot()).toContain("Nombre historico");
         expect(mocks.bar).not.toHaveBeenCalled();
         expect(mocks.findUsuario).toHaveBeenCalledWith({
             where: { id: 7 },
             select: {
-                id: true, correo: true, rol: true, activo: true, verifiedAt: true, deletedAt: true,
+                id: true, correo: true, rol: true, estadoCuenta: true, verifiedAt: true, deletedAt: true,
                 estudiante: true, empresa: true, admin: true,
             },
         });

@@ -3,6 +3,7 @@ import { getUsuarioAutenticado } from '@/lib/auth/requireUser';
 import { prisma } from '@/lib/prisma';
 import { redirect } from 'next/navigation';
 import { calcularProgresoEmpresa } from '@/lib/perfilEmpresa';
+import VigiaSesion from '@/components/VigiaSesion';
 
 export default async function EmpresaLayout({ children }: { children: React.ReactNode; }) {
     const usuario = await getUsuarioAutenticado({
@@ -15,7 +16,8 @@ export default async function EmpresaLayout({ children }: { children: React.Reac
         redirect('/login?tipo=empresa');
     }
 
-    if (!usuario.verifiedAt) {
+    // DEC-014: el estado se lee de estadoCuenta
+    if (usuario.estadoCuenta === "PENDIENTE") {
         redirect("/verificar-correo");
     }
 
@@ -51,6 +53,8 @@ export default async function EmpresaLayout({ children }: { children: React.Reac
 
     return (
         <DashboardShellEmpresa perfil={perfilReal}>
+            {/* RN-CTA-10: si la escuela desactiva la cuenta con el panel abierto, lo lleva al login */}
+            <VigiaSesion rutaLogin="/login?tipo=empresa" />
             {children}
         </DashboardShellEmpresa>
     );

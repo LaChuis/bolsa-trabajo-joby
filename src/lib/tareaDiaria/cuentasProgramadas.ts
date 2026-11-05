@@ -16,13 +16,15 @@ export function corteCuentasProgramadas(hoy: FechaCalendario): Date {
 async function borrarCuentaProgramada(candidato: CuentaProgramada, corte: Date): Promise<ResultadoElemento> {
     const borrada = await ejecutarTransaccionSeleccion(async (tx) => {
         const actual = await bloquearCuentaCascada(tx, candidato.id);
-        if (!actual?.scheduledDeletionAt || actual.scheduledDeletionAt >= corte ||
+        // DEC-014: solo se borra una baja solicitada; desactivar la cuenta cancela el borrado (DEC-011)
+        if (!actual?.scheduledDeletionAt || actual.estadoCuenta !== "BAJA_SOLICITADA" || actual.scheduledDeletionAt >= corte ||
             actual.scheduledDeletionAt.getTime() !== candidato.scheduledDeletionAt?.getTime() ||
             actual.updatedAt.getTime() !== candidato.updatedAt.getTime()) return false;
         const postulaciones = await bloquearCascadasCuenta(tx, candidato.id);
         await omitirOutboxCuenta(tx, postulaciones);
         const resultado = await tx.user.deleteMany({ where: {
             id: candidato.id,
+            estadoCuenta: "BAJA_SOLICITADA",
             updatedAt: candidato.updatedAt,
             scheduledDeletionAt: { equals: candidato.scheduledDeletionAt, lt: corte },
         } });
@@ -39,7 +41,7 @@ export async function borrarCuentasProgramadas({ hoy, presupuesto }: ContextoTra
         trabajo: "cuentasProgramadas",
         presupuesto,
         buscarLote: (despuesDeId, tamano) => prisma.user.findMany({
-            where: { id: { gt: despuesDeId }, scheduledDeletionAt: { lt: corte } },
+            where: { id: { gt: despuesDeId }, estadoCuenta: "BAJA_SOLICITADA", scheduledDeletionAt: { lt: corte } },
             select: { id: true, scheduledDeletionAt: true, updatedAt: true },
             orderBy: { id: "asc" },
             take: tamano,

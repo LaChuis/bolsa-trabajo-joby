@@ -41,7 +41,7 @@ beforeEach(() => {
 describe.each(paginas)("$nombre", ({ ejecutar }) => {
     it.each(Object.values(EstatusEmpresa))("captura empresa nullable y respeta el estado %s", async (estatus) => {
         vi.mocked(getUsuarioAutenticado).mockResolvedValue({
-            id: 7, correo: "empresa@example.test", rol: "EMPRESA", activo: true,
+            id: 7, correo: "empresa@example.test", rol: "EMPRESA", estadoCuenta: "ACTIVA" as const,
             verifiedAt: fecha, deletedAt: null, estudiante: null, admin: null,
             empresa: { ...empresa, estatus_verificacion: estatus },
         });
@@ -71,7 +71,7 @@ describe.each(paginas)("$nombre", ({ ejecutar }) => {
 
     it("conserva el fallback de usuario sin empresa", async () => {
         vi.mocked(getUsuarioAutenticado).mockResolvedValue({
-            id: 7, correo: "admin@example.test", rol: "ADMIN", activo: true,
+            id: 7, correo: "admin@example.test", rol: "ADMIN", estadoCuenta: "ACTIVA" as const,
             verifiedAt: fecha, deletedAt: null, estudiante: null, empresa: null,
             admin: {
                 id: 11, usuarioId: 7, nombre: "Ana", apellidoPaterno: "Perez", apellidoMaterno: null,

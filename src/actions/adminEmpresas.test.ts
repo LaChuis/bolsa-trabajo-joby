@@ -74,7 +74,7 @@ import { aprobarEmpresa, rechazarEmpresa, solicitarCorreccion, enviarCambioDesde
     suspenderEmpresa, reactivarEmpresa, revisarConstanciaFiscal } from "./adminEmpresas";
 
 const fecha = new Date(2026, 5, 15, 12);
-const cuenta: CuentaLeida = { id: 7, rol: "ADMIN", activo: true, deletedAt: null, verifiedAt: null,
+const cuenta: CuentaLeida = { id: 7, rol: "ADMIN", estadoCuenta: "ACTIVA" as const, deletedAt: null, verifiedAt: null,
     empresa: null, estudiante: null, admin: { id: 3, esSuperAdmin: false }, correo: "empresa@example.test" };
 const empresa: EmpresaLeida = { id: 19, usuarioId: 41, updatedAt: fecha, estatus_verificacion: "APROBADA",
     rfc: "AAA010101AAA", razon_social: "Empresa", estado: "Quintana Roo", municipio: "Chetumal",
@@ -316,14 +316,14 @@ describe("autorizacion y politicas existentes", () => {
         expect(cuenta.admin?.esSuperAdmin).toBe(false);
         expect(await suspenderEmpresa(19, "Motivo")).toEqual({ success: true });
         expect(mocks.usuario).toHaveBeenNthCalledWith(1, { where: { id: 7 }, select: {
-            id: true, rol: true, activo: true, deletedAt: true, verifiedAt: true,
+            id: true, rol: true, estadoCuenta: true, deletedAt: true, verifiedAt: true,
             empresa: { select: { id: true } }, estudiante: { select: { id: true } },
             admin: { select: { id: true, esSuperAdmin: true } },
         } });
     });
 
     it.each([
-        { ...cuenta, rol: "EMPRESA" }, { ...cuenta, activo: false }, { ...cuenta, deletedAt: fecha },
+        { ...cuenta, rol: "EMPRESA" }, { ...cuenta, estadoCuenta: "DESACTIVADA" as const }, { ...cuenta, estadoCuenta: "BAJA_SOLICITADA" as const },
         { ...cuenta, admin: null },
     ] satisfies CuentaLeida[])("rechaza cuenta fresca sin autoridad", async (usuario) => {
         mocks.usuario.mockResolvedValue(usuario);

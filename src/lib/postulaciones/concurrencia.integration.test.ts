@@ -71,8 +71,8 @@ vi.mock("@/lib/auth/requireUser", async () => {
                     experienciasAcreditadas: { where: { postulacionId: null } }, proyectos: true, educacion_extra: true,
                 } },
             } });
-            return user && user.activo && !user.deletedAt &&
-                (options.exigirVerificado === false || user.verifiedAt) &&
+            return user && (user.estadoCuenta === "ACTIVA" ||
+                (options.exigirVerificado === false && user.estadoCuenta === "PENDIENTE")) &&
                 (!options.rolesPermitidos || options.rolesPermitidos.includes(user.rol)) ? user : null;
         }),
     };
@@ -153,6 +153,8 @@ suite("Phase2/Phase3 PostgreSQL real: locks, CAS, worker and outbox", () => {
         await prisma.outboxEvento.deleteMany({ where: { postulacionId: { in: ids } } });
         await prisma.outboxEvento.deleteMany({ where: companyQueue });
         await prisma.outboxEvento.deleteMany({ where: { id: { in: [...queueIds] }, destinatarioEmail: { startsWith: `${runtime.runKey}_` } } });
+        // Cualquier otro aviso de esta corrida (p. ej. AVISO_EMPRESA de la baja de un seleccionado)
+        await prisma.outboxEvento.deleteMany({ where: { destinatarioEmail: { startsWith: `${runtime.runKey}_` } } });
         const profiles = await prisma.perfilComunidad.findMany({ where: { OR: [
             { empresa: { usuarioId: { in: users } } }, { estudiante: { usuarioId: { in: users } } },
         ] }, select: { id: true } });
@@ -196,7 +198,7 @@ suite("Phase2/Phase3 PostgreSQL real: locks, CAS, worker and outbox", () => {
 
     async function fixture(capacity = 1, count = 2) {
         const company = await prisma.user.create({ data: {
-            correo: `${runtime.runKey}_${users.length}_company@example.test`, password_hash: "ARTIFICIAL_TEST_ONLY", rol: "EMPRESA", verifiedAt: new Date(),
+            correo: `${runtime.runKey}_${users.length}_company@example.test`, password_hash: "ARTIFICIAL_TEST_ONLY", rol: "EMPRESA", verifiedAt: new Date(), estadoCuenta: "ACTIVA",
             empresa: { create: { nombre_comercial: "TestCo", nombre: "Artificial", apellidoPaterno: "Fixture", cargo_contacto: "Test", fotos_empresa: [], estatus_verificacion: "APROBADA" } },
         }, include: { empresa: true } });
         users.push(company.id);
@@ -211,7 +213,7 @@ suite("Phase2/Phase3 PostgreSQL real: locks, CAS, worker and outbox", () => {
         const posts = [];
         for (let index = 0; index < count; index++) {
             const student = await prisma.user.create({ data: {
-                correo: `${runtime.runKey}_${users.length}_student@example.test`, password_hash: "ARTIFICIAL_TEST_ONLY", rol: "ESTUDIANTE", verifiedAt: new Date(),
+                correo: `${runtime.runKey}_${users.length}_student@example.test`, password_hash: "ARTIFICIAL_TEST_ONLY", rol: "ESTUDIANTE", verifiedAt: new Date(), estadoCuenta: "ACTIVA",
                 estudiante: { create: { universidadId: universidadId!, carreraId: carreraId!, nombre: "Artificial", apellidoPaterno: "Student",
                     matricula: `${runtime.runKey}_${users.length}`, habilidades: ["TypeScript"], idiomas: [], tipos_contrato: ["ESTADIA"],
                     perfil_completado_at: new Date(), cv_url: "https://example.test/artificial.pdf" } },
@@ -225,7 +227,7 @@ suite("Phase2/Phase3 PostgreSQL real: locks, CAS, worker and outbox", () => {
     }
     type Fixture = Awaited<ReturnType<typeof fixture>>;
     async function adminFixture() {
-        const admin = await prisma.user.create({ data: { correo: `${runtime.runKey}_${users.length}_admin@example.test`, password_hash: "ARTIFICIAL_TEST_ONLY", rol: "ADMIN", verifiedAt: new Date(),
+        const admin = await prisma.user.create({ data: { correo: `${runtime.runKey}_${users.length}_admin@example.test`, password_hash: "ARTIFICIAL_TEST_ONLY", rol: "ADMIN", verifiedAt: new Date(), estadoCuenta: "ACTIVA",
             admin: { create: { nombre: "Artificial", apellidoPaterno: "Admin", esSuperAdmin: true } } } });
         users.push(admin.id);
         return admin;
@@ -545,7 +547,7 @@ suite("Phase2/Phase3 PostgreSQL real: locks, CAS, worker and outbox", () => {
             expect(results[suspensionFirst ? 0 : 1]).toMatchObject({ success: true });
             const selection = results[suspensionFirst ? 1 : 0];
             const user = await prisma.user.findUniqueOrThrow({ where: { id: f.students[0].id } });
-            expect(user.activo).toBe(true);
+            expect(user.estadoCuenta).toBe("BAJA_SOLICITADA");
             expect(user.deletedAt).not.toBeNull();
             expect(user.scheduledDeletionAt!.getTime() - user.deletedAt!.getTime()).toBe(15 * 86400000);
             expect(await prisma.postulacion.count({ where: { estudianteId: f.students[0].estudiante!.id } })).toBe(0);

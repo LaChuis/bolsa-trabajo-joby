@@ -4,6 +4,7 @@ import { signSessionToken } from "@/lib/session";
 import { comprobarCredenciales } from "@/lib/auth/credenciales";
 import { ipDeEncabezados } from "@/lib/auth/conexion";
 import { firmarAcceso } from "@/lib/registro/accesoPendiente";
+import { AVISO_CUENTA_DESACTIVADA } from "@/lib/auth/estadoCuenta";
 
 export const dynamic = "force-dynamic";
 
@@ -50,11 +51,16 @@ export async function POST(request: Request) {
         }
         const user = credenciales.usuario;
 
+        // RN-CTA-10/RN-CTA-11: igual que en la web, una cuenta desactivada no entra
+        if (user.estadoCuenta === "DESACTIVADA") {
+            return NextResponse.json({ error: AVISO_CUENTA_DESACTIVADA, desactivada: true }, { status: 403 });
+        }
+
         if (user.rol !== ROL_DEL_ACCESO[tipo]) {
             return NextResponse.json({ error: AVISO_ACCESO_EQUIVOCADO[tipo] }, { status: 403 });
         }
 
-        if (user.deletedAt) {
+        if (user.estadoCuenta === "BAJA_SOLICITADA") {
             const scheduledDate = user.scheduledDeletionAt
                 ? new Date(user.scheduledDeletionAt)
                 : new Date(Date.now() + 15 * 24 * 60 * 60 * 1000);
@@ -71,7 +77,7 @@ export async function POST(request: Request) {
 
         // Cuenta sin verificar: la app debe llevar al flujo OTP (verify-otp). El código y la espera de
         // reenvío no se tocan (RN-CTA-04, HZ-06).
-        if ((user.rol === "ESTUDIANTE" || user.rol === "EMPRESA") && !user.verifiedAt) {
+        if ((user.rol === "ESTUDIANTE" || user.rol === "EMPRESA") && user.estadoCuenta === "PENDIENTE") {
             return NextResponse.json(
                 {
                     error: "Cuenta sin verificar",
@@ -83,7 +89,7 @@ export async function POST(request: Request) {
             );
         }
 
-        const token = await signSessionToken(user.id);
+        const token = await signSessionToken(user.id, user.sesionVersion);
 
         return NextResponse.json({
             success: true,

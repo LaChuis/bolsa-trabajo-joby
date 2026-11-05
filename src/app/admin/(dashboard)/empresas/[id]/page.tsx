@@ -3,8 +3,13 @@ import { notFound } from "next/navigation"
 import Link from "next/link"
 import { ChevronLeft } from "lucide-react"
 import RevisionWizardClient from "./RevisionWizardClient"
+import EstadoCuentaAdmin from "@/components/admin/EstadoCuentaAdmin"
+import { formatearInstante } from "@/lib/fechasChetumal"
+import { exigirPermisoAdmin } from "@/lib/auth/exigirPermisoAdmin"
 
 export default async function RevisionEmpresaPage(props: { params: Promise<{ id: string }> }) {
+    // La página revisa el permiso por su cuenta: el layout no basta en una navegación parcial
+    await exigirPermisoAdmin("admin.empresas.revisar")
     const params = await props.params;
     const empresaId = parseInt(params.id);
 
@@ -13,7 +18,7 @@ export default async function RevisionEmpresaPage(props: { params: Promise<{ id:
     const empresa = await prisma.empresa.findUnique({
         where: { id: empresaId },
         include: {
-            usuario: { select: { correo: true } },
+            usuario: { select: { correo: true, estadoCuenta: true, estadoCuentaAt: true, estadoCuentaMotivo: true } },
             comunicaciones: {
                 orderBy: { createdAt: "desc" },
                 include: {
@@ -82,6 +87,15 @@ export default async function RevisionEmpresaPage(props: { params: Promise<{ id:
                     <span className="font-bold text-sm tracking-tight">{empresa.estatus_verificacion.replace("_", " ")}</span>
                 </div>
             </header>
+
+            {/* RN-CTA-11, RN-ADM-05 (DEC-045): desactivar o reactivar la cuenta de la empresa */}
+            <EstadoCuentaAdmin
+                usuarioId={empresa.usuarioId}
+                rol="EMPRESA"
+                estado={empresa.usuario.estadoCuenta}
+                cambioAt={formatearInstante(empresa.usuario.estadoCuentaAt, "larga")}
+                motivo={empresa.usuario.estadoCuentaMotivo}
+            />
 
             {/* Inyectamos el componente de Cliente que dominará la UI de Vista */}
             <RevisionWizardClient 

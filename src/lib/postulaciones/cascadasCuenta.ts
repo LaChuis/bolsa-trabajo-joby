@@ -1,4 +1,4 @@
-import { EstatusVacante, Prisma } from "@prisma/client";
+import { EstadoCuenta, EstatusVacante, Prisma } from "@prisma/client";
 import { fechaLimiteVigente } from "@/lib/fechasChetumal";
 import { codigoVencido } from "@/lib/registro/registroPendiente";
 import { ErrorProcesoSeleccion, ejecutarTransaccionSeleccion } from "./transaccion";
@@ -78,7 +78,7 @@ export async function liberarPlazasPorSuspensionEstudiante(
             postulacion: { select: { estudiante: { select: { nombre: true, apellidoPaterno: true } } } },
             vacante: { include: { empresa: { select: {
                 nombre_comercial: true, estatus_verificacion: true,
-                usuario: { select: { id: true, correo: true } },
+                usuario: { select: { id: true, correo: true, estadoCuenta: true } },
             } } } },
         },
     });
@@ -88,8 +88,9 @@ export async function liberarPlazasPorSuspensionEstudiante(
         const empresa = vacante.empresa;
         let estatusReapertura: EstatusVacante | null = null;
 
+        // Una empresa desactivada no recupera vacantes: su cierre es definitivo (RN-CTA-11, KAN-45)
         if (asignacion.estatus === "CONFIRMADA" && vacante.estatus === EstatusVacante.CERRADA &&
-            vacante.causaConclusion === "CUPO_CUBIERTO") {
+            vacante.causaConclusion === "CUPO_CUBIERTO" && empresa.usuario.estadoCuenta === EstadoCuenta.ACTIVA) {
             const confirmadasRestantes = await tx.asignacionPlaza.count({ where: {
                 vacanteId: vacante.id, estatus: "CONFIRMADA", postulacion: { estudianteId: { not: estudianteId } },
             } });
@@ -156,14 +157,14 @@ export async function eliminarCuentaNoVerificada(usuarioId: number, otpExpiradoE
     return ejecutarTransaccionSeleccion(async (tx) => {
         const usuario = await bloquearCuentaCascada(tx, usuarioId);
         const ahora = new Date();
-        if (!usuario || usuario.verifiedAt !== null) return false;
+        if (!usuario || usuario.estadoCuenta !== EstadoCuenta.PENDIENTE) return false;
         const mismaExpiracion = usuario.otpExpiresAt?.getTime() === otpExpiradoEsperado?.getTime();
         if (!mismaExpiracion || !codigoVencido(usuario.otpExpiresAt, ahora)) return false;
         const ids = await bloquearCascadasCuenta(tx, usuarioId);
         await omitirOutboxCuenta(tx, ids);
         const eliminado = await tx.user.deleteMany({ where: {
             id: usuarioId,
-            verifiedAt: null,
+            estadoCuenta: EstadoCuenta.PENDIENTE,
             otpExpiresAt: otpExpiradoEsperado ? { equals: otpExpiradoEsperado, lt: new Date() } : null,
         } });
         // Un conflicto debe abortar tambien la supresion de outbox.

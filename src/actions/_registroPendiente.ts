@@ -35,7 +35,7 @@ export async function responderCorreoRegistrado(
     const credenciales = await comprobarCredenciales(existente.correo, password, await ipDeLaPeticion());
     if (!credenciales.ok) return { success: false, error: CORREO_YA_REGISTRADO };
     const usuario = credenciales.usuario;
-    const pendiente = !usuario.verifiedAt && (usuario.rol === "ESTUDIANTE" || usuario.rol === "EMPRESA");
+    const pendiente = usuario.estadoCuenta === "PENDIENTE" && (usuario.rol === "ESTUDIANTE" || usuario.rol === "EMPRESA");
     if (!pendiente) return { success: false, error: CORREO_YA_REGISTRADO };
 
     if (codigoUtilizable(usuario)) {

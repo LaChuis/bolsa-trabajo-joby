@@ -41,7 +41,8 @@ export async function registrarEmpresa(entrada: DatosRegistroEmpresa): Promise<R
                 include: { usuario: true }
             })
 
-            if (rfcExistente?.usuario.verifiedAt) {
+            // Solo un registro pendiente cede su RFC (DEC-074); cualquier otro estado lo conserva
+            if (rfcExistente && rfcExistente.usuario.estadoCuenta !== "PENDIENTE") {
                 return { success: false, error: "Este RFC ya está registrado por otra empresa." }
             }
             if (rfcExistente) {

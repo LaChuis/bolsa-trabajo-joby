@@ -66,7 +66,7 @@ export async function leerAcceso(token: string, uso: UsoAcceso): Promise<{ id: n
 /** La cuenta sigue siendo un registro pendiente de estudiante o empresa. */
 async function buscarPendiente(id: number): Promise<User | null> {
     const usuario = await prisma.user.findUnique({ where: { id } });
-    if (!usuario || usuario.verifiedAt || !ROLES_CON_REGISTRO.includes(usuario.rol)) return null;
+    if (!usuario || usuario.estadoCuenta !== "PENDIENTE" || !ROLES_CON_REGISTRO.includes(usuario.rol)) return null;
     return usuario;
 }
 

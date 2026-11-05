@@ -12,7 +12,7 @@ const ANA = "ana@utchetumal.edu.mx";
 
 function usuario(cambios: Record<string, unknown> = {}) {
     return {
-        id: 3, correo: ANA, rol: "ESTUDIANTE", password_hash: "hash", verifiedAt: new Date("2026-10-01"),
+        id: 3, correo: ANA, rol: "ESTUDIANTE", password_hash: "hash", verifiedAt: new Date("2026-10-01"), estadoCuenta: "ACTIVA" as const,
         deletedAt: null, scheduledDeletionAt: null, otpExpiresAt: null,
         estudiante: { nombre: "Ana", apellidoPaterno: "Pérez" }, empresa: null, ...cambios,
     };
@@ -73,7 +73,7 @@ describe("POST /api/v1/auth/login: las mismas reglas que la web (RN-CTA-08, RN-C
     });
 
     it("HZ-93 una cuenta sin verificar recibe su token de verificación y no se tocan su código ni su espera", async () => {
-        mocks.credenciales.mockResolvedValue({ ok: true, usuario: usuario({ verifiedAt: null, otpExpiresAt: new Date("2020-01-01") }) });
+        mocks.credenciales.mockResolvedValue({ ok: true, usuario: usuario({ verifiedAt: null, estadoCuenta: "PENDIENTE" as const, otpExpiresAt: new Date("2020-01-01") }) });
         const respuesta = await POST(peticion({ email: ANA, password: "Segura123" }));
         expect(respuesta.status).toBe(403);
         expect(await respuesta.json()).toMatchObject({ requiereVerificacion: true, tokenVerificacion: "token-de-verificacion" });

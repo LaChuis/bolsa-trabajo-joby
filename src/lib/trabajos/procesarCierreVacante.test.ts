@@ -131,6 +131,20 @@ describe("procesarLoteCierreVacante", () => {
         expect(mocks.editarVacante).not.toHaveBeenCalled();
     });
 
+    it("RN-CTA-11 con la empresa desactivada, rechaza con un mensaje neutro que no dice por qué y el cierre lo firma la escuela", async () => {
+        configurarConclusion("EMPRESA_DESACTIVADA");
+        mocks.candidatos.mockResolvedValue([candidato()]);
+        expect(await procesarLoteCierreVacante()).toEqual({ procesados: 1, finalizado: true, cursor: 11 });
+        expect(mocks.cambio.mock.calls[0][0].data).toMatchObject({ estatus: "RECHAZADA", motivoResolucion: "EMPRESA_DESACTIVADA" });
+        const neutro = "Esta vacante se cerró y tu postulación ya no continuará. Gracias por tu interés; sigue explorando otras vacantes en Joby.";
+        expect(mocks.evento.mock.calls[0][0].data).toMatchObject({ actorRol: "ADMIN", actorId: null, mensajePublico: neutro });
+        expect(mocks.notificacion.mock.calls[0][0].data).toMatchObject({ usuarioId: 20, titulo: "La vacante se cerró" });
+        expect(mocks.outbox.mock.calls[0][0].data).toMatchObject({ claveDeduplicacion: "rechazo-empresa-desactivada:11:7", asunto: "Actualización: Vacante" });
+        const mensajes = [mocks.evento.mock.calls[0][0].data.mensajePublico, mocks.notificacion.mock.calls[0][0].data.mensaje,
+            mocks.outbox.mock.calls[0][0].data.mensaje].join(" ");
+        expect(mensajes).not.toMatch(/desactiv|suspend|Empresa |motivo/i);
+    });
+
     it("no duplica efectos al repetir un cierre de empresa completado ni al recibir otro job sin pendientes", async () => {
         configurarConclusion("CANCELADA_EMPRESA");
         mocks.candidatos.mockResolvedValueOnce([candidato()]).mockResolvedValueOnce([candidato()]).mockResolvedValue([]);

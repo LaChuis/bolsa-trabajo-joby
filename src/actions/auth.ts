@@ -13,6 +13,7 @@ import { ipDeLaPeticion } from "@/lib/auth/conexion"
 import { borrarAccesoPendiente, establecerAccesoPendiente, obtenerRegistroPendiente } from "@/lib/registro/accesoPendiente"
 import { comprobarCodigo, reenviarCodigo } from "@/lib/registro/codigoVerificacion"
 import { AVISO_INICIA_SESION_PARA_VERIFICAR, rutaPantallaCodigo } from "@/lib/registro/registroPendiente"
+import { AVISO_CUENTA_DESACTIVADA } from "@/lib/auth/estadoCuenta"
 
 // RN-CTA-08: cada rol entra por su acceso. Si falta el tipo es "estudiante", como hoy; cualquier otro
 // valor se rechaza (HZ-84).
@@ -46,10 +47,14 @@ export async function loginAction(formData: FormData) {
     if (!credenciales.ok) return { error: credenciales.error }
     const user = credenciales.usuario
 
+    // RN-CTA-10/RN-CTA-11: una cuenta desactivada no entra. Como el aviso de acceso, solo sale con la
+    // contraseña correcta, así que no revela qué correos existen.
+    if (user.estadoCuenta === "DESACTIVADA") return { error: AVISO_CUENTA_DESACTIVADA }
+
     if (user.rol !== ROL_DEL_ACCESO[tipo]) return { error: AVISO_ACCESO_EQUIVOCADO[tipo] }
 
-    // Interceptar si la cuenta está suspendida por eliminación
-    if (user.deletedAt) {
+    // Baja solicitada: ofrece reactivarla durante sus 15 días (RN-CTA-19)
+    if (user.estadoCuenta === "BAJA_SOLICITADA") {
       const scheduledDate = user.scheduledDeletionAt ? new Date(user.scheduledDeletionAt) : new Date(Date.now() + 15 * 24 * 60 * 60 * 1000);
       const fechaLimite = formatearInstante(scheduledDate, "larga");
 
@@ -62,7 +67,7 @@ export async function loginAction(formData: FormData) {
 
     // Cuenta sin verificar: la contraseña correcta da acceso a su pantalla del código desde este
     // navegador (HZ-93). El código y la espera de reenvío no se tocan (RN-CTA-04, HZ-06).
-    if ((user.rol === "ESTUDIANTE" || user.rol === "EMPRESA") && !user.verifiedAt) {
+    if ((user.rol === "ESTUDIANTE" || user.rol === "EMPRESA") && user.estadoCuenta === "PENDIENTE") {
       await establecerAccesoPendiente(user)
 
       // Priorizar intent de postulación sobre el redirect explícito
@@ -75,7 +80,7 @@ export async function loginAction(formData: FormData) {
     }
 
     // Creamos la cookie de sesión
-    await createSession(user.id)
+    await createSession(user.id, user.sesionVersion)
 
     // Si el usuario tenía un intent de postulación, redirigir a la vacante
     const intent = await leerIntencionPostular();
@@ -132,7 +137,7 @@ export async function verificarOTPAction(codigo: string) {
     await borrarAccesoPendiente()
 
     // Iniciar Sesión automáticamente
-    await createSession(user.id)
+    await createSession(user.id, user.sesionVersion)
 
     // Si el usuario tenía un intent de postulación, redirigir a la vacante
     const intent = await leerIntencionPostular();
@@ -180,16 +185,21 @@ export async function reactivarCuentaAction(formData: FormData) {
     if (!credenciales.ok) return { error: credenciales.error }
     const user = credenciales.usuario
 
-    if (!user.deletedAt) return { error: "Esta cuenta no está suspendida." }
+    // Solo se reactiva una baja solicitada; una cuenta que desactivó la escuela la reactiva la escuela
+    if (user.estadoCuenta === "DESACTIVADA") return { error: AVISO_CUENTA_DESACTIVADA }
+    if (user.estadoCuenta !== "BAJA_SOLICITADA") return { error: "Esta cuenta no está suspendida." }
 
-    // Reactivar: limpiar campos de eliminación
-    await prisma.user.update({
-      where: { id: user.id },
+    // Reactivar: limpiar campos de eliminación (DEC-014: vuelve a estar activa)
+    const reactivada = await prisma.user.updateMany({
+      where: { id: user.id, estadoCuenta: "BAJA_SOLICITADA" },
       data: {
         deletedAt: null,
-        scheduledDeletionAt: null
+        scheduledDeletionAt: null,
+        estadoCuenta: "ACTIVA",
+        estadoCuentaAt: new Date(),
       }
     })
+    if (reactivada.count !== 1) return { error: "Tu cuenta cambió. Vuelve a intentarlo." }
 
     // Enviar correo de confirmación de reactivación
     await sendEmail({
@@ -201,7 +211,7 @@ export async function reactivarCuentaAction(formData: FormData) {
     })
 
     // Iniciar sesión creando cookie
-    await createSession(user.id)
+    await createSession(user.id, user.sesionVersion)
     return { success: true, rol: user.rol }
   } catch (error) {
     console.error("Error al reactivar cuenta:", error)

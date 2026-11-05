@@ -30,14 +30,12 @@ export async function GET(request: Request) {
             select: {
                 id: true,
                 rol: true,
-                activo: true,
-                verifiedAt: true,
-                deletedAt: true,
+                estadoCuenta: true,
                 estudiante: { select: { id: true } },
             },
         });
 
-        if (!usuario || !usuario.activo || usuario.deletedAt || usuario.rol !== "ESTUDIANTE" || !usuario.estudiante) {
+        if (!usuario || usuario.estadoCuenta !== "ACTIVA" || usuario.rol !== "ESTUDIANTE" || !usuario.estudiante) {
             return NextResponse.json({ error: "No autorizado" }, { status: 403 });
         }
 

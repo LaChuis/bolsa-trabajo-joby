@@ -83,6 +83,16 @@ enum RolUsuario {
   ADMIN
 }
 
+// DEC-014: cada cuenta está en un solo estado. PENDIENTE: no ha verificado su correo. BAJA_SOLICITADA: el
+// estudiante se dio de baja y tiene 15 días para revertirla (RN-CTA-19). DESACTIVADA: la escuela la
+// desactivó (RN-CTA-11).
+enum EstadoCuenta {
+  PENDIENTE
+  ACTIVA
+  BAJA_SOLICITADA
+  DESACTIVADA
+}
+
 // -----------------------------------------------------------------------------
 // TABLAS CATÁLOGO (Opciones dinámicas para la UI)
 // -----------------------------------------------------------------------------
@@ -111,7 +121,17 @@ model User {
   correo        String     @unique
   password_hash String
   rol           RolUsuario @default(ESTUDIANTE)
-  activo        Boolean    @default(true) // Soft delete (No borramos, desactivamos)
+
+  // --- ESTADO DE LA CUENTA (DEC-014) ---
+  // verifiedAt, deletedAt y scheduledDeletionAt quedan como fechas; el estado se lee solo de aquí.
+  estadoCuenta       EstadoCuenta @default(PENDIENTE)
+  estadoCuentaAt     DateTime     @default(now())
+  // Motivo y admin del último cambio que hizo la escuela (desactivar o reactivar). Solo lo ven los admins.
+  estadoCuentaMotivo String?
+  estadoCuentaPorId  Int?
+  // RN-CTA-10/RN-CTA-17: sube al desactivar la cuenta o cambiar la contraseña; una sesión firmada con otra
+  // versión deja de servir.
+  sesionVersion      Int          @default(0)
 
   // --- CAMPOS NUEVOS PARA VERIFICACIÓN OTP ---
   verifiedAt        DateTime?
@@ -159,6 +179,8 @@ model User {
 
   // Evolución (Fase 5)
   publicacionesGrupoCarrera PublicacionGrupoCarrera[] @relation("UsuarioPublicacionesGrupo")
+
+  @@index([estadoCuenta])
 }
 
 model Estudiante {

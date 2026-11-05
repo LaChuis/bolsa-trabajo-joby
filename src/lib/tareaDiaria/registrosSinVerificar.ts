@@ -1,4 +1,4 @@
-import { RolUsuario, type User } from "@prisma/client";
+import { EstadoCuenta, RolUsuario, type User } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { inicioDelDiaEnChetumal, sumarDias, type FechaCalendario } from "@/lib/fechasChetumal";
 import { bloquearCascadasCuenta, bloquearCuentaCascada, omitirOutboxCuenta } from "@/lib/postulaciones/cascadasCuenta";
@@ -27,7 +27,7 @@ export function corteRegistrosSinVerificar(hoy: FechaCalendario): Date {
 async function borrarRegistroSinVerificar(usuarioId: number, corte: Date): Promise<ResultadoElemento> {
     const borrado = await ejecutarTransaccionSeleccion(async (tx) => {
         const usuario = await bloquearCuentaCascada(tx, usuarioId);
-        if (!usuario || usuario.verifiedAt !== null || !ROLES_CON_REGISTRO.some((rol) => rol === usuario.rol) ||
+        if (!usuario || usuario.estadoCuenta !== EstadoCuenta.PENDIENTE || !ROLES_CON_REGISTRO.some((rol) => rol === usuario.rol) ||
             fechaUltimoCodigo(usuario) >= corte) return false;
         const postulaciones = await bloquearCascadasCuenta(tx, usuarioId);
         await omitirOutboxCuenta(tx, postulaciones);
@@ -35,7 +35,7 @@ async function borrarRegistroSinVerificar(usuarioId: number, corte: Date): Promi
         await tx.passwordResetToken.deleteMany({ where: { email: usuario.correo } });
         // Estudiante o Empresa se borran en cascada y liberan la matrícula o el RFC.
         const eliminado = await tx.user.deleteMany({
-            where: { id: usuarioId, verifiedAt: null, updatedAt: usuario.updatedAt },
+            where: { id: usuarioId, estadoCuenta: EstadoCuenta.PENDIENTE, updatedAt: usuario.updatedAt },
         });
         if (eliminado.count !== 1) throw new ErrorProcesoSeleccion("El registro cambió durante la limpieza.");
         return true;
@@ -52,7 +52,7 @@ export async function purgarRegistrosSinVerificar({ hoy, presupuesto }: Contexto
         buscarLote: (despuesDeId, tamano) => prisma.user.findMany({
             where: {
                 id: { gt: despuesDeId },
-                verifiedAt: null,
+                estadoCuenta: EstadoCuenta.PENDIENTE,
                 rol: { in: ROLES_CON_REGISTRO },
                 OR: [
                     { ultimo_reenvio_at: { lt: corte } },

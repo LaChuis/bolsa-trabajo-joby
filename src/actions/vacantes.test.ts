@@ -157,7 +157,7 @@ beforeEach(() => {
     vi.resetAllMocks();
     mocks.session.mockResolvedValue({ userId: 7 });
     mocks.correoUsuario.mockResolvedValue({ correo: "empresa@example.test" });
-    mocks.actor.mockImplementation(async (_tx, actor) => ({ id: 7, rol: actor.rol, activo: true, deletedAt: null, verifiedAt: fecha,
+    mocks.actor.mockImplementation(async (_tx, actor) => ({ id: 7, rol: actor.rol, estadoCuenta: "ACTIVA" as const, deletedAt: null, verifiedAt: fecha,
         empresa: actor.rol === "EMPRESA" ? { id: 19 } : null, estudiante: null,
         admin: actor.rol === "ADMIN" ? { id: 3, esSuperAdmin: true } : null }));
     mocks.empresa.mockResolvedValue(empresa);
@@ -575,7 +575,7 @@ describe("Phase2 admin", () => {
         expect(mocks.email).not.toHaveBeenCalled();
     });
     it("perfil admin ausente impide suspension antes de bloquear empresa", async () => {
-        mocks.actor.mockResolvedValue({ id: 7, rol: "ADMIN", activo: true, deletedAt: null, verifiedAt: null,
+        mocks.actor.mockResolvedValue({ id: 7, rol: "ADMIN", estadoCuenta: "ACTIVA" as const, deletedAt: null, verifiedAt: null,
             empresa: null, estudiante: null, admin: null });
         expect(await suspenderEmpresa(19, "Motivo")).toEqual({ error: expect.stringContaining("permisos") });
         expect(mocks.raw).not.toHaveBeenCalled();

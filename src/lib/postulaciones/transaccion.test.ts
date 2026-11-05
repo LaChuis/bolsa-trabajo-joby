@@ -32,7 +32,7 @@ import {
 
 const ahora = new Date("2026-10-04T12:00:00Z");
 const usuario: User & Awaited<ReturnType<typeof bloquearCuentaActor>> = {
-    id: 7, correo: "actor@example.test", password_hash: "unused", rol: "EMPRESA", activo: true,
+    id: 7, correo: "actor@example.test", password_hash: "unused", rol: "EMPRESA", estadoCuenta: "ACTIVA" as const, estadoCuentaAt: new Date("2026-01-01T00:00:00Z"), estadoCuentaMotivo: null, estadoCuentaPorId: null, sesionVersion: 0,
     deletedAt: null, verifiedAt: ahora, otpCode: null, otpExpiresAt: null, ultimo_reenvio_at: null,
     intentos_reenvio: 0, intentos_otp_fallidos: 0, scheduledDeletionAt: null, aceptaTerminos: true,
     terminosAceptadosAt: ahora, aceptaNotificacionesEmpleo: false, createdAt: ahora, updatedAt: ahora,
@@ -241,10 +241,10 @@ describe("bloqueos del protocolo", () => {
 
 describe("bloquearCuentaActor", () => {
     it.each([
-        ["ausente", null], ["inactiva", { ...usuario, activo: false }],
-        ["eliminada", { ...usuario, deletedAt: ahora }],
+        ["ausente", null], ["inactiva", { ...usuario, estadoCuenta: "DESACTIVADA" as const }],
+        ["eliminada", { ...usuario, estadoCuenta: "BAJA_SOLICITADA" as const }],
         ["rol cambiado", { ...usuario, rol: RolUsuario.ESTUDIANTE }],
-        ["sin verificar", { ...usuario, verifiedAt: null }],
+        ["sin verificar", { ...usuario, verifiedAt: null, estadoCuenta: "PENDIENTE" as const }],
     ])("deniega la cuenta fresca %s antes de bloqueos de dominio o callback de estado", async (_caso, fresca) => {
         mocks.user.mockResolvedValue(fresca);
         const estado = vi.fn(async () => "estado");
@@ -271,7 +271,7 @@ describe("bloquearCuentaActor", () => {
         expect(mocks.user).toHaveBeenCalledExactlyOnceWith({
             where: { id: 7 },
             select: {
-                id: true, rol: true, activo: true, deletedAt: true, verifiedAt: true,
+                id: true, rol: true, estadoCuenta: true, deletedAt: true, verifiedAt: true,
                 empresa: { select: { id: true } }, estudiante: { select: { id: true } },
                 admin: { select: { id: true, esSuperAdmin: true } },
             },
@@ -280,13 +280,13 @@ describe("bloquearCuentaActor", () => {
     });
 
     it("permite omitir solo la verificacion de una cuenta activa con rol correcto", async () => {
-        const fresca = { ...usuario, verifiedAt: null };
+        const fresca = { ...usuario, verifiedAt: null, estadoCuenta: "PENDIENTE" as const };
         mocks.user.mockResolvedValue(fresca);
         expect(await bloquearCuentaActor(mocks.tx, { usuarioId: 7, rol: "EMPRESA", exigirVerificado: false })).toBe(fresca);
     });
 
     it.each([
-        { ...usuario, activo: false }, { ...usuario, deletedAt: ahora },
+        { ...usuario, estadoCuenta: "DESACTIVADA" as const }, { ...usuario, estadoCuenta: "BAJA_SOLICITADA" as const },
         { ...usuario, rol: RolUsuario.ADMIN },
     ])("el optout de verificacion no omite actividad, borrado ni rol", async (fresca) => {
         mocks.user.mockResolvedValue({ ...fresca, verifiedAt: null });

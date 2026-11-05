@@ -51,7 +51,8 @@ export async function registrarEstudiante(datos: DatosRegistroEstudiante, redire
             include: { usuario: true }
         })
 
-        if (matriculaExistente?.usuario.verifiedAt) {
+        // Solo un registro pendiente cede su matrícula (DEC-074); cualquier otro estado la conserva
+        if (matriculaExistente && matriculaExistente.usuario.estadoCuenta !== "PENDIENTE") {
             return { success: false, error: "Esta matrícula ya está registrada por otro alumno." }
         }
         if (matriculaExistente) {

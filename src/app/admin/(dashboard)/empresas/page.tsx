@@ -5,12 +5,15 @@ import SaludBadge from "@/components/SaludBadge";
 import { calcularSaludEmpresa } from "@/lib/saludEmpresa";
 import { Search } from "lucide-react";
 import { formatearInstante } from "@/lib/fechasChetumal";
+import { exigirPermisoAdmin } from "@/lib/auth/exigirPermisoAdmin";
 
 export default async function GestionEmpresasPage({
     searchParams
 }: {
     searchParams: Promise<{ tab?: string; q?: string }>;
 }) {
+    // La página revisa el permiso por su cuenta: el layout no basta en una navegación parcial
+    await exigirPermisoAdmin("admin.empresas.revisar");
     const rawParams = await searchParams;
     const tabActual = rawParams?.tab || "TODAS";
     const searchQuery = rawParams?.q || "";

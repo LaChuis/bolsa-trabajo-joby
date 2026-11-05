@@ -36,7 +36,7 @@ const admin: Admin = {
     telefono: null, esSuperAdmin: false, createdAt: fecha, updatedAt: fecha,
 };
 const cuenta: User = {
-    id: 7, correo: "admin@example.test", password_hash: "hash-de-prueba", rol: "ADMIN", activo: true,
+    id: 7, correo: "admin@example.test", password_hash: "hash-de-prueba", rol: "ADMIN", estadoCuenta: "ACTIVA" as const, estadoCuentaAt: new Date("2026-01-01T00:00:00Z"), estadoCuentaMotivo: null, estadoCuentaPorId: null, sesionVersion: 0,
     verifiedAt: null, deletedAt: null, scheduledDeletionAt: null,
     otpCode: null, otpExpiresAt: null, ultimo_reenvio_at: null, intentos_reenvio: 0, intentos_otp_fallidos: 0,
     aceptaTerminos: true, terminosAceptadosAt: fecha, aceptaNotificacionesEmpleo: false,
@@ -97,8 +97,8 @@ describe("validarExperienciaInstitucionalAction", () => {
     });
 
     it.each([
-        { caso: "inactiva", cambios: { activo: false } },
-        { caso: "eliminada", cambios: { deletedAt: fecha } },
+        { caso: "inactiva", cambios: { estadoCuenta: "DESACTIVADA" as const } },
+        { caso: "eliminada", cambios: { estadoCuenta: "BAJA_SOLICITADA" as const } },
         { caso: "rol ESTUDIANTE", cambios: { rol: RolUsuario.ESTUDIANTE } },
         { caso: "rol EMPRESA", cambios: { rol: RolUsuario.EMPRESA } },
     ])("rechaza cuenta $caso aunque tenga perfil admin", async ({ cambios }) => {

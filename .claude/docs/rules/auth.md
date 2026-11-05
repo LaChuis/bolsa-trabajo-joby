@@ -8,10 +8,10 @@
 
 ```
 Browser
-  cookie: session (httpOnly JWT { userId }, 7d)  + registro_pendiente (signed pre-verification JWT, 15m)
+  cookie: session (httpOnly JWT { userId, sv }, 7d)  + registro_pendiente (signed pre-verification JWT, 15m)
         │
 Server Components / Layouts / Server Actions / Route Handlers
-  getSession() -> verifies the JWT -> { userId } | null
+  getSession() -> verifies the JWT, then checks the account in the DB (not DESACTIVADA, same sesionVersion) -> { userId } | null
   prisma.user.findUnique(...) -> role + entity (estudiante / empresa / admin)
   middleware.ts -> only gates the registro_pendiente flow
 ```
@@ -33,6 +33,20 @@ if (!session) redirect("/login");
   (`next.config.ts` + `src/instrumentation.ts`). Copy `.env.example` to `.env`. Tests get dummy values
   from `vitest.config.ts`.
 - The cookie is `httpOnly`, `sameSite: "lax"`, `secure` in production, `path: "/"`.
+- **Sessions can be cut (RN-CTA-10, RN-CTA-17).** The JWT carries `sv` = `User.sesionVersion`. To end every
+  open session of an account (deactivation, password change or reset), increment `sesionVersion`; never
+  try to delete cookies elsewhere. `getSession()` does one cached DB read per request for this.
+  Sign a new session with the `sesionVersion` of the same row whose password you compared
+  (`createSession(user.id, user.sesionVersion)`). An open tab finds out through polling: the student
+  panel through `useNotificacionesLigeras`, the company panel through `<VigiaSesion>`. Both call
+  `irAlLogin()`, and `/login` says why the session ended. A new panel without the bell should mount
+  `<VigiaSesion>`. A panel page must call `exigirPermisoAdmin(accion)`; the layout check alone does not
+  protect it.
+- **Account state (DEC-014).** Read the state only from `User.estadoCuenta` (`PENDIENTE`, `ACTIVA`,
+  `BAJA_SOLICITADA`, `DESACTIVADA`) with the helpers in `@/lib/auth/estadoCuenta`; `verifiedAt`,
+  `deletedAt` and `scheduledDeletionAt` are dates only. Any code that creates an admin or a verified
+  account must set `estadoCuenta: "ACTIVA"` (the default is `PENDIENTE`). Deactivate or reactivate only
+  through `@/lib/cuentas/desactivacion`.
 - `getSession()` returns only `{ userId }`. To get the role or profile, query Prisma:
   `prisma.user.findUnique({ where: { id: session.userId }, include: { estudiante: true, empresa: true } })`.
 
@@ -72,13 +86,15 @@ work — never trust the client to have restricted the UI.
 
 The `User` model carries several lifecycle flags — handle them the way `loginAction` already does:
 
-- `verifiedAt` — email not verified yet ⇒ send the user through the **OTP** flow
+- `estadoCuenta: "PENDIENTE"` — email not verified yet ⇒ send the user through the **OTP** flow
   (`/verificar-correo`) after giving this browser access with `establecerAccesoPendiente(user)`
   (`@/lib/registro/accesoPendiente`). The code screen and its actions take the email from that access:
   the signed cookie or a session of the unverified account. They never take it from `?email=` or a
   client argument (HZ-93, HZ-95). The email button only leads to `/login` (`enlaceVerificacion`,
   DEC-079): to verify, the person needs both the code and the password or the registering browser.
-- `deletedAt` / `scheduledDeletionAt` — soft-deleted / suspended ⇒ offer reactivation, don't log in.
+- `estadoCuenta: "BAJA_SOLICITADA"` (dates in `deletedAt` / `scheduledDeletionAt`) — the student asked to
+  leave ⇒ offer reactivation, don't log in.
+- `estadoCuenta: "DESACTIVADA"` — the school deactivated it ⇒ no login (`AVISO_CUENTA_DESACTIVADA`), no session.
 - OTP fields (`otpCode`, `otpExpiresAt`, `intentos_reenvio`, `ultimo_reenvio_at`,
   `intentos_otp_fallidos`) — 6-digit code, 15-min expiry, 5 failed attempts, progressive resend
   cooldown (1 min → 5 min → 15 min → 1 h → 24 h, then it starts over; DEC-078). Generate, resend and check codes only through `@/lib/registro/codigoVerificacion`

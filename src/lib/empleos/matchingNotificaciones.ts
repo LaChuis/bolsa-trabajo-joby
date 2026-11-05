@@ -82,8 +82,7 @@ export async function despacharNotificacionesNuevaVacante(vacanteId: number) {
         const estudiantesCandidatos = await prisma.estudiante.findMany({
             where: {
                 usuario: {
-                    activo: true,
-                    verifiedAt: { not: null },
+                    estadoCuenta: "ACTIVA",
                     aceptaNotificacionesEmpleo: true // FILTRO ESTRICTO LFPDPPP: Solo si consintió
                 }
             },

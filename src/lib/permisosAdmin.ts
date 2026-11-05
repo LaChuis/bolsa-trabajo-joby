@@ -11,6 +11,9 @@ export type AccionAdministrativa =
     | "admin.empresas.csf.revisar"
     | "admin.moderacion.ver"
     | "admin.moderacion.resolver"
+    | "admin.estudiantes.ver"
+    | "admin.cuentas.desactivar"
+    | "admin.cuentas.reactivar"
     | "admin.configuracion.ver"
     | "admin.configuracion.editar"
     | "admin.configuracion.admin.crear"
@@ -32,6 +35,10 @@ const PERMISOS_ADMIN: AccionAdministrativa[] = [
     "admin.empresas.csf.revisar",
     "admin.moderacion.ver",
     "admin.moderacion.resolver",
+    // DEC-045: la escuela busca estudiantes y desactiva o reactiva cuentas (RN-ADM-05, RN-ADM-09)
+    "admin.estudiantes.ver",
+    "admin.cuentas.desactivar",
+    "admin.cuentas.reactivar",
 ];
 
 const PERMISOS_SUPERADMIN: AccionAdministrativa[] = [

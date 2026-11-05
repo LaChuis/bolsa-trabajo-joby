@@ -172,8 +172,12 @@ Quedan congeladas con aviso; si la suspensión no se levanta en 30 días, el sis
 mensaje neutro. El admin no tiene que resolverlas a mano.
 
 ### RN-ADM-05 · La escuela puede desactivar cuentas de estudiantes y empresas
-Decisión: 🟢 Aprobada (DEC-011; qué significa en RN-CTA-11; pantalla: DEC-045) · Código: ⬜ No existe (HZ-32)
+Decisión: 🟢 Aprobada (DEC-011; qué significa en RN-CTA-11; pantalla: DEC-045) · Código: ✅ Cumple (KAN-45)
 Desde la ficha del estudiante (RN-ADM-09) y la ficha de la empresa.
+- Las dos fichas muestran el estado de la cuenta, el último cambio y, si está desactivada, el motivo
+  (`src/components/admin/EstadoCuentaAdmin.tsx`). Antes de confirmar, la escuela ve qué va a pasar.
+- Lo pueden hacer todos los admins (`admin.cuentas.desactivar` y `admin.cuentas.reactivar` en
+  `src/lib/permisosAdmin.ts`). Los permisos del superadmin son de KAN-47.
 
 ### RN-ADM-06 · La escuela ve todas las vacantes y puede retirar una
 Decisión: 🟢 Aprobada (DEC-046, DEC-067) · Código: ⬜ No existe (HZ-44)
@@ -202,7 +206,11 @@ Decisión: 🟢 Aprobada (DEC-055; regla completa en RN-NOT-05) · Código: 🟠
 Cada solicitud manda un correo a todos los admins y un aviso a la campana del panel.
 
 ### RN-ADM-09 · La escuela busca estudiantes, corrige su matrícula y desactiva su cuenta
-Decisión: 🟢 Aprobada (DEC-045) · Código: ⬜ No existe (HZ-44)
+Decisión: 🟢 Aprobada (DEC-045) · Código: 🟠 Parcial (falta corregir la matrícula, RN-CTA-20, KAN-35)
+- Desde KAN-45 existe la sección **Estudiantes** (`/admin/estudiantes`). Busca por nombre, apellidos,
+  matrícula o correo, con 20 por página. La ficha (`/admin/estudiantes/[id]`) muestra los datos de la
+  cuenta, el estatus académico y el estado de la cuenta, y permite desactivarla o reactivarla. No
+  muestra postulaciones.
 - Busca por nombre, matrícula o correo.
 - La ficha muestra datos de cuenta, estatus académico y estado de la cuenta; no muestra postulaciones.
 - Corrige la matrícula con motivo (RN-CTA-20) y desactiva o reactiva la cuenta (RN-CTA-11).

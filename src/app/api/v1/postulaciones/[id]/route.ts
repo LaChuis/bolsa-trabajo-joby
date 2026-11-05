@@ -30,13 +30,12 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
             where: { id: session.userId },
             select: {
                 rol: true,
-                activo: true,
-                deletedAt: true,
+                estadoCuenta: true,
                 estudiante: { select: { id: true } },
             },
         });
 
-        if (!usuario || !usuario.activo || usuario.deletedAt || usuario.rol !== "ESTUDIANTE" || !usuario.estudiante) {
+        if (!usuario || usuario.estadoCuenta !== "ACTIVA" || usuario.rol !== "ESTUDIANTE" || !usuario.estudiante) {
             return NextResponse.json({ error: "No autorizado" }, { status: 403 });
         }
 

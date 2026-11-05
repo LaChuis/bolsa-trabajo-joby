@@ -165,9 +165,10 @@ export async function actualizarPasswordEstudiante(data: {
 
         const hashed = await bcrypt.hash(data.passwordNuevo, 10);
 
+        // RN-CTA-17: cambiar la contraseña cierra la sesión en todos los dispositivos, incluido este
         await prisma.user.update({
             where: { id: session.userId },
-            data: { password_hash: hashed }
+            data: { password_hash: hashed, sesionVersion: { increment: 1 } }
         });
 
         // Enviar correo de aviso de seguridad
@@ -216,8 +217,9 @@ export async function suspenderCuentaEstudiante(data: {
 
         const fechaLimite = await ejecutarTransaccionSeleccion(async (tx) => {
             const actual = await bloquearCuentaCascada(tx, session.userId);
-            if (!actual || actual.rol !== "ESTUDIANTE" || !actual.activo || actual.deletedAt !== null ||
-                !actual.verifiedAt || actual.estudiante?.id !== estudianteId ||
+            // DEC-014: solo una cuenta activa solicita la baja
+            if (!actual || actual.rol !== "ESTUDIANTE" || actual.estadoCuenta !== "ACTIVA" ||
+                actual.estudiante?.id !== estudianteId ||
                 actual.password_hash !== usuario.password_hash ||
                 actual.updatedAt.getTime() !== usuario.updatedAt.getTime() ||
                 actual.estudiante?.updatedAt.getTime() !== usuario.estudiante?.updatedAt.getTime() ||
@@ -233,11 +235,11 @@ export async function suspenderCuentaEstudiante(data: {
             const limite = new Date(ahora.getTime() + 15 * 24 * 60 * 60 * 1000);
             const actualizado = await tx.user.updateMany({
                 where: {
-                    id: actual.id, rol: "ESTUDIANTE", activo: true, deletedAt: null,
-                    verifiedAt: actual.verifiedAt, password_hash: usuario.password_hash,
+                    id: actual.id, rol: "ESTUDIANTE", estadoCuenta: "ACTIVA",
+                    password_hash: usuario.password_hash,
                     updatedAt: usuario.updatedAt, scheduledDeletionAt: usuario.scheduledDeletionAt,
                 },
-                data: { deletedAt: ahora, scheduledDeletionAt: limite },
+                data: { deletedAt: ahora, scheduledDeletionAt: limite, estadoCuenta: "BAJA_SOLICITADA", estadoCuentaAt: ahora },
             });
             if (actualizado.count !== 1) throw new ErrorProcesoSeleccion("Tu cuenta cambió. Vuelve a intentarlo.");
             return limite;

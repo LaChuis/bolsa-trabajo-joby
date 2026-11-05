@@ -167,7 +167,8 @@ export async function resetPasswordAction(token: string, passwordNueva: string) 
     await prisma.$transaction([
       prisma.user.update({
         where: { correo: resetRecord.email },
-        data: { password_hash: newPasswordHash }
+        // RN-CTA-17: restablecer la contraseña cierra todas las sesiones abiertas
+        data: { password_hash: newPasswordHash, sesionVersion: { increment: 1 } }
       }),
       prisma.passwordResetToken.delete({
         where: { id: resetRecord.id }

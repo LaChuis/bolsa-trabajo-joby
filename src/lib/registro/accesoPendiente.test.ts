@@ -12,7 +12,7 @@ import {
 } from "./accesoPendiente";
 
 const ANA = { id: 3, correo: "ana@utchetumal.edu.mx" };
-const pendiente = { ...ANA, rol: "ESTUDIANTE", verifiedAt: null };
+const pendiente = { ...ANA, rol: "ESTUDIANTE", verifiedAt: null, estadoCuenta: "PENDIENTE" as const };
 
 beforeEach(() => {
     vi.resetAllMocks();
@@ -55,7 +55,8 @@ describe("acceso firmado al registro pendiente (HZ-93, HZ-95)", () => {
     });
 
     it.each([
-        ["ya verificada", { ...pendiente, verifiedAt: new Date() }],
+        ["ya verificada", { ...pendiente, verifiedAt: new Date(), estadoCuenta: "ACTIVA" as const }],
+        ["desactivada", { ...pendiente, estadoCuenta: "DESACTIVADA" as const }],
         ["cuyo correo cambió", { ...pendiente, correo: "otra@utchetumal.edu.mx" }],
         ["de admin", { ...pendiente, rol: "ADMIN" }],
         ["que ya no existe", null],
