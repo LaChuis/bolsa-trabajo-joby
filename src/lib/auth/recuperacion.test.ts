@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ findUser: vi.fn(), findToken: vi.fn(), upsertToken: vi.fn(), sendEmail: vi.fn() }));
+const mocks = vi.hoisted(() => ({ findUser: vi.fn(), findToken: vi.fn(), upsertToken: vi.fn(), sendEmail: vi.fn(), after: vi.fn() }));
+vi.mock("next/server", () => ({ after: mocks.after }));
 
 vi.mock("@/lib/prisma", () => ({ prisma: {
     user: { findUnique: mocks.findUser },
@@ -8,7 +9,7 @@ vi.mock("@/lib/prisma", () => ({ prisma: {
 } }));
 vi.mock("@/lib/mail", () => ({ sendEmail: mocks.sendEmail }));
 
-import { RESPUESTA_RECUPERACION, solicitarEnlaceRecuperacion } from "./recuperacion";
+import { programarEnlaceRecuperacion, solicitarEnlaceRecuperacion } from "./recuperacion";
 
 const ANA = "ana@utchetumal.edu.mx";
 const estudiante = { rol: "ESTUDIANTE", estudiante: { nombre: "Ana" }, empresa: null, admin: null };
@@ -20,10 +21,21 @@ describe("pedir el enlace de recuperación (RN-CTA-14, HZ-11)", () => {
         mocks.sendEmail.mockResolvedValue({ success: true });
     });
 
-    it("HZ-11 la respuesta dice lo mismo exista o no el correo", () => {
-        expect(RESPUESTA_RECUPERACION).toBe(
-            "Si el correo está registrado, recibirás un enlace de recuperación. Si no te llega en unos minutos, revisa tu carpeta de spam o vuelve a intentarlo.",
-        );
+    it("HZ-11 el trabajo se deja para después de responder: la respuesta no espera la base ni el correo", async () => {
+        mocks.findUser.mockResolvedValue(estudiante);
+        mocks.findToken.mockResolvedValue(null);
+        programarEnlaceRecuperacion(ANA, "https://joby.example");
+        expect(mocks.after).toHaveBeenCalledOnce();
+        expect(mocks.findUser).not.toHaveBeenCalled();
+        await mocks.after.mock.calls[0][0]();
+        expect(mocks.sendEmail).toHaveBeenCalledOnce();
+    });
+
+    it("HZ-11 si la base falla después de responder, el error solo queda en el registro del servidor", async () => {
+        mocks.findUser.mockRejectedValue(new Error("base caída"));
+        programarEnlaceRecuperacion(ANA, "https://joby.example");
+        await expect(mocks.after.mock.calls[0][0]()).resolves.toBeUndefined();
+        expect(console.error).toHaveBeenCalled();
     });
 
     it("RN-CTA-14 con un correo registrado guarda un enlace que vence a los 15 minutos y lo manda", async () => {

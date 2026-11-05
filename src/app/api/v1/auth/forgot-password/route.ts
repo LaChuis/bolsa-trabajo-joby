@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { RESPUESTA_RECUPERACION, solicitarEnlaceRecuperacion } from "@/lib/auth/recuperacion";
+import { RESPUESTA_RECUPERACION, programarEnlaceRecuperacion } from "@/lib/auth/recuperacion";
 
 export const dynamic = "force-dynamic";
 
@@ -17,20 +17,15 @@ function buildAppUrl(request: Request) {
 
 /**
  * POST /api/v1/auth/forgot-password — Solicita el enlace de recuperación. Misma lógica que la web
- * (`solicitarEnlaceRecuperacion`): la respuesta es la misma exista o no el correo, aunque se haya
- * pedido hace poco o no se haya podido enviar (HZ-11).
+ * (`programarEnlaceRecuperacion`): la respuesta es la misma, y tarda lo mismo, exista o no el correo,
+ * aunque se haya pedido hace poco o no se pueda enviar (HZ-11).
  */
 export async function POST(request: Request) {
-    try {
-        const body = await request.json().catch(() => null);
-        const parsed = z.object({ email: z.string().email("Correo inválido") }).safeParse(body);
-        if (!parsed.success) {
-            return NextResponse.json({ error: "Por favor introduce un correo válido." }, { status: 400 });
-        }
-        await solicitarEnlaceRecuperacion(parsed.data.email.toLowerCase().trim(), buildAppUrl(request));
-        return NextResponse.json({ success: true, message: RESPUESTA_RECUPERACION });
-    } catch (error) {
-        console.error("Error en POST /api/v1/auth/forgot-password:", error);
-        return NextResponse.json({ error: "Error interno del servidor" }, { status: 500 });
+    const body = await request.json().catch(() => null);
+    const parsed = z.object({ email: z.string().email("Correo inválido") }).safeParse(body);
+    if (!parsed.success) {
+        return NextResponse.json({ error: "Por favor introduce un correo válido." }, { status: 400 });
     }
+    programarEnlaceRecuperacion(parsed.data.email.toLowerCase().trim(), buildAppUrl(request));
+    return NextResponse.json({ success: true, message: RESPUESTA_RECUPERACION });
 }

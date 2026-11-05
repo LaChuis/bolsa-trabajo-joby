@@ -2,13 +2,13 @@
 
 import { prisma } from "@/lib/prisma"
 import { hashToken } from "@/lib/utils/crypto"
-import { RESPUESTA_RECUPERACION, solicitarEnlaceRecuperacion } from "@/lib/auth/recuperacion"
+import { RESPUESTA_RECUPERACION, programarEnlaceRecuperacion } from "@/lib/auth/recuperacion"
 import bcrypt from "bcryptjs"
 import { quitarBloqueosLogin } from "@/lib/auth/limiteIntentos"
 
 /**
- * Solicita el restablecimiento de la contraseña para un correo dado. La respuesta es la misma exista o
- * no el correo, aunque se haya pedido hace poco o no se haya podido enviar (HZ-11).
+ * Solicita el restablecimiento de la contraseña para un correo dado. La respuesta es la misma, y tarda
+ * lo mismo, exista o no el correo, aunque se haya pedido hace poco o no se pueda enviar (HZ-11).
  */
 export async function requestPasswordResetAction(formData: FormData) {
   const email = formData.get("email");
@@ -16,13 +16,8 @@ export async function requestPasswordResetAction(formData: FormData) {
     return { error: "Por favor introduce un correo válido." };
   }
 
-  try {
-    await solicitarEnlaceRecuperacion(email.toLowerCase().trim(), urlDeLaApp());
-    return { success: true, message: RESPUESTA_RECUPERACION };
-  } catch (error) {
-    console.error("Error en requestPasswordResetAction:", error);
-    return { error: "Ocurrió un error en el servidor. Intenta de nuevo más tarde." };
-  }
+  programarEnlaceRecuperacion(email.toLowerCase().trim(), urlDeLaApp());
+  return { success: true, message: RESPUESTA_RECUPERACION };
 }
 
 function urlDeLaApp() {

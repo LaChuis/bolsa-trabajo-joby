@@ -1,3 +1,4 @@
+import { after } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { generateSecureToken, hashToken } from "@/lib/utils/crypto";
 import { sendEmail } from "@/lib/mail";
@@ -45,10 +46,18 @@ function correoSegunRol(usuario: {
 }
 
 /**
- * Manda el enlace de recuperación si el correo existe y no pidió otro hace menos de 2 minutos. No
- * devuelve nada: quien la llama responde siempre `RESPUESTA_RECUPERACION` (HZ-11). Lo usan la web
- * (`requestPasswordResetAction`) y la app (`/api/v1/auth/forgot-password`).
+ * HZ-11: deja el envío para después de responder (`after`), así que la respuesta tarda lo mismo y dice
+ * lo mismo exista o no el correo, se haya pedido hace poco o falle el envío o la base. Lo usan la web
+ * (`requestPasswordResetAction`) y la app (`/api/v1/auth/forgot-password`), que responden enseguida
+ * `RESPUESTA_RECUPERACION`.
  */
+export function programarEnlaceRecuperacion(correo: string, urlApp: string): void {
+    after(() => solicitarEnlaceRecuperacion(correo, urlApp).catch((error) => {
+        console.error("Error al preparar el enlace de recuperación:", error);
+    }));
+}
+
+/** Manda el enlace de recuperación si el correo existe y no pidió otro hace menos de 2 minutos. */
 export async function solicitarEnlaceRecuperacion(correo: string, urlApp: string): Promise<void> {
     const usuario = await prisma.user.findUnique({
         where: { correo },
@@ -60,11 +69,7 @@ export async function solicitarEnlaceRecuperacion(correo: string, urlApp: string
         },
     });
 
-    if (!usuario) {
-        // Tiempo de cómputo parecido al de un correo que existe
-        await new Promise((resolver) => setTimeout(resolver, 400));
-        return;
-    }
+    if (!usuario) return;
 
     const anterior = await prisma.passwordResetToken.findUnique({ where: { email: correo }, select: { createdAt: true } });
     if (anterior && Date.now() - anterior.createdAt.getTime() < ESPERA_ENTRE_ENLACES_MINUTOS * 60 * 1000) return;

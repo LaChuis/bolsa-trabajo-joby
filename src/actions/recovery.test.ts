@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
     findToken: vi.fn(), transaction: vi.fn(), quitarBloqueos: vi.fn(), updateUser: vi.fn(), deleteToken: vi.fn(),
-    solicitar: vi.fn(),
+    programar: vi.fn(),
 }));
 
 vi.mock("@/lib/prisma", () => ({ prisma: {
@@ -13,7 +13,7 @@ vi.mock("@/lib/prisma", () => ({ prisma: {
 vi.mock("@/lib/mail", () => ({ sendEmail: vi.fn() }));
 vi.mock("@/lib/auth/recuperacion", async (importOriginal) => ({
     ...(await importOriginal<typeof import("@/lib/auth/recuperacion")>()),
-    solicitarEnlaceRecuperacion: mocks.solicitar,
+    programarEnlaceRecuperacion: mocks.programar,
 }));
 vi.mock("bcryptjs", () => ({ default: { genSalt: vi.fn(async () => "sal"), hash: vi.fn(async () => "hash-nuevo") } }));
 vi.mock("@/lib/auth/limiteIntentos", () => ({ quitarBloqueosLogin: mocks.quitarBloqueos }));
@@ -35,16 +35,16 @@ function conCorreo(correo: string) {
 }
 
 describe("pedir el enlace de recuperación (HZ-11)", () => {
-    it("HZ-11 la respuesta es la misma exista o no el correo, y el correo va normalizado", async () => {
-        mocks.solicitar.mockResolvedValue(undefined);
+    it("HZ-11 responde enseguida lo mismo para cualquier correo y deja el envío para después, con el correo normalizado", async () => {
         expect(await requestPasswordResetAction(conCorreo("  Ana@UTChetumal.edu.mx "))).toEqual({ success: true, message: RESPUESTA_RECUPERACION });
-        expect(mocks.solicitar).toHaveBeenCalledWith("ana@utchetumal.edu.mx", expect.any(String));
         expect(await requestPasswordResetAction(conCorreo("nadie@utchetumal.edu.mx"))).toEqual({ success: true, message: RESPUESTA_RECUPERACION });
+        expect(mocks.programar).toHaveBeenNthCalledWith(1, "ana@utchetumal.edu.mx", expect.any(String));
+        expect(mocks.programar).toHaveBeenNthCalledWith(2, "nadie@utchetumal.edu.mx", expect.any(String));
     });
 
     it("sin correo pide escribir uno válido", async () => {
         expect(await requestPasswordResetAction(new FormData())).toEqual({ error: "Por favor introduce un correo válido." });
-        expect(mocks.solicitar).not.toHaveBeenCalled();
+        expect(mocks.programar).not.toHaveBeenCalled();
     });
 });
 
