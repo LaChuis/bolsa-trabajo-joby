@@ -27,7 +27,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-08 | 🟠 Alto | 0 | CTA | Redirección abierta después del login | — | KAN-52 ✅ |
 | HZ-09 | 🟠 Alto | 0 | POS | La experiencia agregada en `/perfil` no cuenta para poder postular | ✅ DEC-039 (deja de bloquear; el indicador del perfil sigue contándola mal) | KAN-51 |
 | HZ-10 | 🟡 Medio | 0 | CTA | El servidor no valida los datos del registro | — | KAN-32 ✅ |
-| HZ-11 | 🟡 Medio | 0 | CTA | Login y reactivación sin límite de intentos; se puede saber qué correos existen | ✅ DEC-007, DEC-075 | KAN-52 ✅, KAN-33 |
+| HZ-11 | 🟡 Medio | 0 | CTA | Login y reactivación sin límite de intentos; se puede saber qué correos existen | ✅ DEC-007, DEC-075 | KAN-52 ✅, KAN-33 ✅ |
 | HZ-12 | 🟡 Medio | 0 | VAC | El vencimiento de vacantes es perezoso y hay desfase de zona horaria | ✅ DEC-061, DEC-031 | KAN-27 ✅ |
 | HZ-13 | 🟡 Medio | 0 | POS | El servidor exige mensaje al decidir; el formulario no | ✅ DEC-030, DEC-040 | KAN-41 |
 | HZ-14 | 🟡 Medio | 0 | CTA | Bucle de redirecciones con la cookie de registro pendiente | — | KAN-32 ✅ |
@@ -55,7 +55,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-36 | 🟡 Medio | 3-4 | ADM | Auditoría administrativa incompleta | ✅ DEC-021, DEC-050 | KAN-47 |
 | HZ-37 | 🟠 Alto | 3-4 | CTA | El borrado de cuentas probablemente falla por relaciones | ✅ DEC-009, DEC-010, DEC-012 | KAN-28 🟠, KAN-34 |
 | HZ-38 | 🟡 Medio | 3-4 | CTA | Los registros sin verificar nunca se eliminan | ✅ DEC-006 | KAN-28 ✅ |
-| HZ-39 | 🟡 Medio | 3-4 | CTA | El retorno a la vacante tras registrarse (D-01) funciona a medias | ✅ DEC-008 | KAN-33 |
+| HZ-39 | 🟡 Medio | 3-4 | CTA | El retorno a la vacante tras registrarse (D-01) funciona a medias | ✅ DEC-008 | KAN-33 ✅ |
 | HZ-40 | ⚪ Bajo | 3-4 | POS | Los requisitos para postular contradicen D-03 | ✅ DEC-013, DEC-039 | KAN-51 |
 | HZ-41 | ⚪ Bajo | 3-4 | CTA | El perfil público de un estudiante dado de baja sigue visible | ✅ DEC-009, DEC-069 | KAN-45 ✅ |
 | HZ-42 | ⚪ Bajo | 3-4 | VAC | Editar una vacante no exige empresa aprobada | ✅ DEC-034, DEC-035 | KAN-40 |
@@ -250,6 +250,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
   el aviso de acceso equivocado solo sale con la contraseña correcta).
 - **Ticket:** `[HZ-11] Limitar intentos de login y unificar mensajes de error`
 - **Resuelto en el login (2026-11-04, KAN-52):** la contraseña se revisa antes que el acceso, y con un correo inexistente se compara contra un hash de relleno. El login de la web y de la app y "Reactivar cuenta" dicen "Credenciales incorrectas." y tienen el límite de dos niveles en la base (`src/lib/auth/credenciales.ts`, `limiteIntentos.ts`). Falta el mensaje de recuperación (`recovery.ts`), que es de KAN-33.
+- **Resuelto en la recuperación (2026-11-05, KAN-33):** pedir el enlace en la web y en la app (`src/lib/auth/recuperacion.ts`) responde siempre «Si el correo está registrado, recibirás un enlace de recuperación. Si no te llega en unos minutos, revisa tu carpeta de spam o vuelve a intentarlo.», exista o no el correo, aunque se haya pedido hace menos de 2 minutos o el correo no haya salido (PM, 2026-11-05). «Reenviar correo de recuperación» ya no dice que se envió un enlace nuevo.
 
 ### HZ-12 · Vencimiento perezoso y desfase de zona horaria
 - **Severidad:** 🟡 Medio · **Verificado** (el desfase depende de la zona del servidor)
@@ -955,6 +956,14 @@ cuando el PM lo pida (DEC-077).
 - **Severidad:** 🟡 Medio · **Verificado en código**
 - **Evidencia:** tras verificar se va a la vacante, no al perfil (`OTPClient.tsx:156`); el aviso de
   perfil incompleto lleva a `/perfil` sin retorno (`ProfileWarningModal.tsx:66`).
+- **Resuelto (2026-11-05, KAN-33):**
+  - "Regístrate aquí" guarda la vacante igual que "Iniciar Sesión para Postularte", y la vacante guardada
+    dura 24 horas (PM, 2026-11-05).
+  - Después de escribir el código, el estudiante con una vacante guardada va a `/perfil` con un aviso que
+    la nombra (`src/lib/postulaciones/regresoAVacante.ts`, `src/components/perfil/AvisoVacantePendiente.tsx`).
+  - "Completar mi Perfil", en "Perfil Incompleto", también guarda la vacante.
+  - En cuanto su perfil tiene lo necesario para postular (`perfilListoParaPostular`, la misma revisión que
+    usa la acción de postular), Joby lo regresa a la vacante, donde se abre el formulario.
 
 ### HZ-40 · Los requisitos para postular contradicen D-03
 - **Severidad:** ⚪ Bajo · **Verificado**

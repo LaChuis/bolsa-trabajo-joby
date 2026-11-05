@@ -78,8 +78,9 @@ recordatorios (`vacanteEmpresa.ts:28` carga el conteo y no lo usa).
   (sueldo, horario, modalidad, descripción y "Recibe postulaciones hasta el …, 23:59 (hora de
   Chetumal)") (`perfil-publico-empresa/[id]/page.tsx`). Si ya no recibe postulaciones, el botón lo dice y
   no abre el formulario.
-- **Postular sin sesión:** abre el inicio de sesión en la misma página y regresa a la vacante; el
-  registro y la verificación conservan el regreso; completar el perfil no (HZ-39).
+- **Postular sin sesión:** abre el inicio de sesión en la misma página y regresa a la vacante. Quien se
+  registra va a completar su perfil con un aviso de la vacante y, en cuanto tiene lo necesario, Joby lo
+  regresa a ella; la vacante guardada dura 24 horas (RN-CTA-16, KAN-33).
 - **Buscadores:** no hay `robots`, sitemap ni `noindex`; nada impide indexar las vacantes.
 - `GET /api/vacantes` es pública, entrega hasta 100 por consulta y no tiene límite de peticiones.
 - El catálogo, el inicio, `GET /api/vacantes`, el botón "Postular" y la acción de postular usan la misma
