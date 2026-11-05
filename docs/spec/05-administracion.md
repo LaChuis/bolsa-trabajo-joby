@@ -72,7 +72,7 @@ No hay tarjeta de empresas SIN_ENVIAR.
 | Acción | Hoy | Decidido |
 |---|---|---|
 | Buscar y ver estudiantes | ❌ Solo la copia del perfil de una postulación, si se conoce su número interno (`/perfil-estudiante-snapshot/[id]`, cuyo "Volver" lleva a `/admin/vacantes`, que no existe) | DEC-045 |
-| Corregir matrícula | ❌ | DEC-045 |
+| Corregir matrícula | ✅ Desde la ficha del estudiante, con motivo y registro en la bitácora (KAN-35, RN-CTA-20) | DEC-045 |
 | Desactivar o reactivar cuentas | ❌ Nada escribe `User.activo` | DEC-045 (DEC-011) |
 | Cambiar correo o nombre comercial de una empresa | ❌ | DEC-045 (DEC-018) |
 | Ver todas las vacantes o retirar una | ❌ Solo suspender a la empresa completa pausa sus vacantes | DEC-046 |
@@ -195,8 +195,12 @@ Decisión: 🟢 Aprobada (DEC-046, DEC-067) · Código: ⬜ No existe (HZ-44)
 - Regla de la vacante: RN-VAC-12.
 
 ### RN-ADM-07 · Toda acción administrativa queda en una bitácora
-Decisión: 🟢 Aprobada (DEC-050) · Código: 🟠 Parcial (HZ-36)
+Decisión: 🟢 Aprobada (DEC-050) · Código: 🟠 Parcial (HZ-36; la tabla existe desde KAN-35 y hoy solo guarda las correcciones de matrícula)
 - Guarda quién, cuándo, qué, sobre quién o qué, motivo y estado antes y después.
+- La tabla es `BitacoraAdmin` (KAN-35). KAN-47 le agrega las demás acciones y su pantalla. Quién hizo
+  la acción va en `actorTipo` (ADMIN, SISTEMA o EMPRESA) y qué id usa cada `objetivoTipo` está en
+  `src/lib/cuentas/bitacora.ts`. Al borrarse la cuenta de un estudiante, por cualquiera de los tres
+  borrados, su antes y después se vacían; el `motivo` se conserva y no debe llevar datos personales.
 - Incluye el envío de la solicitud de la empresa y las acciones automáticas como "Sistema".
 - No se edita ni se borra; se conserva aunque la cuenta se borre, sin datos personales.
 - Solo la ven los admins.
@@ -206,7 +210,7 @@ Decisión: 🟢 Aprobada (DEC-055; regla completa en RN-NOT-05) · Código: 🟠
 Cada solicitud manda un correo a todos los admins y un aviso a la campana del panel.
 
 ### RN-ADM-09 · La escuela busca estudiantes, corrige su matrícula y desactiva su cuenta
-Decisión: 🟢 Aprobada (DEC-045) · Código: 🟠 Parcial (falta corregir la matrícula, RN-CTA-20, KAN-35)
+Decisión: 🟢 Aprobada (DEC-045) · Código: ✅ Cumple (la corrección de la matrícula, desde KAN-35)
 - Desde KAN-45 existe la sección **Estudiantes** (`/admin/estudiantes`). Busca por nombre, apellidos,
   matrícula o correo, con 20 por página. La ficha (`/admin/estudiantes/[id]`) muestra los datos de la
   cuenta, el estatus académico y el estado de la cuenta, y permite desactivarla o reactivarla. No

@@ -79,16 +79,50 @@ beforeEach(() => {
 });
 
 describe("actualizarConfiguracionEstudiante", () => {
-    const base = { nombre: "Diego", apellidoPaterno: "Beltran", apellidoMaterno: "Can", matricula: "1234567890", carreraId: 1 };
+    const base = {
+        nombre: "Diego", apellidoPaterno: "Beltran", apellidoMaterno: "Can", carreraId: 1,
+        estatus_academico: "ACTIVO" as const, periodo_academico: 5,
+    };
+    const datosGuardados = () => vi.mocked(prisma.estudiante.update).mock.calls[0][0].data;
 
     it("rechaza sin sesión", async () => {
         vi.mocked(getSession).mockResolvedValue(null);
         expect(await actualizarConfiguracionEstudiante(base)).toEqual({ error: "No autorizado" });
     });
 
-    it("rechaza matrícula que no tiene 10 dígitos", async () => {
-        const res = await actualizarConfiguracionEstudiante({ ...base, matricula: "123" });
-        expect(res).toEqual({ error: "La matrícula debe tener exactamente 10 números" });
+    it("RN-CTA-20 HZ-21 la matrícula no se cambia desde Configuración, ni alterando la petición", async () => {
+        const alterada = { ...base, matricula: "9999999999" } as Parameters<typeof actualizarConfiguracionEstudiante>[0];
+        expect(await actualizarConfiguracionEstudiante(alterada)).toEqual({ success: true });
+        expect(datosGuardados()).not.toHaveProperty("matricula");
+        // Ya no se revisa: una matrícula guardada rara no impide guardar el nombre ni la carrera
+        expect(prisma.estudiante.findFirst).not.toHaveBeenCalled();
+    });
+
+    it("RN-CTA-21 un estudiante activo pasa de 5.º a 6.º cuatrimestre", async () => {
+        expect(await actualizarConfiguracionEstudiante({ ...base, periodo_academico: 6 })).toEqual({ success: true });
+        expect(datosGuardados()).toMatchObject({ estatus_academico: "ACTIVO", periodo_academico: 6 });
+    });
+
+    it("RN-CTA-21 al cambiar a Egresado se guarda y deja de pedirse el cuatrimestre", async () => {
+        expect(await actualizarConfiguracionEstudiante({ ...base, estatus_academico: "EGRESADO", periodo_academico: 6 })).toEqual({ success: true });
+        expect(datosGuardados()).toMatchObject({ estatus_academico: "EGRESADO", periodo_academico: null });
+    });
+
+    it("RN-CTA-21 un egresado puede volver a Activo, con su cuatrimestre (PM, 2026-11-05)", async () => {
+        const u = usuarioMock();
+        Object.assign(u.estudiante, { estatus_academico: "EGRESADO", periodo_academico: null });
+        vi.mocked(prisma.user.findUnique).mockResolvedValue(u as never);
+        expect(await actualizarConfiguracionEstudiante({ ...base, periodo_academico: 7 })).toEqual({ success: true });
+        expect(datosGuardados()).toMatchObject({ estatus_academico: "ACTIVO", periodo_academico: 7 });
+    });
+
+    it.each([
+        ["Activo sin cuatrimestre", { periodo_academico: null }, "Selecciona en qué cuatrimestre estás"],
+        ["un cuatrimestre fuera de 1 a 11", { periodo_academico: 12 }, "Selecciona en qué cuatrimestre estás"],
+        ["el estatus Inactivo, que ya no existe", { estatus_academico: "INACTIVO" }, "Selecciona un estatus académico válido"],
+    ])("RN-CTA-21 rechaza %s sin guardar", async (_caso, cambio, error) => {
+        const datos = { ...base, ...cambio } as Parameters<typeof actualizarConfiguracionEstudiante>[0];
+        expect(await actualizarConfiguracionEstudiante(datos)).toEqual({ error });
         expect(prisma.estudiante.update).not.toHaveBeenCalled();
     });
 

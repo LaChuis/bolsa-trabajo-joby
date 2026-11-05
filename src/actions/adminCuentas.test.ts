@@ -2,10 +2,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
     session: vi.fn(), findUser: vi.fn(), desactivar: vi.fn(), reactivar: vi.fn(), cierres: vi.fn(), after: vi.fn(),
+    corregir: vi.fn(), revalidar: vi.fn(),
 }));
 
 vi.mock("next/server", () => ({ after: mocks.after }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }));
+vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidar, revalidateTag: vi.fn() }));
+vi.mock("@/lib/cuentas/matricula", () => ({ corregirMatricula: mocks.corregir }));
 vi.mock("@/lib/session", () => ({ getSession: mocks.session }));
 vi.mock("@/lib/prisma", () => ({ prisma: { user: { findUnique: mocks.findUser } } }));
 vi.mock("@/lib/cuentas/desactivacion", () => ({
@@ -14,7 +16,7 @@ vi.mock("@/lib/cuentas/desactivacion", () => ({
 }));
 
 import { ErrorProcesoSeleccion } from "@/lib/postulaciones/transaccion";
-import { desactivarCuentaAction, reactivarCuentaAdminAction } from "./adminCuentas";
+import { corregirMatriculaAction, desactivarCuentaAction, reactivarCuentaAdminAction } from "./adminCuentas";
 
 beforeEach(() => {
     vi.resetAllMocks();
@@ -61,5 +63,28 @@ describe("acciones de la escuela sobre las cuentas (RN-ADM-05, DEC-045)", () => 
     it("RN-CTA-11 un admin reactiva una cuenta", async () => {
         expect(await reactivarCuentaAdminAction(7, "")).toEqual({ success: true });
         expect(mocks.reactivar).toHaveBeenCalledWith(1, 7, "");
+    });
+});
+
+describe("corregir la matrícula desde el panel (RN-CTA-20)", () => {
+    it("RN-CTA-20 un admin corrige la matrícula con su motivo y se actualizan la ficha y la Configuración del estudiante", async () => {
+        expect(await corregirMatriculaAction(42, "2300012345", "Error de captura")).toEqual({ success: true });
+        expect(mocks.corregir).toHaveBeenCalledWith(1, 42, "2300012345", "Error de captura");
+        expect(mocks.revalidar).toHaveBeenCalledWith("/admin/estudiantes", "layout");
+        expect(mocks.revalidar).toHaveBeenCalledWith("/configuracion");
+    });
+
+    it.each([
+        ["sin sesión", () => mocks.session.mockResolvedValue(null)],
+        ["un estudiante", () => mocks.findUser.mockResolvedValue({ id: 1, rol: "ESTUDIANTE", admin: null })],
+    ])("RN-CTA-20 %s no puede corregir matrículas", async (_caso, preparar) => {
+        preparar();
+        expect(await corregirMatriculaAction(42, "2300012345", "Error")).toMatchObject({ error: expect.any(String) });
+        expect(mocks.corregir).not.toHaveBeenCalled();
+    });
+
+    it("RN-CTA-20 el error de la corrección llega tal cual a la escuela", async () => {
+        mocks.corregir.mockRejectedValue(new ErrorProcesoSeleccion("Esa matrícula ya la usa otra cuenta."));
+        expect(await corregirMatriculaAction(42, "2300012345", "Error")).toEqual({ error: "Esa matrícula ya la usa otra cuenta." });
     });
 });

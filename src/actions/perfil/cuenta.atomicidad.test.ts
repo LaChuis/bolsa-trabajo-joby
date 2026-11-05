@@ -17,6 +17,7 @@ const mocks = vi.hoisted(() => {
         publicacion: { updateMany: vi.fn() },
         publicacionGrupoCarrera: { updateMany: vi.fn() },
         reporte: { updateMany: vi.fn() },
+        bitacoraAdmin: { updateMany: vi.fn() },
         outboxEvento: { updateMany: vi.fn(), create: vi.fn(), deleteMany: vi.fn() },
         asignacionPlaza: { findMany: vi.fn(), count: vi.fn(), deleteMany: vi.fn() },
         vacante: { updateMany: vi.fn() },
@@ -373,7 +374,11 @@ describe("RN-NOT-09 tarea diaria: cuentas dadas de baja con candidatos obsoletos
         expect(mocks.tx.passwordResetToken.deleteMany).toHaveBeenCalledWith({ where: { email: "ana@utchetumal.edu.mx" } });
         // Evidencia de moderación sin su nombre y contadores de reacciones y compartidos
         expect(mocks.tx.$executeRaw).toHaveBeenCalledTimes(4);
-        for (const paso of [mocks.tx.permisoDocumento.deleteMany, mocks.tx.mensaje.updateMany, mocks.tx.reporte.updateMany, mocks.tx.outboxEvento.deleteMany]) {
+        // RN-ADM-07: la bitácora sobre el estudiante se conserva sin sus datos personales
+        expect(mocks.tx.bitacoraAdmin.updateMany).toHaveBeenCalledWith({
+            where: { objetivoTipo: "ESTUDIANTE", objetivoId: 42 }, data: { antes: Prisma.DbNull, despues: Prisma.DbNull },
+        });
+        for (const paso of [mocks.tx.permisoDocumento.deleteMany, mocks.tx.mensaje.updateMany, mocks.tx.reporte.updateMany, mocks.tx.outboxEvento.deleteMany, mocks.tx.bitacoraAdmin.updateMany]) {
             expect(paso.mock.invocationCallOrder[0]).toBeLessThan(mocks.tx.user.deleteMany.mock.invocationCallOrder[0]);
         }
     });
@@ -441,7 +446,7 @@ describe("borrado de registros pendientes", () => {
         mocks.matricula.mockResolvedValue({ usuario: pendiente });
         mocks.rfc.mockResolvedValue({ usuario: pendiente });
         const datos = {
-            correo: "nuevo@utchetumal.edu.mx", aceptaTerminos: true, matricula: "1234567890",
+            correo: "nuevo@utchetumal.edu.mx", aceptaTerminos: true, matricula: "1234567890", matriculaConfirmacion: "1234567890",
             password: "password", nombre_comercial: "Empresa", rfc: "AAA010101AAA", nombre: "Ana", apellidoPaterno: "Perez", cargo_contacto: "RH",
             estatus_academico: EstatusAcademico.ACTIVO, periodo_academico: "3", carreraId: "1",
         };

@@ -22,7 +22,7 @@ Verificado el 2026-10-20 sobre `develop`.
 
 ### 1.1 Requisitos para postular — `src/actions/postulaciones.ts:28-77`
 1. Cuenta de estudiante activa y con correo verificado.
-2. Estatus académico distinto de `INACTIVO` ⚠️ (contradice D-03, HZ-40). Ningún código asigna `INACTIVO`.
+2. ~~Estatus académico distinto de `INACTIVO`~~: desde KAN-35 el estatus no se revisa y `INACTIVO` ya no existe.
 3. Perfil al 100 % o haberlo completado alguna vez (`perfil_completado_at`, que nunca se borra). El
    100 % se calcula en `src/lib/perfilEstudiante.ts`:
 
@@ -145,7 +145,7 @@ permite confirmarla (HZ-33).
 ## 2. Reglas
 
 ### RN-POS-01 · Cualquier estudiante verificado puede postular, sin importar su estatus académico (D-03)
-Decisión: 🟢 Aprobada (DEC-013, DEC-039) · Código: ❌ No cumple (bloquea `INACTIVO`, HZ-40)
+Decisión: 🟢 Aprobada (DEC-013, DEC-039) · Código: ✅ Cumple (KAN-35 quitó `INACTIVO` y su bloqueo)
 
 ### RN-POS-02 · Para postular, el perfil actual tiene ubicación, biografía, una habilidad y un CV
 Decisión: 🟢 Aprobada (DEC-039) · Código: ❌ No cumple (exige 100 % con foto y experiencia o proyecto, o haberlo tenido alguna vez; HZ-09)

@@ -6,8 +6,16 @@ import { correoEsInstitucional, MENSAJE_CORREO_NO_INSTITUCIONAL } from "@/lib/co
 
 /** Opciones de cuatrimestre que ofrece el formulario (1 a 11). */
 export const CUATRIMESTRE_MAXIMO = 11;
-/** `INACTIVO` existe en la base, pero el registro no lo acepta (RN-CTA-21). */
+/** RN-CTA-21 (DEC-013): Activo, con cuatrimestre, o Egresado. */
 export const ESTATUS_ACADEMICOS_REGISTRO = ["ACTIVO", "EGRESADO"] as const satisfies readonly EstatusAcademico[];
+
+/** RN-CTA-20: la matrícula tiene exactamente 10 números. */
+export const MATRICULA_REGEX = /^\d{10}$/;
+export const MENSAJE_MATRICULA_INVALIDA = "La matrícula debe tener exactamente 10 números";
+/** RN-CTA-20: largo máximo del motivo con que la escuela corrige una matrícula. */
+export const MAX_CARACTERES_MOTIVO_MATRICULA = 500;
+/** Texto provisional (fila 10 de «Detalles por definir»). */
+export const MENSAJE_MATRICULAS_DISTINTAS = "Las matrículas no coinciden. Revísala bien: después solo la escuela puede cambiarla.";
 export const RFC_REGEX = /^[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}$/;
 
 /** Todo correo se guarda y se busca sin espacios y en minúsculas (RN-CTA-07). */
@@ -47,7 +55,9 @@ export const camposRegistroEstudiante = z.object({
     matricula: z
         .string({ error: "La matrícula es obligatoria" })
         .trim()
-        .regex(/^\d{10}$/, "La matrícula debe tener exactamente 10 números"),
+        .regex(MATRICULA_REGEX, MENSAJE_MATRICULA_INVALIDA),
+    // RN-CTA-20 (PM, 2026-11-05): se escribe dos veces, sin pegar, antes de crear la cuenta
+    matriculaConfirmacion: z.string({ error: "Confirma tu matrícula" }).trim(),
     carreraId: z.string({ error: "Selecciona tu carrera" }).trim().regex(/^[1-9]\d{0,8}$/, "Selecciona tu carrera"),
     estatus_academico: z.enum(ESTATUS_ACADEMICOS_REGISTRO, { error: "Selecciona un estatus académico válido" }),
     periodo_academico: z.string({ error: "Selecciona en qué cuatrimestre estás" }).trim().optional(),
@@ -57,6 +67,12 @@ export const camposRegistroEstudiante = z.object({
 
 type DatosPeriodo = { estatus_academico: string; periodo_academico?: string };
 
+/** RN-CTA-20: la matrícula y su confirmación coinciden. */
+export function validarConfirmacionMatricula(datos: { matricula: string; matriculaConfirmacion: string }, ctx: z.RefinementCtx) {
+    if (datos.matricula.trim() === datos.matriculaConfirmacion.trim()) return;
+    ctx.addIssue({ code: "custom", message: MENSAJE_MATRICULAS_DISTINTAS, path: ["matriculaConfirmacion"] });
+}
+
 /** Un estudiante `ACTIVO` indica su cuatrimestre (1 a 11); un egresado no. */
 export function validarPeriodoAcademico(datos: DatosPeriodo, ctx: z.RefinementCtx) {
     if (datos.estatus_academico !== "ACTIVO") return;
@@ -65,7 +81,19 @@ export function validarPeriodoAcademico(datos: DatosPeriodo, ctx: z.RefinementCt
     ctx.addIssue({ code: "custom", message: "Selecciona en qué cuatrimestre estás", path: ["periodo_academico"] });
 }
 
-export const registroEstudianteSchema = camposRegistroEstudiante.superRefine(validarPeriodoAcademico);
+export const registroEstudianteSchema = camposRegistroEstudiante.superRefine((datos, ctx) => {
+    validarConfirmacionMatricula(datos, ctx);
+    validarPeriodoAcademico(datos, ctx);
+});
+
+/**
+ * RN-CTA-21 (DEC-013): lo que el estudiante cambia de su estatus en Configuración. Un egresado puede
+ * volver a Activo, por ejemplo al seguir con la ingeniería (PM, 2026-11-05).
+ */
+export const estatusAcademicoSchema = z.object({
+    estatus_academico: z.enum(ESTATUS_ACADEMICOS_REGISTRO, { error: "Selecciona un estatus académico válido" }),
+    periodo_academico: z.string({ error: "Selecciona en qué cuatrimestre estás" }).trim().optional(),
+}).superRefine(validarPeriodoAcademico);
 
 export type DatosRegistroEstudiante = z.input<typeof registroEstudianteSchema>;
 export type RegistroEstudiante = z.output<typeof registroEstudianteSchema>;

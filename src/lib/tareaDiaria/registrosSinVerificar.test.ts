@@ -1,9 +1,12 @@
+import { Prisma } from "@prisma/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => {
     const tx = {
         user: { deleteMany: vi.fn() },
         passwordResetToken: { deleteMany: vi.fn() },
+        estudiante: { findUnique: vi.fn() },
+        bitacoraAdmin: { updateMany: vi.fn() },
     };
     return {
         tx, candidatos: vi.fn(), bloquearCuenta: vi.fn(), bloquearCascadas: vi.fn(), omitirOutbox: vi.fn(),
@@ -97,6 +100,16 @@ describe("RN-CTA-05 la tarea diaria borra los registros sin verificar a los 7 d�
         expect(mocks.tx.passwordResetToken.deleteMany).toHaveBeenCalledWith({ where: { email: "registro1@utchetumal.edu.mx" } });
         expect(mocks.tx.passwordResetToken.deleteMany).toHaveBeenCalledWith({ where: { email: "registro2@utchetumal.edu.mx" } });
         expect(mocks.bloquearCuenta.mock.invocationCallOrder[0]).toBeLessThan(mocks.tx.user.deleteMany.mock.invocationCallOrder[0]);
+    });
+
+    it("RN-ADM-07 si la escuela había corregido su matrícula, la bitácora se queda sin ella antes de borrar", async () => {
+        usar(registro(1, "2026-10-20T15:00:00.000Z"));
+        mocks.tx.estudiante.findUnique.mockResolvedValue({ id: 42 });
+        expect(await correr()).toMatchObject({ procesados: 1 });
+        expect(mocks.tx.bitacoraAdmin.updateMany).toHaveBeenCalledWith({
+            where: { objetivoTipo: "ESTUDIANTE", objetivoId: 42 }, data: { antes: Prisma.DbNull, despues: Prisma.DbNull },
+        });
+        expect(mocks.tx.bitacoraAdmin.updateMany.mock.invocationCallOrder[0]).toBeLessThan(mocks.tx.user.deleteMany.mock.invocationCallOrder[0]);
     });
 
     it("RN-CTA-05 sin fecha de último código usa el último cambio de la cuenta, que nunca es anterior", async () => {

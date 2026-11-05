@@ -7,6 +7,9 @@ const mocks = vi.hoisted(() => {
         $queryRaw: vi.fn(),
         user: { findUnique: vi.fn(), deleteMany: vi.fn() },
         outboxEvento: { updateMany: vi.fn() },
+        // RN-ADM-07: al liberar el registro vencido se limpia la bitácora de ese estudiante
+        estudiante: { findUnique: vi.fn() },
+        bitacoraAdmin: { updateMany: vi.fn() },
     };
     return {
         tx,
@@ -59,7 +62,7 @@ function pendiente(cambios: Record<string, unknown> = {}) {
 function datosEstudiante(cambios: Record<string, unknown> = {}) {
     return {
         correo: "nuevo@utchetumal.edu.mx", password: "OtraClave99", confirmPassword: "OtraClave99",
-        nombre: "ana", apellidoPaterno: "pérez", matricula: "2300012345", carreraId: "4",
+        nombre: "ana", apellidoPaterno: "pérez", matricula: "2300012345", matriculaConfirmacion: "2300012345", carreraId: "4",
         estatus_academico: "ACTIVO", periodo_academico: "3", aceptaTerminos: true, aceptaNotificacionesEmpleo: true,
         ...cambios,
     } as DatosRegistroEstudiante;
@@ -202,6 +205,7 @@ describe("registrarEstudiante", () => {
         ["una contraseña de 1 carácter", { password: "a" }, "La contraseña debe tener al menos 8 caracteres"],
         ["una matrícula de 3 dígitos", { matricula: "123" }, "La matrícula debe tener exactamente 10 números"],
         ["el estatus INACTIVO", { estatus_academico: "INACTIVO" }, "Selecciona un estatus académico válido"],
+        ["RN-CTA-20 una matrícula sin confirmar igual", { matriculaConfirmacion: "2300012399" }, "Las matrículas no coinciden"],
         ["ACTIVO sin cuatrimestre", { periodo_academico: undefined }, "Selecciona en qué cuatrimestre estás"],
         ["sin nombre", { nombre: "" }, "Tu nombre es requerido"],
         ["sin carrera", { carreraId: "" }, "Selecciona tu carrera"],

@@ -1,10 +1,11 @@
 // Borrador del formulario de registro en `sessionStorage`, para que "Modificar correo" no obligue a
-// capturar todo otra vez. Nunca guarda contraseñas (HZ-20) ni el correo anterior (RN-CTA-06).
+// capturar todo otra vez. Nunca guarda contraseñas (HZ-20), el correo anterior (RN-CTA-06) ni la
+// confirmación de la matrícula, que se vuelve a escribir (RN-CTA-20).
 
 export const CACHE_REGISTRO_ESTUDIANTE = "registro_estudiante_cache";
 export const CACHE_REGISTRO_EMPRESA = "registro_empresa_cache";
 
-const CAMPOS_EXCLUIDOS = ["password", "confirmPassword", "correoAnterior", "aceptaTerminos"] as const;
+const CAMPOS_EXCLUIDOS = ["password", "confirmPassword", "correoAnterior", "aceptaTerminos", "matriculaConfirmacion"] as const;
 
 type Borrador = Record<string, unknown>;
 

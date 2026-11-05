@@ -22,6 +22,7 @@ const estudiante = {
     nombre_modificado_at: null,
     cambio_carrera_usado: false,
     periodo_academico: 3,
+    estatus_academico: "ACTIVO" as const,
 };
 
 describe("FormConfiguracion con el interruptor del reloj", () => {

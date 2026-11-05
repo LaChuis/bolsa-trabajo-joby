@@ -2,6 +2,7 @@ import { EstadoCuenta, EstatusVacante, Prisma } from "@prisma/client";
 import { fechaLimiteVigente } from "@/lib/fechasChetumal";
 import { codigoVencido } from "@/lib/registro/registroPendiente";
 import { ErrorProcesoSeleccion, ejecutarTransaccionSeleccion } from "./transaccion";
+import { anonimizarBitacoraDeCuenta } from "@/lib/cuentas/bitacora";
 
 export async function bloquearCuentaCascada(tx: Prisma.TransactionClient, usuarioId: number) {
     await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${usuarioId} FOR UPDATE`;
@@ -152,6 +153,8 @@ export async function eliminarCuentaNoVerificada(usuarioId: number, otpExpiradoE
         if (!mismaExpiracion || !codigoVencido(usuario.otpExpiresAt, ahora)) return false;
         const ids = await bloquearCascadasCuenta(tx, usuarioId);
         await omitirOutboxCuenta(tx, ids);
+        // RN-ADM-07: la bitácora se conserva sin sus datos (una matrícula que corrigió la escuela)
+        await anonimizarBitacoraDeCuenta(tx, usuarioId);
         const eliminado = await tx.user.deleteMany({ where: {
             id: usuarioId,
             estadoCuenta: EstadoCuenta.PENDIENTE,

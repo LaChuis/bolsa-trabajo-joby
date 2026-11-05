@@ -4,12 +4,14 @@ import {
     describirErroresRegistro,
     normalizarCorreo,
     registroEmpresaSchema,
+    estatusAcademicoSchema,
+    MENSAJE_MATRICULAS_DISTINTAS,
     registroEstudianteSchema,
 } from "./esquemas";
 
 const estudiante = (cambios: Record<string, unknown> = {}) => ({
     correo: "ana@utchetumal.edu.mx", password: "Segura123", nombre: "Ana", apellidoPaterno: "Pérez",
-    matricula: "2300012345", carreraId: "4", estatus_academico: "ACTIVO", periodo_academico: "3",
+    matricula: "2300012345", matriculaConfirmacion: "2300012345", carreraId: "4", estatus_academico: "ACTIVO", periodo_academico: "3",
     aceptaTerminos: true, aceptaNotificacionesEmpleo: true, ...cambios,
 });
 
@@ -54,9 +56,11 @@ describe("registroEstudianteSchema", () => {
 
     it.each([
         ["contraseña de 1 carácter", { password: "a" }, "La contraseña debe tener al menos 8 caracteres"],
-        ["matrícula de 3 dígitos", { matricula: "123" }, "La matrícula debe tener exactamente 10 números"],
+        ["matrícula de 3 dígitos", { matricula: "123", matriculaConfirmacion: "123" }, "La matrícula debe tener exactamente 10 números"],
         ["matrícula con letras", { matricula: "23000A2345" }, "La matrícula debe tener exactamente 10 números"],
-        ["estatus INACTIVO", { estatus_academico: "INACTIVO" }, "Selecciona un estatus académico válido"],
+        ["estatus INACTIVO, que ya no existe (RN-CTA-21)", { estatus_academico: "INACTIVO" }, "Selecciona un estatus académico válido"],
+        ["RN-CTA-20 sin confirmar la matrícula", { matriculaConfirmacion: undefined }, "Confirma tu matrícula"],
+        ["RN-CTA-20 una confirmación distinta de la matrícula", { matriculaConfirmacion: "2300012354" }, MENSAJE_MATRICULAS_DISTINTAS],
         ["nombre vacío", { nombre: " " }, "Tu nombre es requerido"],
         ["sin apellido paterno", { apellidoPaterno: undefined }, "Tu apellido paterno es requerido"],
         ["carrera inválida", { carreraId: "abc" }, "Selecciona tu carrera"],
@@ -111,5 +115,21 @@ describe("describirErroresRegistro", () => {
         expect(texto).toContain("La matrícula debe tener exactamente 10 números");
         expect(texto).toContain("Tu nombre es requerido");
         expect(texto).not.toMatch(/Invalid|expected/);
+    });
+});
+
+describe("estatus académico en Configuración (RN-CTA-21)", () => {
+    it("RN-CTA-21 un estudiante Activo indica su cuatrimestre, del 1 al 11", () => {
+        expect(estatusAcademicoSchema.safeParse({ estatus_academico: "ACTIVO", periodo_academico: "6" }).success).toBe(true);
+        expect(estatusAcademicoSchema.safeParse({ estatus_academico: "ACTIVO", periodo_academico: "12" }).success).toBe(false);
+        expect(estatusAcademicoSchema.safeParse({ estatus_academico: "ACTIVO" }).success).toBe(false);
+    });
+
+    it("RN-CTA-21 un egresado no indica cuatrimestre", () => {
+        expect(estatusAcademicoSchema.safeParse({ estatus_academico: "EGRESADO" }).success).toBe(true);
+    });
+
+    it("RN-CTA-21 Inactivo ya no es un estatus", () => {
+        expect(estatusAcademicoSchema.safeParse({ estatus_academico: "INACTIVO" }).success).toBe(false);
     });
 });

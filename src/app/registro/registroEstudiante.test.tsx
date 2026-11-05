@@ -1,0 +1,80 @@
+// @vitest-environment jsdom
+// RN-CTA-20 (DEC-082): en el paso 2 del registro de estudiante, la matrícula se escribe dos veces.
+import "@testing-library/jest-dom/vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const mocks = vi.hoisted(() => ({
+    push: vi.fn(),
+    parametros: new URLSearchParams(""),
+    verificarCorreo: vi.fn(),
+    registrarEstudiante: vi.fn(),
+}));
+
+vi.mock("next/navigation", () => ({
+    useRouter: () => ({ push: mocks.push }),
+    useSearchParams: () => mocks.parametros,
+}));
+vi.mock("@/actions/registro", () => ({
+    verificarCorreoDisponibleRegistro: mocks.verificarCorreo,
+    registrarEstudiante: mocks.registrarEstudiante,
+}));
+vi.mock("@/actions/registroEmpresa", () => ({ registrarEmpresa: vi.fn() }));
+
+import RegistroPage from "./page";
+import { MENSAJE_MATRICULAS_DISTINTAS } from "@/lib/registro/esquemas";
+
+function escribir(id: string, valor: string) {
+    fireEvent.change(document.getElementById(id)!, { target: { value: valor } });
+}
+
+async function llegarAlPaso2() {
+    render(<RegistroPage />);
+    await screen.findByRole("heading", { name: "Crea tu perfil universitario en Joby" });
+    escribir("correo", "ana@utchetumal.edu.mx");
+    escribir("password", "Segura123");
+    escribir("confirmPassword", "Segura123");
+    fireEvent.click(screen.getByRole("button", { name: /Continuar/ }));
+    await waitFor(() => expect(document.getElementById("matriculaConfirmacion")!.closest(".hidden")).toBeNull());
+    escribir("nombre", "Ana");
+    escribir("apellidoPaterno", "Pérez");
+    escribir("matricula", "2300012345");
+}
+
+beforeEach(() => {
+    vi.clearAllMocks();
+    sessionStorage.clear();
+    mocks.verificarCorreo.mockResolvedValue({ disponible: true });
+    mocks.registrarEstudiante.mockResolvedValue({ success: true, redirect: "/verificar-correo" });
+});
+
+describe("registro de estudiante, paso 2 (RN-CTA-20)", () => {
+    it("RN-CTA-20 con una confirmación distinta no avanza y dice que no coinciden", async () => {
+        await llegarAlPaso2();
+        escribir("matriculaConfirmacion", "2300012399");
+        fireEvent.click(screen.getByRole("button", { name: /Continuar/ }));
+
+        expect(await screen.findByText(MENSAJE_MATRICULAS_DISTINTAS)).toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: "Finalizar y Crear Cuenta" })).not.toBeInTheDocument();
+        expect(mocks.registrarEstudiante).not.toHaveBeenCalled();
+    });
+
+    it("RN-CTA-20 la confirmación no acepta pegar ni soltar texto arrastrado", async () => {
+        await llegarAlPaso2();
+        const confirmacion = document.getElementById("matriculaConfirmacion")!;
+        const pegar = new Event("paste", { bubbles: true, cancelable: true });
+        const soltar = new Event("drop", { bubbles: true, cancelable: true });
+        confirmacion.dispatchEvent(pegar);
+        confirmacion.dispatchEvent(soltar);
+        expect(pegar.defaultPrevented).toBe(true);
+        expect(soltar.defaultPrevented).toBe(true);
+    });
+
+    it("RN-CTA-20 con la misma matrícula avanza al paso 3", async () => {
+        await llegarAlPaso2();
+        escribir("matriculaConfirmacion", "2300012345");
+        fireEvent.click(screen.getByRole("button", { name: /Continuar/ }));
+        expect(await screen.findByRole("button", { name: "Finalizar y Crear Cuenta" })).toBeInTheDocument();
+        expect(screen.queryByText(MENSAJE_MATRICULAS_DISTINTAS)).not.toBeInTheDocument();
+    });
+});

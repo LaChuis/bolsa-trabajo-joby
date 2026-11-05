@@ -37,6 +37,7 @@ export default async function ConfiguracionPage() {
         nombre_modificado_at: estudiante.nombre_modificado_at,
         cambio_carrera_usado: estudiante.cambio_carrera_usado,
         periodo_academico: estudiante.periodo_academico,
+        estatus_academico: estudiante.estatus_academico,
     };
 
     const relojDisponible = estaEncendido("reloj");
