@@ -11,7 +11,9 @@ cuentas para los tres roles.
   existen y solo redirigen dentro de Joby (HZ-06, HZ-08, HZ-11, HZ-84). La pantalla del código solo la
   usa el dueño del registro (HZ-93, HZ-94, HZ-95). HZ-05 se resolvió en KAN-31,
   y HZ-07 y HZ-10 en KAN-32.
-- **La escuela no puede desactivar cuentas**: el campo existe pero nada lo usa (HZ-32).
+- Desde KAN-45 la escuela desactiva y reactiva cuentas de estudiantes y empresas desde su panel, y las
+  sesiones se cortan al desactivar o al cambiar la contraseña (HZ-32). El estado de la cuenta vive en
+  una sola columna (DEC-014). Falta ocultar las cuentas desactivadas en todas las pantallas (RN-GEN-05).
 - Darse de baja como estudiante **borra sus postulaciones** (HZ-31).
 - No existe la baja de empresa ni de admin.
 
@@ -105,16 +107,22 @@ sigue `?redirect` solo si es una ruta interna; si no lo es, va a su panel por ro
 `src/lib/rutaInterna.ts`).
 
 ### 1.5 Sesión — `src/lib/session.ts`
-- JWT `{ userId }` de 7 días en cookie httpOnly (también acepta `Authorization: Bearer` para móvil).
-- No se puede revocar: cerrar sesión solo borra la cookie del navegador actual.
-- `getUsuarioAutenticado` (`src/lib/auth/requireUser.ts`) relee de la base `activo`, `deletedAt`,
-  `verifiedAt` y rol, pero varios layouts y acciones solo leen la cookie (HZ-32).
+- JWT `{ userId, sv }` de 7 días en cookie httpOnly (también acepta `Authorization: Bearer` para móvil).
+  `sv` es la versión de sesión de la cuenta (`User.sesionVersion`).
+- **Se puede cortar (KAN-45):** `getSession()` revisa en la base, una vez por petición, que la cuenta no
+  esté desactivada y que `sv` siga siendo su versión. La versión sube al desactivar la cuenta y al
+  cambiar o restablecer la contraseña, así que todas las sesiones abiertas dejan de servir en la web y
+  en la app (RN-CTA-10, RN-CTA-17). Cerrar sesión solo borra la cookie del navegador actual.
+- Si este navegador trae una sesión cortada, `/login` y `/m/login` dicen por qué: «Tu cuenta está
+  desactivada…» o «Tu sesión se cerró. Si cambiaste tu contraseña, entra con la nueva.»
+- `getUsuarioAutenticado` (`src/lib/auth/requireUser.ts`) y `bloquearCuentaActor` revisan
+  `estadoCuenta` y el rol.
 - La firma usa `SESSION_SECRET`, sin clave de respaldo: sin ella la app no compila ni arranca
   (RN-CTA-15, KAN-31).
 
 ### 1.6 Recuperación de contraseña — `src/actions/recovery.ts`
 Token aleatorio guardado como hash, válido 15 minutos, un solo uso, espera de 2 minutos entre
-solicitudes. No cierra otras sesiones abiertas.
+solicitudes. Desde KAN-45 cierra todas las sesiones abiertas (RN-CTA-17).
 
 ### 1.7 Baja y ciclo de vida
 | Quién | Qué existe hoy |
@@ -122,7 +130,7 @@ solicitudes. No cierra otras sesiones abiertas.
 | Estudiante | Puede **suspender** su cuenta con su contraseña (`perfil/cuenta.ts:188-266`): **borra sus postulaciones**, libera plazas, avisa a las empresas y programa el borrado definitivo a 15 días. Puede reactivar antes |
 | Empresa | ⬜ No puede darse de baja |
 | Admin | ⬜ No hay baja. Los admins se crean solo con `src/scripts/seed-admin.ts`, que exige `ADMIN_EMAIL` y `ADMIN_PASSWORD`: no hay contraseña por defecto y no la muestra en pantalla (KAN-31) |
-| La escuela sobre otros | ⬜ No puede desactivar ni dar de baja a nadie |
+| La escuela sobre otros | Desactiva y reactiva cuentas de estudiantes y empresas desde la sección Estudiantes y la ficha de la empresa (KAN-45, RN-CTA-11). No da de baja a nadie |
 
 El borrado definitivo lo hace la tarea diaria (`/api/cron/diaria`, RN-NOT-09) en la primera corrida
 cuya fecha de Chetumal es la de la baja programada; cada cuenta se borra por separado, así que una que
@@ -131,7 +139,7 @@ borrar (HZ-37, KAN-34).
 
 ## 2. Estados de una cuenta
 
-### 2.1 Hoy
+### 2.1 Antes de KAN-45
 
 | Estado | Cómo se llega | Puede iniciar sesión | Qué puede hacer |
 |---|---|---|---|
@@ -141,10 +149,10 @@ borrar (HZ-37, KAN-34).
 | Borrado | Tarea diaria, el día 15 | — | Desde KAN-28; puede fallar por relaciones (HZ-37) |
 | `activo = false` | ⬜ Nada lo asigna | ⚠️ Sí entra | Comportamiento inconsistente por pantalla (HZ-32) |
 
-Hoy no existe una columna de estado: se deduce de `verifiedAt`, `deletedAt`, `scheduledDeletionAt` y
+No existía una columna de estado: se deducía de `verifiedAt`, `deletedAt`, `scheduledDeletionAt` y
 `activo` combinados.
 
-### 2.2 Aprobado (DEC-014)
+### 2.2 Desde KAN-45 (DEC-014)
 
 Una sola columna `estadoCuenta` en `User`; cada cuenta está en un solo estado. "Borrada" no es un
 estado: el registro deja de existir.
@@ -156,8 +164,11 @@ estado: el registro deja de existir.
 | `BAJA_SOLICITADA` | El estudiante se da de baja | Solo para reactivar (15 días) | `ACTIVA` · borrada el día 15 (RN-CTA-19) · `DESACTIVADA` (cancela el borrado) |
 | `DESACTIVADA` | La escuela la desactiva con motivo | No | `ACTIVA` (la escuela la reactiva) |
 
-Junto a la columna se guardan las fechas y el motivo de cada cambio (DEC-014); quién hizo cada cambio
-administrativo queda en la bitácora (RN-ADM-07). Si la escuela desactiva una cuenta que estaba en `BAJA_SOLICITADA`, la desactivación
+Junto a la columna se guardan la fecha del último cambio (`estadoCuentaAt`) y, si lo hizo la escuela,
+el motivo y el admin (`estadoCuentaMotivo`, `estadoCuentaPorId`). El historial completo de cambios
+administrativos queda en la bitácora (RN-ADM-07, KAN-47). `verifiedAt`, `deletedAt` y
+`scheduledDeletionAt` quedan como fechas; el estado se lee solo de `estadoCuenta`. La migración
+`20261105001024_kan45_estado_cuenta` pasó las cuentas existentes y quitó `activo`. Si la escuela desactiva una cuenta que estaba en `BAJA_SOLICITADA`, la desactivación
 manda: el borrado del día 15 se cancela y la escuela decide después (DEC-011).
 
 ## 3. Reglas
@@ -274,15 +285,25 @@ Evidencia: `src/lib/rutaInterna.ts`, `src/app/login/page.tsx`, `src/app/verifica
 `OTPClient.tsx`; pruebas en `rutaInterna.test.ts`, `verificar-correo/page.test.ts` y `OTPClient.test.tsx`.
 
 ### RN-CTA-10 · Una cuenta desactivada pierde el acceso de inmediato
-Decisión: 🟢 Aprobada (DEC-007, DEC-011, DEC-014) · Código: ❌ No cumple (HZ-32)
+Decisión: 🟢 Aprobada (DEC-007, DEC-011, DEC-014) · Código: ✅ Cumple (KAN-45)
 Incluye las sesiones ya abiertas en otros dispositivos: la siguiente acción que intente la manda al
 login con un mensaje claro.
 Una empresa suspendida no pierde el acceso: puede entrar para ver su aviso y el motivo, con las
 restricciones de RN-EMP-07 (DEC-026).
 - Aplica igual en la app (`/api/v1`) (DEC-064).
+- **Cómo quedó (KAN-45):**
+  - Desactivar sube `User.sesionVersion`, y `getSession()` rechaza las sesiones de una cuenta
+    desactivada o con otra versión.
+  - Con la contraseña correcta, el login dice «Tu cuenta está desactivada. Si crees que es un error,
+    comunícate con Vinculación de la UT Chetumal.» (PM, 2026-11-04). Así no revela qué correos existen.
+  - Una sesión cortada muestra ese mismo mensaje al llegar a `/login`.
+
+Evidencia: `src/lib/session.ts`, `src/lib/auth/estadoCuenta.ts`, `src/actions/auth.ts`,
+`src/app/login/page.tsx`. Pruebas en `session.test.ts`, `auth.test.ts` y
+`desactivacion.integration.test.ts`.
 
 ### RN-CTA-11 · La escuela puede desactivar y reactivar cuentas de estudiantes y empresas
-Decisión: 🟢 Aprobada (DEC-011, DEC-014, DEC-069; pantalla: DEC-045, RN-ADM-09) · Código: ⬜ No existe (HZ-32)
+Decisión: 🟢 Aprobada (DEC-011, DEC-014, DEC-069; pantalla: DEC-045, RN-ADM-09) · Código: 🟠 Parcial (falta ocultarla en todas las pantallas, RN-GEN-05)
 - **Dado** una cuenta activa de estudiante o empresa
 - **Cuando** la escuela la desactiva con un motivo
 - **Entonces** no puede iniciar sesión, sus sesiones abiertas dejan de servir y no se muestra en
@@ -295,6 +316,27 @@ Decisión: 🟢 Aprobada (DEC-011, DEC-014, DEC-069; pantalla: DEC-045, RN-ADM-0
 - **Entonces** puede volver a entrar; lo cancelado o cerrado sigue así
 Ver también RN-ADM-05.
 - Aplica igual en la app (`/api/v1`) (DEC-064).
+- **Cómo quedó (KAN-45, `src/lib/cuentas/desactivacion.ts`):** todo pasa en una transacción, con la
+  cuenta y sus postulaciones bloqueadas.
+  - Solo se desactiva una cuenta `ACTIVA` o `BAJA_SOLICITADA` de estudiante o empresa, con un motivo
+    obligatorio que solo ve la escuela.
+  - **Estudiante:** sus postulaciones Enviada, Vista y En revisión pasan a CANCELADA. Si estaba
+    seleccionado, la selección se conserva y la empresa recibe «La persona que seleccionaste para «…» ya
+    no está disponible en Joby.» (texto provisional). Sus correos pendientes ya no salen.
+  - **Empresa:** sus vacantes se cierran con la causa `EMPRESA_DESACTIVADA`. Sus candidatos en proceso
+    pasan a RECHAZADA con «Esta vacante se cerró y tu postulación ya no continuará. Gracias por tu
+    interés; sigue explorando otras vacantes en Joby.» (PM, 2026-11-04), que no dice por qué. Lo hace
+    el cierre por lotes en cuanto termina la desactivación; lo que esté en sus 5 minutos de gracia lo
+    termina la tarea diaria.
+  - Si tenía la baja solicitada, se cancela el borrado de los 15 días (DEC-011).
+  - La persona recibe un correo al desactivar y al reactivar, sin el motivo (PM, 2026-11-04).
+  - **Falta (segundo MR de KAN-45):** que no se muestre en ninguna pantalla y que aparezca como "Usuario
+    no disponible" donde hay historial (RN-GEN-05, DEC-069).
+
+Evidencia: `src/lib/cuentas/desactivacion.ts`, `src/actions/adminCuentas.ts`,
+`src/lib/trabajos/procesarCierreVacante.ts`. Pruebas en `desactivacion.test.ts`,
+`desactivacion.integration.test.ts` (contra PostgreSQL), `adminCuentas.test.ts` y
+`procesarCierreVacante.test.ts`.
 
 ### RN-CTA-12 · La baja del estudiante no borra el historial de postulaciones de las empresas
 Decisión: 🟢 Aprobada (DEC-009) · Código: ❌ No cumple (borra todas sus postulaciones, HZ-31)
@@ -340,10 +382,17 @@ Decisión: 🟢 Aprobada (DEC-008) · Código: 🟠 Parcial (HZ-39)
 Un usuario que ya tenía cuenta e inicia sesión vuelve directo a la vacante (como hoy).
 
 ### RN-CTA-17 · La sesión dura 7 días y cambiar la contraseña la cierra en todos los dispositivos
-Decisión: 🟢 Aprobada (DEC-007) · Código: ❌ No cumple (la sesión no se puede revocar, HZ-32)
+Decisión: 🟢 Aprobada (DEC-007) · Código: ✅ Cumple (KAN-45)
 - **Dado** un usuario con sesiones abiertas en dos dispositivos
 - **Cuando** cambia o restablece su contraseña
 - **Entonces** ambas sesiones dejan de servir y debe volver a entrar
+- Cambiar la contraseña en Configuración, o restablecerla en la web o en la app, sube
+  `User.sesionVersion`. Configuración lleva a `/login`, donde se lee «Tu sesión se cerró. Si cambiaste
+  tu contraseña, entra con la nueva.».
+
+Evidencia: `src/actions/perfil/cuenta.ts`, `src/actions/recovery.ts`,
+`src/app/api/v1/auth/reset-password/route.ts`. Pruebas en `session.test.ts`, `perfil/index.test.ts`,
+`recovery.test.ts` y `SeccionSeguridad.test.tsx`.
 
 ### RN-CTA-18 · El login limita los intentos fallidos en dos niveles
 Decisión: 🟢 Aprobada (DEC-007, DEC-075) · Código: ✅ Cumple (KAN-52)

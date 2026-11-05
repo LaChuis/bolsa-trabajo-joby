@@ -73,7 +73,7 @@ En Jira cada ticket es un ticket normal (Historia o Tarea), sin subtareas. KAN t
 | Fila | Empieza con | Sigue con | Después |
 |---|---|---|---|
 | Base y arquitectura (PM) | 1 ✅, 2 ✅ | 4, 5 ✅, 3 ✅, 28 (producción) | 18, 19 y, al final, 23 |
-| Cuentas | 6 ✅, 7 ✅ | 27 ✅ y 20, 8, 9, 10 | 24 |
+| Cuentas | 6 ✅, 7 ✅ | 27 ✅ y 20 🟠, 8, 9, 10 | 24 |
 | Empresa | 13, 11 | 12 | 14, 22 |
 | Vacante y postulación | 25, 26 | 15, 16, 17 | 21 |
 
@@ -134,7 +134,7 @@ Si son tres personas, la fila de vacante y postulación la toma quien termine pr
 
 | # | Ticket | Reglas y decisiones | Hallazgos | Notas | Jira |
 |---|---|---|---|---|---|
-| 20 | [Escuela] Desactivar cuentas y cerrar sus sesiones | RN-CTA-10, RN-CTA-11, RN-CTA-17, RN-ADM-05, RN-ADM-09, RN-GEN-05 · DEC-014, DEC-045 | HZ-32, HZ-44 (estudiantes) | Toca la sesión y el login: va en la fila de cuentas. Crea la forma de cortar sesiones que usa el 8. Cambia la base, con su migración | KAN-45 |
+| 20 | [Escuela] Desactivar cuentas y cerrar sus sesiones | RN-CTA-10, RN-CTA-11, RN-CTA-17, RN-ADM-05, RN-ADM-09, RN-GEN-05 · DEC-014, DEC-045 | HZ-32, HZ-44 (estudiantes) | 🟠 En curso. Primer MR (2026-11-05): estado de la cuenta en una columna (DEC-014), corte de sesiones al desactivar o cambiar la contraseña, desactivar y reactivar con sus cierres y correos, y la sección Estudiantes del panel. Falta el segundo MR: ocultar las cuentas desactivadas en todas las pantallas (RN-GEN-05). La forma de cortar sesiones que usa el 8 ya existe. Migración `kan45_estado_cuenta` | KAN-45 |
 | 22 | [Escuela] Admins, superadmin y registro de acciones de los admins | RN-ADM-02, RN-ADM-07, RN-ADM-10 · DEC-048, DEC-050 | HZ-18, HZ-19 (permisos de superadmin), HZ-36, HZ-57 | Toca `adminEmpresas.ts`, igual que el 11 y el 12: va en la fila de empresa | KAN-47 |
 
 ### Al final y app
@@ -436,7 +436,7 @@ ticket los confirma con el PM antes de esa parte, y la respuesta se anota en el 
 | 17 | Etiqueta de los mensajes de Joby en la tarjeta. Texto del botón para una postulación cancelada cuando ya pasaron sus 5 minutos. ¿Se borran los CV que ya nadie usa? |
 | 18 | En la campana de la empresa, ¿"no ha visto" es "sigue en Enviada" o "no vista en la campana"? En el resumen diario, ¿"nueva" es la que terminó sus 5 minutos desde la corrida anterior? ¿Los correos de experiencias se quitan o se quedan (DEC-058)? ¿Un admin desactivado sigue recibiendo correos? |
 | 19 | Límite de envíos del Centro de ayuda: cuántos, en qué periodo, por correo o por conexión, y qué mensaje se muestra (DEC-066). ¿Marcar una consulta como atendida va a la bitácora del 22? |
-| 20 | Mensajes para una cuenta desactivada (sesión cortada y al iniciar sesión). Mensaje neutro para los candidatos de una empresa desactivada. ¿Se avisa por correo al desactivar o reactivar? En comunidad, ¿se ocultan las publicaciones de una cuenta desactivada o salen como "Usuario no disponible"? |
+| 20 | **Respuesta (PM, 2026-11-04):** al entrar o con la sesión cortada: «Tu cuenta está desactivada. Si crees que es un error, comunícate con Vinculación de la UT Chetumal.», sin mostrar el motivo. Candidatos de una empresa desactivada: «Esta vacante se cerró y tu postulación ya no continuará. Gracias por tu interés; sigue explorando otras vacantes en Joby.» (desactivar es lo definitivo; la suspensión temporal tiene su propio aviso, DEC-026). Correo al desactivar y al reactivar, sin el motivo. En comunidad, sus publicaciones se ocultan y sus comentarios en publicaciones de otros quedan como "Usuario no disponible". **Provisionales (KAN-45):** el texto de los dos correos, el aviso a la empresa de un seleccionado («La persona que seleccionaste para «…» ya no está disponible en Joby.») y «Tu sesión se cerró. Si cambiaste tu contraseña, entra con la nueva.». |
 | 21 | ¿Desde qué estados se puede retirar una vacante (abierta, pausada, vencida)? |
 | 22 | En qué pantalla se ve la bitácora. Dónde edita sus datos un admin normal. Vigencia del enlace para que un admin nuevo cree su contraseña. ¿Se quita el acceso de los admins al expediente del estudiante (DEC-045)? |
 | 23 | Qué cuenta como un uso de la IA, cuántos y en qué periodo (RN-GEN-02). ¿Importar reemplaza o agrega experiencias y educación? ¿Se quita `cv-optimize`, que ninguna pantalla usa? |

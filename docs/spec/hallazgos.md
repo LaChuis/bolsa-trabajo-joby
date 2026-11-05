@@ -48,7 +48,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-29 | 🟠 Alto | 3-4 | EMP | Devolver una empresa aprobada a correcciones no pausa sus vacantes | ✅ DEC-019 | KAN-37 |
 | HZ-30 | 🟠 Alto | 3-4 | EMP | Perfil público de empresa visible en cualquier estado | ✅ DEC-027 | KAN-39 |
 | HZ-31 | 🟠 Alto | 3-4 | CTA | La baja del estudiante borra sus postulaciones | ✅ DEC-009 | KAN-34 |
-| HZ-32 | 🟠 Alto | 3-4 | CTA/ADM | No hay desactivación de cuentas ni corte de sesiones | ✅ DEC-007, DEC-011 · pantalla: DEC-045 | KAN-45 |
+| HZ-32 | 🟠 Alto | 3-4 | CTA/ADM | No hay desactivación de cuentas ni corte de sesiones | ✅ DEC-007, DEC-011 · pantalla: DEC-045 | KAN-45 ✅ |
 | HZ-33 | 🟠 Alto | 3-4 | POS | La reserva de plaza es opaca para ambos lados | ✅ DEC-024 (se retira) | KAN-41 |
 | HZ-34 | 🟡 Medio | 3-4 | ADM | El admin no puede suspender ni rechazar desde REQUIERE_CAMBIOS o SIN_ENVIAR | ✅ DEC-047 | KAN-36 |
 | HZ-35 | 🟡 Medio | 3-4 | EMP | Revisión de CSF frágil y sin aviso | ✅ DEC-016, DEC-020, DEC-022 | KAN-36 |
@@ -60,7 +60,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-41 | ⚪ Bajo | 3-4 | CTA | El perfil público de un estudiante dado de baja sigue visible | ✅ DEC-009, DEC-069 | KAN-34 |
 | HZ-42 | ⚪ Bajo | 3-4 | VAC | Editar una vacante no exige empresa aprobada | ✅ DEC-034, DEC-035 | KAN-40 |
 | HZ-43 | 🟡 Medio | 3-4 | POS | El estudiante no puede retirarse pasados 5 minutos | ✅ DEC-038 (no se corrige) | — |
-| HZ-44 | 🟡 Medio | 3-4 | ADM | La escuela no puede administrar estudiantes ni vacantes | ✅ DEC-045, DEC-046 | KAN-46, KAN-45 |
+| HZ-44 | 🟡 Medio | 3-4 | ADM | La escuela no puede administrar estudiantes ni vacantes | ✅ DEC-045, DEC-046 | KAN-46, KAN-45 🟠 |
 | HZ-45 | ⚪ Bajo | 0 | GEN | El límite de frecuencia vive en la memoria del servidor y no funciona en Vercel | ✅ DEC-007 | KAN-52 🟠 |
 | HZ-46 | 🟠 Alto | 0 | EMP | El perfil público dice "Empresa Verificada" en cualquier estado | ✅ DEC-027 | KAN-39 |
 | HZ-47 | 🟡 Medio | 0 | EMP/VAC | La vacante de un enlace o QR se muestra en cualquier estado con "Postular" | ✅ DEC-027 | KAN-37 |
@@ -871,6 +871,14 @@ cuando el PM lo pida (DEC-077).
   se puede revocar; `(dashboard)/layout.tsx`, `admin/(dashboard)/layout.tsx` y `perfil/_shared.ts`
   solo leen la cookie.
 - **Decisión:** DEC-007 y DEC-011; la pantalla para desactivar es DEC-045.
+- **Resuelto (2026-11-05, KAN-45):**
+  - La escuela desactiva y reactiva cuentas desde la sección Estudiantes y la ficha de la empresa
+    (`src/lib/cuentas/desactivacion.ts`), con sus cierres en cascada.
+  - Las sesiones se cortan: el token lleva `User.sesionVersion`, y `getSession()` revisa en la base el
+    estado y la versión. La versión sube al desactivar o al cambiar o restablecer la contraseña.
+  - `activo` se reemplazó por `User.estadoCuenta` (DEC-014).
+  - Que una cuenta desactivada no se muestre en ninguna pantalla (RN-GEN-05) va en el segundo MR de
+    KAN-45.
 
 ### HZ-33 · La reserva de plaza es opaca para ambos lados
 - **Severidad:** 🟠 Alto · **Verificado**
@@ -960,6 +968,7 @@ cuando el PM lo pida (DEC-077).
   activas" enlaza a `#` (`admin/(dashboard)/page.tsx:74`).
 - **Decisión:** DEC-045 (sección de Estudiantes y ficha de la empresa) y DEC-046 (lista de vacantes y
   "Retirar vacante").
+- **Resuelto en la parte de estudiantes (2026-11-05, KAN-45):** sección Estudiantes con búsqueda y ficha (`/admin/estudiantes`). Corregir la matrícula es de KAN-35, y las vacantes, de KAN-46.
 
 ### HZ-49 · Las direcciones públicas se pueden recorrer
 - **Severidad:** 🟡 Medio · **Verificado**
