@@ -15,8 +15,9 @@ hallazgos (DEC-077). Se crearon en Jira (proyecto **KAN**) el 2026-10-30, de KAN
   No indican orden: el orden está en el [reparto](#reparto-por-sección).
 - **Sin fechas:** no hay fecha límite ni plan obligatorio (DEC-077).
 - **Estado (2026-11-05):** en `develop` están el 1 (MR !15), el 2 (!20), el 3 (!17), el 5 (!16), el 6 (!18),
-  el 7 (!21), el 27 (!22 y !23), el 20 (!25, !26 y !27), el 8 (!29), el 9 (!30) y el 10 (!31). Están marcados
-  con ✅ en su fila y como Finalizado en Jira. Sus pasos en producción van en el 28 (KAN-53).
+  el 7 (!21), el 27 (!22 y !23), el 20 (!25, !26 y !27), el 8 (!29), el 9 (!30), el 10 (!31) y el 29 (!33).
+  Están marcados con ✅ en su fila y como Finalizado en Jira. Sus pasos en producción van en el 28 (KAN-53);
+  el 29 no cambió la base ni agrega pasos.
 
 ## Cómo se escribe un ticket
 
@@ -78,7 +79,7 @@ En Jira cada ticket es un ticket normal (Historia o Tarea), sin subtareas. KAN t
 | Fila | Empieza con | Sigue con | Después |
 |---|---|---|---|
 | Base y arquitectura (PM) | 1 ✅, 2 ✅ | 4, 5 ✅, 3 ✅, 28 (producción) | 18, 19 y, al final, 23 |
-| Cuentas | 6 ✅, 7 ✅ | 27 ✅, 20 ✅, 8 ✅, 9 ✅, 10 ✅, 29 | 24 |
+| Cuentas | 6 ✅, 7 ✅ | 27 ✅, 20 ✅, 8 ✅, 9 ✅, 10 ✅, 29 ✅ | 24 |
 | Empresa | 13, 11 | 12 | 14, 22 |
 | Vacante y postulación | 25, 26 | 15, 16, 17 | 21 |
 
@@ -127,7 +128,7 @@ Si son tres personas, la fila de vacante y postulación la toma quien termine pr
 | 16 | [Postulación] Seleccionar a un candidato: sin reservas, sin chat y sin experiencias automáticas | RN-POS-08, RN-POS-09, RN-POS-11, RN-POS-13, RN-POS-15, RN-VAC-10 (retirada: su código se deja de usar, DEC-024) · DEC-024, DEC-037, DEC-065 | HZ-13, HZ-23, HZ-33, HZ-59, HZ-61, HZ-64, HZ-79, HZ-54 (correo con "EN_REVISION"), HZ-90 | Las plazas se dejan de usar, sin borrar su código (DEC-024). Agrega el teléfono del estudiante: cambia la base, con su migración | KAN-41 |
 | 17 | [Postulación] Lo que ve cada lado de una postulación | RN-POS-05, RN-POS-12, RN-POS-14 · DEC-042 | HZ-04, HZ-15, HZ-16, HZ-58, HZ-62, HZ-67, HZ-81 | Guarda el CV una sola vez: cambia la base, con su migración. Incluye el generador de CV, que no usa IA. HZ-66 pasó al 29 | KAN-42 |
 | 21 | [Escuela] Ver todas las vacantes y retirar una | RN-ADM-06, RN-VAC-12 | HZ-44 (vacantes) | Reutiliza el cierre del 25. Si guarda el motivo y el admin en la base, esa parte va con su migración | KAN-46 |
-| 29 | [Postulación] El registro no se envía solo, la vacante muestra el estado real de la postulación y el modal de estadía se puede enviar | RN-POS-03, RN-POS-04, RN-CTA-07 · DEC-038 | HZ-66, HZ-100, HZ-101 | Sin cambios en la base. Toca `PostularButton`, igual que el 26: quien lo tome actualiza su rama después de este | KAN-54 |
+| 29 | [Postulación] El registro no se envía solo, la vacante muestra el estado real de la postulación y el modal de estadía se puede enviar | RN-POS-03, RN-POS-04, RN-CTA-07 · DEC-038 | HZ-66, HZ-100, HZ-101 | ✅ En `develop` (MR !33, 2026-11-05). Sin cambios en la base. Dos textos provisionales esperan al PM (ver Detalles por definir) | KAN-54 |
 
 ### Avisos
 
