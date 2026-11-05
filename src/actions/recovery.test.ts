@@ -1,22 +1,51 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ findToken: vi.fn(), transaction: vi.fn(), quitarBloqueos: vi.fn(), updateUser: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+    findToken: vi.fn(), transaction: vi.fn(), quitarBloqueos: vi.fn(), updateUser: vi.fn(), deleteToken: vi.fn(),
+    solicitar: vi.fn(),
+}));
 
 vi.mock("@/lib/prisma", () => ({ prisma: {
-    passwordResetToken: { findUnique: mocks.findToken, delete: vi.fn() },
+    passwordResetToken: { findUnique: mocks.findToken, delete: mocks.deleteToken },
     user: { update: mocks.updateUser },
     $transaction: mocks.transaction,
 } }));
 vi.mock("@/lib/mail", () => ({ sendEmail: vi.fn() }));
+vi.mock("@/lib/auth/recuperacion", async (importOriginal) => ({
+    ...(await importOriginal<typeof import("@/lib/auth/recuperacion")>()),
+    solicitarEnlaceRecuperacion: mocks.solicitar,
+}));
 vi.mock("bcryptjs", () => ({ default: { genSalt: vi.fn(async () => "sal"), hash: vi.fn(async () => "hash-nuevo") } }));
 vi.mock("@/lib/auth/limiteIntentos", () => ({ quitarBloqueosLogin: mocks.quitarBloqueos }));
 const OPERACION_QUITAR_BLOQUEOS = { operacion: "quitar bloqueos" };
 
-import { resetPasswordAction } from "./recovery";
+import { requestPasswordResetAction, resetPasswordAction } from "./recovery";
+import { RESPUESTA_RECUPERACION } from "@/lib/auth/recuperacion";
 
 beforeEach(() => {
     vi.resetAllMocks();
     mocks.transaction.mockResolvedValue([]);
+    mocks.deleteToken.mockReturnValue({ catch: vi.fn() });
+});
+
+function conCorreo(correo: string) {
+    const datos = new FormData();
+    datos.set("email", correo);
+    return datos;
+}
+
+describe("pedir el enlace de recuperación (HZ-11)", () => {
+    it("HZ-11 la respuesta es la misma exista o no el correo, y el correo va normalizado", async () => {
+        mocks.solicitar.mockResolvedValue(undefined);
+        expect(await requestPasswordResetAction(conCorreo("  Ana@UTChetumal.edu.mx "))).toEqual({ success: true, message: RESPUESTA_RECUPERACION });
+        expect(mocks.solicitar).toHaveBeenCalledWith("ana@utchetumal.edu.mx", expect.any(String));
+        expect(await requestPasswordResetAction(conCorreo("nadie@utchetumal.edu.mx"))).toEqual({ success: true, message: RESPUESTA_RECUPERACION });
+    });
+
+    it("sin correo pide escribir uno válido", async () => {
+        expect(await requestPasswordResetAction(new FormData())).toEqual({ error: "Por favor introduce un correo válido." });
+        expect(mocks.solicitar).not.toHaveBeenCalled();
+    });
 });
 
 describe("restablecer la contraseña (RN-CTA-18)", () => {
@@ -29,7 +58,7 @@ describe("restablecer la contraseña (RN-CTA-18)", () => {
         expect(mocks.transaction.mock.calls[0][0]).toContain(OPERACION_QUITAR_BLOQUEOS);
     });
 
-    it("RN-CTA-17 restablecer la contraseña cierra todas las sesiones abiertas", async () => {
+    it("RN-CTA-14 RN-CTA-17 restablecer la contraseña cierra todas las sesiones abiertas y gasta el enlace", async () => {
         mocks.findToken.mockResolvedValue({ id: 1, email: "ana@utchetumal.edu.mx", expiresAt: new Date(Date.now() + 60_000) });
         await resetPasswordAction("token", "NuevaClave1");
         expect(mocks.updateUser).toHaveBeenCalledWith({
@@ -42,5 +71,21 @@ describe("restablecer la contraseña (RN-CTA-18)", () => {
         mocks.findToken.mockResolvedValue(null);
         expect(await resetPasswordAction("token", "NuevaClave1")).toEqual({ error: "El enlace es inválido o ya ha sido utilizado." });
         expect(mocks.quitarBloqueos).not.toHaveBeenCalled();
+    });
+
+    it("RN-CTA-14 un enlace vencido no cambia la contraseña y se borra", async () => {
+        mocks.findToken.mockResolvedValue({ id: 1, email: "ana@utchetumal.edu.mx", expiresAt: new Date(Date.now() - 1000) });
+        expect(await resetPasswordAction("token", "NuevaClave1")).toEqual({ error: "El enlace ha expirado. Por favor, solicita uno nuevo." });
+        expect(mocks.transaction).not.toHaveBeenCalled();
+        expect(mocks.deleteToken).toHaveBeenCalledWith({ where: { id: 1 } });
+    });
+
+    it("RN-CTA-14 el enlace se borra en la misma transacción que el cambio: sirve una sola vez", async () => {
+        mocks.findToken.mockResolvedValue({ id: 1, email: "ana@utchetumal.edu.mx", expiresAt: new Date(Date.now() + 60_000) });
+        const BORRAR = { operacion: "borrar enlace" };
+        mocks.deleteToken.mockReturnValue(BORRAR);
+        await resetPasswordAction("token", "NuevaClave1");
+        expect(mocks.transaction.mock.calls[0][0]).toContain(BORRAR);
+        expect(mocks.deleteToken).toHaveBeenCalledWith({ where: { id: 1 } });
     });
 });
