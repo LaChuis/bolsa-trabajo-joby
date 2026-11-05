@@ -27,7 +27,7 @@ const correr = () => purgarRegistrosSinVerificar({ hoy, presupuesto: { agotado: 
 
 function registro(id: number, ultimoCodigo: string | null, cambios: Record<string, unknown> = {}) {
     return {
-        id, correo: `registro${id}@utchetumal.edu.mx`, rol: "ESTUDIANTE", verifiedAt: null,
+        id, correo: `registro${id}@utchetumal.edu.mx`, rol: "ESTUDIANTE", verifiedAt: null, estadoCuenta: "PENDIENTE" as const,
         ultimo_reenvio_at: ultimoCodigo ? new Date(ultimoCodigo) : null,
         updatedAt: new Date("2026-10-20T15:00:00.000Z"), ...cambios,
     };
@@ -61,7 +61,7 @@ describe("RN-CTA-05 la tarea diaria borra los registros sin verificar a los 7 dÃ
         await correr();
         expect(mocks.candidatos).toHaveBeenCalledWith({
             where: {
-                id: { gt: 0 }, verifiedAt: null, rol: { in: ["ESTUDIANTE", "EMPRESA"] },
+                id: { gt: 0 }, estadoCuenta: "PENDIENTE" as const, rol: { in: ["ESTUDIANTE", "EMPRESA"] },
                 OR: [
                     { ultimo_reenvio_at: { lt: corte } },
                     { ultimo_reenvio_at: null, updatedAt: { lt: corte } },
@@ -78,7 +78,7 @@ describe("RN-CTA-05 la tarea diaria borra los registros sin verificar a los 7 dÃ
 
         expect(mocks.tx.user.deleteMany).toHaveBeenCalledOnce();
         expect(mocks.tx.user.deleteMany).toHaveBeenCalledWith({
-            where: { id: 1, verifiedAt: null, updatedAt: new Date("2026-10-20T15:00:00.000Z") },
+            where: { id: 1, estadoCuenta: "PENDIENTE" as const, updatedAt: new Date("2026-10-20T15:00:00.000Z") },
         });
     });
 
@@ -110,7 +110,7 @@ describe("RN-CTA-05 la tarea diaria borra los registros sin verificar a los 7 dÃ
 
     it("RN-CTA-05 no borra si al bloquear la cuenta ya se verificÃ³, es admin o recibiÃ³ un cÃ³digo nuevo", async () => {
         usar(
-            registro(1, "2026-10-20T15:00:00.000Z", { verifiedAt: new Date("2026-11-03T05:30:00.000Z") }),
+            registro(1, "2026-10-20T15:00:00.000Z", { verifiedAt: new Date("2026-11-03T05:30:00.000Z"), estadoCuenta: "ACTIVA" as const }),
             registro(2, "2026-10-20T15:00:00.000Z", { rol: "ADMIN" }),
             registro(3, "2026-11-03T05:59:00.000Z"),
         );

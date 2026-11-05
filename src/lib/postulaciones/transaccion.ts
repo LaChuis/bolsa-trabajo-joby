@@ -1,4 +1,5 @@
 import { Prisma, type RolUsuario } from "@prisma/client";
+import { cuentaUtilizable } from "@/lib/auth/estadoCuenta";
 import { prisma } from "@/lib/prisma";
 
 export class ErrorProcesoSeleccion extends Error {}
@@ -32,13 +33,13 @@ export async function bloquearCuentaActor(tx: Prisma.TransactionClient, actor: {
     const usuario = await tx.user.findUnique({
         where: { id: actor.usuarioId },
         select: {
-            id: true, rol: true, activo: true, deletedAt: true, verifiedAt: true,
+            id: true, rol: true, estadoCuenta: true, deletedAt: true, verifiedAt: true,
             empresa: { select: { id: true } }, estudiante: { select: { id: true } },
             admin: { select: { id: true, esSuperAdmin: true } },
         },
     });
-    if (!usuario || !usuario.activo || usuario.deletedAt !== null || usuario.rol !== actor.rol ||
-        ((actor.exigirVerificado ?? true) && !usuario.verifiedAt)) {
+    // DEC-014: una cuenta desactivada o con la baja solicitada no hace operaciones (RN-CTA-10, RN-CTA-19)
+    if (!usuario || usuario.rol !== actor.rol || !cuentaUtilizable(usuario.estadoCuenta, actor.exigirVerificado ?? true)) {
         throw new ErrorProcesoSeleccion("Tu cuenta ya no tiene permiso para esta operación. Inicia sesión de nuevo.");
     }
     return usuario;

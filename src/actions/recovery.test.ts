@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ findToken: vi.fn(), transaction: vi.fn(), quitarBloqueos: vi.fn() }));
+const mocks = vi.hoisted(() => ({ findToken: vi.fn(), transaction: vi.fn(), quitarBloqueos: vi.fn(), updateUser: vi.fn() }));
 
 vi.mock("@/lib/prisma", () => ({ prisma: {
     passwordResetToken: { findUnique: mocks.findToken, delete: vi.fn() },
-    user: { update: vi.fn() },
+    user: { update: mocks.updateUser },
     $transaction: mocks.transaction,
 } }));
 vi.mock("@/lib/mail", () => ({ sendEmail: vi.fn() }));
@@ -27,6 +27,15 @@ describe("restablecer la contraseña (RN-CTA-18)", () => {
         expect(mocks.quitarBloqueos).toHaveBeenCalledWith("ana@utchetumal.edu.mx");
         // Va en la misma transacción que el cambio de contraseña: o pasan las dos cosas o ninguna
         expect(mocks.transaction.mock.calls[0][0]).toContain(OPERACION_QUITAR_BLOQUEOS);
+    });
+
+    it("RN-CTA-17 restablecer la contraseña cierra todas las sesiones abiertas", async () => {
+        mocks.findToken.mockResolvedValue({ id: 1, email: "ana@utchetumal.edu.mx", expiresAt: new Date(Date.now() + 60_000) });
+        await resetPasswordAction("token", "NuevaClave1");
+        expect(mocks.updateUser).toHaveBeenCalledWith({
+            where: { correo: "ana@utchetumal.edu.mx" },
+            data: { password_hash: "hash-nuevo", sesionVersion: { increment: 1 } },
+        });
     });
 
     it("con un enlace inválido no quita nada", async () => {

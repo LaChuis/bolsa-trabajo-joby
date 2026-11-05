@@ -17,7 +17,7 @@ const MIN = 60_000;
 
 function pendiente(cambios: Record<string, unknown> = {}) {
     return {
-        id: 3, correo: "ana@utchetumal.edu.mx", rol: "ESTUDIANTE", verifiedAt: null, otpCode: "123456", otpExpiresAt: vigente,
+        id: 3, correo: "ana@utchetumal.edu.mx", rol: "ESTUDIANTE", verifiedAt: null, estadoCuenta: "PENDIENTE" as const, otpCode: "123456", otpExpiresAt: vigente,
         intentos_otp_fallidos: 0, intentos_reenvio: 0, ultimo_reenvio_at: new Date("2026-11-04T11:55:00Z"),
         ...cambios,
     } as unknown as Parameters<typeof reenviarCodigo>[0];
@@ -95,7 +95,7 @@ describe("reenviarCodigo (RN-CTA-04, HZ-93)", () => {
     it("RN-CTA-04 un código nuevo vuelve a dar 5 intentos y va al dueño", async () => {
         expect(await reenviarCodigo(pendiente({ intentos_otp_fallidos: 5 }))).toEqual({ ok: true });
         const { where, data } = mocks.updateMany.mock.calls[0][0];
-        expect(where).toEqual({ id: 3, verifiedAt: null, intentos_reenvio: 0, ultimo_reenvio_at: new Date("2026-11-04T11:55:00Z") });
+        expect(where).toEqual({ id: 3, estadoCuenta: "PENDIENTE" as const, intentos_reenvio: 0, ultimo_reenvio_at: new Date("2026-11-04T11:55:00Z") });
         expect(data).toMatchObject({ intentos_otp_fallidos: 0, ultimo_reenvio_at: ahora, intentos_reenvio: { increment: 1 }, otpExpiresAt: new Date(ahora.getTime() + 15 * MIN) });
         expect(mocks.sendEmail).toHaveBeenCalledWith(expect.objectContaining({ to: "ana@utchetumal.edu.mx" }));
     });
@@ -126,7 +126,7 @@ describe("comprobarCodigo (RN-CTA-04, HZ-06)", () => {
         mocks.update.mockResolvedValue({ otpCode: "123456", otpExpiresAt: vigente, intentos_otp_fallidos: 1 });
         await comprobarCodigo(pendiente(), "000000");
         expect(mocks.update).toHaveBeenCalledWith(expect.objectContaining({
-            where: { id: 3, verifiedAt: null, intentos_otp_fallidos: { lt: 5 } },
+            where: { id: 3, estadoCuenta: "PENDIENTE" as const, intentos_otp_fallidos: { lt: 5 } },
             data: { intentos_otp_fallidos: { increment: 1 } },
         }));
     });
@@ -159,8 +159,9 @@ describe("comprobarCodigo (RN-CTA-04, HZ-06)", () => {
         mocks.update.mockResolvedValue({ otpCode: "123456", otpExpiresAt: vigente, intentos_otp_fallidos: 2 });
         expect(await comprobarCodigo(pendiente(), "123456")).toEqual({ ok: true });
         expect(mocks.updateMany).toHaveBeenCalledWith({
-            where: { id: 3, verifiedAt: null, otpCode: "123456" },
-            data: { verifiedAt: ahora, otpCode: null, otpExpiresAt: null, intentos_reenvio: 0, ultimo_reenvio_at: null, intentos_otp_fallidos: 0 },
+            where: { id: 3, estadoCuenta: "PENDIENTE" as const, otpCode: "123456" },
+            // DEC-014: verificar el correo activa la cuenta
+            data: { estadoCuenta: "ACTIVA" as const, estadoCuentaAt: ahora, verifiedAt: ahora, otpCode: null, otpExpiresAt: null, intentos_reenvio: 0, ultimo_reenvio_at: null, intentos_otp_fallidos: 0 },
         });
     });
 

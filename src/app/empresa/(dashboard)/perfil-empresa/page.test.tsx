@@ -40,7 +40,7 @@ describe("PerfilEmpresaPage", () => {
         [EstatusEmpresa.SUSPENDIDA, false],
     ])("alinea todos los enlaces de edicion y medios para %s", async (estatus, editable) => {
         vi.mocked(getUsuarioAutenticado).mockResolvedValue({
-            id: 7, correo: "empresa@example.test", rol: "EMPRESA", activo: true,
+            id: 7, correo: "empresa@example.test", rol: "EMPRESA", estadoCuenta: "ACTIVA" as const,
             deletedAt: null, verifiedAt: new Date("2026-09-01"),
             empresa: { ...empresa, estatus_verificacion: estatus },
             estudiante: null, admin: null,
@@ -67,7 +67,7 @@ describe("PerfilEmpresaPage", () => {
 
     it("dirige a OTP antes de mostrar datos de un correo no verificado", async () => {
         vi.mocked(getUsuarioAutenticado).mockResolvedValue({
-            id: 7, correo: "empresa+otp@example.test", rol: "EMPRESA", activo: true,
+            id: 7, correo: "empresa+otp@example.test", rol: "EMPRESA", estadoCuenta: "ACTIVA" as const,
             deletedAt: null, verifiedAt: null, empresa, estudiante: null, admin: null,
         });
         await expect(PerfilEmpresaPage()).rejects.toThrow(/^\/verificar-correo$/);

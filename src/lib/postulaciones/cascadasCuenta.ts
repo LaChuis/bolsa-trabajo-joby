@@ -1,4 +1,4 @@
-import { EstatusVacante, Prisma } from "@prisma/client";
+import { EstadoCuenta, EstatusVacante, Prisma } from "@prisma/client";
 import { fechaLimiteVigente } from "@/lib/fechasChetumal";
 import { codigoVencido } from "@/lib/registro/registroPendiente";
 import { ErrorProcesoSeleccion, ejecutarTransaccionSeleccion } from "./transaccion";
@@ -156,14 +156,14 @@ export async function eliminarCuentaNoVerificada(usuarioId: number, otpExpiradoE
     return ejecutarTransaccionSeleccion(async (tx) => {
         const usuario = await bloquearCuentaCascada(tx, usuarioId);
         const ahora = new Date();
-        if (!usuario || usuario.verifiedAt !== null) return false;
+        if (!usuario || usuario.estadoCuenta !== EstadoCuenta.PENDIENTE) return false;
         const mismaExpiracion = usuario.otpExpiresAt?.getTime() === otpExpiradoEsperado?.getTime();
         if (!mismaExpiracion || !codigoVencido(usuario.otpExpiresAt, ahora)) return false;
         const ids = await bloquearCascadasCuenta(tx, usuarioId);
         await omitirOutboxCuenta(tx, ids);
         const eliminado = await tx.user.deleteMany({ where: {
             id: usuarioId,
-            verifiedAt: null,
+            estadoCuenta: EstadoCuenta.PENDIENTE,
             otpExpiresAt: otpExpiradoEsperado ? { equals: otpExpiradoEsperado, lt: new Date() } : null,
         } });
         // Un conflicto debe abortar tambien la supresion de outbox.

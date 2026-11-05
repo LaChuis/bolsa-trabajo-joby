@@ -60,6 +60,7 @@ async function main() {
         correo: adminEmail,
         password_hash: hash,
         rol: 'ADMIN',
+        estadoCuenta: 'ACTIVA',
         admin: {
           create: {
             nombre: '',
@@ -239,6 +240,7 @@ async function main() {
           password_hash: companyPasswordHash,
           rol: 'EMPRESA',
           verifiedAt: new Date(),
+          estadoCuenta: 'ACTIVA',
           empresa: {
             create: item.empresa
           }

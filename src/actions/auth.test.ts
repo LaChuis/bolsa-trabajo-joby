@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
-    credenciales: vi.fn(), updateUser: vi.fn(), createSession: vi.fn(), sendEmail: vi.fn(),
+    credenciales: vi.fn(), updateUser: vi.fn(), updateManyUser: vi.fn(), createSession: vi.fn(), sendEmail: vi.fn(),
     obtener: vi.fn(), establecerAcceso: vi.fn(), borrarAcceso: vi.fn(),
     comprobarCodigo: vi.fn(), reenviarCodigo: vi.fn(), ip: vi.fn(),
 }));
 
-vi.mock("@/lib/prisma", () => ({ prisma: { user: { update: mocks.updateUser } } }));
+vi.mock("@/lib/prisma", () => ({ prisma: { user: { update: mocks.updateUser, updateMany: mocks.updateManyUser } } }));
 vi.mock("@/lib/session", () => ({ createSession: mocks.createSession }));
 vi.mock("@/lib/mail", () => ({ sendEmail: mocks.sendEmail }));
 vi.mock("next/headers", () => ({ cookies: vi.fn(async () => ({ delete: vi.fn() })) }));
@@ -32,7 +32,7 @@ const IP = "203.0.113.7";
 
 function usuario(cambios: Record<string, unknown> = {}) {
     return {
-        id: 3, correo: ANA, rol: "ESTUDIANTE", password_hash: "hash", verifiedAt: new Date("2026-10-01"),
+        id: 3, correo: ANA, rol: "ESTUDIANTE", password_hash: "hash", verifiedAt: new Date("2026-10-01"), estadoCuenta: "ACTIVA" as const,
         deletedAt: null, scheduledDeletionAt: null, otpCode: null, otpExpiresAt: null,
         ultimo_reenvio_at: null, intentos_reenvio: 0, intentos_otp_fallidos: 0, estudiante: { id: 1 }, empresa: null, ...cambios,
     };
@@ -55,6 +55,7 @@ beforeEach(() => {
     mocks.ip.mockResolvedValue(IP);
     mocks.credenciales.mockResolvedValue({ ok: true, usuario: usuario() });
     mocks.updateUser.mockResolvedValue({});
+    mocks.updateManyUser.mockResolvedValue({ count: 1 });
     mocks.sendEmail.mockResolvedValue({ success: true });
     vi.spyOn(console, "error").mockImplementation(() => {});
 });
@@ -111,10 +112,32 @@ describe("cada rol por su acceso (RN-CTA-08, DEC-075)", () => {
     });
 });
 
+describe("cuenta desactivada (RN-CTA-10, RN-CTA-11)", () => {
+    const AVISO = "Tu cuenta está desactivada. Si crees que es un error, comunícate con Vinculación de la UT Chetumal.";
+
+    it("RN-CTA-10 con la contraseña correcta, una cuenta desactivada no entra y ve el aviso", async () => {
+        mocks.credenciales.mockResolvedValue({ ok: true, usuario: usuario({ estadoCuenta: "DESACTIVADA" as const }) });
+        expect(await entrar({ tipo: "estudiante" })).toEqual({ error: AVISO });
+        expect(mocks.createSession).not.toHaveBeenCalled();
+    });
+
+    it("RN-CTA-10 el aviso sale antes que el de acceso equivocado", async () => {
+        mocks.credenciales.mockResolvedValue({ ok: true, usuario: usuario({ estadoCuenta: "DESACTIVADA" as const, rol: "EMPRESA" }) });
+        expect(await entrar({ tipo: "estudiante" })).toEqual({ error: AVISO });
+    });
+
+    it("RN-CTA-11 Reactivar cuenta no reactiva una cuenta que desactivó la escuela", async () => {
+        mocks.credenciales.mockResolvedValue({ ok: true, usuario: usuario({ estadoCuenta: "DESACTIVADA" as const }) });
+        expect(await auth.reactivarCuentaAction(formulario({ email: ANA, password: "Segura123" }))).toEqual({ error: AVISO });
+        expect(mocks.updateManyUser).not.toHaveBeenCalled();
+        expect(mocks.createSession).not.toHaveBeenCalled();
+    });
+});
+
 describe("login de una cuenta sin verificar (RN-CTA-04, HZ-06, HZ-95)", () => {
     it("HZ-06 con el código vencido ya no reinicia el código ni la espera de reenvío", async () => {
         mocks.credenciales.mockResolvedValue({ ok: true, usuario: usuario({
-            verifiedAt: null, otpCode: "123456", otpExpiresAt: new Date("2026-11-03T11:00:00Z"),
+            verifiedAt: null, estadoCuenta: "PENDIENTE" as const, otpCode: "123456", otpExpiresAt: new Date("2026-11-03T11:00:00Z"),
             intentos_reenvio: 3, ultimo_reenvio_at: new Date("2026-11-03T10:45:00Z"),
         }) });
         expect(await entrar({ tipo: "estudiante" })).toEqual({ redirect: "/verificar-correo" });
@@ -123,7 +146,7 @@ describe("login de una cuenta sin verificar (RN-CTA-04, HZ-06, HZ-95)", () => {
     });
 
     it("HZ-93 HZ-95 da acceso firmado a este navegador y la dirección no lleva el correo", async () => {
-        mocks.credenciales.mockResolvedValue({ ok: true, usuario: usuario({ verifiedAt: null }) });
+        mocks.credenciales.mockResolvedValue({ ok: true, usuario: usuario({ verifiedAt: null, estadoCuenta: "PENDIENTE" as const }) });
         const resultado = await entrar({ tipo: "estudiante" });
         expect(mocks.establecerAcceso).toHaveBeenCalledWith(expect.objectContaining({ id: 3, correo: ANA }));
         expect(JSON.stringify(resultado)).not.toContain(encodeURIComponent(ANA));
@@ -163,14 +186,14 @@ describe("pantalla del código sin acceso (HZ-93, HZ-94)", () => {
     });
 
     it("RN-CTA-06 Modificar correo regresa al formulario de su rol sin borrar el registro anterior", async () => {
-        mocks.obtener.mockResolvedValue(usuario({ rol: "EMPRESA", verifiedAt: null }));
+        mocks.obtener.mockResolvedValue(usuario({ rol: "EMPRESA", verifiedAt: null, estadoCuenta: "PENDIENTE" as const }));
         expect(await auth.prepararModificacionCorreoAction()).toEqual({ success: true, rol: "EMPRESA" });
         expect(mocks.updateUser).not.toHaveBeenCalled();
     });
 });
 
 describe("pantalla del código con acceso (RN-CTA-04)", () => {
-    const pendiente = usuario({ verifiedAt: null, otpCode: "123456", otpExpiresAt: new Date("2026-11-03T12:10:00Z") });
+    const pendiente = usuario({ verifiedAt: null, estadoCuenta: "PENDIENTE" as const, otpCode: "123456", otpExpiresAt: new Date("2026-11-03T12:10:00Z") });
 
     it("RN-CTA-04 un código correcto verifica, borra el acceso e inicia sesión", async () => {
         mocks.obtener.mockResolvedValue(pendiente);
@@ -216,9 +239,12 @@ describe("reactivar cuenta (RN-CTA-18, HZ-11)", () => {
     });
 
     it("con la contraseña correcta reactiva la cuenta suspendida", async () => {
-        mocks.credenciales.mockResolvedValue({ ok: true, usuario: usuario({ deletedAt: new Date("2026-11-01") }) });
+        mocks.credenciales.mockResolvedValue({ ok: true, usuario: usuario({ deletedAt: new Date("2026-11-01"), estadoCuenta: "BAJA_SOLICITADA" as const }) });
         expect(await auth.reactivarCuentaAction(formulario({ email: ANA, password: "Segura123" }))).toEqual({ success: true, rol: "ESTUDIANTE" });
-        expect(mocks.updateUser).toHaveBeenCalledWith({ where: { id: 3 }, data: { deletedAt: null, scheduledDeletionAt: null } });
+        expect(mocks.updateManyUser).toHaveBeenCalledWith({
+            where: { id: 3, estadoCuenta: "BAJA_SOLICITADA" as const },
+            data: { deletedAt: null, scheduledDeletionAt: null, estadoCuenta: "ACTIVA" as const, estadoCuentaAt: expect.any(Date) },
+        });
         expect(mocks.createSession).toHaveBeenCalledWith(3);
     });
 });

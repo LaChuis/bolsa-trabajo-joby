@@ -46,7 +46,7 @@ const OTRA = "otra@empresa.com";
 
 function pendiente(cambios: Record<string, unknown> = {}) {
     return {
-        id: 9, correo: OTRA, rol: "EMPRESA", verifiedAt: null, password_hash: "hash-de-la-otra",
+        id: 9, correo: OTRA, rol: "EMPRESA", verifiedAt: null, estadoCuenta: "PENDIENTE" as const, password_hash: "hash-de-la-otra",
         otpCode: "111111", otpExpiresAt: vigente, ultimo_reenvio_at: new Date("2026-11-03T11:30:00Z"), intentos_reenvio: 0,
         intentos_otp_fallidos: 0, ...cambios,
     };
@@ -102,11 +102,11 @@ describe("registrarEmpresa", () => {
         expect(data).toMatchObject({ correo: "negocio@gmail.com", rol: "EMPRESA", password_hash: "hash:Segura123", intentos_otp_fallidos: 0 });
         // El navegador que se registró queda con acceso a la pantalla del código
         expect(mocks.establecerAcceso).toHaveBeenCalledWith(expect.objectContaining({ id: 60, correo: "negocio@gmail.com" }));
-        mocks.obtenerAcceso.mockResolvedValue({ id: 60, correo: data.correo, rol: "EMPRESA", verifiedAt: null, otpCode: data.otpCode, otpExpiresAt: data.otpExpiresAt });
+        mocks.obtenerAcceso.mockResolvedValue({ id: 60, correo: data.correo, rol: "EMPRESA", verifiedAt: null, estadoCuenta: "PENDIENTE" as const, otpCode: data.otpCode, otpExpiresAt: data.otpExpiresAt });
         mocks.updateUser.mockResolvedValue({ otpCode: data.otpCode, otpExpiresAt: data.otpExpiresAt, intentos_otp_fallidos: 1 });
 
         expect(await verificarOTPAction(data.otpCode)).toEqual({ success: true, rol: "EMPRESA", redirect: null });
-        expect(mocks.updateManyUser).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ id: 60 }), data: expect.objectContaining({ verifiedAt: ahora }) }));
+        expect(mocks.updateManyUser).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ id: 60 }), data: expect.objectContaining({ verifiedAt: ahora, estadoCuenta: "ACTIVA" as const }) }));
         expect(mocks.createSession).toHaveBeenCalledWith(60);
     });
 
@@ -182,13 +182,13 @@ describe("registrarEmpresa", () => {
         const resultado = await registrarEmpresa(datosEmpresa({ rfc: "AAA010101AAA" }));
         expect(resultado).toEqual({ success: true, redirect: "/verificar-correo" });
         expect(mocks.tx.user.deleteMany).toHaveBeenCalledWith({ where: {
-            id: 9, verifiedAt: null, otpExpiresAt: { equals: vencido, lt: ahora },
+            id: 9, estadoCuenta: "PENDIENTE" as const, otpExpiresAt: { equals: vencido, lt: ahora },
         } });
         expect(codigosEnviadosA()).toEqual(["negocio@gmail.com"]);
     });
 
     it("rechaza el RFC de una empresa verificada", async () => {
-        mocks.findEmpresa.mockResolvedValue({ rfc: "AAA010101AAA", usuario: pendiente({ verifiedAt: ahora }) });
+        mocks.findEmpresa.mockResolvedValue({ rfc: "AAA010101AAA", usuario: pendiente({ verifiedAt: ahora, estadoCuenta: "ACTIVA" as const }) });
         expect(await registrarEmpresa(datosEmpresa({ rfc: "AAA010101AAA" }))).toEqual({
             success: false, error: "Este RFC ya está registrado por otra empresa.",
         });

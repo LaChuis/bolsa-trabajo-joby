@@ -71,8 +71,8 @@ vi.mock("@/lib/auth/requireUser", async () => {
                     experienciasAcreditadas: { where: { postulacionId: null } }, proyectos: true, educacion_extra: true,
                 } },
             } });
-            return user && user.activo && !user.deletedAt &&
-                (options.exigirVerificado === false || user.verifiedAt) &&
+            return user && (user.estadoCuenta === "ACTIVA" ||
+                (options.exigirVerificado === false && user.estadoCuenta === "PENDIENTE")) &&
                 (!options.rolesPermitidos || options.rolesPermitidos.includes(user.rol)) ? user : null;
         }),
     };
@@ -545,7 +545,7 @@ suite("Phase2/Phase3 PostgreSQL real: locks, CAS, worker and outbox", () => {
             expect(results[suspensionFirst ? 0 : 1]).toMatchObject({ success: true });
             const selection = results[suspensionFirst ? 1 : 0];
             const user = await prisma.user.findUniqueOrThrow({ where: { id: f.students[0].id } });
-            expect(user.activo).toBe(true);
+            expect(user.estadoCuenta).toBe("BAJA_SOLICITADA");
             expect(user.deletedAt).not.toBeNull();
             expect(user.scheduledDeletionAt!.getTime() - user.deletedAt!.getTime()).toBe(15 * 86400000);
             expect(await prisma.postulacion.count({ where: { estudianteId: f.students[0].estudiante!.id } })).toBe(0);

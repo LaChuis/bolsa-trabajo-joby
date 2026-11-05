@@ -46,7 +46,7 @@ const DUENA = "duena@utchetumal.edu.mx";
 
 function pendiente(cambios: Record<string, unknown> = {}) {
     return {
-        id: 9, correo: DUENA, rol: "ESTUDIANTE", verifiedAt: null, password_hash: "hash-de-la-duena",
+        id: 9, correo: DUENA, rol: "ESTUDIANTE", verifiedAt: null, estadoCuenta: "PENDIENTE" as const, password_hash: "hash-de-la-duena",
         otpCode: "111111", otpExpiresAt: vigente, ultimo_reenvio_at: new Date("2026-11-03T11:30:00Z"), intentos_reenvio: 0,
         intentos_otp_fallidos: 0, ...cambios,
     };
@@ -107,14 +107,14 @@ describe("verificarCorreoDisponibleRegistro (paso 1 de la empresa)", () => {
     });
 
     it("RN-CTA-02 no avanza con un correo ya registrado", async () => {
-        mocks.findUser.mockResolvedValue({ ...pendiente(), correo: "negocio@gmail.com", verifiedAt: ahora });
+        mocks.findUser.mockResolvedValue({ ...pendiente(), correo: "negocio@gmail.com", verifiedAt: ahora, estadoCuenta: "ACTIVA" as const });
         expect(await verificarCorreoDisponibleRegistro("negocio@gmail.com", "Clave1234")).toEqual({
             disponible: false, error: "Este correo ya está registrado en Joby.",
         });
     });
 
     it("HZ-94 con un correo verificado también revisa la contraseña: tarda y cuenta igual que un pendiente", async () => {
-        mocks.findUser.mockResolvedValue({ ...pendiente(), correo: "negocio@gmail.com", verifiedAt: ahora });
+        mocks.findUser.mockResolvedValue({ ...pendiente(), correo: "negocio@gmail.com", verifiedAt: ahora, estadoCuenta: "ACTIVA" as const });
         expect(await verificarCorreoDisponibleRegistro("negocio@gmail.com", "Clave1234")).toEqual({
             disponible: false, error: "Este correo ya está registrado en Joby.",
         });
@@ -221,7 +221,7 @@ describe("registrarEstudiante", () => {
     });
 
     it("HZ-94 con el correo de una cuenta verificada revisa la contraseña y dice lo mismo que con un pendiente", async () => {
-        mocks.findUser.mockResolvedValue(pendiente({ verifiedAt: ahora }));
+        mocks.findUser.mockResolvedValue(pendiente({ verifiedAt: ahora, estadoCuenta: "ACTIVA" as const }));
         expect(await registrarEstudiante(datosEstudiante({ correo: DUENA }))).toEqual({ success: false, error: "Este correo ya está registrado en Joby." });
         expect(mocks.credenciales).toHaveBeenCalledWith(DUENA, "OtraClave99", "203.0.113.7");
         expect(mocks.createUser).not.toHaveBeenCalled();
@@ -266,7 +266,7 @@ describe("registrarEstudiante", () => {
         const resultado = await registrarEstudiante(datosEstudiante());
         expect(resultado).toEqual({ success: true, redirect: "/verificar-correo" });
         expect(mocks.tx.user.deleteMany).toHaveBeenCalledWith({ where: {
-            id: 9, verifiedAt: null, otpExpiresAt: { equals: vencido, lt: ahora },
+            id: 9, estadoCuenta: "PENDIENTE" as const, otpExpiresAt: { equals: vencido, lt: ahora },
         } });
         expect(mocks.createUser).toHaveBeenCalledOnce();
         expect(correosEnviados()).toEqual(["nuevo@utchetumal.edu.mx"]);
@@ -277,12 +277,12 @@ describe("registrarEstudiante", () => {
         mocks.findEstudiante.mockResolvedValue({ matricula: "2300012345", usuario: anterior });
         mocks.tx.user.findUnique.mockResolvedValue(anterior);
         expect((await registrarEstudiante(datosEstudiante())).success).toBe(true);
-        expect(mocks.tx.user.deleteMany).toHaveBeenCalledWith({ where: { id: 9, verifiedAt: null, otpExpiresAt: null } });
+        expect(mocks.tx.user.deleteMany).toHaveBeenCalledWith({ where: { id: 9, estadoCuenta: "PENDIENTE" as const, otpExpiresAt: null } });
         expect(correosEnviados()).toEqual(["nuevo@utchetumal.edu.mx"]);
     });
 
     it("rechaza la matrícula de un alumno verificado", async () => {
-        mocks.findEstudiante.mockResolvedValue({ matricula: "2300012345", usuario: pendiente({ verifiedAt: ahora }) });
+        mocks.findEstudiante.mockResolvedValue({ matricula: "2300012345", usuario: pendiente({ verifiedAt: ahora, estadoCuenta: "ACTIVA" as const }) });
         expect(await registrarEstudiante(datosEstudiante())).toEqual({ success: false, error: "Esta matrícula ya está registrada por otro alumno." });
         expect(mocks.createUser).not.toHaveBeenCalled();
     });

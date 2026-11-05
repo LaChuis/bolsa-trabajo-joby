@@ -111,7 +111,7 @@ function usuarioFixture(empresa: Empresa | null = empresaFixture()): UsuarioAute
         id: 7,
         correo: "empresa@example.test",
         rol: "EMPRESA",
-        activo: true,
+        estadoCuenta: "ACTIVA" as const,
         verifiedAt: FECHA,
         deletedAt: null,
         estudiante: null,
@@ -201,9 +201,9 @@ const CASOS_NO_AUTORIZADOS = [
     { nombre: "usuario inexistente", preparar: () => mocks.findUsuario.mockResolvedValue(null) },
     { nombre: "rol ADMIN con perfil empresarial", preparar: () => mocks.findUsuario.mockResolvedValue({ ...usuarioFixture(), rol: "ADMIN" }) },
     { nombre: "rol ESTUDIANTE con perfil empresarial", preparar: () => mocks.findUsuario.mockResolvedValue({ ...usuarioFixture(), rol: "ESTUDIANTE" }) },
-    { nombre: "cuenta inactiva", preparar: () => mocks.findUsuario.mockResolvedValue({ ...usuarioFixture(), activo: false }) },
-    { nombre: "cuenta eliminada", preparar: () => mocks.findUsuario.mockResolvedValue({ ...usuarioFixture(), deletedAt: FECHA }) },
-    { nombre: "correo sin verificar", preparar: () => mocks.findUsuario.mockResolvedValue({ ...usuarioFixture(), verifiedAt: null }) },
+    { nombre: "cuenta inactiva", preparar: () => mocks.findUsuario.mockResolvedValue({ ...usuarioFixture(), estadoCuenta: "DESACTIVADA" as const }) },
+    { nombre: "cuenta eliminada", preparar: () => mocks.findUsuario.mockResolvedValue({ ...usuarioFixture(), deletedAt: FECHA, estadoCuenta: "BAJA_SOLICITADA" as const }) },
+    { nombre: "correo sin verificar", preparar: () => mocks.findUsuario.mockResolvedValue({ ...usuarioFixture(), verifiedAt: null, estadoCuenta: "PENDIENTE" as const }) },
 ];
 
 beforeEach(() => {
@@ -280,7 +280,7 @@ describe.each(ACCIONES_EDICION)("D05 en $nombre", ({ ejecutar }) => {
         expect(mocks.findUsuario).toHaveBeenCalledExactlyOnceWith({
             where: { id: 7 },
             select: {
-                id: true, correo: true, rol: true, activo: true, verifiedAt: true, deletedAt: true,
+                id: true, correo: true, rol: true, estadoCuenta: true, verifiedAt: true, deletedAt: true,
                 estudiante: true, empresa: true, admin: true,
             },
         });

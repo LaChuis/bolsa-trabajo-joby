@@ -19,7 +19,7 @@ export async function GET() {
 
         // Validar que el usuario exista y siga activo en BD
         const usuario = await prisma.user.findUnique({
-            where: { id: session.userId, activo: true },
+            where: { id: session.userId, estadoCuenta: "ACTIVA" },
             select: { id: true }
         });
 

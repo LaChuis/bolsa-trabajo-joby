@@ -82,7 +82,7 @@ const estudiante: EstudianteParaSnapshot = {
     carrera: { id: 1, nombre: "Software" }, experiencias: [], experienciasAcreditadas: [], proyectos: [], educacion_extra: [],
 };
 const cuentaEmpresa: UsuarioAutenticadoDetallado = {
-    id: 7, correo: "empresa@example.test", rol: "EMPRESA", activo: true,
+    id: 7, correo: "empresa@example.test", rol: "EMPRESA", estadoCuenta: "ACTIVA" as const,
     verifiedAt: fecha, deletedAt: null, empresa, estudiante: null, admin: null,
 };
 const cuentaEstudiante: UsuarioAutenticadoDetallado = {
@@ -226,7 +226,7 @@ describe("protocolo transaccional de postulaciones", () => {
     });
 
     it.each([
-        { activo: false }, { deletedAt: fecha }, { rol: "ESTUDIANTE" as const }, { verifiedAt: null },
+        { estadoCuenta: "DESACTIVADA" as const }, { estadoCuenta: "BAJA_SOLICITADA" as const }, { rol: "ESTUDIANTE" as const }, { verifiedAt: null, estadoCuenta: "PENDIENTE" as const },
     ])("rechaza permisos revocados despues de auth: %j", async (cambios) => {
         mocks.tx.user.findUnique.mockResolvedValue({ ...cuentaEmpresa, ...cambios });
         expect(await marcarPostulacionVistaAction(12, 1)).toMatchObject({ success: false });

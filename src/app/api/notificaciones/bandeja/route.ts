@@ -22,7 +22,7 @@ export async function GET() {
         }
 
         const usuario = await prisma.user.findUnique({
-            where: { id: session.userId, activo: true },
+            where: { id: session.userId, estadoCuenta: "ACTIVA" },
             select: { id: true }
         });
 
