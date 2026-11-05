@@ -29,12 +29,16 @@ type/lint gates.
   `@testing-library/react` + `jsdom` (already installed). Colocate as `*.test.ts` / `*.test.tsx`
   under `src/**`. Mock Prisma and server actions at the boundary — don't hit a real database in unit
   tests.
+- **PostgreSQL integration (`*.integration.test.ts`):** they run only with `JOBY_TEST_DATABASE_URL`
+  pointing to a disposable loopback database, and are skipped otherwise. Run them with
+  `npm run test:integracion`, which runs the files one at a time. They share that database, and
+  `concurrencia.integration.test.ts` expects no active `TrabajoCierre` when it starts.
 - **End-to-end (not set up yet):** when added, use **Playwright** against `npm run dev` (port 3000),
   covering the key flows per role (registro + OTP, login, publicar vacante, postularse, admin).
 
 ```jsonc
 // package.json (scripts already present)
-"scripts": { "test": "vitest run", "test:watch": "vitest", "test:coverage": "vitest run --coverage" }
+"scripts": { "test": "vitest run", "test:watch": "vitest", "test:integracion": "vitest run --no-file-parallelism .integration.test.", "test:coverage": "vitest run --coverage" }
 ```
 
 ## Summary
