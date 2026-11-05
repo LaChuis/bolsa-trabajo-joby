@@ -69,6 +69,8 @@ describe("formulario de registro de empresa", () => {
         escribir("apellidoPaterno_empresa", "Can");
         escribir("cargo_contacto", "Dueño");
         fireEvent.click(document.getElementById("aceptaTerminosEmpresa")!);
+        // HZ-100: un clic en los 600 ms tras llegar al último paso se toma como el segundo de un doble clic
+        await new Promise((resolver) => setTimeout(resolver, 650));
         fireEvent.click(screen.getByRole("button", { name: "Finalizar y Crear Cuenta" }));
 
         await waitFor(() => expect(mocks.push).toHaveBeenCalledWith("/verificar-correo"));
