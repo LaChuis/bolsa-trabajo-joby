@@ -28,6 +28,7 @@ import { cn } from "@/lib/utils";
 import GallerySection from "@/components/GallerySection";
 import { headers } from "next/headers";
 import { perfilListoParaPostular } from "@/lib/perfilEstudiante";
+import { estadoBotonPostular, type EstadoBotonPostular } from "@/lib/reglasPostulacion";
 import BotonSeguirEmpresa from "@/components/comunidad/BotonSeguirEmpresa";
 import ModalReportar from "@/components/comunidad/ModalReportar";
 import PublicacionCard from "@/components/comunidad/PublicacionCard";
@@ -216,7 +217,7 @@ export default async function EmpresaPublicPage({ params, searchParams }: Params
     const intentParaEstaVacante = intentActivo && highlightedVacante
         ? intentActivo.vacanteId === highlightedVacante.id && (!session || intencionEsDe(intentActivo, session.userId))
         : false;
-    let yaPostulado = false;
+    let estadoPostulacion: EstadoBotonPostular = "PUEDE_POSTULAR";
     let tieneCVPerfil = false;
     let esPerfilCompleto = false;
     let esEstudiante = false;
@@ -255,9 +256,11 @@ export default async function EmpresaPublicPage({ params, searchParams }: Params
                             estudianteId: usuarioInfo.estudiante.id,
                             vacanteId: highlightedVacanteId
                         }
-                    }
+                    },
+                    select: { estatus: true, motivoResolucion: true, editableHasta: true },
                 });
-                yaPostulado = !!postulacion;
+                // RN-POS-03, RN-POS-04 (HZ-66): una cancelada no aparece como enviada
+                estadoPostulacion = estadoBotonPostular(postulacion);
             }
         }
     }
@@ -512,7 +515,7 @@ export default async function EmpresaPublicPage({ params, searchParams }: Params
 
             {/* CONTENIDO PRINCIPAL */}
             <main className="max-w-6xl mx-auto px-6 pt-10 pb-24">
-                {intentParaEstaVacante && !yaPostulado && (
+                {intentParaEstaVacante && estadoPostulacion === "PUEDE_POSTULAR" && (
                     <div className="mb-6 flex items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-4 text-sm text-emerald-900">
                         <BellRing className="w-5 h-5 mt-0.5 shrink-0" />
                         <div className="flex-1">
@@ -598,7 +601,7 @@ export default async function EmpresaPublicPage({ params, searchParams }: Params
                                             empresaNombre={empresa.nombre_comercial}
                                             tieneCVPerfil={tieneCVPerfil}
                                             tipoContrato={highlightedVacante.tipo_contrato}
-                                            yaPostulado={yaPostulado}
+                                            estadoPostulacion={estadoPostulacion}
                                             recibePostulaciones={recibePostulaciones}
                                             isLoggedIn={!!session}
                                             esPerfilCompleto={esPerfilCompleto}

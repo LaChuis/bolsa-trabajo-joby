@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronRight, CheckCircle2, CalendarX2 } from "lucide-react";
+import { ChevronRight, CheckCircle2, CalendarX2, XCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import ModalPostulacion from "./ModalPostulacion";
 import Link from "next/link";
@@ -10,6 +10,9 @@ import LoginModal from "./LoginModal";
 import ProfileWarningModal from "./ProfileWarningModal";
 import { iniciarIntencionPostularAction } from "@/actions/intentPostulacion";
 import { toast } from "sonner";
+import {
+    AVISO_CANCELADA_CON_LA_CUENTA, AVISO_CANCELADA_FUERA_DE_GRACIA, type EstadoBotonPostular,
+} from "@/lib/reglasPostulacion";
 
 interface PostularButtonProps {
     vacanteId: number;
@@ -17,7 +20,8 @@ interface PostularButtonProps {
     empresaNombre: string;
     tieneCVPerfil: boolean;
     tipoContrato?: import("@prisma/client").TipoContrato;
-    yaPostulado?: boolean;
+    /** RN-POS-03, RN-POS-04: lo que ofrece la vacante según la postulación (`estadoBotonPostular`). */
+    estadoPostulacion?: EstadoBotonPostular;
     /** RN-VAC-04: abierta, de empresa aprobada y dentro de su fecha límite (`esVisibleParaEstudiantes`). */
     recibePostulaciones?: boolean;
     isLoggedIn?: boolean;
@@ -32,7 +36,7 @@ export default function PostularButton({
     empresaNombre,
     tieneCVPerfil,
     tipoContrato,
-    yaPostulado: inicial,
+    estadoPostulacion = "PUEDE_POSTULAR",
     recibePostulaciones = true,
     isLoggedIn = true,
     esPerfilCompleto = true,
@@ -49,13 +53,15 @@ export default function PostularButton({
     const router = useRouter();
     const rutaRegistro = `/registro?redirect=${encodeURIComponent(redirectUrl)}`;
 
+    const puedePostular = estadoPostulacion === "PUEDE_POSTULAR";
+
     useEffect(() => {
-        if (autoAbrirModal && recibePostulaciones && isLoggedIn && esPerfilCompleto && !inicial) {
+        if (autoAbrirModal && recibePostulaciones && isLoggedIn && esPerfilCompleto && puedePostular) {
             const id = window.setTimeout(() => setShowModal(true), 0);
             return () => window.clearTimeout(id);
         }
         return;
-    }, [autoAbrirModal, recibePostulaciones, isLoggedIn, esPerfilCompleto, inicial]);
+    }, [autoAbrirModal, recibePostulaciones, isLoggedIn, esPerfilCompleto, puedePostular]);
 
     const handleSuccess = () => {
         window.location.reload();
@@ -87,7 +93,7 @@ export default function PostularButton({
         router.push(rutaRegistro);
     };
 
-    if (inicial) {
+    if (estadoPostulacion === "ENVIADA") {
         return (
             <button
                 disabled
@@ -96,6 +102,25 @@ export default function PostularButton({
                 <CheckCircle2 className="w-6 h-6" />
                 Solicitud Enviada con Éxito
             </button>
+        );
+    }
+
+    // HZ-66: una postulación cancelada no aparece como enviada
+    if (estadoPostulacion === "CANCELADA" || estadoPostulacion === "CANCELADA_CON_LA_CUENTA") {
+        return (
+            <div className="w-full space-y-3">
+                <button
+                    type="button"
+                    disabled
+                    className="w-full py-5 font-black rounded-[24px] text-xl flex items-center justify-center gap-3 bg-gray-50 text-gray-500 border border-gray-200 cursor-not-allowed shadow-none px-8"
+                >
+                    <XCircle className="w-6 h-6" />
+                    Postulación cancelada
+                </button>
+                <p className="text-center text-sm font-semibold text-gray-500">
+                    {estadoPostulacion === "CANCELADA_CON_LA_CUENTA" ? AVISO_CANCELADA_CON_LA_CUENTA : AVISO_CANCELADA_FUERA_DE_GRACIA}
+                </p>
+            </div>
         );
     }
 

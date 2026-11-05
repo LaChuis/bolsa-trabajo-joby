@@ -13,6 +13,7 @@ vi.mock("sonner", () => ({ toast: { error: vi.fn() } }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mocks.push }) }));
 
 import PostularButton from "./PostularButton";
+import { AVISO_CANCELADA_CON_LA_CUENTA, AVISO_CANCELADA_FUERA_DE_GRACIA } from "@/lib/reglasPostulacion";
 
 const props = { vacanteId: 3, vacanteTitulo: "Prácticas", empresaNombre: "Empresa", tieneCVPerfil: true };
 
@@ -36,8 +37,26 @@ describe("PostularButton", () => {
     });
 
     it("si ya postuló, sigue mostrando la solicitud enviada", () => {
-        render(<PostularButton {...props} recibePostulaciones={false} yaPostulado />);
+        render(<PostularButton {...props} recibePostulaciones={false} estadoPostulacion="ENVIADA" />);
         expect(screen.getByRole("button", { name: /solicitud enviada/i })).toBeDisabled();
+    });
+
+    it.each([
+        ["CANCELADA_CON_LA_CUENTA", AVISO_CANCELADA_CON_LA_CUENTA],
+        ["CANCELADA", AVISO_CANCELADA_FUERA_DE_GRACIA],
+    ] as const)("HZ-66 una postulación %s dice «Postulación cancelada», no «enviada», y no abre el formulario", (estado, aviso) => {
+        render(<PostularButton {...props} estadoPostulacion={estado} autoAbrirModal />);
+        const boton = screen.getByRole("button", { name: /postulación cancelada/i });
+        expect(boton).toBeDisabled();
+        expect(screen.getByText(aviso)).toBeInTheDocument();
+        expect(screen.queryByText(/solicitud enviada/i)).not.toBeInTheDocument();
+        fireEvent.click(boton);
+        expect(screen.queryByText("Formulario de postulación")).not.toBeInTheDocument();
+    });
+
+    it("RN-POS-04 si la puede volver a enviar, la vacante abre el formulario solo, como al volver de completar el perfil", async () => {
+        render(<PostularButton {...props} estadoPostulacion="PUEDE_POSTULAR" autoAbrirModal />);
+        expect(await screen.findByText("Formulario de postulación")).toBeInTheDocument();
     });
 
     it("dentro de la fecha límite abre el formulario", () => {

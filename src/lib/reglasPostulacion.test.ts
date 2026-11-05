@@ -2,10 +2,49 @@ import { describe, expect, it } from "vitest";
 import { EstatusPostulacion } from "@prisma/client";
 import {
     MOTIVO_BAJA_ESTUDIANTE, MOTIVO_CUENTA_DESACTIVADA, canceladaConLaCuenta, esCandidaturaVisibleParaEmpresa,
-    postulacionesVisibles, validarMensajePostulacion,
+    estadoBotonPostular, postulacionesVisibles, validarMensajePostulacion,
 } from "./reglasPostulacion";
 
 const HOY = new Date("2026-09-25T12:00:00.000Z");
+
+describe("estadoBotonPostular (RN-POS-03, RN-POS-04, HZ-66)", () => {
+    const DENTRO_DE_LA_GRACIA = new Date(HOY.getTime() + 60_000);
+    const FUERA_DE_LA_GRACIA = new Date(HOY.getTime() - 60_000);
+    const postulacion = (estatus: EstatusPostulacion, editableHasta: Date, motivoResolucion: string | null = null) =>
+        ({ estatus, editableHasta, motivoResolucion });
+
+    it("RN-POS-03 sin postulación deja postular", () => {
+        expect(estadoBotonPostular(null, HOY)).toBe("PUEDE_POSTULAR");
+    });
+
+    it("HZ-66 lo que el estudiante canceló dentro de sus 5 minutos se puede volver a enviar", () => {
+        expect(estadoBotonPostular(postulacion(EstatusPostulacion.CANCELADA, DENTRO_DE_LA_GRACIA), HOY)).toBe("PUEDE_POSTULAR");
+    });
+
+    it("RN-POS-04 pasada la gracia, lo cancelado ya no se vuelve a enviar", () => {
+        expect(estadoBotonPostular(postulacion(EstatusPostulacion.CANCELADA, FUERA_DE_LA_GRACIA), HOY)).toBe("CANCELADA");
+    });
+
+    it("RN-POS-04 la gracia termina justo en editableHasta, como en la acción de postular", () => {
+        expect(estadoBotonPostular(postulacion(EstatusPostulacion.CANCELADA, HOY), HOY)).toBe("CANCELADA");
+    });
+
+    it.each([MOTIVO_BAJA_ESTUDIANTE, MOTIVO_CUENTA_DESACTIVADA])(
+        "RN-POS-03 lo cancelado con la cuenta (%s) no se vuelve a enviar, aunque siga en la gracia",
+        (motivo) => {
+            expect(estadoBotonPostular(postulacion(EstatusPostulacion.CANCELADA, DENTRO_DE_LA_GRACIA, motivo), HOY))
+                .toBe("CANCELADA_CON_LA_CUENTA");
+        },
+    );
+
+    it.each([
+        EstatusPostulacion.ENVIADA, EstatusPostulacion.VISTA, EstatusPostulacion.EN_REVISION,
+        EstatusPostulacion.ACEPTADA, EstatusPostulacion.RECHAZADA,
+    ])("RN-POS-03 una postulación %s se muestra como enviada", (estatus) => {
+        expect(estadoBotonPostular(postulacion(estatus, DENTRO_DE_LA_GRACIA), HOY)).toBe("ENVIADA");
+        expect(estadoBotonPostular(postulacion(estatus, FUERA_DE_LA_GRACIA), HOY)).toBe("ENVIADA");
+    });
+});
 
 describe("postulacionesVisibles", () => {
     it("muestra postulaciones activas o en revision", () => {

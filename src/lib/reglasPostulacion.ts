@@ -35,6 +35,27 @@ export function canceladaConLaCuenta(postulacion: { estatus: EstatusPostulacion;
         (postulacion.motivoResolucion === MOTIVO_BAJA_ESTUDIANTE || postulacion.motivoResolucion === MOTIVO_CUENTA_DESACTIVADA);
 }
 
+/** RN-POS-03 (DEC-038): bajo «Postulación cancelada» cuando ya pasaron sus 5 minutos. Texto provisional (KAN-54). */
+export const AVISO_CANCELADA_FUERA_DE_GRACIA = "Ya no puedes volver a postularte a esta vacante.";
+
+/** Qué ofrece la vacante al estudiante según su postulación. */
+export type EstadoBotonPostular = "PUEDE_POSTULAR" | "ENVIADA" | "CANCELADA" | "CANCELADA_CON_LA_CUENTA";
+
+/**
+ * RN-POS-03, RN-POS-04 (DEC-038, HZ-66): lo que el estudiante canceló dentro de sus 5 minutos se puede
+ * volver a enviar; pasada la gracia, o si se canceló con la cuenta, ya no. El corte es el mismo de
+ * `postularVacanteAction`: vuelve a postular solo mientras `editableHasta` siga en el futuro.
+ */
+export function estadoBotonPostular(
+    postulacion: { estatus: EstatusPostulacion; motivoResolucion: string | null; editableHasta: Date } | null,
+    ahora: Date = new Date(),
+): EstadoBotonPostular {
+    if (!postulacion) return "PUEDE_POSTULAR";
+    if (postulacion.estatus !== EstatusPostulacion.CANCELADA) return "ENVIADA";
+    if (canceladaConLaCuenta(postulacion)) return "CANCELADA_CON_LA_CUENTA";
+    return new Date(postulacion.editableHasta).getTime() > ahora.getTime() ? "PUEDE_POSTULAR" : "CANCELADA";
+}
+
 /**
  * Regla D01 y D04: una candidatura es visible para la empresa cuando ya terminó su periodo de gracia de 5
  * minutos y no está cancelada. RN-CTA-12: la que se canceló porque el estudiante se dio de baja se sigue

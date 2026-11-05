@@ -1,5 +1,6 @@
+import { isValidElement, type ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { EstadoCuenta, EstatusEmpresa, RolUsuario } from "@prisma/client";
+import { EstadoCuenta, EstatusEmpresa, EstatusPostulacion, RolUsuario } from "@prisma/client";
 import { ESTUDIANTE_VISIBLE, PERFIL_VISIBLE } from "@/lib/cuentas/visibilidad";
 import { encodeId } from "@/lib/hash";
 
@@ -15,7 +16,9 @@ const mocks = vi.hoisted(() => ({
     findExperiencias: vi.fn(),
     findExperiencia: vi.fn(),
     findVacante: vi.fn(),
+    findPostulacion: vi.fn(),
     testimonios: vi.fn(),
+    PostularButton: vi.fn(() => null),
 }));
 
 vi.mock("@/lib/session", () => ({ getSession: mocks.getSession }));
@@ -28,6 +31,7 @@ vi.mock("@/lib/prisma", () => ({
         publicacion: { findMany: mocks.findPublicaciones },
         experienciaEstudiante: { findMany: mocks.findExperiencias, findFirst: mocks.findExperiencia },
         vacante: { findUnique: mocks.findVacante, findFirst: mocks.findVacante },
+        postulacion: { findUnique: mocks.findPostulacion },
     },
 }));
 vi.mock("next/navigation", () => ({
@@ -38,7 +42,7 @@ vi.mock("next/headers", () => ({ headers: async () => new Headers({ host: "local
 vi.mock("@/lib/intentPostulacion", () => ({ leerIntencionPostular: async () => null }));
 vi.mock("@/actions/empresas/testimonios", () => ({ obtenerTestimoniosEmpresaAction: mocks.testimonios }));
 vi.mock("@/components/ShareButton", () => ({ default: () => null }));
-vi.mock("@/components/PostularButton", () => ({ default: () => null }));
+vi.mock("@/components/PostularButton", () => ({ default: mocks.PostularButton }));
 vi.mock("@/components/GallerySection", () => ({ default: () => null }));
 vi.mock("@/components/comunidad/BotonSeguirEmpresa", () => ({ default: () => null }));
 vi.mock("@/components/comunidad/ModalReportar", () => ({ default: () => null }));
@@ -70,11 +74,25 @@ function empresaFixture(estatus_verificacion: EstatusEmpresa, estadoCuenta: Esta
     };
 }
 
-function abrirPerfil() {
+function abrirPerfil(vacante?: number) {
     return EmpresaPublicPage({
         params: Promise.resolve({ id: encodeId(EMPRESA_ID) }),
-        searchParams: Promise.resolve({}),
+        searchParams: Promise.resolve(vacante ? { vacante: encodeId(vacante) } : {}),
     });
+}
+
+/** Las props con las que la página pinta `PostularButton`, buscándolo en el árbol que devuelve. */
+function propsDelBotonPostular(nodo: ReactNode): Record<string, unknown> | null {
+    if (Array.isArray(nodo)) {
+        for (const hijo of nodo) {
+            const encontrado = propsDelBotonPostular(hijo);
+            if (encontrado) return encontrado;
+        }
+        return null;
+    }
+    if (!isValidElement<{ children?: ReactNode }>(nodo)) return null;
+    if (nodo.type === mocks.PostularButton) return nodo.props as Record<string, unknown>;
+    return propsDelBotonPostular(nodo.props.children);
 }
 
 describe("/perfil-publico-empresa/[id]", () => {
@@ -136,6 +154,55 @@ describe("/perfil-publico-empresa/[id]", () => {
         const { where } = mocks.findExperiencias.mock.calls[0][0];
         expect(where).toMatchObject({ empresaId: EMPRESA_ID, compartidaEnMuro: true, estudiante: ESTUDIANTE_VISIBLE });
         expect(mocks.testimonios).toHaveBeenCalledWith(EMPRESA_ID);
+    });
+
+    describe("botón de la vacante (RN-POS-03, RN-POS-04, HZ-66)", () => {
+        const VACANTE_ID = 7;
+        const ESTUDIANTE_ID = 30;
+        const USUARIO_ESTUDIANTE_ID = 31;
+
+        beforeEach(() => {
+            mocks.findEmpresa.mockResolvedValue({
+                ...empresaFixture(EstatusEmpresa.APROBADA, EstadoCuenta.ACTIVA),
+                vacantes: [{
+                    id: VACANTE_ID, titulo: "Prácticas", descripcion: "Descripción", tipo_contrato: "ESTADIA",
+                    modalidad: "PRESENCIAL", municipio: null, sueldo_min: null, sueldo_max: null, horario: null,
+                    estatus: "ABIERTA", fecha_limite: null, createdAt: new Date("2026-11-01T12:00:00.000Z"),
+                }],
+            });
+            mocks.getSession.mockResolvedValue({ userId: USUARIO_ESTUDIANTE_ID });
+            mocks.findUsuario.mockResolvedValue({
+                id: USUARIO_ESTUDIANTE_ID,
+                rol: RolUsuario.ESTUDIANTE,
+                estudiante: { id: ESTUDIANTE_ID, cv_url: "/cv.pdf", perfil_completado_at: new Date(), experiencias: [], proyectos: [] },
+            });
+        });
+
+        it("HZ-66 lee el estado, el motivo y la gracia de la postulación de ese estudiante en esa vacante", async () => {
+            mocks.findPostulacion.mockResolvedValue(null);
+
+            await abrirPerfil(VACANTE_ID);
+
+            expect(mocks.findPostulacion).toHaveBeenCalledWith({
+                where: { estudianteId_vacanteId: { estudianteId: ESTUDIANTE_ID, vacanteId: VACANTE_ID } },
+                select: { estatus: true, motivoResolucion: true, editableHasta: true },
+            });
+        });
+
+        const gracia = (minutos: number) => new Date(Date.now() + minutos * 60_000);
+        it.each([
+            { caso: "sin postulación", postulacion: null, estado: "PUEDE_POSTULAR" },
+            { caso: "cancelada con la cuenta", postulacion: { estatus: EstatusPostulacion.CANCELADA, motivoResolucion: "CUENTA_DESACTIVADA", editableHasta: gracia(1) }, estado: "CANCELADA_CON_LA_CUENTA" },
+            { caso: "cancelada por el estudiante y fuera de la gracia", postulacion: { estatus: EstatusPostulacion.CANCELADA, motivoResolucion: null, editableHasta: gracia(-1) }, estado: "CANCELADA" },
+            { caso: "cancelada por el estudiante dentro de la gracia", postulacion: { estatus: EstatusPostulacion.CANCELADA, motivoResolucion: null, editableHasta: gracia(1) }, estado: "PUEDE_POSTULAR" },
+            { caso: "en revisión", postulacion: { estatus: EstatusPostulacion.EN_REVISION, motivoResolucion: null, editableHasta: gracia(-1) }, estado: "ENVIADA" },
+        ])("HZ-66 $caso: el botón recibe $estado", async ({ postulacion, estado }) => {
+            mocks.findPostulacion.mockResolvedValue(postulacion);
+
+            const pagina = await abrirPerfil(VACANTE_ID);
+
+            expect(propsDelBotonPostular(pagina)).toMatchObject({ vacanteId: VACANTE_ID, estadoPostulacion: estado });
+        });
     });
 
     describe("generateMetadata", () => {
