@@ -800,8 +800,12 @@ function RegistroContent() {
                                 <ArrowLeft className="w-4 h-4 mr-1.5" /> Atrás
                             </Button>
 
+                            {/* HZ-100: con su propia `key` cada uno es otro elemento. Si React reutilizara el
+                                de "Continuar", al llegar al último paso se volvería de enviar durante el mismo
+                                clic y crearía la cuenta sin mostrar ese paso. */}
                             {pasoActual < PASOS.length ? (
                                 <Button
+                                    key="continuar"
                                     type="button"
                                     onClick={avanzarPaso}
                                     disabled={isNavigating}
@@ -815,6 +819,7 @@ function RegistroContent() {
                                 </Button>
                             ) : (
                                 <Button
+                                    key="finalizar"
                                     type="submit"
                                     disabled={
                                         isNavigating || 
