@@ -13,7 +13,7 @@ import {
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 import { urlPerfilPublicoVacante } from "@/lib/vacanteUrls";
-import { filtroFechaLimiteVigente } from "@/lib/vacanteEstatus";
+import { filtroVacanteVisibleParaEstudiantes } from "@/lib/vacanteEstatus";
 import { calcularProgresoEstudiante } from "@/lib/perfilEstudiante";
 import { obtenerEstudianteYSincronizarHito } from "@/lib/syncPerfilEstudiante";
 import BienvenidaPerfilCompleto from "./BienvenidaPerfilCompleto";
@@ -69,13 +69,10 @@ export default async function InicioPage(props: { searchParams?: Promise<{ [key:
     }
 
     // Construir consulta dinámica
+    // RN-VAC-04 + RN-GEN-05: abiertas, vigentes y de empresas aprobadas con la cuenta activa.
     const whereClause: any = {
-        estatus: "ABIERTA",
-        empresa: {
-            estatus_verificacion: "APROBADA",
-        },
         AND: [
-            filtroFechaLimiteVigente()
+            filtroVacanteVisibleParaEstudiantes()
         ]
     };
 

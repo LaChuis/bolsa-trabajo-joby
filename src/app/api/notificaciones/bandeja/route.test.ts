@@ -1,0 +1,46 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("@/lib/session", () => ({ getSession: vi.fn() }));
+vi.mock("@/lib/prisma", () => ({
+    prisma: {
+        user: { findUnique: vi.fn() },
+        bandejaEstado: { upsert: vi.fn() },
+        notificacion: { count: vi.fn(), findMany: vi.fn() },
+    },
+}));
+
+import { GET } from "./route";
+import { getSession } from "@/lib/session";
+import { prisma } from "@/lib/prisma";
+import { USUARIO_NO_DISPONIBLE } from "@/lib/cuentas/visibilidad";
+
+const fecha = new Date("2026-11-04T15:00:00Z");
+
+beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(getSession).mockResolvedValue({ userId: 1 } as never);
+    vi.mocked(prisma.user.findUnique).mockResolvedValue({ id: 1 } as never);
+    vi.mocked(prisma.bandejaEstado.upsert).mockResolvedValue({ revision: BigInt(3) } as never);
+    vi.mocked(prisma.notificacion.count).mockResolvedValue(1);
+});
+
+describe("GET /api/notificaciones/bandeja", () => {
+    it("RN-GEN-05 la notificación de una cuenta oculta se conserva con el actor como Usuario no disponible", async () => {
+        vi.mocked(prisma.notificacion.findMany).mockResolvedValue([{
+            id: 5, tipo: "REACCION_PUBLICACION", titulo: "Nueva reacción en tu publicación",
+            mensaje: "Alguien reaccionó a tu publicación.", enlace: "/comunidad", datos: {}, leidaAt: null, createdAt: fecha,
+            actorPerfil: {
+                id: 20, empresa: null,
+                estudiante: { nombre: "Ana", apellidoPaterno: "Pérez", foto_perfil_url: "https://img/ana.png", usuario: { estadoCuenta: "DESACTIVADA" } },
+            },
+        }] as never);
+
+        const cuerpo = await (await GET()).json();
+
+        expect(cuerpo.recientes).toHaveLength(1);
+        expect(cuerpo.recientes[0]).toMatchObject({
+            id: 5, titulo: "Nueva reacción en tu publicación", enlace: "/comunidad",
+            actor: { nombre: USUARIO_NO_DISPONIBLE, avatar: null },
+        });
+    });
+});

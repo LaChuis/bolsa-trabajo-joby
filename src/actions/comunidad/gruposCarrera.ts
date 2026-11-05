@@ -5,6 +5,7 @@ import { getUsuarioAutenticado } from "@/lib/auth/requireUser";
 import { obtenerOCrearPerfilComunidad } from "@/actions/comunidad/helpers";
 import { revalidatePath } from "next/cache";
 import { CategoriaPublicacionGrupo } from "@prisma/client";
+import { PERFIL_VISIBLE } from "@/lib/cuentas/visibilidad";
 
 export async function obtenerMiGrupoCarreraAction(carreraIdParam?: number, categoriaFiltro?: CategoriaPublicacionGrupo) {
     const usuario = await getUsuarioAutenticado();
@@ -51,7 +52,9 @@ export async function obtenerMiGrupoCarreraAction(carreraIdParam?: number, categ
     const wherePublicaciones: any = {
         grupoId: grupo.id,
         activo: true,
-        ocultoPorModeracion: false
+        ocultoPorModeracion: false,
+        // RN-GEN-05: se ocultan las publicaciones de cuentas que ya no se muestran, nunca las propias.
+        autorPerfil: { OR: [PERFIL_VISIBLE, { estudiante: { usuarioId: usuario.id } }] }
     };
 
     if (categoriaFiltro) {

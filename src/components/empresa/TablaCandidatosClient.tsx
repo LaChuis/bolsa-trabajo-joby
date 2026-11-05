@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Users, Eye, Settings } from "lucide-react";
+import { Users, Eye, Settings, UserRound } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { encodeId } from "@/lib/utils/hash";
@@ -11,6 +11,7 @@ import { EstatusPostulacion } from "@prisma/client";
 import type { Prisma } from "@prisma/client";
 import { leerSnapshotPerfil } from "@/lib/postulaciones/snapshot";
 import { formatearInstante } from "@/lib/fechasChetumal";
+import { USUARIO_NO_DISPONIBLE } from "@/lib/cuentas/visibilidad";
 
 interface CandidatoItem {
     id: number;
@@ -20,6 +21,8 @@ interface CandidatoItem {
     primeraVistaAt: Date | string | null;
     cv_url_snapshot: string | null;
     perfil_snapshot: Prisma.JsonValue;
+    /** RN-GEN-05: false si la cuenta del estudiante ya no se muestra; llega sin expediente. */
+    disponible: boolean;
     estudiante: {
         id: number;
         nombre: string;
@@ -35,6 +38,7 @@ interface TablaCandidatosClientProps {
 
 /** Nombre del expediente histórico; sin identidad guardada no se usa el perfil actual. */
 function nombreCandidato(c: CandidatoItem): string {
+    if (!c.disponible) return USUARIO_NO_DISPONIBLE;
     const snap = leerSnapshotPerfil(c.perfil_snapshot);
     const identidad = snap && "version" in snap ? snap.identidad : null;
     return identidad ? `${identidad.nombre} ${identidad.apellidoPaterno}` : "Candidato";
@@ -48,7 +52,7 @@ export default function TablaCandidatosClient({
     const [filtroEstatus, setFiltroEstatus] = useState<string>("TODAS");
     const [candidatoSeleccionadoId, setCandidatoSeleccionadoId] = useState<number | null>(null);
     const candidatoSeleccionado = candidatos.find((c) => c.id === candidatoSeleccionadoId);
-    const puedeDecidirSeleccionado = candidatoSeleccionado && puedeDecidir
+    const puedeDecidirSeleccionado = candidatoSeleccionado && puedeDecidir && candidatoSeleccionado.disponible
         && candidatoSeleccionado.estatus !== EstatusPostulacion.ACEPTADA
         && candidatoSeleccionado.estatus !== EstatusPostulacion.RECHAZADA
         && candidatoSeleccionado.estatus !== EstatusPostulacion.CANCELADA;
@@ -137,19 +141,29 @@ export default function TablaCandidatosClient({
                                         <tr key={c.id} className="hover:bg-slate-50/50 transition-colors">
                                             <td className="px-6 py-6">
                                                 <div className="flex items-center gap-3.5">
-                                                    <div className="w-12 h-12 bg-gradient-to-br from-teal-500 to-teal-700 rounded-2xl flex items-center justify-center text-white font-black text-lg shadow-sm">
-                                                        {nombreCompleto.charAt(0)}
-                                                    </div>
+                                                    {c.disponible ? (
+                                                        <div className="w-12 h-12 bg-gradient-to-br from-teal-500 to-teal-700 rounded-2xl flex items-center justify-center text-white font-black text-lg shadow-sm">
+                                                            {nombreCompleto.charAt(0)}
+                                                        </div>
+                                                    ) : (
+                                                        <div className="w-12 h-12 bg-slate-100 rounded-2xl flex items-center justify-center text-slate-400 shadow-sm">
+                                                            <UserRound className="w-6 h-6" />
+                                                        </div>
+                                                    )}
                                                     <div>
                                                         <p className="font-black text-slate-900 text-sm leading-snug">
                                                             {nombreCompleto}
                                                         </p>
-                                                        <p className="text-[11px] font-bold text-slate-400 mt-0.5">
-                                                            Matrícula: {c.estudiante.matricula}
-                                                        </p>
-                                                        <p className="text-[11px] text-slate-500 italic line-clamp-1 max-w-xs mt-1">
-                                                            &quot;{bio}&quot;
-                                                        </p>
+                                                        {c.disponible && (
+                                                            <>
+                                                                <p className="text-[11px] font-bold text-slate-400 mt-0.5">
+                                                                    Matrícula: {c.estudiante.matricula}
+                                                                </p>
+                                                                <p className="text-[11px] text-slate-500 italic line-clamp-1 max-w-xs mt-1">
+                                                                    &quot;{bio}&quot;
+                                                                </p>
+                                                            </>
+                                                        )}
                                                     </div>
                                                 </div>
                                             </td>
@@ -188,16 +202,16 @@ export default function TablaCandidatosClient({
 
                                             <td className="px-6 py-6 text-right">
                                                 <div className="flex items-center justify-end gap-2">
-                                                    <Link
+                                                    {c.disponible && <Link
                                                         href={`/perfil-estudiante-snapshot/${encodeId(c.id)}`}
                                                         className="px-3.5 py-2 bg-slate-100 hover:bg-teal-50 text-slate-700 hover:text-teal-700 font-black rounded-xl transition-all border border-slate-200/80 flex items-center gap-1.5"
                                                         title="Ver Expediente Completo"
                                                     >
                                                         <Eye className="w-4 h-4" />
                                                         <span>Ver</span>
-                                                    </Link>
+                                                    </Link>}
 
-                                                    {puedeDecidir && c.estatus !== EstatusPostulacion.ACEPTADA && c.estatus !== EstatusPostulacion.RECHAZADA && c.estatus !== EstatusPostulacion.CANCELADA && <button
+                                                    {puedeDecidir && c.disponible && c.estatus !== EstatusPostulacion.ACEPTADA && c.estatus !== EstatusPostulacion.RECHAZADA && c.estatus !== EstatusPostulacion.CANCELADA && <button
                                                         onClick={() => setCandidatoSeleccionadoId(c.id)}
                                                         className="px-3.5 py-2 bg-slate-900 hover:bg-teal-600 text-white font-black rounded-xl transition-all shadow-sm flex items-center gap-1.5"
                                                         title="Calificar Candidatura"

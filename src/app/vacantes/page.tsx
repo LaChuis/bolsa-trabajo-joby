@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { encodeId } from "@/lib/hash";
 import { ModalidadTrabajo, TipoContrato } from "@prisma/client";
 import type { Prisma } from "@prisma/client";
-import { filtroFechaLimiteVigente } from "@/lib/vacanteEstatus";
+import { filtroVacanteVisibleParaEstudiantes } from "@/lib/vacanteEstatus";
 import { formatearFechaGuardada } from "@/lib/fechasChetumal";
 
 interface SearchParams {
@@ -66,11 +66,8 @@ export default async function VacantesPublicasPage({
             : undefined;
     const page = Math.max(1, Number.parseInt(params.page ?? "1", 10) || 1);
 
-    const conditions: Prisma.VacanteWhereInput[] = [
-        { estatus: "ABIERTA" },
-        { empresa: { estatus_verificacion: "APROBADA" } },
-        filtroFechaLimiteVigente(),
-    ];
+    // RN-VAC-04 + RN-GEN-05: abiertas, vigentes y de empresas aprobadas con la cuenta activa.
+    const conditions: Prisma.VacanteWhereInput[] = [filtroVacanteVisibleParaEstudiantes()];
 
     if (q) {
         conditions.push({

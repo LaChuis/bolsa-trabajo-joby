@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/session";
 import { postularVacanteAction } from "@/actions/postulaciones";
+import { SELECT_EMPRESA_HISTORIAL, empresaEnHistorialParaApp } from "@/lib/cuentas/empresaEnHistorial";
 
 export const dynamic = "force-dynamic";
 
@@ -55,13 +56,7 @@ export async function GET(request: Request) {
                         sueldo_max: true,
                         fecha_limite: true,
                         estatus: true,
-                        empresa: {
-                            select: {
-                                id: true,
-                                nombre_comercial: true,
-                                logo_url: true,
-                            },
-                        },
+                        empresa: { select: SELECT_EMPRESA_HISTORIAL },
                     },
                 },
             },
@@ -86,7 +81,7 @@ export async function GET(request: Request) {
                         sueldo_max: p.vacante.sueldo_max,
                         fecha_limite: p.vacante.fecha_limite?.toISOString() ?? null,
                         estatus: p.vacante.estatus,
-                        empresa: p.vacante.empresa,
+                        empresa: empresaEnHistorialParaApp(p.vacante.empresa),
                     }
                     : null,
             })),

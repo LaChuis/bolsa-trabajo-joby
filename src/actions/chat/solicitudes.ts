@@ -6,6 +6,14 @@ import { obtenerOCrearPerfilComunidad, existeBloqueoBilateral } from "@/actions/
 import { revalidatePath, revalidateTag, unstable_cache } from "next/cache";
 import { emitirEventoPerfil } from "@/lib/chatPubSub";
 import { invalidarCacheBandeja } from "@/actions/chat/mensajes";
+import {
+    AVISO_CUENTA_NO_DISPONIBLE,
+    PERFIL_VISIBLE,
+    SELECT_VISIBILIDAD_ESTUDIANTE,
+    estudianteVisible,
+    perfilVisible,
+    SELECT_VISIBILIDAD_PERFIL,
+} from "@/lib/cuentas/visibilidad";
 
 export interface EnviarInvitacionInput {
     contexto: "POSTULACION" | "PROPUESTA_DIRECTA";
@@ -64,7 +72,8 @@ export async function enviarInvitacionConversarAction(input: EnviarInvitacionInp
                 vacante: true,
                 estudiante: {
                     include: {
-                        perfilComunidad: true
+                        perfilComunidad: true,
+                        ...SELECT_VISIBILIDAD_ESTUDIANTE
                     }
                 }
             }
@@ -76,6 +85,11 @@ export async function enviarInvitacionConversarAction(input: EnviarInvitacionInp
 
         if (postulacion.vacante.empresaId !== usuario.empresa.id) {
             return { success: false, error: "No tiene permisos para contactar a un candidato de otra empresa." };
+        }
+
+        // RN-GEN-05: no se invita a una cuenta que ya no se muestra.
+        if (!estudianteVisible(postulacion.estudiante)) {
+            return { success: false, error: AVISO_CUENTA_NO_DISPONIBLE };
         }
 
         // Regla inviolable D01/D05: Respeto estricto de la ventana de gracia de 5 minutos
@@ -122,11 +136,16 @@ export async function enviarInvitacionConversarAction(input: EnviarInvitacionInp
 
         const receptorPerfil = await prisma.perfilComunidad.findUnique({
             where: { id: input.estudiantePerfilId },
-            include: { estudiante: true }
+            include: { estudiante: { select: SELECT_VISIBILIDAD_ESTUDIANTE } }
         });
 
         if (!receptorPerfil || !receptorPerfil.estudianteId) {
             return { success: false, error: "El estudiante receptor no existe." };
+        }
+
+        // RN-GEN-05: no se invita a una cuenta que ya no se muestra.
+        if (!estudianteVisible(receptorPerfil.estudiante)) {
+            return { success: false, error: AVISO_CUENTA_NO_DISPONIBLE };
         }
 
         // Regla de privacidad: el estudiante debe haber habilitado permitirPropuestas
@@ -230,11 +249,17 @@ export async function responderInvitacionAction(input: { solicitudId: number; re
     }
 
     const solicitud = await prisma.solicitudContacto.findUnique({
-        where: { id: input.solicitudId }
+        where: { id: input.solicitudId },
+        include: { emisorPerfil: { select: SELECT_VISIBILIDAD_PERFIL } }
     });
 
     if (!solicitud || solicitud.receptorPerfilId !== perfilInfo.perfil.id) {
         return { success: false, error: "La invitación no existe o no está dirigida a su perfil." };
+    }
+
+    // RN-GEN-05: no se abre una conversación con una cuenta que ya no se muestra.
+    if (input.respuesta === "ACEPTAR" && !perfilVisible(solicitud.emisorPerfil)) {
+        return { success: false, error: AVISO_CUENTA_NO_DISPONIBLE };
     }
 
     if (solicitud.estatus !== "PENDIENTE") {
@@ -385,7 +410,9 @@ const _obtenerSolicitudesPorPerfilCache = unstable_cache(
                 where: {
                     receptorPerfilId: perfilId,
                     estatus: "PENDIENTE",
-                    expiraAt: { gt: new Date() }
+                    expiraAt: { gt: new Date() },
+                    // RN-GEN-05: la invitación de una cuenta que ya no se muestra no aparece.
+                    emisorPerfil: PERFIL_VISIBLE
                 },
                 include: {
                     emisorPerfil: {
@@ -412,7 +439,9 @@ const _obtenerSolicitudesPorPerfilCache = unstable_cache(
             }),
             prisma.solicitudContacto.findMany({
                 where: {
-                    emisorPerfilId: perfilId
+                    emisorPerfilId: perfilId,
+                    // RN-GEN-05: tampoco la enviada a una cuenta que ya no se muestra.
+                    receptorPerfil: PERFIL_VISIBLE
                 },
                 include: {
                     receptorPerfil: {

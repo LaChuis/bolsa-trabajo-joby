@@ -37,6 +37,12 @@ import { leerIntencionPostular } from "@/lib/intentPostulacion";
 import { esVisibleParaEstudiantes, filtroFechaLimiteVigente } from "@/lib/vacanteEstatus";
 import { textoCierrePostulaciones } from "@/lib/vacanteFechaLimite";
 import { fechaGuardadaComoCalendario } from "@/lib/fechasChetumal";
+import {
+    ESTUDIANTE_VISIBLE,
+    PERFIL_VISIBLE,
+    SELECT_VISIBILIDAD_EMPRESA,
+    empresaVisible,
+} from "@/lib/cuentas/visibilidad";
 
 interface Params {
     params: Promise<{ id: string }>;
@@ -65,16 +71,24 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
         return { title: "Empresa no encontrada" };
     }
 
-    const empresa = await prisma.empresa.findUnique({
-        where: { id: empresaId },
-        select: {
-            nombre_comercial: true,
-            descripcion: true,
-            logo_url: true
-        }
-    });
+    const [empresa, session] = await Promise.all([
+        prisma.empresa.findUnique({
+            where: { id: empresaId },
+            select: {
+                nombre_comercial: true,
+                descripcion: true,
+                logo_url: true,
+                usuarioId: true,
+                ...SELECT_VISIBILIDAD_EMPRESA,
+            }
+        }),
+        getSession(),
+    ]);
 
-    if (!empresa) return { title: "Empresa no encontrada" };
+    // RN-GEN-05: igual que la página, solo su dueño ve una empresa inactiva o sin aprobar.
+    if (!empresa || (!empresaVisible(empresa) && session?.userId !== empresa.usuarioId)) {
+        return { title: "Empresa no encontrada" };
+    }
 
     return {
         title: `${empresa.nombre_comercial} | Perfil Corporativo`,
@@ -107,7 +121,8 @@ export default async function EmpresaPublicPage({ params, searchParams }: Params
             estado: true,
             enlaces: true,
             fotos_empresa: true,
-            estatus_verificacion: true,
+            usuarioId: true,
+            ...SELECT_VISIBILIDAD_EMPRESA,
             vacantes: {
                 where: {
                     estatus: "ABIERTA",
@@ -151,6 +166,11 @@ export default async function EmpresaPublicPage({ params, searchParams }: Params
 
     if (!empresa) notFound();
 
+    const session = await getSession();
+
+    // RN-GEN-05: a los demás no se muestra una empresa inactiva o sin aprobar; su dueño sí la ve.
+    if (!empresaVisible(empresa) && session?.userId !== empresa.usuarioId) notFound();
+
     let highlightedVacante = highlightedVacanteId
         ? empresa.vacantes.find(v => v.id === highlightedVacanteId)
         : null;
@@ -191,7 +211,6 @@ export default async function EmpresaPublicPage({ params, searchParams }: Params
         ? esVisibleParaEstudiantes({ ...highlightedVacante, empresa })
         : false;
 
-    const session = await getSession();
     const intentActivo = await leerIntencionPostular();
     const intentParaEstaVacante = intentActivo && highlightedVacante
         ? intentActivo.vacanteId === highlightedVacante.id
@@ -258,8 +277,9 @@ export default async function EmpresaPublicPage({ params, searchParams }: Params
         });
     }
 
+    // RN-GEN-05: solo cuentan los seguidores que se pueden mostrar.
     const conteoSeguidores = await prisma.seguimiento.count({
-        where: { seguidoPerfilId: perfilEmpresa.id }
+        where: { seguidoPerfilId: perfilEmpresa.id, seguidor: PERFIL_VISIBLE }
     });
 
     let siguiendoEmpresa = false;
@@ -346,7 +366,8 @@ export default async function EmpresaPublicPage({ params, searchParams }: Params
     const experienciasCompartidas = await prisma.experienciaEstudiante.findMany({
         where: {
             empresaId: empresa.id,
-            compartidaEnMuro: true
+            compartidaEnMuro: true,
+            estudiante: ESTUDIANTE_VISIBLE // RN-GEN-05
         },
         include: {
             estudiante: {

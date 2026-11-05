@@ -34,11 +34,12 @@ import PerfilSnapshotPage from "./page";
 
 const AHORA = new Date("2026-10-03T12:00:00.000Z");
 type Entidad = { id: number; usuarioId: number };
+type EstadoCuentaFixture = "PENDIENTE" | "ACTIVA" | "BAJA_SOLICITADA" | "DESACTIVADA";
 interface CuentaFixture {
     id: number;
     correo: string;
     rol: RolUsuario;
-    estadoCuenta: "PENDIENTE" | "ACTIVA" | "BAJA_SOLICITADA" | "DESACTIVADA";
+    estadoCuenta: EstadoCuentaFixture;
     verifiedAt: Date | null;
     deletedAt: Date | null;
     empresa: (Entidad & { estatus_verificacion: EstatusEmpresa }) | null;
@@ -82,8 +83,12 @@ function postulacionFixture(): {
         empresaNombre: string; empresaLogo: null;
     };
     cv_url_snapshot: string;
-    vacante: { procesoConcluidoAt: Date | null };
+    vacante: {
+        procesoConcluidoAt: Date | null;
+        empresa: { estatus_verificacion: EstatusEmpresa; usuario: { estadoCuenta: EstadoCuentaFixture } };
+    };
     estudiante: {
+        usuario: { estadoCuenta: EstadoCuentaFixture };
         nombre: string; apellidoPaterno: string; bio: string;
         habilidades: string[]; idiomas: string[]; cv_url: string;
         experiencias: Array<{ puesto: string }>; proyectos: Array<{ nombre: string }>;
@@ -101,8 +106,12 @@ function postulacionFixture(): {
             empresaNombre: "Empresa historica", empresaLogo: null,
         },
         cv_url_snapshot: "/cv-historico.pdf",
-        vacante: { procesoConcluidoAt: null },
+        vacante: {
+            procesoConcluidoAt: null,
+            empresa: { estatus_verificacion: EstatusEmpresa.APROBADA, usuario: { estadoCuenta: "ACTIVA" } },
+        },
         estudiante: {
+            usuario: { estadoCuenta: "ACTIVA" },
             nombre: "NOMBRE_ACTUAL", apellidoPaterno: "APELLIDO_ACTUAL", bio: "BIO_ACTUAL",
             habilidades: ["HABILIDAD_ACTUAL"], idiomas: ["IDIOMA_ACTUAL"], cv_url: "/cv-actual.pdf",
             experiencias: [{ puesto: "EXPERIENCIA_ACTUAL" }], proyectos: [{ nombre: "PROYECTO_ACTUAL" }],
@@ -119,7 +128,7 @@ interface ConsultaSnapshot {
         editableHasta?: { lte: Date };
         estatus?: { not: EstatusPostulacion };
     };
-    select: Record<string, boolean | { select: { procesoConcluidoAt: boolean } }>;
+    select: Record<string, unknown>;
 }
 
 let cuenta: CuentaFixture;
@@ -225,8 +234,12 @@ describe("PerfilSnapshotPage autorizacion sensible", () => {
         expect(consulta.where).toEqual({
             id: 10, vacante: { empresaId: 4 }, editableHasta: { lte: AHORA }, estatus: { not: "CANCELADA" },
         });
-        expect(consulta.select).not.toHaveProperty("estudiante");
-        expect(consulta.select.vacante).toEqual({ select: { procesoConcluidoAt: true } });
+        // RN-GEN-05: del estudiante y de la empresa solo se lee si se muestran, nunca su perfil vivo.
+        expect(consulta.select.estudiante).toEqual({ select: { usuario: { select: { estadoCuenta: true } } } });
+        expect(consulta.select.vacante).toEqual({ select: {
+            procesoConcluidoAt: true,
+            empresa: { select: { estatus_verificacion: true, usuario: { select: { estadoCuenta: true } } } },
+        } });
         expect(mocks.bar).not.toHaveBeenCalled();
     });
 
@@ -284,7 +297,11 @@ describe("PerfilSnapshotPage autorizacion sensible", () => {
         expect(mocks.findPostulacion.mock.calls[0][0].select).toEqual({
             id: true, vacanteId: true, estatus: true, version: true, createdAt: true,
             perfil_snapshot: true, vacante_snapshot: true, cv_url_snapshot: true,
-            vacante: { select: { procesoConcluidoAt: true } },
+            estudiante: { select: { usuario: { select: { estadoCuenta: true } } } },
+            vacante: { select: {
+                procesoConcluidoAt: true,
+                empresa: { select: { estatus_verificacion: true, usuario: { select: { estadoCuenta: true } } } },
+            } },
         });
     });
 });
@@ -329,5 +346,52 @@ describe("PerfilSnapshotPage integridad historica", () => {
         expect(html).not.toContain("ACTUAL");
         expect(html).not.toContain("Nombre historico");
         expect(html).toContain("/cv-historico.pdf");
+    });
+});
+
+describe("PerfilSnapshotPage cuentas que ya no se muestran (RN-GEN-05)", () => {
+    it.each(["DESACTIVADA", "BAJA_SOLICITADA"] as const)("RN-GEN-05 la empresa ve la postulación de un estudiante %s como Usuario no disponible, sin sus datos", async (estadoCuenta) => {
+        postulacion.estudiante.usuario.estadoCuenta = estadoCuenta;
+        postulacion.estatus = EstatusPostulacion.ACEPTADA;
+        postulacion.perfil_snapshot = { ...perfilFixture(), bio: "Bio historica", habilidades: ["React"] };
+        const html = await htmlSnapshot();
+        expect(html).toContain("Usuario no disponible");
+        expect(html).toContain("Esta cuenta ya no está disponible.");
+        expect(html).toContain("Vacante historica");
+        expect(html).toContain("SELECCIONADA");
+        expect(html).not.toContain("Nombre historico");
+        expect(html).not.toContain("HISTORICA");
+        expect(html).not.toContain("Bio historica");
+        expect(html).not.toContain("React");
+        expect(html).not.toContain("/cv-historico.pdf");
+        expect(html).not.toContain("Sin Currículum en PDF");
+        expect(mocks.bar).not.toHaveBeenCalled();
+    });
+
+    it.each([RolUsuario.ESTUDIANTE, RolUsuario.ADMIN])("RN-GEN-05 no oculta al estudiante cuando mira %s", async (rol) => {
+        cuenta = cuentaFixture(rol);
+        postulacion.estudiante.usuario.estadoCuenta = "DESACTIVADA";
+        const html = await htmlSnapshot();
+        expect(html).toContain("Nombre historico");
+        expect(html).not.toContain("Usuario no disponible");
+    });
+
+    it.each([
+        { caso: "desactivada", empresa: { estatus_verificacion: EstatusEmpresa.APROBADA, usuario: { estadoCuenta: "DESACTIVADA" as const } } },
+        { caso: "suspendida", empresa: { estatus_verificacion: EstatusEmpresa.SUSPENDIDA, usuario: { estadoCuenta: "ACTIVA" as const } } },
+    ])("RN-GEN-05 el estudiante ve a una empresa $caso como Usuario no disponible", async ({ empresa }) => {
+        cuenta = cuentaFixture(RolUsuario.ESTUDIANTE);
+        postulacion.vacante.empresa = empresa;
+        const html = await htmlSnapshot();
+        expect(html).toContain("Usuario no disponible");
+        expect(html).not.toContain("Empresa historica");
+        expect(html).toContain("Nombre historico");
+    });
+
+    it("RN-GEN-05 el estudiante ve el nombre de una empresa que se muestra", async () => {
+        cuenta = cuentaFixture(RolUsuario.ESTUDIANTE);
+        const html = await htmlSnapshot();
+        expect(html).toContain("Empresa historica");
+        expect(html).not.toContain("Usuario no disponible");
     });
 });

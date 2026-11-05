@@ -4,7 +4,14 @@ import { getUsuarioAutenticado } from "@/lib/auth/requireUser";
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { obtenerOCrearPerfilComunidad } from "./helpers";
+import type { Prisma } from "@prisma/client";
+import {
+    PUBLICACION_DE_AUTOR_VISIBLE, SELECT_AUTOR_PUBLICACION, autorPublicacionVisible, obtenerOCrearPerfilComunidad,
+} from "./helpers";
+import {
+    AVISO_CUENTA_NO_DISPONIBLE, SELECT_VISIBILIDAD_EMPRESA, SELECT_VISIBILIDAD_ESTUDIANTE, USUARIO_NO_DISPONIBLE,
+    empresaVisible, estudianteVisible,
+} from "@/lib/cuentas/visibilidad";
 import { checkRateLimit } from "@/lib/rateLimit";
 import { crearNotificacion } from "@/lib/notificaciones/crearNotificacion";
 import { logger } from "@/lib/logger";
@@ -164,11 +171,20 @@ export async function establecerReaccionAction(input: {
 
         const publicacion = await prisma.publicacion.findUnique({
             where: { id: publicacionId },
-            select: { id: true, activa: true, ocultaPorModeracion: true, autorPerfilId: true, creadoPorUsuarioId: true },
+            select: {
+                id: true, activa: true, ocultaPorModeracion: true, autorPerfilId: true, creadoPorUsuarioId: true,
+                ...SELECT_AUTOR_PUBLICACION,
+            },
         });
 
         if (!publicacion || !publicacion.activa || publicacion.ocultaPorModeracion) {
             return { error: "La publicación ya no está disponible." };
+        }
+
+        // RN-GEN-05: no se reacciona a la publicación de una cuenta que ya no se muestra; quitar la
+        // reacción sí se puede, como dejar de seguir.
+        if (meGusta && publicacion.autorPerfilId !== miPerfilId && !autorPublicacionVisible(publicacion)) {
+            return { error: AVISO_CUENTA_NO_DISPONIBLE };
         }
 
         const esPropiaReaccion = publicacion.creadoPorUsuarioId === usuario.id;
@@ -239,6 +255,70 @@ export async function establecerReaccionAction(input: {
     }
 }
 
+const INCLUDE_LOGRO = {
+    empresa: {
+        select: {
+            id: true,
+            nombre_comercial: true,
+            logo_url: true,
+            ...SELECT_VISIBILIDAD_EMPRESA,
+        }
+    },
+    estudiante: {
+        select: {
+            id: true,
+            nombre: true,
+            apellidoPaterno: true,
+            apellidoMaterno: true,
+            foto_perfil_url: true,
+            carrera: { select: { nombre: true } },
+            ...SELECT_VISIBILIDAD_ESTUDIANTE,
+        }
+    }
+} satisfies Prisma.ExperienciaEstudianteInclude;
+
+type LogroLeido = Prisma.ExperienciaEstudianteGetPayload<{ include: typeof INCLUDE_LOGRO }>;
+
+/**
+ * Datos de la tarjeta de logro. RN-GEN-05: la empresa que ya no se muestra sale como "Usuario no disponible"
+ * (sin logo ni enlace) y el estudiante que ya no se muestra no se envía.
+ */
+function formatearLogro(experiencia: LogroLeido) {
+    const { empresa, estudiante } = experiencia;
+    const empresaOculta = !!empresa && !empresaVisible(empresa);
+    return {
+        id: experiencia.id,
+        puestoFuncion: experiencia.puestoFuncion,
+        tipo: experiencia.tipo,
+        fechaInicio: experiencia.fechaInicio,
+        fechaFin: experiencia.fechaFin,
+        esActual: experiencia.esActual,
+        actividades: experiencia.actividades,
+        aportacionLogro: experiencia.aportacionLogro,
+        habilidades: experiencia.habilidades,
+        competenciasAcreditadas: experiencia.competenciasAcreditadas || [],
+        ratingEmpresa: experiencia.ratingEmpresa,
+        comentarioEmpresa: experiencia.comentarioEmpresa,
+        acreditadaAt: experiencia.acreditadaAt,
+        estatusConfirmacion: experiencia.estatusConfirmacion,
+        empresaNombreExterno: empresaOculta ? USUARIO_NO_DISPONIBLE : experiencia.empresaNombreExterno,
+        empresa: empresa && !empresaOculta ? {
+            id: empresa.id,
+            nombre_comercial: empresa.nombre_comercial,
+            logo_url: empresa.logo_url,
+            estatus_verificacion: empresa.estatus_verificacion,
+        } : null,
+        estudiante: estudiante && estudianteVisible(estudiante) ? {
+            id: estudiante.id,
+            nombre: estudiante.nombre,
+            apellidoPaterno: estudiante.apellidoPaterno,
+            apellidoMaterno: estudiante.apellidoMaterno,
+            foto_perfil_url: estudiante.foto_perfil_url,
+            carrera: estudiante.carrera,
+        } : null,
+    };
+}
+
 /**
  * Consulta el muro comunitario paginado por cursor aplicando la política común de lectura y exclusión de bloqueos.
  */
@@ -296,6 +376,11 @@ export async function obtenerMuroComunidadAction(input?: {
             whereClause.autorPerfilId = { notIn: perfilesBloqueadosIds };
         }
 
+        // RN-GEN-05: se ocultan las publicaciones de cuentas que ya no se muestran (las propias, nunca).
+        whereClause.AND = [
+            miPerfilId ? { OR: [{ autorPerfilId: miPerfilId }, PUBLICACION_DE_AUTOR_VISIBLE] } : PUBLICACION_DE_AUTOR_VISIBLE,
+        ];
+
         // Audiencia: si no está autenticado, solo publicaciones PUBLICA
         if (!usuario) {
             whereClause.audiencia = "PUBLICA";
@@ -346,28 +431,7 @@ export async function obtenerMuroComunidadAction(input?: {
                         estatus: true,
                     }
                 },
-                experiencia: {
-                    include: {
-                        empresa: {
-                            select: {
-                                id: true,
-                                nombre_comercial: true,
-                                logo_url: true,
-                                estatus_verificacion: true,
-                            }
-                        },
-                        estudiante: {
-                            select: {
-                                id: true,
-                                nombre: true,
-                                apellidoPaterno: true,
-                                apellidoMaterno: true,
-                                foto_perfil_url: true,
-                                carrera: { select: { nombre: true } }
-                            }
-                        }
-                    }
-                },
+                experiencia: { include: INCLUDE_LOGRO },
                 reacciones: miPerfilId ? {
                     where: { perfilId: miPerfilId },
                     select: { id: true }
@@ -396,25 +460,7 @@ export async function obtenerMuroComunidadAction(input?: {
                 estatus: p.vacante.estatus,
                 disponible: p.vacante.estatus === "ABIERTA",
             } : null,
-            experiencia: p.experiencia ? {
-                id: p.experiencia.id,
-                puestoFuncion: p.experiencia.puestoFuncion,
-                tipo: p.experiencia.tipo,
-                fechaInicio: p.experiencia.fechaInicio,
-                fechaFin: p.experiencia.fechaFin,
-                esActual: p.experiencia.esActual,
-                actividades: p.experiencia.actividades,
-                aportacionLogro: p.experiencia.aportacionLogro,
-                habilidades: p.experiencia.habilidades,
-                competenciasAcreditadas: p.experiencia.competenciasAcreditadas || [],
-                ratingEmpresa: p.experiencia.ratingEmpresa,
-                comentarioEmpresa: p.experiencia.comentarioEmpresa,
-                acreditadaAt: p.experiencia.acreditadaAt,
-                estatusConfirmacion: p.experiencia.estatusConfirmacion,
-                empresaNombreExterno: p.experiencia.empresaNombreExterno,
-                empresa: p.experiencia.empresa,
-                estudiante: p.experiencia.estudiante
-            } : null,
+            experiencia: p.experiencia ? formatearLogro(p.experiencia) : null,
             conteoLikes: p.conteoReacciones,
             conteoComentarios: p.conteoComentarios,
             dioLike: miPerfilId ? (Array.isArray(p.reacciones) && p.reacciones.length > 0) : false,
@@ -457,11 +503,19 @@ export async function compartirPublicacionAction(input: {
 
         const publicacion = await prisma.publicacion.findUnique({
             where: { id: input.publicacionId },
-            select: { id: true, activa: true, ocultaPorModeracion: true, creadoPorUsuarioId: true },
+            select: {
+                id: true, activa: true, ocultaPorModeracion: true, autorPerfilId: true, creadoPorUsuarioId: true,
+                ...SELECT_AUTOR_PUBLICACION,
+            },
         });
 
         if (!publicacion || !publicacion.activa || publicacion.ocultaPorModeracion) {
             return { error: "La publicación ya no está disponible." };
+        }
+
+        // RN-GEN-05: no se comparte la publicación de una cuenta que ya no se muestra.
+        if (publicacion.autorPerfilId !== resolved.perfil.id && !autorPublicacionVisible(publicacion)) {
+            return { error: AVISO_CUENTA_NO_DISPONIBLE };
         }
 
         await prisma.$transaction(async (tx) => {

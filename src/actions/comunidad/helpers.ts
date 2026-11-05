@@ -1,6 +1,15 @@
 import { cache } from "react";
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { UsuarioAutenticado } from "@/lib/auth/requireUser";
+import {
+    EMPRESA_VISIBLE,
+    PERFIL_VISIBLE,
+    SELECT_VISIBILIDAD_EMPRESA,
+    SELECT_VISIBILIDAD_PERFIL,
+    empresaVisible,
+    perfilVisible,
+} from "@/lib/cuentas/visibilidad";
 
 /**
  * Obtiene o crea de forma perezosa el PerfilComunidad de la identidad activa (Estudiante o Empresa).
@@ -59,4 +68,29 @@ export async function existeBloqueoBilateral(perfilAId: number, perfilBId: numbe
         }
     });
     return bloqueo !== null;
+}
+
+/** RN-GEN-05: perfil que se muestra a quien mira: uno visible o el suyo propio. */
+export function perfilVisiblePara(miPerfilId: number | null): Prisma.PerfilComunidadWhereInput {
+    return miPerfilId ? { OR: [{ id: miPerfilId }, PERFIL_VISIBLE] } : PERFIL_VISIBLE;
+}
+
+/** RN-GEN-05: `where` de una publicación cuyo autor (estudiante o empresa) se muestra. Va dentro de un `AND`. */
+export const PUBLICACION_DE_AUTOR_VISIBLE = {
+    autorPerfil: PERFIL_VISIBLE,
+    OR: [{ empresaId: null }, { empresa: EMPRESA_VISIBLE }],
+} satisfies Prisma.PublicacionWhereInput;
+
+/** RN-GEN-05: lo mínimo de una publicación para `autorPublicacionVisible`. */
+export const SELECT_AUTOR_PUBLICACION = {
+    autorPerfil: { select: SELECT_VISIBILIDAD_PERFIL },
+    empresa: { select: SELECT_VISIBILIDAD_EMPRESA },
+} as const satisfies Prisma.PublicacionSelect;
+
+type PublicacionLeida = Prisma.PublicacionGetPayload<{ select: typeof SELECT_AUTOR_PUBLICACION }>;
+
+/** RN-GEN-05: el autor de la publicación se puede mostrar a los demás. */
+export function autorPublicacionVisible(publicacion: PublicacionLeida): boolean {
+    if (publicacion.empresa && !empresaVisible(publicacion.empresa)) return false;
+    return perfilVisible(publicacion.autorPerfil);
 }

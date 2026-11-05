@@ -283,9 +283,11 @@ export function BandejaConfirmacionesExperiencias({
                                                         <GraduationCap className="w-3.5 h-3.5" />
                                                         {est.carrera?.nombre || "UT Chetumal"}
                                                     </p>
-                                                    <span className="text-[11px] text-gray-400">
-                                                        Matrícula: {est.matricula}
-                                                    </span>
+                                                    {est.matricula && (
+                                                        <span className="text-[11px] text-gray-400">
+                                                            Matrícula: {est.matricula}
+                                                        </span>
+                                                    )}
                                                 </div>
                                             </div>
 
