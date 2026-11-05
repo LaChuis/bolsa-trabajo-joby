@@ -2,6 +2,8 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { decryptId, encryptId } from "@/lib/utils/encryption";
 import { getUsuarioAutenticado } from "@/lib/auth/requireUser";
+import { getSession } from "@/lib/session";
+import { PERFIL_VISIBLE, SELECT_VISIBILIDAD_ESTUDIANTE, estudianteVisible } from "@/lib/cuentas/visibilidad";
 import { obtenerEstadoRelacionCompletoAction } from "@/actions/comunidad/solicitudesSeguimiento";
 import BotonSeguirEstudiante from "@/components/comunidad/BotonSeguirEstudiante";
 import PublicacionCard from "@/components/comunidad/PublicacionCard";
@@ -34,10 +36,11 @@ export default async function PublicProfilePage({ params }: PublicProfileProps) 
         notFound();
     }
 
-    const [estudiante, visitante] = await Promise.all([
+    const [estudiante, visitante, sesion] = await Promise.all([
         prisma.estudiante.findUnique({
             where: { id: estudianteId },
             include: {
+                ...SELECT_VISIBILIDAD_ESTUDIANTE,
                 universidad: true,
                 carrera: true,
                 experienciasAcreditadas: {
@@ -53,9 +56,14 @@ export default async function PublicProfilePage({ params }: PublicProfileProps) 
             }
         }),
         getUsuarioAutenticado({ incluirDetalles: false }),
+        getSession(),
     ]);
 
-    if (!estudiante || !estudiante.perfil_publico) {
+    // RN-GEN-05: una cuenta que no está activa no se muestra a los demás; su dueño sí la ve.
+    const esCuentaPropia = !!sesion?.userId && sesion.userId === estudiante?.usuarioId;
+    const ocultaPorCuenta = !!estudiante && !estudianteVisible(estudiante) && !esCuentaPropia;
+
+    if (!estudiante || !estudiante.perfil_publico || ocultaPorCuenta) {
         return (
             <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6 font-sans">
                 <div className="bg-white max-w-2xl w-full rounded-[40px] p-8 md:p-16 text-center shadow-xl shadow-slate-200/50 border border-slate-100 relative overflow-hidden">
@@ -152,11 +160,12 @@ export default async function PublicProfilePage({ params }: PublicProfileProps) 
                     : false,
             },
         }),
+        // RN-GEN-05: solo cuentan seguidores y seguidos que se pueden mostrar.
         prisma.seguimiento.count({
-            where: { seguidoPerfilId: perfilComunidad?.id ?? -1 },
+            where: { seguidoPerfilId: perfilComunidad?.id ?? -1, seguidor: PERFIL_VISIBLE },
         }),
         prisma.seguimiento.count({
-            where: { seguidorPerfilId: perfilComunidad?.id ?? -1 },
+            where: { seguidorPerfilId: perfilComunidad?.id ?? -1, seguido: PERFIL_VISIBLE },
         }),
     ]);
 

@@ -3,6 +3,13 @@
 import { prisma } from "@/lib/prisma";
 import { getUsuarioAutenticado } from "@/lib/auth/requireUser";
 import { revalidatePath } from "next/cache";
+import {
+    AVISO_CUENTA_NO_DISPONIBLE,
+    EMPRESA_VISIBLE,
+    ESTUDIANTE_VISIBLE,
+    SELECT_VISIBILIDAD_EMPRESA,
+    empresaVisible,
+} from "@/lib/cuentas/visibilidad";
 
 async function getCatalogoFrasesSafe(filter?: { activo?: boolean; id?: { in: string[] } }): Promise<Array<{ id: string; texto: string; polaridad: any; activo: boolean }>> {
     try {
@@ -79,7 +86,7 @@ export async function crearTestimonioEstadiaAction(input: {
 
     const experiencia = await prisma.experienciaEstudiante.findUnique({
         where: { id: input.experienciaId },
-        include: { empresa: true }
+        include: { empresa: { include: { usuario: SELECT_VISIBILIDAD_EMPRESA.usuario } } }
     });
 
     if (!experiencia) {
@@ -104,6 +111,11 @@ export async function crearTestimonioEstadiaAction(input: {
             success: false,
             error: "La empresa asociada no cuenta con un perfil registrado en Joby para recibir evaluaciones públicas."
         };
+    }
+
+    // RN-GEN-05: no se evalúa a una empresa que ya no se muestra (inactiva o sin aprobar).
+    if (!empresaVisible(experiencia.empresa)) {
+        return { success: false, error: AVISO_CUENTA_NO_DISPONIBLE };
     }
 
     // Validar calificaciones 1 a 5
@@ -201,7 +213,9 @@ export async function obtenerTestimoniosEmpresaAction(empresaId: number) {
                 empresaId,
                 publicado: true,
                 ocultoPorModeracion: false,
-                archivadoEn: null
+                archivadoEn: null,
+                // RN-GEN-05: el testimonio de un estudiante que ya no se muestra se oculta (también si es anónimo).
+                estudiante: ESTUDIANTE_VISIBLE
             },
             orderBy: { createdAt: "desc" },
             include: {
@@ -309,7 +323,9 @@ export async function obtenerMisExperienciasParaEvaluarAction() {
         where: {
             estudianteId: usuario.estudiante.id,
             estatusConfirmacion: { in: estatusValidos as any },
-            empresaId: { not: null }
+            empresaId: { not: null },
+            // RN-GEN-05: no se ofrece evaluar a una empresa que ya no se muestra.
+            empresa: EMPRESA_VISIBLE
         },
         include: {
             empresa: {

@@ -60,7 +60,7 @@ export async function postularVacanteAction(formData: FormData) {
             include: {
                 empresa: {
                     include: {
-                        usuario: { select: { id: true, correo: true } }
+                        usuario: { select: { id: true, correo: true, estadoCuenta: true } }
                     }
                 }
             },

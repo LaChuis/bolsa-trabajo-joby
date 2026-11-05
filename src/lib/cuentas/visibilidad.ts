@@ -38,6 +38,12 @@ export const SELECT_VISIBILIDAD_EMPRESA = {
     usuario: { select: { estadoCuenta: true } },
 } as const satisfies Prisma.EmpresaSelect;
 
+/** Lo mínimo de un perfil de comunidad para decidir con `perfilVisible`. */
+export const SELECT_VISIBILIDAD_PERFIL = {
+    estudiante: { select: SELECT_VISIBILIDAD_ESTUDIANTE },
+    empresa: { select: SELECT_VISIBILIDAD_EMPRESA },
+} as const satisfies Prisma.PerfilComunidadSelect;
+
 type EstudianteLeido = { usuario: { estadoCuenta: EstadoCuenta } | null } | null | undefined;
 type EmpresaLeida = {
     estatus_verificacion: EstatusEmpresa;

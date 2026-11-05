@@ -1,10 +1,15 @@
-import { EstatusPostulacion, EstatusVacante, type Prisma } from "@prisma/client";
+import { EstadoCuenta, EstatusPostulacion, EstatusVacante, type Prisma } from "@prisma/client";
 import { corteFechaLimiteVigente, fechaLimiteVigente } from "@/lib/fechasChetumal";
+import { EMPRESA_VISIBLE } from "@/lib/cuentas/visibilidad";
 
 export type VacanteConEmpresaMin = {
     estatus: EstatusVacante
     fecha_limite: Date | null
-    empresa?: { estatus_verificacion?: string } | null
+    empresa?: {
+        estatus_verificacion?: string
+        // Admite un `usuario` leído sin `estadoCuenta` (entonces no se decide por la cuenta).
+        usuario?: { estadoCuenta?: EstadoCuenta | string; [campo: string]: unknown } | null
+    } | null
 }
 
 /**
@@ -15,11 +20,26 @@ export function filtroFechaLimiteVigente(ahora: Date = new Date()): Prisma.Vacan
     return { OR: [{ fecha_limite: null }, { fecha_limite: { gte: corteFechaLimiteVigente(ahora) } }] }
 }
 
+/**
+ * RN-VAC-04 + RN-GEN-05 en una consulta: vacante ABIERTA, vigente y de una empresa que se puede mostrar
+ * (aprobada y con la cuenta activa). Va como un elemento más de un `AND` o como el `where` completo.
+ */
+export function filtroVacanteVisibleParaEstudiantes(ahora: Date = new Date()): Prisma.VacanteWhereInput {
+    return {
+        estatus: EstatusVacante.ABIERTA,
+        empresa: EMPRESA_VISIBLE,
+        AND: [filtroFechaLimiteVigente(ahora)],
+    }
+}
+
 export function esVisibleParaEstudiantes(v: VacanteConEmpresaMin, ahora: Date = new Date()): boolean {
     if (v.estatus !== EstatusVacante.ABIERTA) return false
     if (v.empresa?.estatus_verificacion && v.empresa.estatus_verificacion !== "APROBADA") {
         return false
     }
+    // RN-GEN-05: la vacante de una empresa con la cuenta no activa no se muestra (si se leyó el estado).
+    const estadoCuenta = v.empresa?.usuario?.estadoCuenta
+    if (estadoCuenta && estadoCuenta !== EstadoCuenta.ACTIVA) return false
     return fechaLimiteVigente(v.fecha_limite, ahora)
 }
 
