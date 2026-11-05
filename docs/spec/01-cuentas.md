@@ -340,7 +340,7 @@ Evidencia: `src/lib/cuentas/desactivacion.ts`, `src/actions/adminCuentas.ts`,
 `procesarCierreVacante.test.ts`.
 
 ### RN-CTA-12 · La baja del estudiante no borra el historial de postulaciones de las empresas
-Decisión: 🟢 Aprobada (DEC-009) · Código: ❌ No cumple (borra todas sus postulaciones, HZ-31)
+Decisión: 🟢 Aprobada (DEC-009, DEC-080) · Código: ✅ Cumple (KAN-34)
 - **Dado** un estudiante con postulaciones en proceso y terminadas
 - **Cuando** se da de baja
 - **Entonces** las que estaban en proceso pasan a CANCELADA con el motivo "el estudiante se dio de
@@ -350,8 +350,22 @@ Decisión: 🟢 Aprobada (DEC-009) · Código: ❌ No cumple (borra todas sus po
   no hay plazas que liberar)
 - **Y cuando** la cuenta se borra definitivamente (RN-CTA-19), sus postulaciones se conservan sin
   datos personales y se muestran como "Estudiante dado de baja"
-El texto de `/configuracion` y el correo de baja deben describir este comportamiento (hoy dicen que
-se eliminan las postulaciones activas).
+El texto de `/configuracion` y el correo de baja describen este comportamiento.
+
+**Cómo se cumple (KAN-34):**
+- La baja (`suspenderCuentaEstudiante`) pasa las postulaciones Enviada, Vista y En revisión a CANCELADA
+  con el motivo `BAJA_ESTUDIANTE` (`cerrarProcesosEstudiante`, la misma que usa la desactivación). Las
+  invitaciones de chat pendientes de esas postulaciones vencen.
+- Una postulación Seleccionada se conserva y la empresa recibe en su campana «La persona que seleccionaste
+  para «…» ya no está disponible en Joby.», sin correo (RN-NOT-03). Si ya recibió el aviso de la plaza
+  liberada, no recibe otro. Mientras existan las plazas (KAN-41), la plaza se libera como antes.
+- En «Candidatos», la empresa ve las canceladas por la baja que ya tenía, con «El estudiante se dio de
+  baja», y al estudiante como «Usuario no disponible». La que estaba en sus 5 minutos de gracia nunca le
+  aparece.
+- Al borrarse la cuenta, las postulaciones quedan sin estudiante, sin copia del perfil y sin CV, y se ven
+  como «Estudiante dado de baja» (DEC-080).
+- Los textos de Configuración, el aviso al iniciar sesión y los correos de baja y de reactivación ya lo
+  describen.
 
 ### RN-CTA-13 · En el MVP la empresa no se da de baja sola: lo pide a la escuela
 Decisión: 🟢 Aprobada (DEC-012) · Código: ✅ Cumple (no existe la baja de empresa)
@@ -451,12 +465,18 @@ Evidencia: `src/lib/auth/limiteIntentos.ts` (tabla `ContadorIntentos`), `src/lib
 `limiteIntentos.integration.test.ts`, con fallos en paralelo contra PostgreSQL.
 
 ### RN-CTA-19 · La baja del estudiante se puede revertir durante 15 días; después es definitiva
-Decisión: 🟢 Aprobada (DEC-010, DEC-014) · Código: 🟠 Parcial (la reactivación funciona; el borrado no ocurre, HZ-02, HZ-37)
+Decisión: 🟢 Aprobada (DEC-010, DEC-014, DEC-080, DEC-081) · Código: ✅ Cumple (KAN-34)
 - **Dado** un estudiante que se dio de baja
 - **Cuando** inicia sesión antes de 15 días
 - **Entonces** puede reactivar su cuenta (sus postulaciones canceladas siguen canceladas)
 - **Cuando** pasan 15 días
 - **Entonces** la cuenta, su perfil, CV y fotos se borran; para volver debe registrarse de nuevo
+
+**Cómo se cumple (KAN-34):** la tarea diaria (`borrarCuentasProgramadas`) borra la cuenta en la corrida
+del día siguiente al último día que promete el aviso (DEC-081). Antes deja sin autor, en instrucciones
+aparte, lo que se conserva: mensajes, invitaciones de chat, publicaciones, comentarios y reportes
+(DEC-080), y borra sus documentos compartidos. Si una cuenta falla, las demás siguen. Al reactivar, lo que
+se canceló con la baja sigue cancelado (RN-POS-03).
 
 ### RN-CTA-20 · Solo la escuela corrige la matrícula; el registro pide confirmarla
 Decisión: 🟢 Aprobada (DEC-013; pantalla: DEC-045, RN-ADM-09) · Código: 🟠 Parcial (bloqueada para el estudiante; nadie puede corregirla; el registro no pide confirmación)

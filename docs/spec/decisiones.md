@@ -1262,6 +1262,35 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
   El enlace "No fui yo", que borraría el registro al momento, queda para después.
 - **Reglas afectadas:** RN-CTA-06. Resuelve HZ-97.
 
+### DEC-080 · Al borrar la cuenta de un estudiante, su historial se conserva sin su nombre
+- **Fecha:** 2026-11-05 · **Decidió:** PM · **Estado:** Vigente
+- **Pregunta:** — (fila 9 de «Detalles por definir», KAN-34)
+- **Decisión:** al borrarse la cuenta a los 15 días de la baja (DEC-010) se borran la cuenta, el perfil,
+  el CV, las fotos y los documentos que compartió en el chat. Todo lo demás se conserva sin autor y se
+  muestra como «Estudiante dado de baja»:
+  - sus postulaciones, sin copia del perfil ni CV (DEC-009);
+  - sus conversaciones con empresas y sus mensajes, con su texto; ya no se le puede escribir;
+  - sus invitaciones de chat;
+  - sus publicaciones (en el muro y en los grupos de carrera), que ya no se muestran a nadie desde la
+    baja, y sus comentarios;
+  - los reportes que hizo o que le hicieron, para el historial de moderación.
+- **Motivo:** las empresas y la escuela conservan el historial completo; con saber que el autor se dio de
+  baja basta.
+- **Alternativas descartadas:** borrar todo lo que escribió; borrar sus publicaciones (se recomendó
+  porque nadie las vuelve a ver, pero se prefirió conservar todo).
+- **Reglas afectadas:** RN-CTA-12, RN-CTA-19. Resuelve HZ-37 y HZ-65 (las relaciones que impedían el
+  borrado ahora dejan el registro sin autor).
+
+### DEC-081 · La cuenta dada de baja se borra al terminar el último día que promete el aviso
+- **Fecha:** 2026-11-05 · **Decidió:** PM · **Estado:** Vigente
+- **Pregunta:** — (HZ-89)
+- **Decisión:** el aviso de la baja dice «tienes hasta el día X»; la cuenta se borra en la corrida de la
+  tarea diaria del día siguiente, así que el estudiante puede reactivarla durante todo el día X, en hora
+  de Chetumal (DEC-061).
+- **Motivo:** el aviso se cumple tal como está escrito; es un cambio de una línea.
+- **Alternativas descartadas:** cambiar el texto para que diga el día anterior.
+- **Reglas afectadas:** RN-CTA-19. Resuelve HZ-89.
+
 ## Acuerdos heredados por ratificar
 
 Acuerdos registrados por el equipo antes de este spec, en `LINEA_BASE_UX.md` y `LINEA_BASE_EMPRESA.md`
