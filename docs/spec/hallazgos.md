@@ -18,8 +18,8 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | ID | Sev. | Etapa | Dominio | Hallazgo | Decisión | Jira |
 |---|---|---|---|---|---|---|
 | HZ-01 | 🔴 Crítico | 0 | CTA/EMP | Las empresas no pueden registrarse con su correo | ✅ DEC-005 | KAN-32 ✅ |
-| HZ-02 | 🔴 Crítico | 0 | NOT | Ningún cron está programado | ✅ DEC-052 | KAN-28 🟠, KAN-29 |
-| HZ-03 | 🔴 Crítico | 0 | GEN | Las migraciones no reflejan la base de datos | — | KAN-26 🟠 |
+| HZ-02 | 🔴 Crítico | 0 | NOT | Ningún cron está programado | ✅ DEC-052 | KAN-28 ✅, KAN-53 (producción), KAN-29 |
+| HZ-03 | 🔴 Crítico | 0 | GEN | Las migraciones no reflejan la base de datos | — | KAN-26 ✅, KAN-53 (producción) |
 | HZ-04 | 🟠 Alto | 0 | POS | El estudiante recibe notas internas y datos privados de la empresa | — | KAN-42 |
 | HZ-05 | 🟠 Alto | 0 | CTA | Secretos con valor de respaldo en el código | — | KAN-31 ✅ |
 | HZ-06 | 🟠 Alto | 0 | CTA | El código de verificación no limita intentos | ✅ DEC-007 | KAN-52 ✅ |
@@ -35,7 +35,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-16 | 🟡 Medio | 0 | POS | El CV se copia completo en cada postulación y viaja al navegador | ✅ DEC-042 | KAN-42 |
 | HZ-17 | ⚪ Bajo | 0 | GEN | Rutas de prueba públicas y archivos sin uso versionados | ✅ DEC-058 (`/tv` se queda; `/test-slide` se retira) | KAN-30 ✅ |
 | HZ-18 | ⚪ Bajo | 0 | ADM | Detalles del panel admin (ruta inexistente, pestaña inválida, sin paginación) | ✅ DEC-046 (tarjeta de vacantes) | KAN-47 |
-| HZ-19 | ⚪ Bajo | 0 | ADM | Permisos de superadmin incompletos y contraseña por defecto del admin | ✅ DEC-048 | KAN-31 🟠, KAN-47 |
+| HZ-19 | ⚪ Bajo | 0 | ADM | Permisos de superadmin incompletos y contraseña por defecto del admin | ✅ DEC-048 | KAN-31 ✅, KAN-53 (contraseña en producción), KAN-47 |
 | HZ-20 | ⚪ Bajo | 0 | CTA | La contraseña queda en `sessionStorage` durante el registro | — | KAN-32 ✅ |
 | HZ-21 | ⚪ Bajo | 0 | CTA | Configuración valida la matrícula pero no la guarda | ✅ DEC-013 (solo la escuela la corrige) | KAN-35 |
 | HZ-22 | 🟠 Alto | 2 | GEN | El panel del estudiante depende de comunidad y chat | DEC-058 (se define después) | — |
