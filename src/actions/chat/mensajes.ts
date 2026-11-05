@@ -15,6 +15,11 @@ import {
     SELECT_VISIBILIDAD_PERFIL,
 } from "@/lib/cuentas/visibilidad";
 
+// HZ-99: del documento adjunto, el navegador solo recibe sus datos; el archivo se baja por
+// /api/chat/documentos/[id]/descargar, que revisa el permiso y que la cuenta se muestre.
+const SELECT_DOCUMENTO_EN_MENSAJE = {
+    id: true, tipo: true, titulo: true, archivoNombre: true, archivoMime: true, archivoPesoBytes: true,
+} as const;
 
 export interface EnviarMensajeInput {
     conversacionId: number;
@@ -62,7 +67,7 @@ export async function enviarMensajeAction(input: EnviarMensajeInput) {
         include: {
             documentoPermiso: {
                 include: {
-                    documento: true
+                    documento: { select: SELECT_DOCUMENTO_EN_MENSAJE }
                 }
             }
         }
@@ -163,7 +168,7 @@ export async function enviarMensajeAction(input: EnviarMensajeInput) {
                 include: {
                     documentoPermiso: {
                         include: {
-                            documento: true
+                            documento: { select: SELECT_DOCUMENTO_EN_MENSAJE }
                         }
                     }
                 }
@@ -233,7 +238,12 @@ export async function enviarMensajeAction(input: EnviarMensajeInput) {
                     const ultimaAct = destinatario.ultimaLecturaAt;
                     const estaEnLinea = Boolean(ultimaAct && (Date.now() - new Date(ultimaAct).getTime() < 60000));
 
-                    if (!estaEnLinea) {
+                    // RN-GEN-05: si quien escribe ya no se muestra (p. ej. una empresa suspendida), el correo
+                    // no lo nombra; tampoco tiene caso llamar a una conversación que no se puede contestar.
+                    const emisorVisible = perfilVisible(
+                        conversacion.participantes.find(p => p.perfilId === perfilInfo.perfil.id)?.perfil,
+                    );
+                    if (!estaEnLinea && emisorVisible) {
                         const correoDestino = destinatario.perfil.estudiante?.usuario?.correo || destinatario.perfil.empresa?.usuario?.correo;
                         const emisorNombre = perfilInfo.tipo === "ESTUDIANTE"
                             ? `${usuario.estudiante?.nombre || "Un estudiante"} ${usuario.estudiante?.apellidoPaterno || ""}`.trim()
@@ -279,7 +289,7 @@ export async function enviarMensajeAction(input: EnviarMensajeInput) {
                 },
                 include: {
                     documentoPermiso: {
-                        include: { documento: true }
+                        include: { documento: { select: SELECT_DOCUMENTO_EN_MENSAJE } }
                     }
                 }
             });
@@ -355,7 +365,7 @@ export async function consultarMensajesDeltaAction(input: { conversacionId: numb
                 },
                 documentoPermiso: {
                     include: {
-                        documento: true
+                        documento: { select: SELECT_DOCUMENTO_EN_MENSAJE }
                     }
                 }
             }
@@ -419,7 +429,7 @@ export async function consultarMensajesDeltaAction(input: { conversacionId: numb
         // RN-GEN-05: el mensaje de una cuenta que ya no se muestra se conserva, sin su nombre ni su foto.
         mensajes: mensajes.map(m => m.emisorPerfilId === miPerfilId || perfilVisible(m.emisorPerfil)
             ? m
-            : { ...m, emisorPerfil: { id: m.emisorPerfil.id, estudiante: null, empresa: null, disponible: false } }),
+            : { ...m, documentoPermiso: null, emisorPerfil: { id: m.emisorPerfil.id, estudiante: null, empresa: null, disponible: false } }),
         // RN-GEN-05: tampoco se muestra si está en línea.
         participantes: participantes.map(({ perfil, ...p }) => ({
             ...p,

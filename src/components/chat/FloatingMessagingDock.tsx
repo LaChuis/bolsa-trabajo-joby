@@ -622,9 +622,9 @@ export function FloatingMessagingDock({ chatInicial }: FloatingMessagingDockProp
                                                                 <FileText className="w-4 h-4 shrink-0 text-teal-400" />
                                                                 <span className="text-[11px] font-medium truncate">{msg.documentoPermiso.documento?.titulo || "Documento adjunto"}</span>
                                                             </div>
-                                                            {msg.documentoPermiso.documento?.archivo_url && (
+                                                            {msg.documentoPermiso.estatus === "ACTIVO" && (
                                                                 <a
-                                                                    href={msg.documentoPermiso.documento.archivo_url}
+                                                                    href={`/api/chat/documentos/${msg.documentoPermiso.id}/descargar`}
                                                                     target="_blank"
                                                                     rel="noopener noreferrer"
                                                                     className="p-1 hover:bg-black/10 rounded transition-colors"

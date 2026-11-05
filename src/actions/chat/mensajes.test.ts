@@ -28,6 +28,7 @@ import {
 import { getUsuarioAutenticado } from "@/lib/auth/requireUser";
 import { existeBloqueoBilateral, obtenerOCrearPerfilComunidad } from "@/actions/comunidad/helpers";
 import { prisma } from "@/lib/prisma";
+import { sendEmail } from "@/lib/mail";
 import { AVISO_CUENTA_NO_DISPONIBLE } from "@/lib/cuentas/visibilidad";
 
 const MI_PERFIL = 10;
@@ -169,6 +170,25 @@ describe("mensajes de una conversación (delta)", () => {
             { perfilId: OTRO_PERFIL, ultimaLecturaSecuencia: 1, ultimaLecturaAt: null },
         ]);
     });
+
+    it("HZ-99 RN-GEN-05 los mensajes no traen el archivo, y el de una cuenta oculta tampoco su documento", async () => {
+        const documentoPermiso = { id: 4, estatus: "ACTIVO", documento: { id: 2, titulo: "CV de Ana" } };
+        vi.mocked(prisma.mensaje.findMany).mockResolvedValue([
+            { ...mensaje(1, OTRO_PERFIL, { estudiante: estudiante("DESACTIVADA"), empresa: null }), documentoPermiso },
+            { ...mensaje(2, OTRO_PERFIL, { estudiante: estudiante("ACTIVA"), empresa: null }), documentoPermiso },
+        ] as never);
+        vi.mocked(prisma.participanteConversacion.findMany).mockResolvedValue([] as never);
+
+        const res = await consultarMensajesDeltaAction({ conversacionId: 99, desdeSecuencia: 0 });
+
+        const consulta = vi.mocked(prisma.mensaje.findMany).mock.calls[0][0] as {
+            include: { documentoPermiso: { include: { documento: { select: Record<string, boolean> } } } };
+        };
+        expect(consulta.include.documentoPermiso.include.documento.select).not.toHaveProperty("archivoUrl");
+        const [oculto, visible] = res.mensajes;
+        expect(oculto.documentoPermiso).toBeNull();
+        expect(visible.documentoPermiso).toEqual(documentoPermiso);
+    });
 });
 
 describe("enviar mensaje", () => {
@@ -220,5 +240,40 @@ describe("enviar mensaje", () => {
 
         expect(res).toMatchObject({ success: true, duplicado: false });
         expect(prisma.$transaction).toHaveBeenCalledOnce();
+    });
+
+    describe("correo de mensaje nuevo", () => {
+        const destinatarioFueraDeLinea = [{
+            perfilId: OTRO_PERFIL, ultimaLecturaAt: null,
+            perfil: { estudiante: { usuario: { correo: "ana@utchetumal.edu.mx" } }, empresa: null },
+        }];
+
+        beforeEach(() => {
+            vi.mocked(prisma.$transaction).mockResolvedValue({ id: 5, secuencia: 4, cuerpo: "Hola" } as never);
+            vi.mocked(prisma.participanteConversacion.findMany).mockResolvedValue(destinatarioFueraDeLinea as never);
+        });
+
+        it("RN-GEN-05 si quien escribe ya no se muestra, no se manda el correo con su nombre", async () => {
+            const conv = conversacion({ estudiante: estudiante("ACTIVA"), empresa: null });
+            conv.participantes[0].perfil = { estudiante: null, empresa: empresa("SUSPENDIDA") };
+            vi.mocked(prisma.conversacion.findUnique).mockResolvedValue(conv as never);
+
+            const res = await enviarMensajeAction({ conversacionId: 99, cuerpo: "Hola", claveIdempotencia: "k2" });
+
+            expect(res).toMatchObject({ success: true });
+            expect(sendEmail).not.toHaveBeenCalled();
+        });
+
+        it("si quien escribe se muestra, el correo sale con su nombre", async () => {
+            vi.mocked(prisma.conversacion.findUnique).mockResolvedValue(
+                conversacion({ estudiante: estudiante("ACTIVA"), empresa: null }) as never,
+            );
+
+            await enviarMensajeAction({ conversacionId: 99, cuerpo: "Hola", claveIdempotencia: "k3" });
+
+            expect(sendEmail).toHaveBeenCalledWith(expect.objectContaining({
+                to: "ana@utchetumal.edu.mx", subject: expect.stringContaining("Mi empresa"),
+            }));
+        });
     });
 });
