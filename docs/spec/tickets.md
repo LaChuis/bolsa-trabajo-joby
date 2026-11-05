@@ -2,15 +2,16 @@
 
 Lista de tickets para terminar el MVP, sacada de las reglas aprobadas (`01` a `08`) y de
 [`hallazgos.md`](hallazgos.md). Cada ticket encierra una funcionalidad completa, con todas sus reglas y
-hallazgos (DEC-077). Se crearon en Jira (proyecto **KAN**) el 2026-10-30, de KAN-26 a KAN-52, y el 28 el
-2026-11-05, como KAN-53. La clave de cada uno está en la columna **Jira** de su sección y en la de
+hallazgos (DEC-077). Se crearon en Jira (proyecto **KAN**) el 2026-10-30, de KAN-26 a KAN-52; el 28 y el
+29, el 2026-11-05, como KAN-53 y KAN-54. La clave de cada uno está en la columna **Jira** de su sección y en la de
 `hallazgos.md`.
 
-- **Total:** 28 tickets. Los 27 primeros cubren las 84 reglas con trabajo pendiente y los hallazgos que
-  ya tienen decisión; el 28 (2026-11-03) junta los pasos en producción de los que ya están en `develop`.
+- **Total:** 29 tickets. Los 27 primeros cubren las 84 reglas con trabajo pendiente y los hallazgos que
+  ya tienen decisión; el 28 (2026-11-03) junta los pasos en producción de los que ya están en `develop`, y
+  el 29 (2026-11-05), tres fallas de pantalla de la prueba visual de ese día.
   Lo que espera una pregunta abierta o se define después está en [Pendientes](#pendientes).
 - **Números:** del 1 al 27, el ticket N es KAN-(25 + N); por ejemplo, el 1 es KAN-26 y el 27 es KAN-52. El 28
-  es KAN-53.
+  es KAN-53 y el 29, KAN-54.
   No indican orden: el orden está en el [reparto](#reparto-por-sección).
 - **Sin fechas:** no hay fecha límite ni plan obligatorio (DEC-077).
 - **Estado (2026-11-05):** en `develop` están el 1 (MR !15), el 2 (!20), el 3 (!17), el 5 (!16), el 6 (!18),
@@ -77,7 +78,7 @@ En Jira cada ticket es un ticket normal (Historia o Tarea), sin subtareas. KAN t
 | Fila | Empieza con | Sigue con | Después |
 |---|---|---|---|
 | Base y arquitectura (PM) | 1 ✅, 2 ✅ | 4, 5 ✅, 3 ✅, 28 (producción) | 18, 19 y, al final, 23 |
-| Cuentas | 6 ✅, 7 ✅ | 27 ✅, 20 ✅, 8 ✅, 9 ✅, 10 ✅ | 24 |
+| Cuentas | 6 ✅, 7 ✅ | 27 ✅, 20 ✅, 8 ✅, 9 ✅, 10 ✅, 29 | 24 |
 | Empresa | 13, 11 | 12 | 14, 22 |
 | Vacante y postulación | 25, 26 | 15, 16, 17 | 21 |
 
@@ -124,8 +125,9 @@ Si son tres personas, la fila de vacante y postulación la toma quien termine pr
 | 26 | [Postulación] Para postular solo se pide lo necesario | RN-POS-01, RN-POS-02, RN-POS-16 · DEC-039, DEC-044 | HZ-09, HZ-40, HZ-85, HZ-54 (texto de "Acerca de") | [Redactado completo](#tickets-redactados-completos) | KAN-51 |
 | 15 | [Vacante] Crear, editar y eliminar vacantes con sus límites | RN-VAC-01, RN-VAC-02, RN-VAC-03, RN-VAC-08, RN-VAC-09, RN-VAC-11 | HZ-42, HZ-88 | Usa la hora de Chetumal del 2 y los permisos del 12 | KAN-40 |
 | 16 | [Postulación] Seleccionar a un candidato: sin reservas, sin chat y sin experiencias automáticas | RN-POS-08, RN-POS-09, RN-POS-11, RN-POS-13, RN-POS-15, RN-VAC-10 (retirada: su código se deja de usar, DEC-024) · DEC-024, DEC-037, DEC-065 | HZ-13, HZ-23, HZ-33, HZ-59, HZ-61, HZ-64, HZ-79, HZ-54 (correo con "EN_REVISION"), HZ-90 | Las plazas se dejan de usar, sin borrar su código (DEC-024). Agrega el teléfono del estudiante: cambia la base, con su migración | KAN-41 |
-| 17 | [Postulación] Lo que ve cada lado de una postulación | RN-POS-05, RN-POS-12, RN-POS-14 · DEC-042 | HZ-04, HZ-15, HZ-16, HZ-58, HZ-62, HZ-66, HZ-67, HZ-81 | Guarda el CV una sola vez: cambia la base, con su migración. Incluye el generador de CV, que no usa IA | KAN-42 |
+| 17 | [Postulación] Lo que ve cada lado de una postulación | RN-POS-05, RN-POS-12, RN-POS-14 · DEC-042 | HZ-04, HZ-15, HZ-16, HZ-58, HZ-62, HZ-67, HZ-81 | Guarda el CV una sola vez: cambia la base, con su migración. Incluye el generador de CV, que no usa IA. HZ-66 pasó al 29 | KAN-42 |
 | 21 | [Escuela] Ver todas las vacantes y retirar una | RN-ADM-06, RN-VAC-12 | HZ-44 (vacantes) | Reutiliza el cierre del 25. Si guarda el motivo y el admin en la base, esa parte va con su migración | KAN-46 |
+| 29 | [Postulación] El registro no se envía solo, la vacante muestra el estado real de la postulación y el modal de estadía se puede enviar | RN-POS-03, RN-POS-04, RN-CTA-07 · DEC-038 | HZ-66, HZ-100, HZ-101 | Sin cambios en la base. Toca `PostularButton`, igual que el 26: quien lo tome actualiza su rama después de este | KAN-54 |
 
 ### Avisos
 
@@ -437,7 +439,7 @@ ticket los confirma con el PM antes de esa parte, y la respuesta se anota en el 
 | 14 | Ocultar los enlaces internos a empresas no aprobadas (muro, tarjetas de logro; DEC-027). HZ-49 solo se mitiga mientras `decodeId` acepte números. |
 | 15 | Texto del error para una fecha fuera de "mañana a 90 días". ¿`/tv` también lleva `noindex`? |
 | 16 | Dónde va el campo de teléfono del estudiante en su perfil y qué formato acepta. Título del aviso de selección en la campana. |
-| 17 | Etiqueta de los mensajes de Joby en la tarjeta. Texto del botón para una postulación cancelada cuando ya pasaron sus 5 minutos. ¿Se borran los CV que ya nadie usa? |
+| 17 | Etiqueta de los mensajes de Joby en la tarjeta. ¿Se borran los CV que ya nadie usa? (El texto del botón para una postulación cancelada pasó al 29.) |
 | 18 | En la campana de la empresa, ¿"no ha visto" es "sigue en Enviada" o "no vista en la campana"? En el resumen diario, ¿"nueva" es la que terminó sus 5 minutos desde la corrida anterior? ¿Los correos de experiencias se quitan o se quedan (DEC-058)? ¿Un admin desactivado sigue recibiendo correos? |
 | 19 | Límite de envíos del Centro de ayuda: cuántos, en qué periodo, por correo o por conexión, y qué mensaje se muestra (DEC-066). ¿Marcar una consulta como atendida va a la bitácora del 22? |
 | 20 | **Respuesta (PM, 2026-11-04):** al entrar o con la sesión cortada: «Tu cuenta está desactivada. Si crees que es un error, comunícate con Vinculación de la UT Chetumal.», sin mostrar el motivo. Candidatos de una empresa desactivada: «Esta vacante se cerró y tu postulación ya no continuará. Gracias por tu interés; sigue explorando otras vacantes en Joby.» (desactivar es lo definitivo; la suspensión temporal tiene su propio aviso, DEC-026). Correo al desactivar y al reactivar, sin el motivo. En comunidad, sus publicaciones se ocultan y sus comentarios en publicaciones de otros quedan como "Usuario no disponible". **Provisionales (KAN-45):** el texto de los dos correos, el aviso a la empresa de un seleccionado («La persona que seleccionaste para «…» ya no está disponible en Joby.») y «Tu sesión se cerró. Si cambiaste tu contraseña, entra con la nueva.». También es provisional «Esta cuenta ya no está disponible.», la respuesta al intentar seguir, conectar, invitar, escribir o comentar a una cuenta oculta (RN-GEN-05). **Para el PM (RN-GEN-05):** (1) los testimonios de un estudiante oculto se ocultan, también si eran anónimos, y salen de los promedios de la empresa; (2) una empresa suspendida o con cambios pedidos todavía comenta y escribe en sus conversaciones; los demás la ven como "Usuario no disponible", no le pueden contestar y no reciben correo de esos mensajes: ¿se le impide participar?; (3) la empresa ya no ve en el chat, ni descarga, los documentos de un estudiante oculto, ni abre la evidencia de sus experiencias; (4) los recordatorios de acreditación a una empresa oculta siguen saliendo, porque si se bloquean el estudiante pierde la acreditación automática; (5) la empresa todavía puede otorgar o rechazar la insignia pendiente de un estudiante oculto, que ve como "Usuario no disponible"; (6) las invitaciones de chat enviadas a un estudiante oculto desaparecen de la lista de la empresa; (7) ¿reactivar a quien había pedido su baja la devuelve a la baja? Hoy queda activa; (8) las notificaciones, los mensajes automáticos del chat y las publicaciones de logro guardan nombres en su texto: ¿se reescriben al ocultar la cuenta? Hoy solo se enmascara quién generó la notificación, y ya no se puede presumir un logro con una empresa oculta. |
@@ -447,6 +449,7 @@ ticket los confirma con el PM antes de esa parte, y la respuesta se anota en el 
 | 24 | Si alguien que no es estudiante verifica su código desde la app, ¿se verifica la cuenta sin darle sesión o se rechaza? ¿Se quiere versión iOS o publicar en tiendas? Sin chat ni comunidad, la app queda casi vacía. |
 | 25 | El texto del mensaje al cerrar una vacante: se usa el de hoy salvo que el PM elija otro. |
 | 27 | **Avance (KAN-52, 2026-11-04):** se usan textos provisionales. Login bloqueado: «Demasiados intentos fallidos. Espera N minutos para volver a intentarlo.» y «Esta cuenta está bloqueada por demasiados intentos fallidos. Vuelve a intentarlo en N minutos o restablece tu contraseña para entrar.». Correo al dueño: «Bloqueamos el acceso a tu cuenta por 1 hora», con un botón a cambiar la contraseña. Código: «El código dejó de servir después de 5 intentos. Pide uno nuevo.» y «Te quedan N intentos.». Sin acceso a la pantalla del código: «Inicia sesión para terminar de verificar tu correo.». Tras el cuarto reenvío: «Ya pediste varios códigos seguidos. Podrás pedir otro en N horas.». Correos con el código: «Si no fuiste tú, ignora este correo. Sin este código nadie puede activar la cuenta.». **Respuesta (PM, 2026-11-04):** tras el cuarto reenvío se esperan 24 horas y la espera vuelve a empezar (DEC-078). El botón del correo lleva a iniciar sesión y los correos dicen «Si no fuiste tú, ignora este correo» (DEC-079, HZ-97). Siguen por confirmar los demás textos. |
+| 29 | Texto del botón de la vacante para una postulación cancelada cuando ya pasaron sus 5 minutos (antes en el 17). **Provisionales (KAN-54):** el botón dice «Postulación cancelada» y debajo «Ya no puedes volver a postularte a esta vacante.». Para lo cancelado con la cuenta, el mismo botón y el aviso que ya da la acción: «Esta postulación se canceló cuando se cerró tu cuenta y ya no se puede volver a enviar.» |
 
 ## Pendientes
 

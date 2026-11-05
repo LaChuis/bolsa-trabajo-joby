@@ -104,6 +104,9 @@ function RegistroContent() {
     const [isNavigating, setIsNavigating] = useState(false)
     const [modalResumenLegalOpen, setModalResumenLegalOpen] = useState(false)
     const lastActionTime = useRef<number>(0)
+    // HZ-100: al llegar al último paso, el foco pasa a su título (el botón "Continuar" deja la página)
+    const tituloUltimoPaso = useRef<HTMLHeadingElement>(null)
+    const enfocarUltimoPaso = useRef(false)
     const router = useRouter()
 
     const isEmpresa = tipoRegistro === "empresa"
@@ -194,11 +197,23 @@ function RegistroContent() {
             if (pasoActual < PASOS.length) {
                 const camposSiguientePaso = PASOS[pasoActual].campos as string[]
                 clearErrors(camposSiguientePaso)
+                if (pasoActual + 1 === PASOS.length) {
+                    // HZ-100: "Finalizar y Crear Cuenta" aparece donde estaba "Continuar". El freno de
+                    // manejarSubmit descarta el segundo clic de un doble clic, que caería sobre él.
+                    lastActionTime.current = Date.now()
+                    enfocarUltimoPaso.current = true
+                }
                 setPasoActual(prev => prev + 1)
             }
         }
         setIsNavigating(false);
     }
+
+    useEffect(() => {
+        if (!enfocarUltimoPaso.current) return
+        enfocarUltimoPaso.current = false
+        tituloUltimoPaso.current?.focus()
+    }, [pasoActual])
 
     const retrocederPaso = () => {
         if (pasoActual > 1) setPasoActual(prev => prev - 1)
@@ -554,7 +569,7 @@ function RegistroContent() {
                         {!isEmpresa && (
                             <div className={`space-y-5 animate-in fade-in duration-300 ${pasoActual === 3 ? "" : "hidden"}`}>
                                 <div className="space-y-1 pb-2 border-b border-slate-100">
-                                    <h2 className="text-base font-bold text-slate-900">Perfil Académico y Privacidad</h2>
+                                    <h2 ref={tituloUltimoPaso} tabIndex={-1} className="text-base font-bold text-slate-900 outline-none">Perfil Académico y Privacidad</h2>
                                     <p className="text-xs text-slate-500">Selecciona tu carrera y define tus preferencias de privacidad.</p>
                                 </div>
 
@@ -679,7 +694,7 @@ function RegistroContent() {
                         {isEmpresa && (
                             <div className={`space-y-5 animate-in fade-in duration-300 ${pasoActual === 2 ? "" : "hidden"}`}>
                                 <div className="space-y-1 pb-2 border-b border-slate-100">
-                                    <h2 className="text-base font-bold text-slate-900">Datos Corporativos y Privacidad</h2>
+                                    <h2 ref={tituloUltimoPaso} tabIndex={-1} className="text-base font-bold text-slate-900 outline-none">Datos Corporativos y Privacidad</h2>
                                     <p className="text-xs text-slate-500">Información para validar la legalidad de la empresa y contacto de reclutamiento.</p>
                                 </div>
 
@@ -800,8 +815,12 @@ function RegistroContent() {
                                 <ArrowLeft className="w-4 h-4 mr-1.5" /> Atrás
                             </Button>
 
+                            {/* HZ-100: con su propia `key` cada uno es otro elemento. Si React reutilizara el
+                                de "Continuar", al llegar al último paso se volvería de enviar durante el mismo
+                                clic y crearía la cuenta sin mostrar ese paso. */}
                             {pasoActual < PASOS.length ? (
                                 <Button
+                                    key="continuar"
                                     type="button"
                                     onClick={avanzarPaso}
                                     disabled={isNavigating}
@@ -815,6 +834,7 @@ function RegistroContent() {
                                 </Button>
                             ) : (
                                 <Button
+                                    key="finalizar"
                                     type="submit"
                                     disabled={
                                         isNavigating || 

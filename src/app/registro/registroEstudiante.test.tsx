@@ -70,6 +70,47 @@ describe("registro de estudiante, paso 2 (RN-CTA-20)", () => {
         expect(soltar.defaultPrevented).toBe(true);
     });
 
+    it("HZ-100 al pasar al paso 3, el «Continuar» del clic deja la página y no se vuelve el botón de enviar", async () => {
+        // En el navegador el paso cambia durante el mismo clic; si el botón fuera el mismo elemento, ya de
+        // enviar, ese clic crearía la cuenta sin mostrar el paso 3. jsdom no reproduce ese orden, así que se
+        // comprueba que son elementos distintos.
+        await llegarAlPaso2();
+        escribir("matriculaConfirmacion", "2300012345");
+        const continuar = screen.getByRole("button", { name: /Continuar/ });
+        fireEvent.click(continuar);
+
+        const finalizar = await screen.findByRole("button", { name: "Finalizar y Crear Cuenta" });
+        expect(finalizar).not.toBe(continuar);
+        expect(continuar.isConnected).toBe(false);
+        expect(continuar).toHaveAttribute("type", "button");
+        expect(mocks.registrarEstudiante).not.toHaveBeenCalled();
+    });
+
+    it("HZ-100 con el paso 3 ya lleno, un doble clic en «Continuar» no crea la cuenta y el foco va al paso 3", async () => {
+        await llegarAlPaso2();
+        escribir("matriculaConfirmacion", "2300012345");
+        fireEvent.click(screen.getByRole("button", { name: /Continuar/ }));
+        await screen.findByRole("button", { name: "Finalizar y Crear Cuenta" });
+        escribir("carreraId", "8");
+        escribir("periodo_academico", "5");
+        fireEvent.click(document.getElementById("aceptaTerminosEstudiante")!);
+        fireEvent.click(screen.getByRole("button", { name: /Atrás/ }));
+
+        fireEvent.click(await screen.findByRole("button", { name: /Continuar/ }));
+        const finalizar = await screen.findByRole("button", { name: "Finalizar y Crear Cuenta" });
+        await waitFor(() => expect(finalizar).toBeEnabled());
+        fireEvent.click(finalizar); // el segundo clic del doble clic cae sobre «Finalizar»
+
+        await new Promise((resolver) => setTimeout(resolver, 50));
+        expect(mocks.registrarEstudiante).not.toHaveBeenCalled();
+        expect(document.activeElement).toHaveTextContent("Perfil Académico y Privacidad");
+
+        // Un clic hecho a propósito, ya con el paso 3 a la vista, sí crea la cuenta
+        await new Promise((resolver) => setTimeout(resolver, 650));
+        fireEvent.click(finalizar);
+        await waitFor(() => expect(mocks.registrarEstudiante).toHaveBeenCalledTimes(1));
+    });
+
     it("RN-CTA-20 con la misma matrícula avanza al paso 3", async () => {
         await llegarAlPaso2();
         escribir("matriculaConfirmacion", "2300012345");

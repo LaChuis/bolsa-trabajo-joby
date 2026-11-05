@@ -82,7 +82,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-63 | 🟠 Alto | 0 | GEN | El perfil público de la empresa muestra nombre y foto de estudiantes sin respetar su visibilidad en Internet | — | KAN-39 |
 | HZ-64 | 🟠 Alto | 3-4 | POS | La empresa no tiene ningún dato de contacto del estudiante fuera del chat | ✅ DEC-037 | KAN-41 |
 | HZ-65 | 🟠 Alto | 0 | CTA | El borrado definitivo de un estudiante con chat o invitaciones fallaría (duplicado de HZ-37) | DEC-080 | KAN-28 🟠, KAN-34 ✅ |
-| HZ-66 | ⚪ Bajo | 0 | POS | Tras cancelar dentro de la gracia, la vacante muestra "Solicitud Enviada con Éxito" | ✅ DEC-038 | KAN-42 |
+| HZ-66 | ⚪ Bajo | 0 | POS | Con una postulación cancelada, la vacante muestra "Solicitud Enviada con Éxito" | ✅ DEC-038 | KAN-54 ✅ |
 | HZ-67 | ⚪ Bajo | 0 | POS | "Mensaje de la empresa" muestra textos del sistema y del estudiante | ✅ DEC-031 | KAN-42 |
 | HZ-68 | 🟠 Alto | 0 | ADM/NOT | Las consultas del Centro de ayuda no le llegan a nadie | ✅ DEC-056 · límite de envíos pendiente (DEC-066) | KAN-44 |
 | HZ-69 | ⚪ Bajo | 2 | GEN | Controles de comunidad que no hacen lo que dicen | DEC-049 · DEC-058 (se define después) | — |
@@ -116,6 +116,9 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-97 | 🟡 Medio | 0 | CTA | Alguien puede registrar el correo de otra persona con su propia contraseña | ✅ DEC-079 | KAN-52 ✅ |
 | HZ-98 | ⚪ Bajo | 0 | CTA | Cambiar la contraseña y darse de baja revisan la contraseña sin límite de intentos | — | — |
 | HZ-99 | 🟡 Medio | 2 | GEN | Los mensajes del chat mandan el documento completo al navegador | — | KAN-45 ✅ |
+| HZ-100 | 🟡 Medio | 0 | CTA | Al volver al paso 2 del registro, «Continuar» crea la cuenta sin mostrar el paso 3 | — | KAN-54 ✅ |
+| HZ-101 | 🟡 Medio | 0 | POS | En una vacante de estadía, el modal para postularse no cabe en la pantalla y no se desplaza | — | KAN-54 ✅ |
+| HZ-102 | ⚪ Bajo | 0 | CTA | El panel del estudiante falla una vez si su perfil llega al 100 % sin marcarse | — | — |
 
 ---
 
@@ -469,13 +472,20 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 - **Resuelto en parte (2026-11-03, KAN-28):** el borrado de las cuentas dadas de baja ya no se detiene en el primer error: cada cuenta se borra por separado y las demás siguen. Qué se borra y las relaciones que lo bloquean siguen en KAN-34.
 - **Resuelto (2026-11-05, KAN-34):** las relaciones `Restrict` que impedían borrar la cuenta ahora dejan el registro sin autor (`SET NULL`), y los permisos de sus documentos se borran (migración `kan34_baja_conserva_historial`, DEC-080). Antes de borrar, la tarea deja sin autor, en instrucciones aparte, mensajes, invitaciones, publicaciones, comentarios y reportes: en una sola cascada, PostgreSQL rechazaba el borrado al poner en null dos llaves de la misma fila de `Mensaje`. Los reportes sobre su testimonio se desligan antes, porque el testimonio se borra en cascada y su llave impedía el borrado (lo encontró la revisión). Se comprobó contra PostgreSQL con un estudiante con chat, documento compartido, publicación, comentario, reportes, un testimonio reportado y reacciones (`src/lib/cuentas/baja.integration.test.ts`).
 
-### HZ-66 · Tras cancelar dentro de la gracia, la vacante muestra "Solicitud Enviada con Éxito"
+### HZ-66 · Con una postulación cancelada, la vacante muestra "Solicitud Enviada con Éxito"
 - **Severidad:** ⚪ Bajo · **Verificado**
 - **Evidencia:** `src/app/perfil-publico-empresa/[id]/page.tsx:219-227` marca `yaPostulado` con
   cualquier postulación, incluida una CANCELADA, y el botón queda desactivado con ese texto
   (`src/components/PostularButton.tsx:75-84`), aunque el servidor permite volver a postular dentro de la
   gracia (`src/actions/postulaciones.ts:93`).
-- **Ticket:** `[HZ-66] El botón de postular refleja una postulación cancelada`
+- **También (2026-11-05, prueba visual):** desde KAN-34 y KAN-45 pasa igual con lo que se canceló con la
+  baja o la desactivación de la cuenta, que ya no se puede volver a enviar.
+- **Ticket:** KAN-54 (antes en KAN-42).
+- **Resuelto (2026-11-05, KAN-54):** `estadoBotonPostular` (`src/lib/reglasPostulacion.ts`) decide el
+  botón con la misma regla que la acción de postular. Lo cancelado dentro de la gracia se puede volver a
+  enviar desde la vacante. Pasada la gracia dice «Postulación cancelada» con «Ya no puedes volver a
+  postularte a esta vacante.», y lo cancelado con la cuenta, con el aviso de la cuenta. «Postulación
+  cancelada» y el texto de debajo son provisionales (ticket 29 en `tickets.md`).
 
 ### HZ-67 · "Mensaje de la empresa" muestra textos del sistema y del estudiante
 - **Severidad:** ⚪ Bajo · **Verificado**
@@ -702,6 +712,38 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
   - Los mensajes traen solo el título, el nombre, el tipo y el tamaño (`SELECT_DOCUMENTO_EN_MENSAJE`).
   - El chat flotante descarga por `/api/chat/documentos/[id]/descargar`, igual que la bandeja.
   - El mensaje de una cuenta oculta llega sin documento.
+
+### HZ-100 · Al volver al paso 2 del registro, «Continuar» crea la cuenta sin mostrar el paso 3
+- **Severidad:** 🟡 Medio · **Verificado en el navegador** (2026-11-05, prueba visual; dos de dos veces)
+- **Evidencia:** `src/app/registro/page.tsx:803-837`. «Continuar» y «Finalizar y Crear Cuenta» están en
+  la misma posición de un ternario y React reutilizaba el mismo `<button>`. El clic en «Continuar» pasa al
+  último paso mientras dura el clic, el botón ya es `type="submit"` y el navegador envía el formulario.
+- **Cuándo pasa:** con el paso 3 ya lleno, por ejemplo al regresar porque la matrícula ya estaba
+  registrada. En el registro de empresa no pasa con un solo clic, porque su paso 1 consulta el correo en
+  el servidor antes de avanzar. Con un doble clic sí pasaba en los dos: el segundo clic caía sobre
+  «Finalizar y Crear Cuenta», que aparece en el mismo lugar (revisión de KAN-54).
+- **Resuelto (2026-11-05, KAN-54):** cada botón lleva su `key`, así React pone uno nuevo y el del clic ya
+  no envía nada. Al llegar al último paso, el freno de 600 ms que ya tenía el envío descarta el segundo
+  clic de un doble clic, y el foco pasa al título del paso.
+
+### HZ-101 · En una vacante de estadía, el modal para postularse no cabe en la pantalla y no se desplaza
+- **Severidad:** 🟡 Medio · **Verificado en el navegador** (2026-11-05, prueba visual)
+- **Evidencia:** `src/components/ModalPostulacion.tsx:83-84`: el panel tenía `overflow-hidden` y no tenía
+  alto máximo. Con el aviso de estadía mide más que una ventana de 663 px de alto: «Confirmar y Enviar
+  Postulación» quedaba cortado abajo y la rueda del ratón no movía el modal. En un celular, igual.
+- **Resuelto (2026-11-05, KAN-54):** el panel no pasa del alto de la pantalla, el encabezado queda fijo y
+  el formulario se desplaza por dentro. Vale también para «Editar Postulación».
+
+### HZ-102 · El panel del estudiante falla una vez si su perfil llega al 100 % sin marcarse
+- **Severidad:** ⚪ Bajo · **Verificado en el navegador** (2026-11-05, prueba de KAN-54)
+- **Evidencia:** el layout del estudiante llama a `obtenerEstudianteYSincronizarHito`
+  (`src/app/(dashboard)/layout.tsx:23`). Si el perfil está al 100 % sin `perfil_completado_at`, guarda
+  la fecha y llama a `revalidatePath` mientras se pinta la página (`src/lib/syncPerfilEstudiante.ts:7`),
+  lo que Next no permite: la página responde con error 500. La fecha ya quedó guardada, así que la
+  siguiente carga funciona. `src/app/(dashboard)/inicio/page.tsx:57` hace lo mismo.
+- **Cuándo pasa:** cuando el perfil se completa por un camino que no marca la fecha, por ejemplo
+  importarlo con IA (`src/app/api/perfil/importar-ia/route.ts`, que solo llama a `revalidatePath`). Las
+  acciones del perfil sí la marcan (`src/actions/perfil/_shared.ts`).
 
 ## Etapa 2 · Funciones extra (congelar o definir después, DEC-058)
 
