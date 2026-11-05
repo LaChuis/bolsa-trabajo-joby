@@ -17,8 +17,8 @@ const boundary = vi.hoisted(() => {
         user: { findUnique: vi.fn(), update: vi.fn(), updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
         estudiante: { update: vi.fn(), findFirst: vi.fn() },
         carrera: { findUnique: vi.fn() },
-        postulacion: { deleteMany: vi.fn() },
-        asignacionPlaza: { findMany: vi.fn().mockResolvedValue([]) },
+        postulacion: { findMany: vi.fn().mockResolvedValue([]), updateMany: vi.fn(), deleteMany: vi.fn() },
+        asignacionPlaza: { findMany: vi.fn().mockResolvedValue([]), deleteMany: vi.fn() },
         proyecto: { create: vi.fn(), update: vi.fn(), delete: vi.fn() },
         experiencia: { create: vi.fn(), update: vi.fn(), delete: vi.fn() },
         educacionExtra: { create: vi.fn(), update: vi.fn(), delete: vi.fn() },
@@ -161,17 +161,18 @@ describe("suspenderCuentaEstudiante", () => {
         expect(await suspenderCuentaEstudiante({ passwordActual: "" })).toEqual({ error: "La contraseña es requerida para confirmar" });
     });
 
-    it("rechaza contraseña incorrecta sin borrar nada", async () => {
+    it("rechaza contraseña incorrecta sin tocar nada", async () => {
         vi.mocked(bcrypt.compare).mockResolvedValue(false as never);
         const res = await suspenderCuentaEstudiante({ passwordActual: "mala" });
         expect(res).toEqual({ error: "La contraseña actual es incorrecta" });
-        expect(prisma.postulacion.deleteMany).not.toHaveBeenCalled();
+        expect(prisma.postulacion.findMany).not.toHaveBeenCalled();
     });
 
-    it("borra postulaciones y programa la eliminación en el camino feliz", async () => {
+    it("RN-CTA-12 no borra postulaciones y programa la eliminación en el camino feliz", async () => {
         const res = await suspenderCuentaEstudiante({ passwordActual: "vieja123" });
         expect(res).toEqual({ success: true });
-        expect(prisma.postulacion.deleteMany).toHaveBeenCalledWith({ where: { estudianteId: 42 } });
+        expect(prisma.postulacion.deleteMany).not.toHaveBeenCalled();
+        expect(prisma.postulacion.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ estudianteId: 42 }) }));
         expect(prisma.user.updateMany).toHaveBeenCalledTimes(1);
         const updateArg = vi.mocked(prisma.user.updateMany).mock.calls[0][0];
         expect(updateArg.data).toHaveProperty("deletedAt");

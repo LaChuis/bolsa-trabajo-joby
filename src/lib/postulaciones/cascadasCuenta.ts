@@ -2,6 +2,7 @@ import { EstadoCuenta, EstatusVacante, Prisma } from "@prisma/client";
 import { fechaLimiteVigente } from "@/lib/fechasChetumal";
 import { codigoVencido } from "@/lib/registro/registroPendiente";
 import { ErrorProcesoSeleccion, ejecutarTransaccionSeleccion } from "./transaccion";
+import { nombreEstudianteOBaja } from "@/lib/cuentas/visibilidad";
 
 export async function bloquearCuentaCascada(tx: Prisma.TransactionClient, usuarioId: number) {
     await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${usuarioId} FOR UPDATE`;
@@ -58,16 +59,17 @@ export async function omitirOutboxCuenta(tx: Prisma.TransactionClient, postulaci
 }
 
 /**
- * Suspension de cuenta del estudiante: sus postulaciones se borran, pero antes se avisa a
+ * Baja del estudiante: antes de cancelar sus postulaciones (RN-CTA-12), se avisa a
  * cada empresa donde tenia una plaza CONFIRMADA o una reserva vigente. Si la vacante estaba
  * cerrada por CUPO_CUBIERTO y la plaza liberada era confirmada, se reabre:
  * ABIERTA si la fecha sigue vigente, VENCIDA si ya paso (la empresa decide si extiende) y
  * PAUSADA si la empresa no esta APROBADA. Los candidatos ya rechazados por cupo no se tocan.
  * Requiere que bloquearCascadasCuenta ya haya bloqueado Empresa -> Vacante -> Postulacion -> Asignacion.
+ * Devuelve las postulaciones cuya empresa ya recibió este aviso.
  */
 export async function liberarPlazasPorSuspensionEstudiante(
     tx: Prisma.TransactionClient, estudianteId: number, ahora: Date,
-) {
+): Promise<number[]> {
     const asignaciones = await tx.asignacionPlaza.findMany({
         where: {
             postulacion: { estudianteId },
@@ -112,8 +114,7 @@ export async function liberarPlazasPorSuspensionEstudiante(
             }
         }
 
-        const estudiante = asignacion.postulacion.estudiante;
-        const nombre = `${estudiante.nombre} ${estudiante.apellidoPaterno}`;
+        const nombre = nombreEstudianteOBaja(asignacion.postulacion.estudiante);
         const plaza = asignacion.estatus === "CONFIRMADA" ? "su plaza confirmada" : "su reserva de plaza";
         const detalle = estatusReapertura === EstatusVacante.ABIERTA
             ? " La vacante se reabrió y vuelve a recibir postulaciones."
@@ -134,7 +135,7 @@ export async function liberarPlazasPorSuspensionEstudiante(
             ON CONFLICT ("usuarioId")
             DO UPDATE SET "revision" = "BandejaEstado"."revision" + 1, "updatedAt" = NOW()
         `;
-        // Sin postulacionId: la postulacion se borra en esta misma transaccion.
+        // Sin postulacionId: el correo no depende de la postulacion, que pasa a CANCELADA o se conserva.
         await tx.outboxEvento.create({ data: {
             tipo: "AVISO_EMPRESA", postulacionId: null,
             destinatarioEmail: empresa.usuario.correo, destinatarioNombre: empresa.nombre_comercial,
@@ -144,7 +145,7 @@ export async function liberarPlazasPorSuspensionEstudiante(
             notBefore: ahora, estado: "PENDIENTE",
         } });
     }
-    return asignaciones.length;
+    return asignaciones.map((asignacion) => asignacion.postulacionId);
 }
 
 /**

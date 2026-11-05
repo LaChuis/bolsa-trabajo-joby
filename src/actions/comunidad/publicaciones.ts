@@ -212,7 +212,7 @@ export async function establecerReaccionAction(input: {
                     data: { conteoReacciones: { increment: 1 } },
                     select: { conteoReacciones: true },
                 });
-                if (!esPropiaReaccion) {
+                if (!esPropiaReaccion && publicacion.creadoPorUsuarioId !== null) {
                     await crearNotificacion(tx, {
                         usuarioId: publicacion.creadoPorUsuarioId,
                         tipo: "REACCION_PUBLICACION",
@@ -530,7 +530,7 @@ export async function compartirPublicacionAction(input: {
                 where: { id: input.publicacionId },
                 data: { conteoCompartidos: { increment: 1 } },
             });
-            if (publicacion.creadoPorUsuarioId !== usuario.id) {
+            if (publicacion.creadoPorUsuarioId !== null && publicacion.creadoPorUsuarioId !== usuario.id) {
                 await crearNotificacion(tx, {
                     usuarioId: publicacion.creadoPorUsuarioId,
                     tipo: "COMPARTO_PUBLICACION",

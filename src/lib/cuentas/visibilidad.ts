@@ -11,6 +11,17 @@ import { CUENTA_VISIBLE, USUARIO_NO_DISPONIBLE } from "@/lib/auth/estadoCuenta";
 
 export { USUARIO_NO_DISPONIBLE };
 
+/**
+ * RN-CTA-12, RN-CTA-19 (DEC-009): cómo aparece un estudiante cuya cuenta ya se borró, en lo que se
+ * conserva (postulaciones, conversaciones, comentarios, publicaciones y reportes), sin datos personales.
+ */
+export const ESTUDIANTE_DADO_DE_BAJA = "Estudiante dado de baja";
+
+/** El nombre de un estudiante en un aviso o en su historial; si su cuenta ya se borró, ESTUDIANTE_DADO_DE_BAJA. */
+export function nombreEstudianteOBaja(estudiante: { nombre: string; apellidoPaterno: string } | null | undefined): string {
+    return estudiante ? `${estudiante.nombre} ${estudiante.apellidoPaterno}` : ESTUDIANTE_DADO_DE_BAJA;
+}
+
 /** Respuesta de una acción que intenta seguir, conectar, invitar, escribir o comentar a una cuenta oculta. */
 export const AVISO_CUENTA_NO_DISPONIBLE = "Esta cuenta ya no está disponible.";
 

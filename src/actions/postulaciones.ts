@@ -11,9 +11,10 @@ import { encodeId } from "@/lib/utils/hash";
 import { seleccionarCandidatoService } from "@/lib/postulaciones/seleccionarCandidato";
 import { transicionesPostulacionPermitidas } from "@/lib/transicionesPostulacion";
 import { limpiarIntencionPostular } from "@/lib/intentPostulacion";
-import { validarMensajePostulacion } from "@/lib/reglasPostulacion";
+import { AVISO_CANCELADA_CON_LA_CUENTA, canceladaConLaCuenta, validarMensajePostulacion } from "@/lib/reglasPostulacion";
 import { bloquearCuentaActor, bloquearPostulacion, bloquearVacante, ejecutarTransaccionSeleccion, ErrorProcesoSeleccion } from "@/lib/postulaciones/transaccion";
 import { z } from "zod";
+import { AVISO_CUENTA_NO_DISPONIBLE } from "@/lib/cuentas/visibilidad";
 
 const CINCO_MINUTOS_MS = 5 * 60 * 1000;
 const identificadorSchema = z.number().int().positive();
@@ -89,6 +90,9 @@ export async function postularVacanteAction(formData: FormData) {
             const editableHasta = new Date(postulacionExistente.editableHasta).getTime();
             const tiempoRestante = editableHasta - ahora;
 
+            // RN-POS-03: lo que se canceló con la baja (o la desactivación) de la cuenta no se vuelve a enviar
+            if (canceladaConLaCuenta(postulacionExistente)) return { error: AVISO_CANCELADA_CON_LA_CUENTA };
+
             // Si ya no está en gracia o ya fue procesada por la empresa
             if (postulacionExistente.estatus !== EstatusPostulacion.ENVIADA && postulacionExistente.estatus !== EstatusPostulacion.CANCELADA) {
                 return { error: "La empresa ya está revisando tu postulación y no es posible editarla." };
@@ -153,6 +157,7 @@ export async function postularVacanteAction(formData: FormData) {
             if (existente) await tx.$queryRaw`SELECT id FROM "Postulacion" WHERE id = ${existente.id} FOR UPDATE`;
             const postulacion = existente ? await tx.postulacion.findUnique({ where: { id: existente.id } }) : null;
             const ahora = new Date();
+            if (postulacion && canceladaConLaCuenta(postulacion)) throw new ErrorProcesoSeleccion(AVISO_CANCELADA_CON_LA_CUENTA);
             if (postulacion && postulacion.estatus !== EstatusPostulacion.ENVIADA && postulacion.estatus !== EstatusPostulacion.CANCELADA) {
                 throw new ErrorProcesoSeleccion("La empresa ya está revisando tu postulación y no es posible editarla.");
             }
@@ -374,6 +379,9 @@ export async function reactivarPostulacionAction(postulacionId: number): Promise
                 return { error: "La postulación no está cancelada." };
             }
 
+            // RN-POS-03: lo que se canceló con la baja (o la desactivación) de la cuenta sigue cancelado
+            if (canceladaConLaCuenta(postulacion)) return { error: AVISO_CANCELADA_CON_LA_CUENTA };
+
             const editableHasta = new Date(postulacion.editableHasta).getTime();
             const ahora = Date.now();
 
@@ -590,6 +598,8 @@ export async function cambiarEstatusPostulacionAction({
             if (!postulacion || postulacion.vacanteId !== vacante.id) {
                 return { error: "Candidatura no encontrada o no pertenece a tu empresa." };
             }
+            // RN-CTA-19: la cuenta del estudiante se borró; su postulación queda solo como historial
+            if (!postulacion.estudiante) return { error: AVISO_CUENTA_NO_DISPONIBLE };
 
             // Regla D01: Debe haber terminado la gracia
             if (Date.now() < new Date(postulacion.editableHasta).getTime() || postulacion.estatus === EstatusPostulacion.CANCELADA) {

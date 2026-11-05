@@ -185,44 +185,48 @@ export async function procesarLoteCierreVacante(limiteLote = 25, trabajoId?: num
                         }
                     });
 
-                    // Notificación in-app al estudiante
-                    await tx.notificacion.create({
-                        data: {
-                            usuarioId: post.estudiante.usuario.id,
-                            titulo: resolucion.motivo === "CUPO_CUBIERTO" ? "Convocatoria concluida" : resolucion.titulo,
-                            mensaje: resolucion.notificacion,
-                            enlace: "/mis-postulaciones",
-                            tipo: "GENERAL"
-                        }
-                    });
+                    // RN-CTA-19: si la cuenta del estudiante ya se borró, no hay a quién avisar
+                    const estudiante = post.estudiante;
+                    if (estudiante) {
+                        // Notificación in-app al estudiante
+                        await tx.notificacion.create({
+                            data: {
+                                usuarioId: estudiante.usuario.id,
+                                titulo: resolucion.motivo === "CUPO_CUBIERTO" ? "Convocatoria concluida" : resolucion.titulo,
+                                mensaje: resolucion.notificacion,
+                                enlace: "/mis-postulaciones",
+                                tipo: "GENERAL"
+                            }
+                        });
 
-                    // Monotónico para estudiante
-                    await tx.$executeRaw`
-                        INSERT INTO "BandejaEstado" ("usuarioId", "revision", "updatedAt")
-                        VALUES (${post.estudiante.usuario.id}, 1, NOW())
-                        ON CONFLICT ("usuarioId")
-                        DO UPDATE SET "revision" = "BandejaEstado"."revision" + 1, "updatedAt" = NOW()
-                    `;
+                        // Monotónico para estudiante
+                        await tx.$executeRaw`
+                            INSERT INTO "BandejaEstado" ("usuarioId", "revision", "updatedAt")
+                            VALUES (${estudiante.usuario.id}, 1, NOW())
+                            ON CONFLICT ("usuarioId")
+                            DO UPDATE SET "revision" = "BandejaEstado"."revision" + 1, "updatedAt" = NOW()
+                        `;
 
-                    // Encolar correo transaccional en Outbox
-                    const dedupKey = `${resolucion.prefijoOutbox}:${post.id}:${nuevaVersion}`;
-                    await tx.outboxEvento.create({
-                        data: {
-                            tipo: "CAMBIO_ESTATUS",
-                            postulacionId: post.id,
-                            destinatarioEmail: post.estudiante.usuario.correo,
-                            destinatarioNombre: `${post.estudiante.nombre} ${post.estudiante.apellidoPaterno}`,
-                            asunto: resolucion.asunto,
-                            titulo: resolucion.titulo,
-                            mensaje: resolucion.correo,
-                            enlace: "/mis-postulaciones",
-                            enlaceTexto: "Ver Mis Postulaciones",
-                            tipoColor: "WARNING",
-                            claveDeduplicacion: dedupKey,
-                            notBefore: ahora,
-                            estado: "PENDIENTE"
-                        }
-                    });
+                        // Encolar correo transaccional en Outbox
+                        const dedupKey = `${resolucion.prefijoOutbox}:${post.id}:${nuevaVersion}`;
+                        await tx.outboxEvento.create({
+                            data: {
+                                tipo: "CAMBIO_ESTATUS",
+                                postulacionId: post.id,
+                                destinatarioEmail: estudiante.usuario.correo,
+                                destinatarioNombre: `${estudiante.nombre} ${estudiante.apellidoPaterno}`,
+                                asunto: resolucion.asunto,
+                                titulo: resolucion.titulo,
+                                mensaje: resolucion.correo,
+                                enlace: "/mis-postulaciones",
+                                enlaceTexto: "Ver Mis Postulaciones",
+                                tipoColor: "WARNING",
+                                claveDeduplicacion: dedupKey,
+                                notBefore: ahora,
+                                estado: "PENDIENTE"
+                            }
+                        });
+                    }
 
                     // Cancelar solicitudes de contacto pendientes huérfanas
                     await tx.solicitudContacto.updateMany({

@@ -134,13 +134,13 @@ model User {
   sesionVersion      Int          @default(0)
 
   // --- CAMPOS NUEVOS PARA VERIFICACIÓN OTP ---
-  verifiedAt        DateTime?
-  otpCode           String?
-  otpExpiresAt      DateTime?
-  ultimo_reenvio_at DateTime?
-  intentos_reenvio  Int       @default(0)
+  verifiedAt            DateTime?
+  otpCode               String?
+  otpExpiresAt          DateTime?
+  ultimo_reenvio_at     DateTime?
+  intentos_reenvio      Int       @default(0)
   // Intentos con el código actual; al quinto fallo deja de servir y cada código nuevo vuelve a 0 (RN-CTA-04)
-  intentos_otp_fallidos Int   @default(0)
+  intentos_otp_fallidos Int       @default(0)
 
   // --- CAMPOS PARA SUSPENSIÓN Y ELIMINACIÓN ---
   deletedAt           DateTime?
@@ -393,7 +393,7 @@ enum EstatusPostulacion {
 
 model Postulacion {
   id           Int                @id @default(autoincrement())
-  estudianteId Int
+  estudianteId Int? // null cuando la cuenta del estudiante se borró (RN-CTA-12, DEC-009)
   vacanteId    Int
   estatus      EstatusPostulacion @default(ENVIADA)
 
@@ -415,7 +415,7 @@ model Postulacion {
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now()) @updatedAt
 
-  estudiante              Estudiante              @relation(fields: [estudianteId], references: [id], onDelete: Cascade)
+  estudiante              Estudiante?             @relation(fields: [estudianteId], references: [id], onDelete: SetNull)
   vacante                 Vacante                 @relation(fields: [vacanteId], references: [id], onDelete: Cascade)
   eventos                 PostulacionEvento[]
   asignacionPlaza         AsignacionPlaza?
@@ -864,8 +864,8 @@ model Bloqueo {
 /// Publicaciones de texto corporativo y vacantes de empresas
 model Publicacion {
   id                 Int  @id @default(autoincrement())
-  autorPerfilId      Int // PerfilComunidad (Empresa o Estudiante)
-  creadoPorUsuarioId Int // Usuario actor
+  autorPerfilId      Int? // PerfilComunidad (Empresa o Estudiante); null si la cuenta se borró
+  creadoPorUsuarioId Int? // Usuario actor; null si la cuenta se borró
   empresaId          Int? // Opcional: Empresa propietaria si es publicación corporativa
 
   contenido String               @db.Text
@@ -886,8 +886,8 @@ model Publicacion {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  autorPerfil      PerfilComunidad        @relation("AutorPerfilPublicacion", fields: [autorPerfilId], references: [id], onDelete: Cascade)
-  creadoPorUsuario User                   @relation("UsuarioActorPublicacion", fields: [creadoPorUsuarioId], references: [id], onDelete: Restrict)
+  autorPerfil      PerfilComunidad?       @relation("AutorPerfilPublicacion", fields: [autorPerfilId], references: [id], onDelete: SetNull)
+  creadoPorUsuario User?                  @relation("UsuarioActorPublicacion", fields: [creadoPorUsuarioId], references: [id], onDelete: SetNull)
   empresa          Empresa?               @relation("EmpresaPublicaciones", fields: [empresaId], references: [id], onDelete: Cascade)
   vacante          Vacante?               @relation("VacantePublicacion", fields: [vacanteId], references: [id], onDelete: SetNull)
   experienciaId    Int?
@@ -954,8 +954,8 @@ model Reporte {
   publicacionGrupoId Int?
 
   // Origen de la denuncia
-  denunciantePerfilId  Int
-  denuncianteUsuarioId Int
+  denunciantePerfilId  Int?
+  denuncianteUsuarioId Int?
 
   tipo               TipoReporte
   motivoExplicacion  String?     @db.Text
@@ -966,12 +966,12 @@ model Reporte {
   updatedAt DateTime       @updatedAt
 
   publicacion        Publicacion?             @relation("ReportesPublicacion", fields: [publicacionId], references: [id], onDelete: Restrict)
-  perfilReportado    PerfilComunidad?         @relation("PerfilReportado", fields: [perfilReportadoId], references: [id], onDelete: Restrict)
+  perfilReportado    PerfilComunidad?         @relation("PerfilReportado", fields: [perfilReportadoId], references: [id], onDelete: SetNull)
   comentario         ComentarioPublicacion?   @relation("ReportesComentario", fields: [comentarioId], references: [id], onDelete: Restrict)
   testimonio         TestimonioEmpresa?       @relation("ReportesTestimonio", fields: [testimonioId], references: [id], onDelete: Restrict)
   publicacionGrupo   PublicacionGrupoCarrera? @relation("ReportesPublicacionGrupo", fields: [publicacionGrupoId], references: [id], onDelete: Restrict)
-  denunciantePerfil  PerfilComunidad          @relation("DenunciantePerfil", fields: [denunciantePerfilId], references: [id], onDelete: Restrict)
-  denuncianteUsuario User                     @relation("DenuncianteUsuario", fields: [denuncianteUsuarioId], references: [id], onDelete: Restrict)
+  denunciantePerfil  PerfilComunidad?         @relation("DenunciantePerfil", fields: [denunciantePerfilId], references: [id], onDelete: SetNull)
+  denuncianteUsuario User?                    @relation("DenuncianteUsuario", fields: [denuncianteUsuarioId], references: [id], onDelete: SetNull)
 
   evidencia ReporteEvidencia?
   eventos   ReporteEvento[]
@@ -1050,8 +1050,8 @@ enum EstatusPermisoDocumento {
 /// Invitación explícita para iniciar una conversación con consentimiento previo
 model SolicitudContacto {
   id               Int                      @id @default(autoincrement())
-  emisorPerfilId   Int // Perfil de la Empresa
-  receptorPerfilId Int // Perfil del Estudiante
+  emisorPerfilId   Int? // Perfil de la Empresa
+  receptorPerfilId Int? // Perfil del Estudiante; null si su cuenta se borró
   contexto         TipoContextoConversacion
   postulacionId    Int?
   vacanteId        Int?
@@ -1062,10 +1062,10 @@ model SolicitudContacto {
   createdAt        DateTime                 @default(now())
   updatedAt        DateTime                 @updatedAt
 
-  emisorPerfil   PerfilComunidad @relation("SolicitudesContactoEnviadas", fields: [emisorPerfilId], references: [id], onDelete: Restrict)
-  receptorPerfil PerfilComunidad @relation("SolicitudesContactoRecibidas", fields: [receptorPerfilId], references: [id], onDelete: Restrict)
-  postulacion    Postulacion?    @relation(fields: [postulacionId], references: [id], onDelete: SetNull)
-  vacante        Vacante?        @relation(fields: [vacanteId], references: [id], onDelete: SetNull)
+  emisorPerfil   PerfilComunidad? @relation("SolicitudesContactoEnviadas", fields: [emisorPerfilId], references: [id], onDelete: SetNull)
+  receptorPerfil PerfilComunidad? @relation("SolicitudesContactoRecibidas", fields: [receptorPerfilId], references: [id], onDelete: SetNull)
+  postulacion    Postulacion?     @relation(fields: [postulacionId], references: [id], onDelete: SetNull)
+  vacante        Vacante?         @relation(fields: [vacanteId], references: [id], onDelete: SetNull)
   conversacion   Conversacion?
 
   @@index([receptorPerfilId, estatus, expiraAt])
@@ -1119,8 +1119,8 @@ model ParticipanteConversacion {
 model Mensaje {
   id                 Int      @id @default(autoincrement())
   conversacionId     Int
-  emisorPerfilId     Int
-  emisorUsuarioId    Int
+  emisorPerfilId     Int? // null si la cuenta del emisor se borró
+  emisorUsuarioId    Int?
   secuencia          Int
   claveIdempotencia  String
   cuerpo             String   @db.Text
@@ -1128,8 +1128,8 @@ model Mensaje {
   createdAt          DateTime @default(now())
 
   conversacion     Conversacion      @relation(fields: [conversacionId], references: [id], onDelete: Cascade)
-  emisorPerfil     PerfilComunidad   @relation("MensajesEnviadosPerfil", fields: [emisorPerfilId], references: [id], onDelete: Restrict)
-  emisorUsuario    User              @relation("MensajesEnviadosUsuario", fields: [emisorUsuarioId], references: [id], onDelete: Restrict)
+  emisorPerfil     PerfilComunidad?  @relation("MensajesEnviadosPerfil", fields: [emisorPerfilId], references: [id], onDelete: SetNull)
+  emisorUsuario    User?             @relation("MensajesEnviadosUsuario", fields: [emisorUsuarioId], references: [id], onDelete: SetNull)
   documentoPermiso PermisoDocumento? @relation(fields: [documentoPermisoId], references: [id], onDelete: SetNull)
 
   @@unique([conversacionId, secuencia])
@@ -1172,8 +1172,8 @@ model PermisoDocumento {
 
   documento    DocumentoEstudiante @relation(fields: [documentoId], references: [id], onDelete: Cascade)
   conversacion Conversacion        @relation(fields: [conversacionId], references: [id], onDelete: Cascade)
-  otorgadoPor  PerfilComunidad     @relation("PermisosDocumentoOtorgados", fields: [otorgadoPorPerfilId], references: [id], onDelete: Restrict)
-  beneficiario PerfilComunidad     @relation("PermisosDocumentoRecibidos", fields: [beneficiarioPerfilId], references: [id], onDelete: Restrict)
+  otorgadoPor  PerfilComunidad     @relation("PermisosDocumentoOtorgados", fields: [otorgadoPorPerfilId], references: [id], onDelete: Cascade)
+  beneficiario PerfilComunidad     @relation("PermisosDocumentoRecibidos", fields: [beneficiarioPerfilId], references: [id], onDelete: Cascade)
 
   mensajes Mensaje[]
 
@@ -1216,8 +1216,8 @@ model ComentarioPublicacion {
   publicacionId       Int
   parentId            Int?
   raizId              Int?
-  autorPerfilId       Int
-  autorUsuarioId      Int
+  autorPerfilId       Int? // null si la cuenta se borró
+  autorUsuarioId      Int?
   contenido           String   @db.Text
   activo              Boolean  @default(true)
   ocultoPorModeracion Boolean  @default(false)
@@ -1227,8 +1227,8 @@ model ComentarioPublicacion {
   publicacion  Publicacion             @relation(fields: [publicacionId], references: [id], onDelete: Cascade)
   parent       ComentarioPublicacion?  @relation("RespuestasComentario", fields: [parentId], references: [id], onDelete: Cascade)
   respuestas   ComentarioPublicacion[] @relation("RespuestasComentario")
-  autorPerfil  PerfilComunidad         @relation("PerfilComentarios", fields: [autorPerfilId], references: [id], onDelete: Cascade)
-  autorUsuario User                    @relation("UsuarioComentarios", fields: [autorUsuarioId], references: [id], onDelete: Restrict)
+  autorPerfil  PerfilComunidad?        @relation("PerfilComentarios", fields: [autorPerfilId], references: [id], onDelete: SetNull)
+  autorUsuario User?                   @relation("UsuarioComentarios", fields: [autorUsuarioId], references: [id], onDelete: SetNull)
   reportes     Reporte[]               @relation("ReportesComentario")
 
   @@index([publicacionId, activo, createdAt])
@@ -1373,8 +1373,8 @@ model GrupoCarrera {
 model PublicacionGrupoCarrera {
   id                  Int                       @id @default(autoincrement())
   grupoId             Int
-  autorPerfilId       Int
-  autorUsuarioId      Int
+  autorPerfilId       Int? // null si la cuenta se borró
+  autorUsuarioId      Int?
   categoria           CategoriaPublicacionGrupo @default(GENERAL)
   contenido           String                    @db.Text
   activo              Boolean                   @default(true)
@@ -1382,10 +1382,10 @@ model PublicacionGrupoCarrera {
   createdAt           DateTime                  @default(now())
   updatedAt           DateTime                  @updatedAt
 
-  grupo        GrupoCarrera    @relation("GrupoPublicaciones", fields: [grupoId], references: [id], onDelete: Cascade)
-  autorPerfil  PerfilComunidad @relation("PerfilPublicacionesGrupo", fields: [autorPerfilId], references: [id], onDelete: Restrict)
-  autorUsuario User            @relation("UsuarioPublicacionesGrupo", fields: [autorUsuarioId], references: [id], onDelete: Restrict)
-  reportes     Reporte[]       @relation("ReportesPublicacionGrupo")
+  grupo        GrupoCarrera     @relation("GrupoPublicaciones", fields: [grupoId], references: [id], onDelete: Cascade)
+  autorPerfil  PerfilComunidad? @relation("PerfilPublicacionesGrupo", fields: [autorPerfilId], references: [id], onDelete: SetNull)
+  autorUsuario User?            @relation("UsuarioPublicacionesGrupo", fields: [autorUsuarioId], references: [id], onDelete: SetNull)
+  reportes     Reporte[]        @relation("ReportesPublicacionGrupo")
 
   @@index([grupoId, createdAt])
   @@index([autorPerfilId, createdAt])

@@ -77,6 +77,7 @@ function postulacionFixture(): {
     id: number; vacanteId: number; estudianteId: number; empresaId: number;
     estatus: EstatusPostulacion; version: number;
     editableHasta: Date; createdAt: Date;
+    canceladaAt?: Date | null; motivoResolucion?: string | null;
     perfil_snapshot: unknown; vacante_snapshot: {
         titulo: string; descripcion: string; tipo_contrato: string; modalidad: string;
         estado: null; municipio: null; horario: null; sueldo_min: null; sueldo_max: null;
@@ -227,13 +228,12 @@ describe("PerfilSnapshotPage autorizacion sensible", () => {
         expect(mocks.findPostulacion).not.toHaveBeenCalled();
     });
 
-    it("filtra propiedad, gracia y cancelacion de empresa en la consulta antes de leer snapshots", async () => {
+    it("filtra propiedad y gracia de empresa en la consulta antes de leer snapshots", async () => {
         postulacion.empresaId = 99;
         await expect(htmlSnapshot()).rejects.toThrow("NOT_FOUND");
         const consulta: ConsultaSnapshot = mocks.findPostulacion.mock.calls[0][0];
-        expect(consulta.where).toEqual({
-            id: 10, vacante: { empresaId: 4 }, editableHasta: { lte: AHORA }, estatus: { not: "CANCELADA" },
-        });
+        // La cancelación se revisa con la misma regla que "Candidatos" (RN-CTA-12), antes de mostrar nada
+        expect(consulta.where).toEqual({ id: 10, vacante: { empresaId: 4 }, editableHasta: { lte: AHORA } });
         // RN-GEN-05: del estudiante y de la empresa solo se lee si se muestran, nunca su perfil vivo.
         expect(consulta.select.estudiante).toEqual({ select: { usuario: { select: { estadoCuenta: true } } } });
         expect(consulta.select.vacante).toEqual({ select: {
@@ -255,6 +255,23 @@ describe("PerfilSnapshotPage autorizacion sensible", () => {
         else postulacion.estatus = EstatusPostulacion.CANCELADA;
         await expect(htmlSnapshot()).rejects.toThrow("NOT_FOUND");
         expect(mocks.bar).not.toHaveBeenCalled();
+    });
+
+    it("RN-CTA-12 la empresa abre la postulación cancelada por la baja que ya tenía, sin el expediente si la cuenta no se muestra", async () => {
+        postulacion.estatus = EstatusPostulacion.CANCELADA;
+        postulacion.motivoResolucion = "BAJA_ESTUDIANTE";
+        postulacion.canceladaAt = new Date(postulacion.editableHasta.getTime() + 60_000);
+        postulacion.estudiante.usuario.estadoCuenta = "BAJA_SOLICITADA";
+        const html = await htmlSnapshot();
+        expect(html).toContain("Usuario no disponible");
+        expect(html).not.toContain(postulacion.estudiante.nombre);
+    });
+
+    it("RN-CTA-12 una cancelada por la baja dentro de la gracia sigue sin entregarse a la empresa", async () => {
+        postulacion.estatus = EstatusPostulacion.CANCELADA;
+        postulacion.motivoResolucion = "BAJA_ESTUDIANTE";
+        postulacion.canceladaAt = new Date(postulacion.editableHasta.getTime() - 60_000);
+        await expect(htmlSnapshot()).rejects.toThrow("NOT_FOUND");
     });
 
     it.each([RolUsuario.ESTUDIANTE, RolUsuario.ADMIN])("conserva la lectura propia/institucional durante gracia o cancelacion para %s", async (rol) => {
@@ -297,6 +314,7 @@ describe("PerfilSnapshotPage autorizacion sensible", () => {
         expect(mocks.findPostulacion.mock.calls[0][0].select).toEqual({
             id: true, vacanteId: true, estatus: true, version: true, createdAt: true,
             perfil_snapshot: true, vacante_snapshot: true, cv_url_snapshot: true,
+            editableHasta: true, canceladaAt: true, motivoResolucion: true,
             estudiante: { select: { usuario: { select: { estadoCuenta: true } } } },
             vacante: { select: {
                 procesoConcluidoAt: true,

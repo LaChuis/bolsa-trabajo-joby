@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { EstatusPostulacion } from "@prisma/client";
-import { esCandidaturaVisibleParaEmpresa, postulacionesVisibles, validarMensajePostulacion } from "./reglasPostulacion";
+import {
+    MOTIVO_BAJA_ESTUDIANTE, MOTIVO_CUENTA_DESACTIVADA, canceladaConLaCuenta, esCandidaturaVisibleParaEmpresa,
+    postulacionesVisibles, validarMensajePostulacion,
+} from "./reglasPostulacion";
 
 const HOY = new Date("2026-09-25T12:00:00.000Z");
 
@@ -77,6 +80,37 @@ describe("esCandidaturaVisibleParaEmpresa", () => {
         EstatusPostulacion.RECHAZADA,
     ])("muestra %s con gracia vencida", (estatus) => {
         expect(esCandidaturaVisibleParaEmpresa({ estatus, editableHasta: graciaVencida }, HOY)).toBe(true);
+    });
+
+    it("RN-CTA-12 muestra la cancelada por la baja del estudiante si la empresa ya la tenía", () => {
+        expect(esCandidaturaVisibleParaEmpresa({
+            estatus: EstatusPostulacion.CANCELADA, editableHasta: graciaVencida, motivoResolucion: MOTIVO_BAJA_ESTUDIANTE, canceladaAt: HOY,
+        }, HOY)).toBe(true);
+    });
+
+    it("RN-CTA-12 RN-POS-04 la cancelada por la baja dentro de la gracia sigue oculta: la empresa nunca la vio", () => {
+        const creada = new Date(HOY.getTime() - 60 * 1000);
+        expect(esCandidaturaVisibleParaEmpresa({
+            estatus: EstatusPostulacion.CANCELADA, editableHasta: new Date(creada.getTime() + 5 * 60 * 1000),
+            motivoResolucion: MOTIVO_BAJA_ESTUDIANTE, canceladaAt: creada,
+        }, new Date(HOY.getTime() + 10 * 60 * 1000))).toBe(false);
+    });
+
+    it("RN-CTA-12 la cancelada por otro motivo sigue oculta", () => {
+        expect(esCandidaturaVisibleParaEmpresa({
+            estatus: EstatusPostulacion.CANCELADA, editableHasta: graciaVencida, motivoResolucion: MOTIVO_CUENTA_DESACTIVADA, canceladaAt: HOY,
+        }, HOY)).toBe(false);
+    });
+});
+
+describe("canceladaConLaCuenta (RN-POS-03)", () => {
+    it.each([MOTIVO_BAJA_ESTUDIANTE, MOTIVO_CUENTA_DESACTIVADA])("RN-POS-03 la cancelada con la cuenta (%s) no se vuelve a enviar", (motivoResolucion) => {
+        expect(canceladaConLaCuenta({ estatus: EstatusPostulacion.CANCELADA, motivoResolucion })).toBe(true);
+    });
+
+    it("RN-POS-03 la que el estudiante canceló en su gracia sí se puede reactivar", () => {
+        expect(canceladaConLaCuenta({ estatus: EstatusPostulacion.CANCELADA, motivoResolucion: null })).toBe(false);
+        expect(canceladaConLaCuenta({ estatus: EstatusPostulacion.ENVIADA, motivoResolucion: MOTIVO_BAJA_ESTUDIANTE })).toBe(false);
     });
 });
 

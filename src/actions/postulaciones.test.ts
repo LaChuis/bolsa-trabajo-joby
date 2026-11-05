@@ -56,6 +56,7 @@ import {
     confirmarOfertaPlazaAction, declinarOfertaPlazaAction,
 } from "./postulaciones";
 import { revalidatePath } from "next/cache";
+import { AVISO_CANCELADA_CON_LA_CUENTA } from "@/lib/reglasPostulacion";
 import { seleccionarCandidatoService } from "@/lib/postulaciones/seleccionarCandidato";
 import { confirmarOfertaPlazaService, declinarOfertaPlazaService } from "@/lib/postulaciones/responderOfertaPlaza";
 
@@ -428,6 +429,28 @@ describe("mutaciones de estudiante", () => {
         expect(mocks.tx.outboxEvento.upsert).not.toHaveBeenCalled();
         expect(mocks.tx.notificacion.create).not.toHaveBeenCalled();
         expect(revalidatePath).not.toHaveBeenCalled();
+    });
+
+    it("RN-POS-03 después de reactivar la cuenta, no se vuelve a enviar la postulación cancelada con la baja", async () => {
+        usarEstudiante();
+        const cancelada = post({ estatus: "CANCELADA", motivoResolucion: "BAJA_ESTUDIANTE", editableHasta: new Date(Date.now() + 60000) });
+        mocks.post.mockResolvedValue(cancelada);
+        expect(await postularVacanteAction(formulario())).toEqual({ error: AVISO_CANCELADA_CON_LA_CUENTA });
+        expect(mocks.transaction).not.toHaveBeenCalled();
+
+        // Aunque la lectura previa no la viera, la revisión bajo lock también la rechaza
+        mocks.post.mockResolvedValue(null);
+        mocks.tx.postulacion.findUnique.mockResolvedValue(cancelada);
+        expect(await postularVacanteAction(formulario())).toEqual({ error: AVISO_CANCELADA_CON_LA_CUENTA });
+        expect(mocks.tx.postulacion.updateMany).not.toHaveBeenCalled();
+        expect(mocks.tx.postulacion.create).not.toHaveBeenCalled();
+    });
+
+    it.each(["BAJA_ESTUDIANTE", "CUENTA_DESACTIVADA"])("RN-POS-03 no se reactiva una postulación cancelada con la cuenta (%s), aunque siga en su gracia", async (motivoResolucion) => {
+        usarEstudiante();
+        mocks.tx.postulacion.findUnique.mockResolvedValue(post({ estatus: "CANCELADA", motivoResolucion, editableHasta: new Date(Date.now() + 60000) }));
+        expect(await reactivarPostulacionAction(12)).toEqual({ error: AVISO_CANCELADA_CON_LA_CUENTA });
+        expect(mocks.tx.postulacion.updateMany).not.toHaveBeenCalled();
     });
 
     it("crea bajo lock de vacante y audita la existencia fresca", async () => {

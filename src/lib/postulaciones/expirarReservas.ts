@@ -1,6 +1,7 @@
 import { Prisma, RolUsuario, EstatusPostulacion } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { bloquearAsignacion, ejecutarTransaccionSeleccion, ErrorProcesoSeleccion } from "./transaccion";
+import { nombreEstudianteOBaja } from "@/lib/cuentas/visibilidad";
 
 type Reserva = Prisma.AsignacionPlazaGetPayload<{ include: { postulacion: { include: {
     estudiante: true;
@@ -41,7 +42,7 @@ export async function expirarReservaEnTransaccion(tx: Prisma.TransactionClient, 
     } });
     const empresa = post.vacante.empresa;
     const titulo = "Oferta vencida - Plaza liberada";
-    const aviso = `${post.estudiante.nombre} ${post.estudiante.apellidoPaterno}: ${mensaje} Vacante: "${post.vacante.titulo}".`;
+    const aviso = `${nombreEstudianteOBaja(post.estudiante)}: ${mensaje} Vacante: "${post.vacante.titulo}".`;
     await tx.notificacion.create({ data: { usuarioId: empresa.usuario.id, titulo, mensaje: aviso, enlace: "/empresa/vacantes", tipo: "GENERAL" } });
     await tx.$executeRaw`
         INSERT INTO "BandejaEstado" ("usuarioId", "revision", "updatedAt")

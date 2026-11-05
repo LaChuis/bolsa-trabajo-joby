@@ -1,6 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import type { Prisma } from "@prisma/client";
+import { RolUsuario, type Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/session";
 import { sendEmail } from "@/lib/mail";
@@ -9,6 +9,9 @@ import { sincronizarHitoPerfilEstudiante } from "./_shared";
 import { ErrorProcesoSeleccion, ejecutarTransaccionSeleccion } from "@/lib/postulaciones/transaccion";
 import { bloquearCuentaCascada, bloquearCascadasCuenta, liberarPlazasPorSuspensionEstudiante, omitirOutboxCuenta } from "@/lib/postulaciones/cascadasCuenta";
 import { formatearInstante } from "@/lib/fechasChetumal";
+import { cerrarProcesosEstudiante } from "@/lib/cuentas/desactivacion";
+import { correoBaja } from "@/lib/cuentas/baja";
+import { MOTIVO_BAJA_ESTUDIANTE } from "@/lib/reglasPostulacion";
 
 export async function actualizarConfiguracionEstudiante(data: {
     nombre: string;
@@ -229,9 +232,19 @@ export async function suspenderCuentaEstudiante(data: {
             const ids = await bloquearCascadasCuenta(tx, session.userId);
             await omitirOutboxCuenta(tx, ids);
             const ahora = new Date();
-            // Antes de borrar: avisar a las empresas y reabrir vacantes cerradas por cupo cubierto.
-            await liberarPlazasPorSuspensionEstudiante(tx, estudianteId, ahora);
-            await tx.postulacion.deleteMany({ where: { estudianteId } });
+            // Mientras existan las plazas (KAN-41): avisar a las empresas y reabrir vacantes cerradas por cupo cubierto.
+            const avisadas = await liberarPlazasPorSuspensionEstudiante(tx, estudianteId, ahora);
+            // La plaza se libera como antes, cuando se borraba la postulación con su asignación; ahora la
+            // postulación se conserva y solo se borra la asignación.
+            await tx.asignacionPlaza.deleteMany({ where: { postulacion: { estudianteId } } });
+            // RN-CTA-12 (DEC-009): no se borra ninguna postulación. Las que estaban en proceso pasan a
+            // CANCELADA con el motivo de la baja; si estaba seleccionado, la empresa recibe un aviso en su
+            // campana, sin correo (RN-NOT-03), salvo que ya lo avisó la plaza liberada.
+            await cerrarProcesosEstudiante(tx, {
+                estudianteId, motivo: MOTIVO_BAJA_ESTUDIANTE,
+                actor: { rol: RolUsuario.ESTUDIANTE, usuarioId: session.userId }, ahora,
+                avisoSeleccionPorCorreo: false, sinAvisoSeleccion: new Set(avisadas),
+            });
             const limite = new Date(ahora.getTime() + 15 * 24 * 60 * 60 * 1000);
             const actualizado = await tx.user.updateMany({
                 where: {
@@ -252,7 +265,7 @@ export async function suspenderCuentaEstudiante(data: {
             to: usuario.correo,
             subject: "Aviso: Proceso de eliminación de cuenta iniciado - Joby",
             title: "Proceso de eliminación iniciado",
-            message: `Hola,\n\nTe informamos que tu solicitud para suspender y eliminar tu cuenta ha sido procesada.\n\n* Tu perfil ya no es visible para las empresas.\n* Todas tus postulaciones activas han sido eliminadas.\n* Tienes hasta el ${fechaFormateada} para reactivar tu cuenta iniciando sesión y aceptando el aviso que aparecerá.\n\nSi no realizaste esta solicitud, inicia sesión inmediatamente para cancelar el proceso.`,
+            message: correoBaja(fechaFormateada),
             type: "WARNING"
         });
 

@@ -18,17 +18,39 @@ export const postulacionesVisibles = (postulacion: {
     return DIAS_DESDE_CREACION(fechaCierre, ahora) <= DIAS_VISIBLES_ESTADO_TERMINAL;
 };
 
+/** RN-CTA-12 (DEC-009): motivo de las postulaciones que se cancelaron porque el estudiante se dio de baja. */
+export const MOTIVO_BAJA_ESTUDIANTE = "BAJA_ESTUDIANTE";
+/** RN-CTA-11 (DEC-011): motivo de las postulaciones que se cancelaron porque la escuela desactivó la cuenta. */
+export const MOTIVO_CUENTA_DESACTIVADA = "CUENTA_DESACTIVADA";
+
+/** RN-POS-03: respuesta al intentar volver a enviar o reactivar una postulación cancelada con la cuenta. */
+export const AVISO_CANCELADA_CON_LA_CUENTA = "Esta postulación se canceló cuando se cerró tu cuenta y ya no se puede volver a enviar.";
+
 /**
- * Regla D01 y D04: una candidatura es visible para la empresa cuando no está
- * cancelada y ya terminó su periodo de gracia de 5 minutos.
+ * RN-POS-03, RN-CTA-19: una postulación cancelada por la baja o la desactivación de la cuenta sigue
+ * cancelada al reactivarla, aunque siguiera dentro de sus 5 minutos de gracia.
+ */
+export function canceladaConLaCuenta(postulacion: { estatus: EstatusPostulacion; motivoResolucion: string | null }): boolean {
+    return postulacion.estatus === EstatusPostulacion.CANCELADA &&
+        (postulacion.motivoResolucion === MOTIVO_BAJA_ESTUDIANTE || postulacion.motivoResolucion === MOTIVO_CUENTA_DESACTIVADA);
+}
+
+/**
+ * Regla D01 y D04: una candidatura es visible para la empresa cuando ya terminó su periodo de gracia de 5
+ * minutos y no está cancelada. RN-CTA-12: la que se canceló porque el estudiante se dio de baja se sigue
+ * viendo, si la empresa ya la tenía (se canceló después de la gracia).
  * `editableHasta` es no nulo en el esquema; no hay sustitutos por fecha de creación.
  */
 export function esCandidaturaVisibleParaEmpresa(
-    postulacion: { estatus: EstatusPostulacion; editableHasta: Date },
+    postulacion: { estatus: EstatusPostulacion; editableHasta: Date; motivoResolucion?: string | null; canceladaAt?: Date | null },
     ahora: Date = new Date(),
 ): boolean {
-    if (postulacion.estatus === EstatusPostulacion.CANCELADA) return false;
-    return ahora.getTime() >= new Date(postulacion.editableHasta).getTime();
+    const editableHasta = new Date(postulacion.editableHasta).getTime();
+    if (postulacion.estatus === EstatusPostulacion.CANCELADA) {
+        return postulacion.motivoResolucion === MOTIVO_BAJA_ESTUDIANTE && !!postulacion.canceladaAt &&
+            new Date(postulacion.canceladaAt).getTime() >= editableHasta;
+    }
+    return ahora.getTime() >= editableHasta;
 }
 
 export const MAX_CARACTERES_MENSAJE_POSTULACION = 1000;

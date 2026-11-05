@@ -23,9 +23,11 @@ type Cuenta = Pick<User, "id" | "correo" | "rol" | "estadoCuenta" | "deletedAt" 
     admin: null;
 };
 type Candidato = PropsTabla["candidatos"][number];
-type PostulacionLeida = Omit<Candidato, "disponible" | "estudiante"> & {
+type PostulacionLeida = Omit<Candidato, "disponible" | "dadoDeBaja" | "canceladaPorBaja" | "estudiante"> & {
     editableHasta: Date;
-    estudiante: Candidato["estudiante"] & { usuario: { estadoCuenta: EstadoCuenta } };
+    canceladaAt?: Date | null;
+    motivoResolucion?: string | null;
+    estudiante: (NonNullable<Candidato["estudiante"]> & { usuario: { estadoCuenta: EstadoCuenta } }) | null;
 };
 let cuenta: Cuenta;
 let vacante: Pick<Vacante, "id" | "empresaId" | "titulo" | "estatus" | "procesoConcluidoAt" | "createdAt"> & {
@@ -34,9 +36,13 @@ let vacante: Pick<Vacante, "id" | "empresaId" | "titulo" | "estatus" | "procesoC
 };
 
 /** Lo que la tabla recibe de una postulación de un estudiante que se muestra. */
-function comoCandidato({ estudiante, ...postulacion }: PostulacionLeida) {
+function comoCandidato(leida: PostulacionLeida, canceladaPorBaja = false) {
+    const { estudiante, ...resto } = leida;
+    if (!estudiante) throw new Error("Fixture sin estudiante");
+    const postulacion = { ...resto };
+    delete postulacion.motivoResolucion;
     const { id, nombre, apellidoPaterno, matricula } = estudiante;
-    return { ...postulacion, disponible: true, estudiante: { id, nombre, apellidoPaterno, matricula } };
+    return { ...postulacion, disponible: true, dadoDeBaja: false, canceladaPorBaja, estudiante: { id, nombre, apellidoPaterno, matricula } };
 }
 
 async function htmlPagina() {
@@ -101,7 +107,7 @@ describe("CandidatosVacantePage", () => {
     it.each([EstatusVacante.ABIERTA, EstatusVacante.PAUSADA, EstatusVacante.VENCIDA, EstatusVacante.CERRADA])("permite decidir con recepcion %s sin conclusion", async (estatus) => {
         vacante.estatus = estatus;
         expect(await htmlPagina()).toContain("Desarrollo");
-        expect(mocks.tabla.mock.calls[0][0]).toMatchObject({ puedeDecidir: true, candidatos: vacante.postulaciones.map(comoCandidato) });
+        expect(mocks.tabla.mock.calls[0][0]).toMatchObject({ puedeDecidir: true, candidatos: vacante.postulaciones.map((p) => comoCandidato(p)) });
         expect(mocks.usuario.mock.calls[0][0].select).not.toHaveProperty("password_hash");
     });
 
@@ -141,6 +147,7 @@ describe("CandidatosVacantePage", () => {
 
     it.each(["DESACTIVADA", "BAJA_SOLICITADA"] as const)("RN-GEN-05 entrega sin nombre, matrícula, expediente ni CV al estudiante %s", async (estadoCuenta) => {
         const candidato = vacante.postulaciones[0];
+        if (!candidato.estudiante) throw new Error("Fixture sin estudiante");
         vacante.postulaciones = [
             { ...candidato, estatus: "ACEPTADA", perfil_snapshot: { bio: "Bio" }, estudiante: { ...candidato.estudiante, usuario: { estadoCuenta } } },
             { ...candidato, id: 11 },
@@ -149,9 +156,37 @@ describe("CandidatosVacantePage", () => {
         const [oculto, visible] = mocks.tabla.mock.calls[0][0].candidatos;
         expect(oculto).toEqual({
             id: 10, estatus: "ACEPTADA", version: 7, createdAt: candidato.createdAt, editableHasta: candidato.editableHasta,
-            primeraVistaAt: null, disponible: false, perfil_snapshot: null, cv_url_snapshot: null,
-            estudiante: { id: 3, nombre: "", apellidoPaterno: "", matricula: "" },
+            primeraVistaAt: null, disponible: false, dadoDeBaja: false, canceladaPorBaja: false,
+            perfil_snapshot: null, cv_url_snapshot: null, estudiante: null,
         });
         expect(visible).toEqual(comoCandidato({ ...candidato, id: 11 }));
+    });
+
+    it("RN-CTA-12 la empresa sigue viendo, como cancelada por la baja, la postulación que ya había recibido", async () => {
+        const candidato = vacante.postulaciones[0];
+        if (!candidato.estudiante) throw new Error("Fixture sin estudiante");
+        const despuesDeLaGracia = new Date("2026-01-02T12:00:00Z");
+        const dentroDeLaGracia = new Date("2026-01-01T12:03:00Z");
+        const enBaja = { ...candidato.estudiante, usuario: { estadoCuenta: "BAJA_SOLICITADA" as const } };
+        vacante.postulaciones = [
+            { ...candidato, id: 20, estatus: "CANCELADA", motivoResolucion: "BAJA_ESTUDIANTE", canceladaAt: despuesDeLaGracia, estudiante: enBaja },
+            // Dentro de sus 5 minutos de gracia la empresa nunca la vio (RN-POS-04)
+            { ...candidato, id: 21, estatus: "CANCELADA", motivoResolucion: "BAJA_ESTUDIANTE", canceladaAt: dentroDeLaGracia, estudiante: enBaja },
+            // La que el propio estudiante canceló sigue oculta
+            { ...candidato, id: 22, estatus: "CANCELADA", motivoResolucion: null, canceladaAt: despuesDeLaGracia },
+        ];
+        await htmlPagina();
+        const candidatos = mocks.tabla.mock.calls[0][0].candidatos;
+        expect(candidatos.map((c: Candidato) => c.id)).toEqual([20]);
+        expect(candidatos[0]).toMatchObject({ estatus: "CANCELADA", canceladaPorBaja: true, disponible: false, estudiante: null, cv_url_snapshot: null });
+    });
+
+    it("RN-CTA-12 si la cuenta del estudiante ya se borró, la postulación llega como \"Estudiante dado de baja\", sin datos", async () => {
+        const candidato = vacante.postulaciones[0];
+        vacante.postulaciones = [{ ...candidato, estatus: "ACEPTADA", cv_url_snapshot: null, perfil_snapshot: null, estudiante: null }];
+        await htmlPagina();
+        expect(mocks.tabla.mock.calls[0][0].candidatos[0]).toMatchObject({
+            id: 10, estatus: "ACEPTADA", disponible: false, dadoDeBaja: true, estudiante: null, perfil_snapshot: null, cv_url_snapshot: null,
+        });
     });
 });

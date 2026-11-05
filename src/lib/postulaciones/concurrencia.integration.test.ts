@@ -524,7 +524,7 @@ suite("Phase2/Phase3 PostgreSQL real: locks, CAS, worker and outbox", () => {
         expect(await outboxes(f.posts[0].id)).toEqual([sentinel]);
     });
 
-    it("student self-suspension versus selection retains physical deletion and omits every owned post notification", async () => {
+    it("RN-CTA-12 student self-suspension versus selection keeps the application, frees the slot and omits every owned post notification", async () => {
         // Exercise both queue orders without imposing a new actor-retention policy.
         for (const suspensionFirst of [true, false]) {
             const f = await fixture();
@@ -550,8 +550,14 @@ suite("Phase2/Phase3 PostgreSQL real: locks, CAS, worker and outbox", () => {
             expect(user.estadoCuenta).toBe("BAJA_SOLICITADA");
             expect(user.deletedAt).not.toBeNull();
             expect(user.scheduledDeletionAt!.getTime() - user.deletedAt!.getTime()).toBe(15 * 86400000);
-            expect(await prisma.postulacion.count({ where: { estudianteId: f.students[0].estudiante!.id } })).toBe(0);
-            expect(await prisma.postulacionEvento.count({ where: { postulacionId: postId } })).toBe(0);
+            // RN-CTA-12: nothing is deleted. Selected first stays ACEPTADA; otherwise the baja cancels it.
+            const kept = await prisma.postulacion.findUniqueOrThrow({ where: { id: postId } });
+            expect(kept.estudianteId).toBe(f.students[0].estudiante!.id);
+            expect(kept).toMatchObject(selection.success
+                ? { estatus: "ACEPTADA" }
+                : { estatus: "CANCELADA", motivoResolucion: "BAJA_ESTUDIANTE" });
+            const events = await prisma.postulacionEvento.findMany({ where: { postulacionId: postId }, select: { tipo: true } });
+            expect(events.map((event) => event.tipo)).toEqual([selection.success ? "ACEPTADA" : "CANCELADA"]);
             const boxes = await outboxes(postId);
             expect(boxes).toHaveLength(selection.success ? 3 : 2);
             expect(boxes.every((box) => box.estado === "OMITIDO")).toBe(true);

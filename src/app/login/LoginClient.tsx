@@ -416,8 +416,10 @@ function LoginContent({ avisoSesion }: { avisoSesion?: string | null }) {
             </div>
 
             <p className="text-sm text-slate-600 leading-relaxed">
-              Tu cuenta se encuentra suspendida temporalmente y está programada para ser eliminada permanentemente el{" "}
-              <span className="font-bold text-slate-900">{suspendedInfo.scheduledDeletionAt}</span>.
+              {/* HZ-89: el último día para reactivar es el que dice el aviso; la cuenta se borra al terminar ese día */}
+              Tu cuenta se encuentra suspendida temporalmente. Tienes hasta el{" "}
+              <span className="font-bold text-slate-900">{suspendedInfo.scheduledDeletionAt}</span> para reactivarla;
+              después se borra definitivamente. Tus postulaciones canceladas seguirán canceladas.
             </p>
 
             <p className="text-sm text-slate-600">

@@ -9,6 +9,7 @@ import {
 } from "@/lib/intentPostulacion"
 import { destinoTrasVerificar } from "@/lib/postulaciones/regresoAVacante"
 import { formatearInstante } from "@/lib/fechasChetumal"
+import { CORREO_REACTIVACION_BAJA } from "@/lib/cuentas/baja"
 import { normalizarCorreo } from "@/lib/registro/esquemas"
 import { comprobarCredenciales } from "@/lib/auth/credenciales"
 import { ipDeLaPeticion } from "@/lib/auth/conexion"
@@ -220,7 +221,8 @@ export async function reactivarCuentaAction(formData: FormData) {
       to: user.correo,
       subject: "Tu cuenta de Bolsa Educativa ha sido reactivada - Joby",
       title: "¡Cuenta Reactivada con Éxito!",
-      message: `Hola,\n\nTe informamos que tu cuenta en la Bolsa Educativa Joby ha sido reactivada con éxito.\n\nYa puedes acceder normalmente a la plataforma. Por favor toma en cuenta que tus postulaciones anteriores fueron eliminadas permanentemente y deberás volver a postularte a las vacantes de tu interés.\n\n¡Bienvenido de nuevo!`,
+      // RN-CTA-19: lo cancelado por la baja sigue cancelado
+      message: CORREO_REACTIVACION_BAJA,
       type: "SUCCESS"
     })
 

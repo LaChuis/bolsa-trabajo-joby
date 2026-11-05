@@ -22,13 +22,13 @@ const candidato: PropsTabla["candidatos"][number] = {
     id: 10, estatus: EstatusPostulacion.ENVIADA, version: 7,
     createdAt: new Date("2026-10-01T12:00:00Z"), primeraVistaAt: null, cv_url_snapshot: "/cv.pdf",
     perfil_snapshot: { bio: "Bio historica", habilidades: ["React"], idiomas: [] }, disponible: true,
+    dadoDeBaja: false, canceladaPorBaja: false,
     estudiante: { id: 3, nombre: "Ana", apellidoPaterno: "Perez", matricula: "123" },
 };
 /** Como llega desde la página cuando la cuenta del estudiante ya no se muestra. */
 const oculto: PropsTabla["candidatos"][number] = {
     ...candidato, id: 11, estatus: EstatusPostulacion.ACEPTADA, disponible: false,
-    perfil_snapshot: null, cv_url_snapshot: null,
-    estudiante: { id: 3, nombre: "", apellidoPaterno: "", matricula: "" },
+    perfil_snapshot: null, cv_url_snapshot: null, estudiante: null,
 };
 const props: PropsTabla = { candidatos: [candidato] };
 
@@ -98,5 +98,26 @@ describe("TablaCandidatosClient", () => {
     it("RN-GEN-05 no ofrece decidir sobre un estudiante oculto aunque la candidatura siga abierta", () => {
         render(<TablaCandidatosClient {...props} candidatos={[{ ...oculto, estatus: EstatusPostulacion.EN_REVISION }]} />);
         expect(screen.queryByRole("button", { name: "Decidir" })).not.toBeInTheDocument();
+    });
+
+    it("RN-CTA-12 la postulación cancelada por la baja aparece como Cancelada, con el motivo y en su propia pestaña", () => {
+        render(<TablaCandidatosClient {...props} candidatos={[candidato, { ...oculto, id: 12, estatus: EstatusPostulacion.CANCELADA, canceladaPorBaja: true }]} />);
+        expect(screen.getByText("CANCELADA")).toBeInTheDocument();
+        expect(screen.getByText("El estudiante se dio de baja")).toBeInTheDocument();
+        fireEvent.click(screen.getByRole("button", { name: /Canceladas/ }));
+        expect(screen.queryByText("Candidato")).not.toBeInTheDocument();
+        expect(screen.getByText("Usuario no disponible")).toBeInTheDocument();
+    });
+
+    it("RN-CTA-12 sin canceladas por la baja no aparece la pestaña de canceladas", () => {
+        render(<TablaCandidatosClient {...props} />);
+        expect(screen.queryByRole("button", { name: /Canceladas/ })).not.toBeInTheDocument();
+    });
+
+    it("RN-CTA-12 si la cuenta del estudiante ya se borró, aparece como Estudiante dado de baja, sin expediente", () => {
+        render(<TablaCandidatosClient {...props} candidatos={[{ ...oculto, dadoDeBaja: true }]} />);
+        expect(screen.getByText("Estudiante dado de baja")).toBeInTheDocument();
+        expect(screen.queryByRole("link", { name: "Ver" })).not.toBeInTheDocument();
+        expect(screen.queryByText(/Matrícula/)).not.toBeInTheDocument();
     });
 });
