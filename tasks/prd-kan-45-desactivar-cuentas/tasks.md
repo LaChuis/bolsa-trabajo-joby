@@ -46,5 +46,5 @@ Detalle técnico en `techspec.md`. Puerta de cada tarea:
   - [x] 7.6 Acciones que interactúan con otra cuenta (seguir, conectar, invitar, comentar)
   - [x] 7.7 `src/lib/cuentas/visibilidad.ts`: un solo criterio (cuenta activa y, si es empresa, aprobada)
   - [x] 7.8 Vacantes, recomendaciones, landing y `/api/v1/postulaciones`
-- [ ] 8.0 Verificación del segundo MR: `vitest` (UTC y `America/Cancun`), `tsc`, lint, build y revisión
-  independiente
+- [x] 8.0 Verificación del segundo MR: `vitest` (UTC y `America/Cancun`), `npm run test:integracion`,
+  `tsc`, lint, build y revisión independiente (`review-mr2.md`, con sus correcciones)

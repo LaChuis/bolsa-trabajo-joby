@@ -115,7 +115,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-96 | 🟡 Medio | 0 | EMP | El registro de empresa crea la cuenta antes de enviar el código y falla si el envío falla | — | KAN-29 |
 | HZ-97 | 🟡 Medio | 0 | CTA | Alguien puede registrar el correo de otra persona con su propia contraseña | ✅ DEC-079 | KAN-52 ✅ |
 | HZ-98 | ⚪ Bajo | 0 | CTA | Cambiar la contraseña y darse de baja revisan la contraseña sin límite de intentos | — | — |
-| HZ-99 | 🟡 Medio | 2 | GEN | Los mensajes del chat mandan el documento completo al navegador | — | — |
+| HZ-99 | 🟡 Medio | 2 | GEN | Los mensajes del chat mandan el documento completo al navegador | — | KAN-45 ✅ |
 
 ---
 
@@ -683,16 +683,18 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 
 ### HZ-99 · Los mensajes del chat mandan el documento completo al navegador
 - **Severidad:** 🟡 Medio · **Verificado en código** (2026-11-04, KAN-45)
-- **Evidencia:** `src/actions/chat/mensajes.ts:65`, `:121`, `:166`, `:282` y `:358` incluyen
-  `documento: true` en los mensajes. Eso manda al navegador `DocumentoEstudiante.archivoUrl`, que es el
+- **Evidencia:** `src/actions/chat/mensajes.ts` incluía `documento: true` en los cuatro lugares donde
+  devuelve mensajes: reintento, envío, choque de idempotencia y consulta. Eso manda al navegador `DocumentoEstudiante.archivoUrl`, que es el
   archivo entero en base64 (`src/actions/chat/documentos.ts:129`).
 - **Impacto:**
   - Quien recibió un documento lo sigue teniendo en el chat aunque el estudiante revoque el permiso, o
     aunque la cuenta se oculte (RN-GEN-05).
   - Esto se salta la ruta de descarga, que sí revisa el permiso.
   - Además, cada consulta de mensajes pesa lo que pesa el archivo.
-- **Arreglo propuesto:** mandar solo el nombre, el tipo y el tamaño del documento; el archivo, solo por
-  `/api/chat/documentos/[id]/descargar`.
+- **Resuelto (KAN-45):**
+  - Los mensajes traen solo el título, el nombre, el tipo y el tamaño (`SELECT_DOCUMENTO_EN_MENSAJE`).
+  - El chat flotante descarga por `/api/chat/documentos/[id]/descargar`, igual que la bandeja.
+  - El mensaje de una cuenta oculta llega sin documento.
 
 ## Etapa 2 · Funciones extra (congelar o definir después, DEC-058)
 

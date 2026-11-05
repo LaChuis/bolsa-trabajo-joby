@@ -113,5 +113,14 @@ Un token sin `sv`, es decir anterior a KAN-45, deja de servir: hay que entrar ot
 | Notificaciones | — | quien la generó (`src/lib/notificaciones/actorNotificacion.ts`) | — |
 | Empresa y estudiante | selector de empresas en el perfil | candidatos, expediente, experiencias por confirmar; empresa en mis postulaciones, estadías y `/api/v1/postulaciones` (`empresaEnHistorial.ts`) | pedir confirmación |
 
-Nunca se aplica a la propia cuenta, y el admin ve todo. Las cachés del chat (5 y 10 s) se invalidan al
-desactivar.
+**Alcance y límites:**
+
+- **Quién la ve:** la regla nunca se aplica a la propia cuenta. El admin la ve en su panel y en el
+  expediente, y en los perfiles públicos igual que cualquiera.
+- **Caché del chat:** dura 5 y 10 s, y se invalida al desactivar.
+- **Documentos del chat (HZ-99):** los mensajes ya no traen el archivo, solo sus datos. Se baja por
+  `/api/chat/documentos/[id]/descargar`, que revisa el permiso y que la cuenta se muestre.
+- **Postular:** la revisión dentro de la transacción depende de que desactivar cierre las vacantes
+  (`procesoConcluidoAt`). `bloquearVacante` no lee la cuenta de la empresa; la lectura previa sí.
+- **Textos ya guardados:** las notificaciones, los mensajes automáticos y las publicaciones de logro
+  pueden nombrar a la cuenta. Solo se enmascara quién generó la notificación; queda para el PM.

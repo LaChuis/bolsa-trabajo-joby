@@ -141,11 +141,14 @@ Decisión: 🟢 Aprobada (DEC-069) · Código: ✅ Cumple (KAN-45; HZ-63 va en K
   - **No aparece:** perfiles públicos, publicaciones, testimonios, conexiones, sugerencias, invitaciones de
     chat, vacantes y conteos.
   - **Aparece como "Usuario no disponible", sin foto ni enlace:** comentarios, conversaciones, mensajes,
-    notificaciones, candidatos, postulaciones y experiencias. En una conversación así no se puede
-    escribir.
+    notificaciones, candidatos, postulaciones y experiencias. Quien la ve ya no le puede escribir, y el
+    documento que haya compartido no se muestra.
   - **No deja seguir, conectar, invitar, escribir, comentar ni reaccionar:** responde «Esta cuenta ya no
     está disponible.». Dejar de seguir sí se puede.
-  - **Nunca se aplica a la propia cuenta.** El admin ve todo.
+  - **Nunca se aplica a la propia cuenta.** El admin la ve en su panel y en el expediente de la
+    postulación. En los perfiles públicos la ve igual que cualquiera.
+  - **Pendiente (PM):** los textos que ya están guardados todavía pueden nombrarla: notificaciones,
+    mensajes automáticos del chat y publicaciones de logro. Es la pregunta 8 del ticket 20.
 
 ## 4. Preguntas abiertas de este dominio
 
