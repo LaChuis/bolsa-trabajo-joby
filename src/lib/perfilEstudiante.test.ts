@@ -90,6 +90,14 @@ describe("calcularProgresoEstudiante (HZ-09)", () => {
   });
 });
 
+describe("biografía de solo espacios", () => {
+  it("RN-POS-02 no cuenta ni en la barra ni para postular, así las dos dicen lo mismo", () => {
+    const conEspacios = { ...vacio, estado: "Quintana Roo", municipio: "Othón P. Blanco", bio: "   " };
+    expect(calcularProgresoEstudiante(conEspacios).progreso).toBe(20);
+    expect(faltantesParaPostular(conEspacios).map((f) => f.clave)).toContain("bio");
+  });
+});
+
 describe("requisitos para postular (RN-POS-02, DEC-039)", () => {
   const basico = { estado: "Quintana Roo", municipio: "Othón P. Blanco", bio: "Estudiante de TI", habilidades: ["React"], cv_url: "/cv.pdf" };
 

@@ -491,6 +491,26 @@ describe("mutaciones de estudiante", () => {
         expect(mocks.tx.postulacion.updateMany).not.toHaveBeenCalled();
     });
 
+    it("RN-POS-01 un egresado con lo básico postula: el estatus académico no bloquea", async () => {
+        usarEstudiante();
+        const egresado = { ...estudiante, estatus_academico: "EGRESADO" as const, periodo_academico: null };
+        mocks.auth.mockResolvedValue({ ...cuentaEstudiante, estudiante: egresado });
+        mocks.tx.estudiante.findUnique.mockResolvedValue(egresado);
+        mocks.post.mockResolvedValue(null);
+        mocks.tx.postulacion.findUnique.mockResolvedValue(null);
+        expect(await postularVacanteAction(formulario())).toMatchObject({ success: true });
+    });
+
+    it("RN-POS-16 si la vacante pasa a estadía mientras se envía, la revisión con la vacante bloqueada la detiene", async () => {
+        usarEstudiante();
+        mocks.vacante.mockResolvedValue({ ...vacante, tipo_contrato: "TIEMPO_COMPLETO" });
+        mocks.tx.vacante.findUnique.mockResolvedValue(vacante); // ya es ESTADIA dentro de la transacción
+        mocks.post.mockResolvedValue(null);
+        mocks.tx.postulacion.findUnique.mockResolvedValue(null);
+        expect(await postularVacanteAction(formulario({ aceptaTramitesEstadia: false }))).toEqual({ error: AVISO_CONFIRMAR_TRAMITES_ESTADIA });
+        expect(mocks.tx.postulacion.create).not.toHaveBeenCalled();
+    });
+
     it("RN-POS-16 una vacante que no es de estadía no pide la casilla", async () => {
         usarEstudiante();
         mocks.vacante.mockResolvedValue({ ...vacante, tipo_contrato: "TIEMPO_COMPLETO" });

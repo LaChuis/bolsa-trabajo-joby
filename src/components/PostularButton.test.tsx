@@ -15,7 +15,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mocks.push }) }));
 import PostularButton from "./PostularButton";
 import { AVISO_CANCELADA_CON_LA_CUENTA, AVISO_CANCELADA_FUERA_DE_GRACIA } from "@/lib/reglasPostulacion";
 
-const props = { vacanteId: 3, vacanteTitulo: "Prácticas", empresaNombre: "Empresa", tieneCVPerfil: true };
+const props = { vacanteId: 3, vacanteTitulo: "Prácticas", empresaNombre: "Empresa", tieneCVPerfil: true, tipoContrato: "ESTADIA" as const };
 
 describe("PostularButton", () => {
     beforeEach(() => {
@@ -79,6 +79,6 @@ describe("PostularButton", () => {
         mocks.avisoPerfil.mockReturnValue(null);
         render(<PostularButton {...props} esPerfilCompleto={false} faltantesPerfil={["Biografía", "CV"]} />);
         fireEvent.click(screen.getByRole("button", { name: /completa tu perfil para postularte/i }));
-        expect(mocks.avisoPerfil).toHaveBeenCalledWith(expect.objectContaining({ vacanteId: 3, faltantes: ["Biografía", "CV"] }), undefined);
+        expect(mocks.avisoPerfil.mock.calls[0][0]).toMatchObject({ vacanteId: 3, faltantes: ["Biografía", "CV"] });
     });
 });

@@ -26,7 +26,8 @@ interface ModalPostulacionProps {
     vacanteTitulo: string;
     empresaNombre: string;
     tieneCVPerfil: boolean;
-    tipoContrato?: TipoContrato;
+    /** RN-POS-16: con una estadía muestra el aviso y su casilla, también al editar. Obligatorio para no perderlo. */
+    tipoContrato: TipoContrato;
     isEdit?: boolean;
     onClose: () => void;
     onSuccess: () => void;
@@ -49,9 +50,7 @@ export default function ModalPostulacion({
     const [archivoNuevo, setArchivoNuevo] = useState<File | null>(null);
     const [aceptaTramitesEstadia, setAceptaTramitesEstadia] = useState(false);
 
-    const requiereAvisoEstadia = tipoContrato
-        ? esVacanteEstadiaProfesional({ tipo_contrato: tipoContrato })
-        : false;
+    const requiereAvisoEstadia = esVacanteEstadiaProfesional({ tipo_contrato: tipoContrato });
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -64,7 +63,7 @@ export default function ModalPostulacion({
         formData.append("vacanteId", vacanteId.toString());
         formData.append("opcionCV", opcionCV);
         // RN-POS-16: el servidor también revisa la casilla de los trámites de estadía
-        if (requiereAvisoEstadia) formData.append(CAMPO_ACEPTA_TRAMITES_ESTADIA, String(aceptaTramitesEstadia));
+        if (requiereAvisoEstadia) formData.append(CAMPO_ACEPTA_TRAMITES_ESTADIA, "true");
 
         if (opcionCV === "nuevo") {
             if (!archivoNuevo) {

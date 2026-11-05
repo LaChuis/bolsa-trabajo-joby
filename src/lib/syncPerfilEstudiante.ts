@@ -13,12 +13,12 @@ export function revalidateDashboardEstudiante() {
 /**
  * Si el perfil alcanza 100% y aún no tiene hito, guarda perfil_completado_at.
  *
- * HZ-102: desde una acción revalida las páginas del estudiante (`revalidar`, por defecto). Mientras se
- * pinta una página (layout o inicio) Next no permite `revalidatePath`, y no hace falta: esa misma página ya
- * usa la fecha recién guardada.
+ * HZ-102: no revalida. Se llama también mientras se pinta el layout o el inicio, donde Next no permite
+ * `revalidatePath` (y la página que se está pintando ya usa la fecha). Las acciones que la llaman revalidan
+ * después con `revalidateDashboardEstudiante`.
  * @returns true si se marcó por primera vez en esta llamada
  */
-export async function marcarPerfilCompletoSiAplica(estudianteId: number, { revalidar = true }: { revalidar?: boolean } = {}): Promise<boolean> {
+export async function marcarPerfilCompletoSiAplica(estudianteId: number): Promise<boolean> {
     const estudiante = await prisma.estudiante.findUnique({
         where: { id: estudianteId },
         include: { experiencias: true, experienciasAcreditadas: { select: { id: true } }, proyectos: true },
@@ -39,7 +39,6 @@ export async function marcarPerfilCompletoSiAplica(estudianteId: number, { reval
         data: { perfil_completado_at: new Date() },
     });
 
-    if (revalidar) revalidateDashboardEstudiante();
     return true;
 }
 
@@ -68,8 +67,8 @@ export async function obtenerEstudianteYSincronizarHito(usuarioId: number) {
     if (!perfilCompletadoAt) {
         const { progreso } = calcularProgresoEstudiante(estudiante);
         if (progreso >= 100) {
-            // Corre mientras se pinta el layout o el inicio: guarda la fecha sin revalidar (HZ-102)
-            const marcado = await marcarPerfilCompletoSiAplica(estudiante.id, { revalidar: false });
+            // Corre mientras se pinta el layout o el inicio; marcar no revalida (HZ-102)
+            const marcado = await marcarPerfilCompletoSiAplica(estudiante.id);
             if (marcado) {
                 perfilCompletadoAt = new Date();
             }

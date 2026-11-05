@@ -205,7 +205,9 @@ npx cap open ios   # abre Xcode
 1. **Mensajes NO cifrados.** El admin puede leerlos. Esto está documentado
    en `terminos-y-condiciones` y se muestra banner en cada chat.
 2. **El estudiante no puede postular a vacantes desde la app.** Eso queda
-   en la web. El server rechaza aunque alguien descubra la URL.
+   en la web: la app no tiene esa pantalla. `POST /api/v1/postulaciones` sí
+   existe y aplica las mismas reglas que la web (requisitos del perfil,
+   RN-POS-02, y en estadías la casilla `aceptaTramitesEstadia`, RN-POS-16).
 3. **El estudiante no puede registrarse desde la app.** El login muestra
    link a `https://<deploy>/registro`.
 4. **Solo el rol `ESTUDIANTE` puede usar la app.** Empresas y admin usan

@@ -37,7 +37,8 @@ export function calcularProgresoEstudiante(estudiante: EstudianteParaProgreso): 
     const faltantes: string[] = [];
     const faltantesAlerta: string[] = [];
 
-    if (estudiante.estado && estudiante.municipio && estudiante.bio) {
+    // La biografía cuenta como en los requisitos para postular: con texto, no solo espacios
+    if (estudiante.estado && estudiante.municipio && estudiante.bio?.trim()) {
         progreso += 20;
     } else {
         faltantes.push(LABELS.ubicacion.conPct);

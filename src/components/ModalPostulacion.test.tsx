@@ -28,7 +28,7 @@ describe("ModalPostulacion (HZ-101)", () => {
     });
 
     it("HZ-101 al editar desde «Mis postulaciones» usa el mismo panel desplazable", () => {
-        render(<ModalPostulacion {...props} isEdit />);
+        render(<ModalPostulacion {...props} tipoContrato="TIEMPO_COMPLETO" isEdit />);
 
         expect(screen.getByRole("dialog", { name: /editar postulación/i })).toHaveClass("max-h-full");
         expect(screen.getByRole("button", { name: /actualizar postulación/i }).closest("form")).toHaveClass("overflow-y-auto");

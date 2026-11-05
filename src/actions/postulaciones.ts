@@ -73,7 +73,8 @@ export async function postularVacanteAction(formData: FormData) {
 
         // RN-POS-16 (HZ-85): en una estadía, la casilla de los trámites la revisa también el servidor,
         // al postular y al editar, desde la web y desde la app
-        if (esVacanteEstadiaProfesional(vacante) && formData.get(CAMPO_ACEPTA_TRAMITES_ESTADIA) !== "true") {
+        const aceptaTramitesEstadia = formData.get(CAMPO_ACEPTA_TRAMITES_ESTADIA) === "true";
+        if (esVacanteEstadiaProfesional(vacante) && !aceptaTramitesEstadia) {
             return { error: AVISO_CONFIRMAR_TRAMITES_ESTADIA };
         }
 
@@ -140,6 +141,8 @@ export async function postularVacanteAction(formData: FormData) {
             if (!vacante || vacante.procesoConcluidoAt !== null || !esVisibleParaEstudiantes(vacante)) {
                 throw new ErrorProcesoSeleccion("Esta convocatoria ya no acepta postulaciones (cerrada, pausada o vencida).");
             }
+            // RN-POS-16: otra vez con la vacante bloqueada, por si la empresa la cambió a estadía
+            if (esVacanteEstadiaProfesional(vacante) && !aceptaTramitesEstadia) throw new ErrorProcesoSeleccion(AVISO_CONFIRMAR_TRAMITES_ESTADIA);
             const estudiante = await tx.estudiante.findUnique({
                 where: { id: actor.estudiante.id },
                 include: { universidad: true, carrera: true, experiencias: true, experienciasAcreditadas: { where: { postulacionId: null } }, proyectos: true, educacion_extra: true },

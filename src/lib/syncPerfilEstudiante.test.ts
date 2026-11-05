@@ -42,9 +42,9 @@ describe("hito de perfil completado (HZ-102)", () => {
         expect(include).toMatchObject({ experienciasAcreditadas: { select: { id: true } } });
     });
 
-    it("HZ-102 desde una acción sí revalida las páginas del estudiante", async () => {
+    it("HZ-102 marcar tampoco revalida: las acciones lo hacen después con revalidateDashboardEstudiante", async () => {
         expect(await marcarPerfilCompletoSiAplica(42)).toBe(true);
-        expect(mocks.revalidar).toHaveBeenCalled();
+        expect(mocks.revalidar).not.toHaveBeenCalled();
     });
 
     it("con la fecha ya guardada no vuelve a guardarla", async () => {

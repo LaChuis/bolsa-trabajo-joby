@@ -23,7 +23,7 @@ interface PostularButtonProps {
     vacanteTitulo: string;
     empresaNombre: string;
     tieneCVPerfil: boolean;
-    tipoContrato?: import("@prisma/client").TipoContrato;
+    tipoContrato: import("@prisma/client").TipoContrato;
     /** RN-POS-03, RN-POS-04: lo que ofrece la vacante según la postulación (`estadoBotonPostular`). */
     estadoPostulacion?: EstadoBotonPostular;
     /** RN-VAC-04: abierta, de empresa aprobada y dentro de su fecha límite (`esVisibleParaEstudiantes`). */

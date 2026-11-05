@@ -532,7 +532,7 @@ const ModalPostulacionPortal = memo(function ModalPostulacionPortal(props: {
     vacanteTitulo: string;
     empresaNombre: string;
     /** RN-POS-16 (HZ-85): con una estadía, el modal de edición también muestra el aviso y su casilla. */
-    tipoContrato?: TipoContrato;
+    tipoContrato: TipoContrato;
     onClose: () => void;
     onSuccess: () => void;
 }) {

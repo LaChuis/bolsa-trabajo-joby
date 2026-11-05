@@ -79,6 +79,25 @@ describe("POST /api/v1/postulaciones (RN-POS-16)", () => {
         expect(formularioEnviado().get("aceptaTramitesEstadia")).toBeNull();
     });
 
+    it("RN-POS-16 si la casilla llega como texto en JSON, responde en español", async () => {
+        const respuesta = await POST(new Request("http://localhost/api/v1/postulaciones", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ vacanteId: 3, aceptaTramitesEstadia: "sí" }),
+        }));
+        expect(respuesta.status).toBe(400);
+        expect(await respuesta.json()).toEqual({ error: "aceptaTramitesEstadia debe ser true o false." });
+        expect(mocks.postular).not.toHaveBeenCalled();
+    });
+
+    it("RN-POS-16 en multipart acepta «on», lo que manda una casilla de formulario", async () => {
+        const datos = new FormData();
+        datos.set("vacanteId", "3");
+        datos.set("aceptaTramitesEstadia", "on");
+        await POST(new Request("http://localhost/api/v1/postulaciones", { method: "POST", body: datos }));
+        expect(formularioEnviado().get("aceptaTramitesEstadia")).toBe("true");
+    });
+
     it("RN-POS-16 en multipart también pasa la confirmación", async () => {
         const datos = new FormData();
         datos.set("vacanteId", "3");

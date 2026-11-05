@@ -15,7 +15,7 @@ const postularSchema = z.object({
     cvBase64: z.string().optional(),
     cvNombre: z.string().optional(),
     // RN-POS-16: en una vacante de estadía, la confirmación de los trámites en Vinculación.
-    aceptaTramitesEstadia: z.boolean().optional(),
+    aceptaTramitesEstadia: z.boolean({ error: "aceptaTramitesEstadia debe ser true o false." }).optional(),
 });
 
 /**
@@ -120,7 +120,8 @@ export async function POST(request: Request) {
             const aceptaTramites = incoming.get(CAMPO_ACEPTA_TRAMITES_ESTADIA);
             if (vacanteId !== null) formData.set("vacanteId", String(vacanteId));
             if (opcionCV !== null) formData.set("opcionCV", String(opcionCV));
-            if (aceptaTramites === "true") formData.set(CAMPO_ACEPTA_TRAMITES_ESTADIA, "true");
+            // "true" o "on" (lo que manda una casilla de formulario)
+            if (aceptaTramites === "true" || aceptaTramites === "on") formData.set(CAMPO_ACEPTA_TRAMITES_ESTADIA, "true");
             if (nuevoCv instanceof File && nuevoCv.size > 0) formData.set("nuevo_cv", nuevoCv);
         } else {
             const body = await request.json().catch(() => null);
