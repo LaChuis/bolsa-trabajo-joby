@@ -1,6 +1,6 @@
 import { getUsuarioAutenticado } from "@/lib/auth/requireUser";
 import { prisma } from "@/lib/prisma";
-import { EstatusEmpresa, EstatusPostulacion, RolUsuario } from "@prisma/client";
+import { EstatusEmpresa, RolUsuario } from "@prisma/client";
 import { leerSnapshotPerfil, leerSnapshotVacante } from "@/lib/postulaciones/snapshot";
 import { notFound, redirect } from "next/navigation";
 import { 
@@ -25,8 +25,9 @@ import { cn } from "@/lib/utils";
 import { encodeId, decodeId } from "@/lib/utils/hash";
 import ExpedienteDecisionBar from "@/components/empresa/ExpedienteDecisionBar";
 import { formatearFechaGuardada, formatearInstante } from "@/lib/fechasChetumal";
+import { esCandidaturaVisibleParaEmpresa } from "@/lib/reglasPostulacion";
 import {
-    AVISO_CUENTA_NO_DISPONIBLE, SELECT_VISIBILIDAD_EMPRESA, SELECT_VISIBILIDAD_ESTUDIANTE, USUARIO_NO_DISPONIBLE,
+    AVISO_CUENTA_NO_DISPONIBLE, ESTUDIANTE_DADO_DE_BAJA, SELECT_VISIBILIDAD_EMPRESA, SELECT_VISIBILIDAD_ESTUDIANTE, USUARIO_NO_DISPONIBLE,
     empresaVisible, estudianteVisible,
 } from "@/lib/cuentas/visibilidad";
 
@@ -61,7 +62,6 @@ export default async function PerfilSnapshotPage({ params }: { params: Promise<{
             ...(empresa ? {
                 vacante: { empresaId: empresa.id },
                 editableHasta: { lte: new Date() },
-                estatus: { not: EstatusPostulacion.CANCELADA },
             } : {}),
             ...(estudiante ? { estudianteId: estudiante.id } : {}),
         },
@@ -74,6 +74,9 @@ export default async function PerfilSnapshotPage({ params }: { params: Promise<{
             perfil_snapshot: true,
             vacante_snapshot: true,
             cv_url_snapshot: true,
+            editableHasta: true,
+            canceladaAt: true,
+            motivoResolucion: true,
             // RN-GEN-05: solo el estado de las cuentas, para saber si se muestran; nunca el perfil vivo.
             estudiante: { select: SELECT_VISIBILIDAD_ESTUDIANTE },
             vacante: { select: { procesoConcluidoAt: true, empresa: { select: SELECT_VISIBILIDAD_EMPRESA } } },
@@ -81,6 +84,9 @@ export default async function PerfilSnapshotPage({ params }: { params: Promise<{
     });
 
     if (!postulacion) notFound();
+    // La empresa ve lo mismo que en "Candidatos": sin canceladas, salvo las que se cancelaron por la baja
+    // del estudiante después de que la empresa ya las tenía (RN-CTA-12)
+    if (empresa && !esCandidaturaVisibleParaEmpresa(postulacion)) notFound();
 
     const backUrl = isAdmin 
         ? "/admin/vacantes" 
@@ -145,7 +151,7 @@ export default async function PerfilSnapshotPage({ params }: { params: Promise<{
                         nombreCandidato={identidad ? `${identidad.nombre} ${identidad.apellidoPaterno}` : "Candidato"}
                         estatusActual={postulacion.estatus}
                         versionActual={postulacion.version}
-                        registrarPrimeraVista
+                        registrarPrimeraVista={postulacion.estatus !== "CANCELADA"}
                         puedeDecidir={!postulacion.vacante.procesoConcluidoAt}
                     />
                 )}
@@ -156,7 +162,7 @@ export default async function PerfilSnapshotPage({ params }: { params: Promise<{
                             <UserX className="w-5 h-5 text-slate-600" />
                         </div>
                         <div>
-                            <h5 className="text-xs font-black text-slate-800 uppercase tracking-wider mb-1">{USUARIO_NO_DISPONIBLE}</h5>
+                            <h5 className="text-xs font-black text-slate-800 uppercase tracking-wider mb-1">{postulacion.estudiante ? USUARIO_NO_DISPONIBLE : ESTUDIANTE_DADO_DE_BAJA}</h5>
                             <p className="text-[11px] font-semibold text-slate-500 leading-relaxed">
                                 {AVISO_CUENTA_NO_DISPONIBLE} Se conserva el estatus de la postulación, sin los datos del candidato.
                             </p>

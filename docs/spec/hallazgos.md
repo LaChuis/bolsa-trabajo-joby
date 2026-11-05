@@ -47,13 +47,13 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-28 | 🟠 Alto | 3-4 | EMP | Empresa suspendida o rechazada sigue viendo CVs y escribiendo por chat | ✅ DEC-019, DEC-026, DEC-029, DEC-064 | KAN-37 |
 | HZ-29 | 🟠 Alto | 3-4 | EMP | Devolver una empresa aprobada a correcciones no pausa sus vacantes | ✅ DEC-019 | KAN-37 |
 | HZ-30 | 🟠 Alto | 3-4 | EMP | Perfil público de empresa visible en cualquier estado | ✅ DEC-027 | KAN-39 |
-| HZ-31 | 🟠 Alto | 3-4 | CTA | La baja del estudiante borra sus postulaciones | ✅ DEC-009 | KAN-34 |
+| HZ-31 | 🟠 Alto | 3-4 | CTA | La baja del estudiante borra sus postulaciones | ✅ DEC-009 | KAN-34 ✅ |
 | HZ-32 | 🟠 Alto | 3-4 | CTA/ADM | No hay desactivación de cuentas ni corte de sesiones | ✅ DEC-007, DEC-011 · pantalla: DEC-045 | KAN-45 ✅ |
 | HZ-33 | 🟠 Alto | 3-4 | POS | La reserva de plaza es opaca para ambos lados | ✅ DEC-024 (se retira) | KAN-41 |
 | HZ-34 | 🟡 Medio | 3-4 | ADM | El admin no puede suspender ni rechazar desde REQUIERE_CAMBIOS o SIN_ENVIAR | ✅ DEC-047 | KAN-36 |
 | HZ-35 | 🟡 Medio | 3-4 | EMP | Revisión de CSF frágil y sin aviso | ✅ DEC-016, DEC-020, DEC-022 | KAN-36 |
 | HZ-36 | 🟡 Medio | 3-4 | ADM | Auditoría administrativa incompleta | ✅ DEC-021, DEC-050 | KAN-47 |
-| HZ-37 | 🟠 Alto | 3-4 | CTA | El borrado de cuentas probablemente falla por relaciones | ✅ DEC-009, DEC-010, DEC-012 | KAN-28 🟠, KAN-34 |
+| HZ-37 | 🟠 Alto | 3-4 | CTA | El borrado de cuentas probablemente falla por relaciones | ✅ DEC-009, DEC-010, DEC-012, DEC-080 | KAN-28 🟠, KAN-34 ✅ |
 | HZ-38 | 🟡 Medio | 3-4 | CTA | Los registros sin verificar nunca se eliminan | ✅ DEC-006 | KAN-28 ✅ |
 | HZ-39 | 🟡 Medio | 3-4 | CTA | El retorno a la vacante tras registrarse (D-01) funciona a medias | ✅ DEC-008 | KAN-33 ✅ |
 | HZ-40 | ⚪ Bajo | 3-4 | POS | Los requisitos para postular contradicen D-03 | ✅ DEC-013, DEC-039 | KAN-51 |
@@ -81,7 +81,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-62 | 🟡 Medio | 3-4 | VAC/POS | El estudiante ve la vacante actual, no las condiciones con las que postuló | ✅ DEC-034 | KAN-42 |
 | HZ-63 | 🟠 Alto | 0 | GEN | El perfil público de la empresa muestra nombre y foto de estudiantes sin respetar su visibilidad en Internet | — | KAN-39 |
 | HZ-64 | 🟠 Alto | 3-4 | POS | La empresa no tiene ningún dato de contacto del estudiante fuera del chat | ✅ DEC-037 | KAN-41 |
-| HZ-65 | 🟠 Alto | 0 | CTA | El borrado definitivo de un estudiante con chat o invitaciones fallaría (duplicado de HZ-37) | — | KAN-28 🟠, KAN-34 |
+| HZ-65 | 🟠 Alto | 0 | CTA | El borrado definitivo de un estudiante con chat o invitaciones fallaría (duplicado de HZ-37) | DEC-080 | KAN-28 🟠, KAN-34 ✅ |
 | HZ-66 | ⚪ Bajo | 0 | POS | Tras cancelar dentro de la gracia, la vacante muestra "Solicitud Enviada con Éxito" | ✅ DEC-038 | KAN-42 |
 | HZ-67 | ⚪ Bajo | 0 | POS | "Mensaje de la empresa" muestra textos del sistema y del estudiante | ✅ DEC-031 | KAN-42 |
 | HZ-68 | 🟠 Alto | 0 | ADM/NOT | Las consultas del Centro de ayuda no le llegan a nadie | ✅ DEC-056 · límite de envíos pendiente (DEC-066) | KAN-44 |
@@ -105,7 +105,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-86 | ⚪ Bajo | 0 | EMP | Una prueba de integración de la cola de correos falla siempre | — | — |
 | HZ-87 | 🟡 Medio | 0 | NOT | Sin `RESEND_API_KEY`, `npm run build` falla y la tarea diaria no corre | — | KAN-29 |
 | HZ-88 | ⚪ Bajo | 0 | VAC | Al editar una vacante, el formulario no deja acortar la fecha límite y el servidor sí | — | KAN-40 |
-| HZ-89 | 🟡 Medio | 0 | CTA | El aviso de baja dice "tienes hasta el X", pero la cuenta se borra en la madrugada del día X | — | KAN-34 |
+| HZ-89 | 🟡 Medio | 0 | CTA | El aviso de baja dice "tienes hasta el X", pero la cuenta se borra en la madrugada del día X | DEC-081 | KAN-34 ✅ |
 | HZ-90 | ⚪ Bajo | 0 | POS | El mensaje de reserva de plaza muestra solo la fecha, aunque vence a una hora exacta | DEC-024 | KAN-41 |
 | HZ-91 | ⚪ Bajo | 2 | GEN | La acreditación de experiencias compara fechas de calendario con instantes | DEC-058 (se define después) | — |
 | HZ-92 | ⚪ Bajo | 0 | GEN | Las APIs JSON devuelven `fecha_limite` como instante a las 00:00Z | — | KAN-49 |
@@ -465,6 +465,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 - **Ticket:** `[HZ-65] El borrado de cuentas no se bloquea por chat ni invitaciones`
 - **Duplicado de HZ-37:** mismo problema; se conserva por el detalle de las líneas. Un solo ticket.
 - **Resuelto en parte (2026-11-03, KAN-28):** el borrado de las cuentas dadas de baja ya no se detiene en el primer error: cada cuenta se borra por separado y las demás siguen. Qué se borra y las relaciones que lo bloquean siguen en KAN-34.
+- **Resuelto (2026-11-05, KAN-34):** las relaciones `Restrict` que impedían borrar la cuenta ahora dejan el registro sin autor (`SET NULL`), y los permisos de sus documentos se borran (migración `kan34_baja_conserva_historial`, DEC-080). Antes de borrar, la tarea deja sin autor, en instrucciones aparte, mensajes, invitaciones, publicaciones, comentarios y reportes: en una sola cascada, PostgreSQL rechazaba el borrado al poner en null dos llaves de la misma fila de `Mensaje`. Los reportes sobre su testimonio se desligan antes, porque el testimonio se borra en cascada y su llave impedía el borrado (lo encontró la revisión). Se comprobó contra PostgreSQL con un estudiante con chat, documento compartido, publicación, comentario, reportes, un testimonio reportado y reacciones (`src/lib/cuentas/baja.integration.test.ts`).
 
 ### HZ-66 · Tras cancelar dentro de la gracia, la vacante muestra "Solicitud Enviada con Éxito"
 - **Severidad:** ⚪ Bajo · **Verificado**
@@ -605,6 +606,9 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
   y la tarea diaria, que borra en la corrida de la 1:00 del día X (`src/lib/tareaDiaria/cuentasProgramadas.ts:12-14`).
 - **Impacto:** el estudiante pierde el último día que el aviso le promete. Se decide si cambia el texto o
   el borrado espera una corrida más (DEC-010, DEC-061).
+- **Resuelto (2026-11-05, KAN-34):** la cuenta se borra en la corrida del día siguiente al último día que
+  promete el aviso (DEC-081): `corteCuentasProgramadas` corta al inicio de hoy en Chetumal. El aviso al
+  iniciar sesión dice «Tienes hasta el … para reactivarla».
 
 ### HZ-90 · El mensaje de reserva de plaza muestra solo la fecha, aunque vence a una hora exacta
 - **Severidad:** ⚪ Bajo · **Verificado en código** (2026-11-03, KAN-27)
@@ -881,6 +885,8 @@ cuando el PM lo pida (DEC-077).
 ### HZ-31 · La baja del estudiante borra sus postulaciones
 - **Severidad:** 🟠 Alto · **Verificado**
 - **Evidencia:** `src/actions/perfil/cuenta.ts:231` (`postulacion.deleteMany`).
+- **Resuelto (2026-11-05, KAN-34):** la baja ya no borra postulaciones: las que estaban en proceso pasan a
+  CANCELADA con el motivo de la baja y la empresa las sigue viendo (RN-CTA-12).
 
 ### HZ-32 · No hay desactivación de cuentas ni corte de sesiones
 - **Severidad:** 🟠 Alto · **Verificado**
@@ -945,6 +951,7 @@ cuando el PM lo pida (DEC-077).
 - **Decisión:** DEC-009 y DEC-010 (borrado a los 15 días); DEC-012 (la empresa no se da de baja sola, así que solo aplica a estudiantes).
 - **Duplicado:** HZ-65 describe el mismo problema con las líneas exactas del esquema; se atiende en un solo ticket.
 - **Resuelto en parte (2026-11-03, KAN-28):** el borrado de las cuentas dadas de baja ya no se detiene en el primer error: cada cuenta se borra por separado y las demás siguen. Qué se borra y las relaciones que lo bloquean siguen en KAN-34.
+- **Resuelto (2026-11-05, KAN-34):** las relaciones `Restrict` que impedían borrar la cuenta ahora dejan el registro sin autor (`SET NULL`), y los permisos de sus documentos se borran (migración `kan34_baja_conserva_historial`, DEC-080). Antes de borrar, la tarea deja sin autor, en instrucciones aparte, mensajes, invitaciones, publicaciones, comentarios y reportes: en una sola cascada, PostgreSQL rechazaba el borrado al poner en null dos llaves de la misma fila de `Mensaje`. Los reportes sobre su testimonio se desligan antes, porque el testimonio se borra en cascada y su llave impedía el borrado (lo encontró la revisión). Se comprobó contra PostgreSQL con un estudiante con chat, documento compartido, publicación, comentario, reportes, un testimonio reportado y reacciones (`src/lib/cuentas/baja.integration.test.ts`).
 
 ### HZ-38 · Los registros sin verificar nunca se eliminan
 - **Severidad:** 🟡 Medio · **Verificado**

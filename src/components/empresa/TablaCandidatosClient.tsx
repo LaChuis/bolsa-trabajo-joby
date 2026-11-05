@@ -11,7 +11,7 @@ import { EstatusPostulacion } from "@prisma/client";
 import type { Prisma } from "@prisma/client";
 import { leerSnapshotPerfil } from "@/lib/postulaciones/snapshot";
 import { formatearInstante } from "@/lib/fechasChetumal";
-import { USUARIO_NO_DISPONIBLE } from "@/lib/cuentas/visibilidad";
+import { ESTUDIANTE_DADO_DE_BAJA, USUARIO_NO_DISPONIBLE } from "@/lib/cuentas/visibilidad";
 
 interface CandidatoItem {
     id: number;
@@ -23,13 +23,20 @@ interface CandidatoItem {
     perfil_snapshot: Prisma.JsonValue;
     /** RN-GEN-05: false si la cuenta del estudiante ya no se muestra; llega sin expediente. */
     disponible: boolean;
+    /** RN-CTA-12: la cuenta del estudiante ya se borró; la postulación se conserva sin datos personales. */
+    dadoDeBaja: boolean;
+    /** RN-CTA-12: se canceló porque el estudiante se dio de baja. */
+    canceladaPorBaja: boolean;
     estudiante: {
         id: number;
         nombre: string;
         apellidoPaterno: string;
         matricula: string;
-    };
+    } | null;
 }
+
+/** RN-CTA-12 (DEC-009): el motivo que ve la empresa en una postulación cancelada por la baja del estudiante. */
+export const MOTIVO_CANCELADA_POR_BAJA = "El estudiante se dio de baja";
 
 interface TablaCandidatosClientProps {
     candidatos: CandidatoItem[];
@@ -38,6 +45,7 @@ interface TablaCandidatosClientProps {
 
 /** Nombre del expediente histórico; sin identidad guardada no se usa el perfil actual. */
 function nombreCandidato(c: CandidatoItem): string {
+    if (c.dadoDeBaja) return ESTUDIANTE_DADO_DE_BAJA;
     if (!c.disponible) return USUARIO_NO_DISPONIBLE;
     const snap = leerSnapshotPerfil(c.perfil_snapshot);
     const identidad = snap && "version" in snap ? snap.identidad : null;
@@ -65,6 +73,7 @@ export default function TablaCandidatosClient({
         EN_REVISION: candidatos.filter((c) => c.estatus === EstatusPostulacion.EN_REVISION).length,
         ACEPTADA: candidatos.filter((c) => c.estatus === EstatusPostulacion.ACEPTADA).length,
         RECHAZADA: candidatos.filter((c) => c.estatus === EstatusPostulacion.RECHAZADA).length,
+        CANCELADA: candidatos.filter((c) => c.estatus === EstatusPostulacion.CANCELADA).length,
     };
 
     const candidatosFiltrados = candidatos.filter((c) => {
@@ -83,6 +92,8 @@ export default function TablaCandidatosClient({
                     { id: EstatusPostulacion.EN_REVISION, label: "En Revisión", count: conteos.EN_REVISION },
                     { id: EstatusPostulacion.ACEPTADA, label: "Seleccionados", count: conteos.ACEPTADA },
                     { id: EstatusPostulacion.RECHAZADA, label: "No Seleccionados", count: conteos.RECHAZADA },
+                    // RN-CTA-12: solo aparecen las canceladas por la baja del estudiante
+                    ...(conteos.CANCELADA > 0 ? [{ id: EstatusPostulacion.CANCELADA, label: "Canceladas", count: conteos.CANCELADA }] : []),
                 ].map((tab) => (
                     <button
                         key={tab.id}
@@ -157,7 +168,7 @@ export default function TablaCandidatosClient({
                                                         {c.disponible && (
                                                             <>
                                                                 <p className="text-[11px] font-bold text-slate-400 mt-0.5">
-                                                                    Matrícula: {c.estudiante.matricula}
+                                                                    Matrícula: {c.estudiante?.matricula}
                                                                 </p>
                                                                 <p className="text-[11px] text-slate-500 italic line-clamp-1 max-w-xs mt-1">
                                                                     &quot;{bio}&quot;
@@ -190,10 +201,14 @@ export default function TablaCandidatosClient({
                                                     c.estatus === EstatusPostulacion.VISTA && "bg-amber-50 text-amber-700 border-amber-200",
                                                     c.estatus === EstatusPostulacion.EN_REVISION && "bg-indigo-50 text-indigo-700 border-indigo-200",
                                                     c.estatus === EstatusPostulacion.ACEPTADA && "bg-emerald-50 text-emerald-700 border-emerald-200",
-                                                    c.estatus === EstatusPostulacion.RECHAZADA && "bg-slate-100 text-slate-500 border-slate-200"
+                                                    c.estatus === EstatusPostulacion.RECHAZADA && "bg-slate-100 text-slate-500 border-slate-200",
+                                                    c.estatus === EstatusPostulacion.CANCELADA && "bg-destructive/10 text-destructive border-destructive/20"
                                                 )}>
                                                     {c.estatus === EstatusPostulacion.ACEPTADA ? "SELECCIONADO" : c.estatus}
                                                 </span>
+                                                {c.canceladaPorBaja && (
+                                                    <p className="mt-1.5 text-[11px] font-semibold text-muted-foreground">{MOTIVO_CANCELADA_POR_BAJA}</p>
+                                                )}
                                             </td>
 
                                             <td className="px-6 py-6 text-slate-400 font-bold text-[11px]">

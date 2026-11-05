@@ -82,7 +82,7 @@ corrida) y a `/api/cron/cleanup-users` (el primer error cortaba el lote), que nu
 | Orden | Trabajo | Qué toca |
 |---|---|---|
 | 1 | `registrosSinVerificar` | Borra `User` (y su `Estudiante` o `Empresa`) sin verificar 7 días después del último código (RN-CTA-05) |
-| 2 | `cuentasProgramadas` | Borra las cuentas cuya baja programada cae hoy o antes (DEC-010; qué se borra lo corrige KAN-34) |
+| 2 | `cuentasProgramadas` | Borra las cuentas cuyo último día para reactivar ya pasó: la baja programada cae antes de hoy (DEC-010, DEC-081). Lo que se conserva queda sin autor (DEC-080, KAN-34) |
 | 3 | `vacantesVencidas` | `Vacante` ABIERTA o PAUSADA con fecha límite anterior a hoy → VENCIDA (RN-VAC-04) |
 | 4 | `cierresPorLotes` | Termina cada `TrabajoCierre` pendiente ("Concluir selección" y cupo cubierto) |
 | 5 | `reservasVencidas` | `AsignacionPlaza` reservada y vencida → VENCIDA (se retira con KAN-41) |
@@ -166,7 +166,7 @@ Decisión: 🟢 Aprobada (DEC-052, DEC-061, DEC-067) · Código: 🟠 Parcial (l
 - **Implementado (KAN-28):** `/api/cron/diaria` y `vercel.json`, con la purga de registros sin
   verificar, el borrado de cuentas dadas de baja, las vacantes vencidas con recordatorios y cierre, los
   cierres por lotes, las reservas vencidas y el envío y reintento de la cola (tabla de la sección 1.4).
-- **Falta:** qué se borra de una cuenta dada de baja (KAN-34), el cierre de procesos de empresas
+- **Falta:** el cierre de procesos de empresas
   suspendidas (KAN-37), el borrado de CSF nunca enviadas (KAN-38) y el resumen diario a las empresas
   (KAN-43). Cada uno se agrega a la lista de `src/lib/tareaDiaria/ejecutarTareaDiaria.ts`.
 

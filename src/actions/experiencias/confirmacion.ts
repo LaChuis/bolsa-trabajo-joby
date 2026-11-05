@@ -247,11 +247,14 @@ export async function obtenerSolicitudesValidacionEmpresaAction() {
     const postulacionesSinExp = todasPostAceptadas.filter(p => !setIdsConExp.has(p.id));
 
     for (const post of postulacionesSinExp) {
-        const perfilEst = await obtenerOCrearPerfilComunidad(post.estudiante.usuario);
+        // RN-CTA-19: la cuenta del estudiante se borró; no hay experiencia que crear
+        const estudiante = post.estudiante;
+        if (!estudiante) continue;
+        const perfilEst = await obtenerOCrearPerfilComunidad(estudiante.usuario);
         if (perfilEst) {
             await prisma.experienciaEstudiante.create({
                 data: {
-                    estudianteId: post.estudianteId,
+                    estudianteId: estudiante.id,
                     perfilId: perfilEst.perfil.id,
                     empresaId: usuario.empresa.id,
                     tipo: post.vacante.tipo_contrato === "ESTADIA" ? "ESTADIA_PRACTICAS" : "EMPLEO_FORMAL",

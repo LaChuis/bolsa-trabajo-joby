@@ -4,6 +4,7 @@ import { bloquearCascadasCuenta, bloquearCuentaCascada, omitirOutboxCuenta } fro
 import { ErrorProcesoSeleccion, bloquearCuentaActor, ejecutarTransaccionSeleccion } from "@/lib/postulaciones/transaccion";
 import { urlDeLaApp } from "@/lib/urlApp";
 import { CAUSA_EMPRESA_DESACTIVADA, procesarLoteCierreVacante } from "@/lib/trabajos/procesarCierreVacante";
+import { MOTIVO_CUENTA_DESACTIVADA } from "@/lib/reglasPostulacion";
 
 // RN-CTA-11 (DEC-011, DEC-014): la escuela desactiva o reactiva una cuenta de estudiante o empresa.
 // Desactivar es lo definitivo, a diferencia de suspender una empresa (DEC-026, KAN-37):
@@ -16,7 +17,7 @@ import { CAUSA_EMPRESA_DESACTIVADA, procesarLoteCierreVacante } from "@/lib/trab
 // Reactivar la deja entrar otra vez; lo cancelado o cerrado sigue así.
 
 export const PENDIENTES = [EstatusPostulacion.ENVIADA, EstatusPostulacion.VISTA, EstatusPostulacion.EN_REVISION];
-export const MOTIVO_CUENTA_DESACTIVADA = "CUENTA_DESACTIVADA";
+export { MOTIVO_CUENTA_DESACTIVADA };
 export const MAX_CARACTERES_MOTIVO = 500;
 
 const ESTADOS_QUE_SE_DESACTIVAN: readonly EstadoCuenta[] = [EstadoCuenta.ACTIVA, EstadoCuenta.BAJA_SOLICITADA];
@@ -74,15 +75,41 @@ async function bloquearAdmin(tx: Prisma.TransactionClient, adminUsuarioId: numbe
     return admin;
 }
 
-/** Estudiante desactivado: cancela lo que estaba en proceso y avisa a la empresa si estaba seleccionado. */
-async function cerrarProcesosEstudiante(tx: Prisma.TransactionClient, estudianteId: number, adminUsuarioId: number, ahora: Date) {
+type CierreProcesosEstudiante = {
+    estudianteId: number;
+    /** `MOTIVO_CUENTA_DESACTIVADA` (la escuela) o `MOTIVO_BAJA_ESTUDIANTE` (RN-CTA-12, el estudiante). */
+    motivo: string;
+    actor: { rol: RolUsuario; usuarioId: number };
+    ahora: Date;
+    /** RN-NOT-03: en la baja, el aviso a la empresa de un seleccionado va solo a la campana. */
+    avisoSeleccionPorCorreo: boolean;
+    /** Si la empresa ya supo de la baja de esta cuenta (se desactiva una baja solicitada), no se repite. */
+    avisarSeleccion?: boolean;
+    /** Postulaciones cuya empresa ya recibió otro aviso en esta misma operación (la plaza liberada). */
+    sinAvisoSeleccion?: ReadonlySet<number>;
+};
+
+/**
+ * La cuenta del estudiante se desactiva o se da de baja: sus postulaciones en proceso pasan a CANCELADA
+ * con el motivo, las terminadas se quedan como están y, si estaba seleccionado, se avisa a la empresa
+ * (DEC-024: la selección se conserva).
+ */
+export async function cerrarProcesosEstudiante(tx: Prisma.TransactionClient, opciones: CierreProcesosEstudiante) {
+    const { estudianteId, motivo, actor, ahora } = opciones;
     const postulaciones = await tx.postulacion.findMany({
         where: { estudianteId, estatus: { in: [...PENDIENTES, EstatusPostulacion.ACEPTADA] } },
         orderBy: { id: "asc" },
-        include: { vacante: { select: { id: true, titulo: true, empresa: { select: { usuarioId: true, usuario: { select: { correo: true } } } } } } },
+        include: {
+            vacante: { select: { id: true, titulo: true, empresa: { select: { usuarioId: true, usuario: { select: { correo: true } } } } } },
+            asignacionPlaza: { select: { estatus: true } },
+        },
     });
     for (const post of postulaciones) {
         if (post.estatus === EstatusPostulacion.ACEPTADA) {
+            if (opciones.avisarSeleccion === false || opciones.sinAvisoSeleccion?.has(post.id)) continue;
+            // Ya había declinado o dejado vencer la oferta: la empresa ya lo sabe
+            const estatusPlaza = post.asignacionPlaza?.estatus;
+            if (estatusPlaza === "DECLINADA" || estatusPlaza === "VENCIDA") continue;
             // DEC-024: la selección se conserva; la empresa sabe que esa persona ya no está disponible
             const mensaje = `La persona que seleccionaste para «${post.vacante.titulo}» ya no está disponible en Joby.`;
             await tx.notificacion.create({ data: {
@@ -94,6 +121,7 @@ async function cerrarProcesosEstudiante(tx: Prisma.TransactionClient, estudiante
                 VALUES (${post.vacante.empresa.usuarioId}, 1, NOW())
                 ON CONFLICT ("usuarioId")
                 DO UPDATE SET "revision" = "BandejaEstado"."revision" + 1, "updatedAt" = NOW()`;
+            if (!opciones.avisoSeleccionPorCorreo) continue;
             await tx.outboxEvento.create({ data: {
                 tipo: "ESTADO_CUENTA", postulacionId: null,
                 destinatarioEmail: post.vacante.empresa.usuario.correo,
@@ -105,12 +133,12 @@ async function cerrarProcesosEstudiante(tx: Prisma.TransactionClient, estudiante
         }
         const cambio = await tx.postulacion.updateMany({
             where: { id: post.id, version: post.version, estatus: post.estatus },
-            data: { estatus: EstatusPostulacion.CANCELADA, motivoResolucion: MOTIVO_CUENTA_DESACTIVADA, canceladaAt: ahora, resueltaAt: ahora, version: { increment: 1 } },
+            data: { estatus: EstatusPostulacion.CANCELADA, motivoResolucion: motivo, canceladaAt: ahora, resueltaAt: ahora, version: { increment: 1 } },
         });
-        if (cambio.count !== 1) throw new ErrorProcesoSeleccion("Una postulación cambió durante la desactivación. Vuelve a intentarlo.");
+        if (cambio.count !== 1) throw new ErrorProcesoSeleccion("Una postulación cambió mientras se cerraba la cuenta. Vuelve a intentarlo.");
         await tx.postulacionEvento.create({ data: {
             postulacionId: post.id, secuencia: post.version + 1, tipo: "CANCELADA",
-            actorRol: RolUsuario.ADMIN, actorId: adminUsuarioId,
+            actorRol: actor.rol, actorId: actor.usuarioId,
             estatusAnterior: post.estatus, estatusNuevo: EstatusPostulacion.CANCELADA, createdAt: ahora,
         } });
         // Las invitaciones de chat pendientes de esa postulación ya no sirven
@@ -203,7 +231,12 @@ export async function desactivarCuenta(adminUsuarioId: number, usuarioId: number
         if (cuenta.rol === RolUsuario.ESTUDIANTE && cuenta.estudiante) {
             // Los correos pendientes sobre sus postulaciones ya no se mandan
             await omitirOutboxCuenta(tx, postulacionIds);
-            await cerrarProcesosEstudiante(tx, cuenta.estudiante.id, adminUsuarioId, ahora);
+            await cerrarProcesosEstudiante(tx, {
+                estudianteId: cuenta.estudiante.id, motivo: MOTIVO_CUENTA_DESACTIVADA,
+                actor: { rol: RolUsuario.ADMIN, usuarioId: adminUsuarioId }, ahora, avisoSeleccionPorCorreo: true,
+                // Una baja solicitada ya avisó a la empresa de sus seleccionados
+                avisarSeleccion: cuenta.estadoCuenta !== EstadoCuenta.BAJA_SOLICITADA,
+            });
         }
         if (cuenta.rol === RolUsuario.EMPRESA && cuenta.empresa) {
             trabajosCierre = await cerrarVacantesEmpresa(tx, cuenta.empresa.id, ahora);

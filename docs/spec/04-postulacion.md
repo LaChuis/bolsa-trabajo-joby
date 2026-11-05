@@ -157,8 +157,10 @@ Decisión: 🟢 Aprobada (DEC-039) · Código: ❌ No cumple (exige 100 % con fo
 - Si falta algo, el aviso enumera solo lo que le falta.
 
 ### RN-POS-03 · Un estudiante postula una sola vez por vacante
-Decisión: 🟢 Aprobada (DEC-038) · Código: 🟠 Parcial (la baja borra las postulaciones y permite volver a postular, HZ-31; se corrige con RN-CTA-12)
-Dentro de los 5 minutos de gracia puede cancelar y reactivar; después no puede volver a postular.
+Decisión: 🟢 Aprobada (DEC-038) · Código: ✅ Cumple (KAN-34)
+Dentro de los 5 minutos de gracia puede cancelar y reactivar; después no puede volver a postular. Lo que
+se canceló con la baja o la desactivación de la cuenta no se reactiva ni se vuelve a enviar, aunque
+siguiera dentro de la gracia (`canceladaConLaCuenta`).
 
 ### RN-POS-04 · El estudiante puede editar o cancelar su postulación solo durante 5 minutos
 Decisión: 🟢 Aprobada (DEC-038) · Código: ✅ Cumple (el botón de la vacante dice "enviada" tras cancelar, HZ-66)

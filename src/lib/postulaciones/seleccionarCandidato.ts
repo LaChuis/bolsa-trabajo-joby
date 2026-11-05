@@ -2,6 +2,7 @@ import { getUsuarioAutenticado } from "@/lib/auth/requireUser";
 import { EstatusPostulacion, RolUsuario } from "@prisma/client";
 import { bloquearCuentaActor, bloquearPostulacion, contarOcupacionVigente, ejecutarTransaccionSeleccion, ErrorProcesoSeleccion } from "./transaccion";
 import { formatearInstante } from "@/lib/fechasChetumal";
+import { AVISO_CUENTA_NO_DISPONIBLE } from "@/lib/cuentas/visibilidad";
 
 export interface SeleccionarCandidatoInput {
     postulacionId: number;
@@ -99,6 +100,10 @@ export async function seleccionarCandidatoService(
 
             if (!postulacion) {
                 return { success: false, error: "Postulación no encontrada." };
+            }
+            // RN-CTA-19: la cuenta del estudiante se borró; su postulación queda solo como historial
+            if (!postulacion.estudiante) {
+                return { success: false, error: AVISO_CUENTA_NO_DISPONIBLE };
             }
 
             if (postulacion.vacanteId !== vacanteFila.id || postulacion.vacante.empresaId !== actor.empresa.id) {

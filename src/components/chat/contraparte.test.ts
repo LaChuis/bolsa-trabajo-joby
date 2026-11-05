@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { contraparteDisponible, nombreDeContraparte, subtituloDeContraparte } from "./contraparte";
-import { USUARIO_NO_DISPONIBLE } from "@/lib/cuentas/visibilidad";
+import { ESTUDIANTE_DADO_DE_BAJA, USUARIO_NO_DISPONIBLE } from "@/lib/cuentas/visibilidad";
 
 const oculta = { disponible: false, estudiante: null, empresa: null };
 const empresa = { disponible: true, estudiante: null, empresa: { nombre_comercial: "Acme", municipio: "Bacalar" } };
@@ -15,6 +15,12 @@ describe("contraparte del chat", () => {
         expect(nombreDeContraparte(oculta, "Chat")).toBe(USUARIO_NO_DISPONIBLE);
         expect(subtituloDeContraparte(oculta, "Desarrollador")).toBe("Vacante: Desarrollador");
         expect(subtituloDeContraparte(oculta)).toBe("");
+    });
+
+    it("RN-CTA-19 si la cuenta del estudiante se borró, la conversación se muestra como Estudiante dado de baja", () => {
+        const borrada = { disponible: false, dadoDeBaja: true, estudiante: null, empresa: null };
+        expect(contraparteDisponible(borrada)).toBe(false);
+        expect(nombreDeContraparte(borrada, "Chat")).toBe(ESTUDIANTE_DADO_DE_BAJA);
     });
 
     it("una contraparte visible se muestra con su nombre", () => {

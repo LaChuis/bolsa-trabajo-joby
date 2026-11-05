@@ -27,7 +27,7 @@ import { AVISO_CUENTA_NO_DISPONIBLE } from "@/lib/cuentas/visibilidad";
 
 const MI_USUARIO_ID = 40;
 const MI_PERFIL_ID = 5;
-const MASCARA = { noDisponible: true, estudiante: null, empresa: null };
+const MASCARA = { noDisponible: true, dadoDeBaja: false, estudiante: null, empresa: null };
 
 const perfilEstudiante = (estadoCuenta: string) => ({
     id: 9, estudianteId: 3, empresaId: null, biografiaCorta: "Bio de Ana",

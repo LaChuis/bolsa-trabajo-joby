@@ -134,6 +134,8 @@ async function avisarCierreSinRespuesta(tx: Prisma.TransactionClient, datos: {
         estatusAnterior: post.estatus, estatusNuevo: EstatusPostulacion.RECHAZADA,
         mensajePublico: MENSAJE_CIERRE_SIN_RESPUESTA, createdAt: ahora,
     } });
+    // RN-CTA-19: si la cuenta del estudiante ya se borró, no hay a quién avisar
+    if (!estudiante) return;
     await tx.notificacion.create({ data: {
         usuarioId: estudiante.usuario.id, tipo: "GENERAL",
         titulo: `Convocatoria terminada: "${vacante.titulo}"`,

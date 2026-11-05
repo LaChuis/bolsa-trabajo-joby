@@ -11,7 +11,7 @@ import {
 import { Send, Trash2, User, Building2, Loader2, AlertCircle, CornerDownRight, X } from "lucide-react";
 import ModalReportar from "./ModalReportar";
 import { formatearInstante } from "@/lib/fechasChetumal";
-import { USUARIO_NO_DISPONIBLE } from "@/lib/cuentas/visibilidad";
+import { ESTUDIANTE_DADO_DE_BAJA, USUARIO_NO_DISPONIBLE } from "@/lib/cuentas/visibilidad";
 
 interface SeccionComentariosProps {
     publicacionId: number;
@@ -39,12 +39,15 @@ const RESPUESTAS_POR_PAGINA = 10;
 
 type AutorComentario = {
     noDisponible?: boolean;
+    /** RN-CTA-19: la cuenta del autor se borró; el comentario se conserva sin su nombre. */
+    dadoDeBaja?: boolean;
     estudiante?: { nombre?: string | null; apellidoPaterno?: string | null } | null;
     empresa?: { nombre_comercial?: string | null } | null;
 };
 
 // RN-GEN-05: el servidor marca `noDisponible` al autor que ya no se muestra (sin estudiante ni empresa).
 function nombreDelAutor(perfil: AutorComentario | null | undefined): string {
+    if (perfil?.dadoDeBaja) return ESTUDIANTE_DADO_DE_BAJA;
     if (perfil?.noDisponible) return USUARIO_NO_DISPONIBLE;
     if (perfil?.empresa) return perfil.empresa.nombre_comercial || "Empresa";
     return `${perfil?.estudiante?.nombre || "Usuario"} ${perfil?.estudiante?.apellidoPaterno || ""}`.trim();

@@ -52,8 +52,9 @@ type ComentarioLeido = Prisma.ComentarioPublicacionGetPayload<{ include: typeof 
 function mostrarAutorComentario<T extends ComentarioLeido>(comentario: T, miUsuarioId: number | null) {
     const { autorPerfil } = comentario;
     const esMio = miUsuarioId !== null && comentario.autorUsuarioId === miUsuarioId;
-    if (!esMio && !perfilVisible(autorPerfil)) {
-        return { ...comentario, autorPerfil: { noDisponible: true as const, estudiante: null, empresa: null } };
+    // RN-CTA-19: sin autor, la cuenta del estudiante se borró y el comentario se conserva como "Estudiante dado de baja"
+    if (!autorPerfil || (!esMio && !perfilVisible(autorPerfil))) {
+        return { ...comentario, autorPerfil: { noDisponible: true as const, dadoDeBaja: !autorPerfil, estudiante: null, empresa: null } };
     }
     const { estudiante, empresa } = autorPerfil;
     return {
@@ -61,6 +62,7 @@ function mostrarAutorComentario<T extends ComentarioLeido>(comentario: T, miUsua
         autorPerfil: {
             ...autorPerfil,
             noDisponible: false as const,
+            dadoDeBaja: false,
             estudiante: estudiante ? {
                 id: estudiante.id,
                 nombre: estudiante.nombre,
@@ -123,8 +125,8 @@ export async function crearComentarioAction(input: {
         return { success: false, error: "La publicación no está disponible para interactuar." };
     }
 
-    // RN-GEN-05: no se comenta la publicación de una cuenta que ya no se muestra.
-    if (pub.autorPerfilId !== perfilInfo.perfil.id && !autorPublicacionVisible(pub)) {
+    // RN-GEN-05: no se comenta la publicación de una cuenta que ya no se muestra (ni la de una cuenta borrada).
+    if (pub.autorPerfilId === null || (pub.autorPerfilId !== perfilInfo.perfil.id && !autorPublicacionVisible(pub))) {
         return { success: false, error: AVISO_CUENTA_NO_DISPONIBLE };
     }
 
@@ -133,7 +135,7 @@ export async function crearComentarioAction(input: {
         return { success: false, error: "No es posible comentar debido a restricciones de privacidad." };
     }
 
-    let parentData: { id: number; raizId: number | null; parentId: number | null; publicacionId: number; autorUsuarioId: number } | null = null;
+    let parentData: { id: number; raizId: number | null; parentId: number | null; publicacionId: number; autorUsuarioId: number | null } | null = null;
     if (input.parentId) {
         const padre = await prisma.comentarioPublicacion.findUnique({
             where: { id: input.parentId },
@@ -175,9 +177,11 @@ export async function crearComentarioAction(input: {
             data: { conteoComentarios: { increment: 1 } },
         });
 
-        if (input.parentId && parentData && parentData.autorUsuarioId !== usuario.id) {
+        // RN-CTA-19: si el autor ya no existe (cuenta borrada), no hay a quién avisar
+        const autorPadreId = parentData?.autorUsuarioId ?? null;
+        if (input.parentId && autorPadreId !== null && autorPadreId !== usuario.id) {
             await crearNotificacion(tx, {
-                usuarioId: parentData.autorUsuarioId,
+                usuarioId: autorPadreId,
                 tipo: "RESPUESTA_COMENTARIO",
                 titulo: "Nueva respuesta a tu comentario",
                 mensaje: "Alguien respondió a tu comentario.",
@@ -185,7 +189,7 @@ export async function crearComentarioAction(input: {
                 datos: { publicacionId: pub.id, comentarioId: nuevo.id },
                 actorPerfilId: perfilInfo.perfil.id,
             });
-        } else if (!input.parentId && pub.creadoPorUsuarioId !== usuario.id) {
+        } else if (!input.parentId && pub.creadoPorUsuarioId !== null && pub.creadoPorUsuarioId !== usuario.id) {
             await crearNotificacion(tx, {
                 usuarioId: pub.creadoPorUsuarioId,
                 tipo: "COMENTARIO_PUBLICACION",
@@ -434,7 +438,9 @@ export async function obtenerMasRespuestasHiloAction(input: {
         if (!resolved) {
             return { success: false, error: "Perfil no disponible.", respuestas: [], siguienteCursor: null };
         }
-        const bloqueado = await existeBloqueoBilateral(resolved.perfil.id, parent.publicacion.autorPerfilId);
+        // RN-CTA-19: la publicación de una cuenta borrada ya no se muestra
+        const autorPerfilId = parent.publicacion.autorPerfilId;
+        const bloqueado = autorPerfilId === null || await existeBloqueoBilateral(resolved.perfil.id, autorPerfilId);
         if (bloqueado) {
             return { success: false, error: "No autorizado.", respuestas: [], siguienteCursor: null };
         }

@@ -2,6 +2,7 @@ import { getUsuarioAutenticado } from "@/lib/auth/requireUser";
 import { RolUsuario, EstatusVacante, EstatusPostulacion } from "@prisma/client";
 import { bloquearCuentaActor, bloquearAsignacion, contarOcupacionVigente, ejecutarTransaccionSeleccion, ErrorProcesoSeleccion } from "./transaccion";
 import { expirarReservaEnTransaccion } from "./expirarReservas";
+import { nombreEstudianteOBaja } from "@/lib/cuentas/visibilidad";
 
 export interface ResponderOfertaInput {
     asignacionId: number;
@@ -94,7 +95,7 @@ async function responderOferta(input: ResponderOfertaInput, confirmar: boolean):
             } });
 
             const empresa = post.vacante.empresa;
-            const estudianteNombre = `${post.estudiante.nombre} ${post.estudiante.apellidoPaterno}`;
+            const estudianteNombre = nombreEstudianteOBaja(post.estudiante);
             const titulo = confirmar ? "¡Plaza confirmada por el candidato!" : "Oferta declinada - Plaza liberada";
             await tx.notificacion.create({ data: {
                 usuarioId: empresa.usuario.id, titulo,

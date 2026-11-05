@@ -113,6 +113,19 @@ describe("bandeja de mensajes", () => {
             expect(conversacion.contraparte).toMatchObject({ disponible: false, empresa: null, estudiante: null });
         });
 
+    it("RN-CTA-19 si la cuenta del estudiante se borró, la conversación queda como \"Estudiante dado de baja\"", async () => {
+        const sinContraparte = participacion({ estudiante: null, empresa: null });
+        sinContraparte.conversacion.participantes = [sinContraparte.conversacion.participantes[0]];
+        vi.mocked(prisma.participanteConversacion.findMany).mockResolvedValue([sinContraparte] as never);
+
+        const [conversacion] = await obtenerConversacionesBandejaAction();
+
+        expect(conversacion.contraparte).toEqual({
+            perfilId: null, disponible: false, dadoDeBaja: true, estudiante: null, empresa: null, ultimaLecturaAt: null,
+        });
+        expect(conversacion.ultimoMensaje).toMatchObject({ cuerpo: "Hola" });
+    });
+
     it("RN-GEN-05 una contraparte activa se muestra con su nombre y su foto", async () => {
         vi.mocked(prisma.participanteConversacion.findMany).mockResolvedValue(
             [participacion({ estudiante: estudiante("ACTIVA"), empresa: null })] as never,
@@ -163,12 +176,25 @@ describe("mensajes de una conversación (delta)", () => {
         expect(res.success).toBe(true);
         const [deOtro, mio] = res.mensajes;
         expect(deOtro.cuerpo).toBe("Mensaje 1");
-        expect(deOtro.emisorPerfil).toEqual({ id: OTRO_PERFIL, estudiante: null, empresa: null, disponible: false });
+        expect(deOtro.emisorPerfil).toEqual({ id: OTRO_PERFIL, estudiante: null, empresa: null, disponible: false, dadoDeBaja: false });
         expect(mio.emisorPerfil).toMatchObject({ empresa: { nombre_comercial: "Acme" } });
         expect(res.participantes).toEqual([
             { perfilId: MI_PERFIL, ultimaLecturaSecuencia: 2, ultimaLecturaAt: LECTURA },
             { perfilId: OTRO_PERFIL, ultimaLecturaSecuencia: 1, ultimaLecturaAt: null },
         ]);
+    });
+
+    it("RN-CTA-19 el mensaje de un estudiante cuya cuenta se borró se conserva sin autor", async () => {
+        vi.mocked(prisma.mensaje.findMany).mockResolvedValue([
+            { ...mensaje(1, OTRO_PERFIL, { estudiante: null, empresa: null }), emisorPerfilId: null, emisorUsuarioId: null, emisorPerfil: null },
+        ] as never);
+        vi.mocked(prisma.participanteConversacion.findMany).mockResolvedValueOnce([
+            { perfilId: MI_PERFIL, ultimaLecturaSecuencia: 1, ultimaLecturaAt: LECTURA, perfil: { estudiante: null, empresa: empresa("APROBADA") } },
+        ] as never).mockResolvedValueOnce([] as never);
+
+        const res = await consultarMensajesDeltaAction({ conversacionId: 99, desdeSecuencia: 0 });
+
+        expect(res.mensajes[0]).toMatchObject({ cuerpo: "Mensaje 1", emisorPerfil: { id: null, disponible: false, dadoDeBaja: true, estudiante: null, empresa: null } });
     });
 
     it("HZ-99 RN-GEN-05 los mensajes no traen el archivo, y el de una cuenta oculta tampoco su documento", async () => {
@@ -217,6 +243,17 @@ describe("enviar mensaje", () => {
             expect(res).toEqual({ success: false, error: AVISO_CUENTA_NO_DISPONIBLE });
             expect(prisma.$transaction).not.toHaveBeenCalled();
         });
+
+    it("RN-CTA-19 no se puede escribir en una conversación cuyo estudiante borró su cuenta", async () => {
+        const sola = conversacion({ estudiante: null, empresa: null });
+        sola.participantes = [sola.participantes[0]];
+        vi.mocked(prisma.conversacion.findUnique).mockResolvedValue(sola as never);
+
+        const res = await enviarMensajeAction({ conversacionId: 99, cuerpo: "Hola", claveIdempotencia: "k1" });
+
+        expect(res).toEqual({ success: false, error: AVISO_CUENTA_NO_DISPONIBLE });
+        expect(prisma.$transaction).not.toHaveBeenCalled();
+    });
 
     it("RN-GEN-05 no se puede escribir a una empresa que ya no está aprobada", async () => {
         vi.mocked(prisma.conversacion.findUnique).mockResolvedValue(

@@ -88,7 +88,7 @@ export async function enviarInvitacionConversarAction(input: EnviarInvitacionInp
         }
 
         // RN-GEN-05: no se invita a una cuenta que ya no se muestra.
-        if (!estudianteVisible(postulacion.estudiante)) {
+        if (!postulacion.estudiante || !estudianteVisible(postulacion.estudiante)) {
             return { success: false, error: AVISO_CUENTA_NO_DISPONIBLE };
         }
 
@@ -256,6 +256,12 @@ export async function responderInvitacionAction(input: { solicitudId: number; re
     if (!solicitud || solicitud.receptorPerfilId !== perfilInfo.perfil.id) {
         return { success: false, error: "La invitación no existe o no está dirigida a su perfil." };
     }
+    const { emisorPerfilId } = solicitud;
+    const receptorPerfilId = perfilInfo.perfil.id;
+    // RN-CTA-19: el perfil que invitó ya no existe
+    if (emisorPerfilId === null) {
+        return { success: false, error: AVISO_CUENTA_NO_DISPONIBLE };
+    }
 
     // RN-GEN-05: no se abre una conversación con una cuenta que ya no se muestra.
     if (input.respuesta === "ACEPTAR" && !perfilVisible(solicitud.emisorPerfil)) {
@@ -277,7 +283,7 @@ export async function responderInvitacionAction(input: { solicitudId: number; re
     }
 
     // Verificar bloqueo bilateral
-    const bloqueado = await existeBloqueoBilateral(solicitud.emisorPerfilId, perfilInfo.perfil.id);
+    const bloqueado = await existeBloqueoBilateral(emisorPerfilId, perfilInfo.perfil.id);
     if (bloqueado) {
         return { success: false, error: "No se puede responder debido a un bloqueo de privacidad activo." };
     }
@@ -294,7 +300,7 @@ export async function responderInvitacionAction(input: { solicitudId: number; re
         revalidatePath("/mensajes");
         invalidarCacheSolicitudes();
 
-        emitirEventoPerfil(solicitud.emisorPerfilId, {
+        emitirEventoPerfil(emisorPerfilId, {
             tipo: "SOLICITUD_RESPONDIDA",
             solicitudId: solicitud.id,
             estatus: "RECHAZADA",
@@ -325,8 +331,8 @@ export async function responderInvitacionAction(input: { solicitudId: number; re
                 ultimoMensajeAt: ahora,
                 participantes: {
                     create: [
-                        { perfilId: solicitudActualizada.emisorPerfilId },
-                        { perfilId: solicitudActualizada.receptorPerfilId }
+                        { perfilId: emisorPerfilId },
+                        { perfilId: receptorPerfilId }
                     ]
                 }
             }
@@ -340,14 +346,14 @@ export async function responderInvitacionAction(input: { solicitudId: number; re
     invalidarCacheBandeja();
 
     // Notificar en tiempo real a ambos perfiles
-    emitirEventoPerfil(solicitud.emisorPerfilId, {
+    emitirEventoPerfil(emisorPerfilId, {
         tipo: "SOLICITUD_RESPONDIDA",
         solicitudId: solicitud.id,
         estatus: "ACEPTADA",
         conversacionId: resultado.id,
         timestamp: Date.now()
     });
-    emitirEventoPerfil(solicitud.receptorPerfilId, {
+    emitirEventoPerfil(receptorPerfilId, {
         tipo: "CONVERSACION",
         conversacionId: resultado.id,
         timestamp: Date.now()

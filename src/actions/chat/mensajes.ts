@@ -107,16 +107,15 @@ export async function enviarMensajeAction(input: EnviarMensajeInput) {
 
     // Identificar a la contraparte para verificar bloqueos bilaterales
     const contraparte = conversacion.participantes.find(p => p.perfilId !== perfilInfo.perfil.id);
-    if (contraparte) {
-        // RN-GEN-05: no se escribe a una cuenta que ya no se muestra.
-        if (!perfilVisible(contraparte.perfil)) {
-            return { success: false, error: AVISO_CUENTA_NO_DISPONIBLE };
-        }
+    // RN-GEN-05: no se escribe a una cuenta que ya no se muestra. RN-CTA-19: sin contraparte, su cuenta
+    // se borró y la conversación solo queda como historial.
+    if (!contraparte || !perfilVisible(contraparte.perfil)) {
+        return { success: false, error: AVISO_CUENTA_NO_DISPONIBLE };
+    }
 
-        const bloqueado = await existeBloqueoBilateral(perfilInfo.perfil.id, contraparte.perfilId);
-        if (bloqueado) {
-            return { success: false, error: "No se puede enviar mensajes a este perfil debido a un bloqueo de interacción." };
-        }
+    const bloqueado = await existeBloqueoBilateral(perfilInfo.perfil.id, contraparte.perfilId);
+    if (bloqueado) {
+        return { success: false, error: "No se puede enviar mensajes a este perfil debido a un bloqueo de interacción." };
     }
 
     // Validar permiso de documento si aplica
@@ -429,7 +428,11 @@ export async function consultarMensajesDeltaAction(input: { conversacionId: numb
         // RN-GEN-05: el mensaje de una cuenta que ya no se muestra se conserva, sin su nombre ni su foto.
         mensajes: mensajes.map(m => m.emisorPerfilId === miPerfilId || perfilVisible(m.emisorPerfil)
             ? m
-            : { ...m, documentoPermiso: null, emisorPerfil: { id: m.emisorPerfil.id, estudiante: null, empresa: null, disponible: false } }),
+            : { ...m, documentoPermiso: null, emisorPerfil: {
+                id: m.emisorPerfil?.id ?? null, estudiante: null, empresa: null, disponible: false,
+                // RN-CTA-19: el emisor ya no existe; su cuenta se borró
+                dadoDeBaja: !m.emisorPerfil,
+            } }),
         // RN-GEN-05: tampoco se muestra si está en línea.
         participantes: participantes.map(({ perfil, ...p }) => ({
             ...p,
@@ -573,7 +576,15 @@ const _obtenerBandejaPorPerfilCache = unstable_cache(
                     createdAt: ultimoMensaje.createdAt,
                     esMio: ultimoMensaje.emisorPerfilId === perfilId
                 } : null,
-                contraparte: !contraparte ? null : mostrarParticipante(contraparte) ? {
+                // RN-CTA-19: sin contraparte, la cuenta del estudiante se borró ("Estudiante dado de baja")
+                contraparte: !contraparte ? {
+                    perfilId: null,
+                    disponible: false,
+                    dadoDeBaja: true,
+                    estudiante: null,
+                    empresa: null,
+                    ultimaLecturaAt: null
+                } : mostrarParticipante(contraparte) ? {
                     perfilId: contraparte.perfil.id,
                     disponible: true,
                     estudiante: contraparte.perfil.estudiante,
