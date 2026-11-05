@@ -2,17 +2,20 @@
 
 Lista de tickets para terminar el MVP, sacada de las reglas aprobadas (`01` a `08`) y de
 [`hallazgos.md`](hallazgos.md). Cada ticket encierra una funcionalidad completa, con todas sus reglas y
-hallazgos (DEC-077). Se crearon en Jira (proyecto **KAN**) el 2026-10-30, de KAN-26 a KAN-52: la clave de
-cada uno está en la columna **Jira** de su sección y en la de `hallazgos.md`.
+hallazgos (DEC-077). Se crearon en Jira (proyecto **KAN**) el 2026-10-30, de KAN-26 a KAN-52, y el 28 el
+2026-11-05, como KAN-53. La clave de cada uno está en la columna **Jira** de su sección y en la de
+`hallazgos.md`.
 
 - **Total:** 28 tickets. Los 27 primeros cubren las 84 reglas con trabajo pendiente y los hallazgos que
   ya tienen decisión; el 28 (2026-11-03) junta los pasos en producción de los que ya están en `develop`.
   Lo que espera una pregunta abierta o se define después está en [Pendientes](#pendientes).
-- **Números:** del 1 al 27, el ticket N es KAN-(25 + N); por ejemplo, el 1 es KAN-26 y el 27 es KAN-52.
+- **Números:** del 1 al 27, el ticket N es KAN-(25 + N); por ejemplo, el 1 es KAN-26 y el 27 es KAN-52. El 28
+  es KAN-53.
   No indican orden: el orden está en el [reparto](#reparto-por-sección).
 - **Sin fechas:** no hay fecha límite ni plan obligatorio (DEC-077).
-- **Estado (2026-11-03):** en `develop` están el 1 (MR !15), el 2 (!20), el 3 (!17), el 5 (!16), el 6 (!18) y
-  el 7 (!21), marcados con ✅ en su fila. Los pasos en producción del 1, 3, 5 y 6 van en el 28.
+- **Estado (2026-11-05):** en `develop` están el 1 (MR !15), el 2 (!20), el 3 (!17), el 5 (!16), el 6 (!18),
+  el 7 (!21), el 27 (!22 y !23) y el 20 (!25, !26 y !27). Están marcados con ✅ en su fila y como Finalizado en
+  Jira. Sus pasos en producción van en el 28 (KAN-53).
 
 ## Cómo se escribe un ticket
 
@@ -91,7 +94,7 @@ Si son tres personas, la fila de vacante y postulación la toma quien termine pr
 | 4 | [Base] Correos: que salgan al momento, con ZeptoMail y sin código HTML inseguro | RN-NOT-01 · DEC-052, DEC-066 | HZ-71, HZ-02 (envío al momento), HZ-87, HZ-96 | ZeptoMail antes de que haya usuarios reales, con tope de 1,000 correos al día; incluye el envío directo de `registroEmpresa.ts:181` | KAN-29 |
 | 5 | [Base] Interruptores para el reloj, las suscripciones y el CV con IA, y quitar las páginas de prueba | RN-GEN-01, RN-GEN-02 · DEC-058, DEC-060 | HZ-17, HZ-56, HZ-78 | ✅ En `develop` (MR !16, 2026-11-03). Los tres vienen encendidos (PM, 2026-11-03). El chat no se incluye (P-GEN-05) | KAN-30 |
 | 6 | [Seguridad] Claves secretas obligatorias y sin contraseña de admin por defecto | RN-CTA-15 | HZ-05, HZ-19 (contraseña por defecto) | ✅ En `develop` (MR !18, 2026-11-03). Poner las claves en Vercel y cambiar la contraseña por defecto en producción va en el 28. Los permisos de superadmin de HZ-19 van en el 22 | KAN-31 |
-| 28 | [Producción] Poner en producción la base, las claves y la tarea diaria | RN-CTA-15, RN-NOT-09, RN-GEN-01 | HZ-03, HZ-05, HZ-19 (contraseña en producción), HZ-02 (programar la tarea) | Lo hace el PM, a mano: claves en Vercel, alinear la base de producción y marcar la migración base, aplicar las migraciones siguientes con `npx prisma migrate deploy` (la de KAN-52 y la de KAN-45). La de KAN-45 quita `User.activo`, así que se aplica junto con el despliegue y pasar `develop` a `main`. No decide dónde se aloja Joby (P-GEN-06) | por crear |
+| 28 | [Producción] Poner en producción la base, las claves y la tarea diaria | RN-CTA-15, RN-NOT-09, RN-GEN-01 | HZ-03, HZ-05, HZ-19 (contraseña en producción), HZ-02 (programar la tarea) | Lo hace el PM, a mano: claves en Vercel, alinear la base de producción y marcar la migración base, aplicar con `npx prisma migrate deploy` las migraciones siguientes (la de KAN-52 y la de KAN-45, que quita `User.activo` y por eso se aplica junto con el despliegue), cambiar la contraseña del superadmin y pasar `develop` a `main`. Antes de pasar `develop` a `main`, decidir si se trae el commit `f502330` de `main`. No decide dónde se aloja Joby (P-GEN-06) | KAN-53 |
 
 ### Cuentas
 
