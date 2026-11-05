@@ -567,7 +567,6 @@ describe("mutaciones de estudiante", () => {
     });
 
     it.each([
-        { estatus_academico: "INACTIVO" as const },
         { perfil_completado_at: null },
     ])("vuelve a verificar elegibilidad despues del lock: %j", async (cambios) => {
         usarEstudiante();

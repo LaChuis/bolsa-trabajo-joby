@@ -18,6 +18,7 @@ interface FormConfiguracionProps {
         nombre_modificado_at: Date | string | null;
         cambio_carrera_usado: boolean;
         periodo_academico: number | null;
+        estatus_academico: "ACTIVO" | "EGRESADO";
     };
     carreras: {
         id: number;

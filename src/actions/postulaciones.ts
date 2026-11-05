@@ -39,11 +39,6 @@ export async function postularVacanteAction(formData: FormData) {
 
         const estudiante = usuario.estudiante;
 
-        // Regla D03: Verificar estatus académico permitido
-        if (estudiante.estatus_academico === "INACTIVO") {
-            return { error: "Tu estatus académico actual no permite enviar postulaciones." };
-        }
-
         // Regla D02: Requisitos de perfil completo
         if (!perfilListoParaPostular(estudiante)) {
             const { faltantes } = calcularProgresoEstudiante(estudiante);
@@ -145,7 +140,6 @@ export async function postularVacanteAction(formData: FormData) {
                 include: { universidad: true, carrera: true, experiencias: true, experienciasAcreditadas: { where: { postulacionId: null } }, proyectos: true, educacion_extra: true },
             });
             if (!estudiante) throw new ErrorProcesoSeleccion("No autorizado.");
-            if (estudiante.estatus_academico === "INACTIVO") throw new ErrorProcesoSeleccion("Tu estatus académico actual no permite enviar postulaciones.");
             if (!perfilListoParaPostular(estudiante)) {
                 const { faltantes } = calcularProgresoEstudiante(estudiante);
                 throw new ErrorProcesoSeleccion(`Tu perfil debe estar completo al 100%. Te falta: ${faltantes.join(", ")}.`);

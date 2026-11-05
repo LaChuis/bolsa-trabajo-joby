@@ -70,6 +70,11 @@ async function conservarSinAutor(tx: Prisma.TransactionClient, usuarioId: number
     if (estudiante) {
         // Sus testimonios se borran con su cuenta, como antes; los reportes sobre ellos se conservan
         await tx.reporte.updateMany({ where: { testimonio: { estudianteId: estudiante.id } }, data: { testimonioId: null } });
+        // RN-ADM-07: la bitácora se conserva, pero sin sus datos personales (como la matrícula corregida)
+        await tx.bitacoraAdmin.updateMany({
+            where: { objetivoTipo: "ESTUDIANTE", objetivoId: estudiante.id },
+            data: { antes: Prisma.DbNull, despues: Prisma.DbNull },
+        });
     }
     await tx.mensaje.updateMany({
         where: usuarioOPerfil<Prisma.MensajeWhereInput>({ emisorUsuarioId: usuarioId }, { emisorPerfilId: perfilId }),

@@ -11,23 +11,32 @@ import { bloquearCuentaCascada, bloquearCascadasCuenta, liberarPlazasPorSuspensi
 import { formatearInstante } from "@/lib/fechasChetumal";
 import { cerrarProcesosEstudiante } from "@/lib/cuentas/desactivacion";
 import { correoBaja } from "@/lib/cuentas/baja";
+import { estatusAcademicoSchema } from "@/lib/registro/esquemas";
 import { MOTIVO_BAJA_ESTUDIANTE } from "@/lib/reglasPostulacion";
 
+/**
+ * Configuración → «Datos Personales y Academia». La matrícula no se recibe: solo la escuela la corrige
+ * (RN-CTA-20, HZ-21). El estudiante actualiza su estatus y su cuatrimestre (RN-CTA-21).
+ */
 export async function actualizarConfiguracionEstudiante(data: {
     nombre: string;
     apellidoPaterno: string;
     apellidoMaterno?: string;
-    matricula: string;
     carreraId: number;
+    estatus_academico: "ACTIVO" | "EGRESADO";
+    periodo_academico?: number | null;
 }) {
     const session = await getSession();
     if (!session) return { error: "No autorizado" };
 
     if (!data.nombre.trim()) return { error: "El nombre es requerido" };
     if (!data.apellidoPaterno.trim()) return { error: "El apellido paterno es requerido" };
-    if (!/^\d{10}$/.test(data.matricula.trim())) {
-        return { error: "La matrícula debe tener exactamente 10 números" };
-    }
+    const estatus = estatusAcademicoSchema.safeParse({
+        estatus_academico: data.estatus_academico,
+        periodo_academico: data.periodo_academico == null ? undefined : String(data.periodo_academico),
+    });
+    if (!estatus.success) return { error: estatus.error.issues[0]?.message ?? "Estatus académico inválido" };
+    const esActivo = estatus.data.estatus_academico === "ACTIVO";
 
     try {
         const usuario = await prisma.user.findUnique({
@@ -40,20 +49,6 @@ export async function actualizarConfiguracionEstudiante(data: {
         }
 
         const estudiante = usuario.estudiante;
-
-        // Validar matrícula única
-        const estudianteExistente = await prisma.estudiante.findFirst({
-            where: {
-                matricula: data.matricula.trim(),
-                NOT: {
-                    usuarioId: session.userId
-                }
-            }
-        });
-
-        if (estudianteExistente) {
-            return { error: "Esta matrícula ya está registrada por otro estudiante" };
-        }
 
         // 1. Detección de cambios y validación de Cooldown del Nombre
         const nombreCambio =
@@ -89,6 +84,9 @@ export async function actualizarConfiguracionEstudiante(data: {
             apellidoPaterno: data.apellidoPaterno.trim(),
             apellidoMaterno: data.apellidoMaterno?.trim() || null,
             carrera: { connect: { id: data.carreraId } },
+            // RN-CTA-21: un egresado no tiene cuatrimestre; puede volver a Activo (PM, 2026-11-05)
+            estatus_academico: estatus.data.estatus_academico,
+            periodo_academico: esActivo ? Number(estatus.data.periodo_academico) : null,
         };
 
         if (nombreCambio) {

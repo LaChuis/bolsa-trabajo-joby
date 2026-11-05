@@ -5,6 +5,8 @@ import { prisma } from "@/lib/prisma"
 import { exigirPermisoAdmin } from "@/lib/auth/exigirPermisoAdmin"
 import { formatearInstante } from "@/lib/fechasChetumal"
 import EstadoCuentaAdmin from "@/components/admin/EstadoCuentaAdmin"
+import CorregirMatriculaAdmin from "@/components/admin/CorregirMatriculaAdmin"
+import { historialMatricula } from "@/lib/cuentas/matricula"
 
 export const dynamic = "force-dynamic"
 
@@ -12,7 +14,8 @@ const ESTATUS_ACADEMICO: Record<string, string> = { ACTIVO: "Activo", EGRESADO: 
 
 /**
  * RN-ADM-09 (DEC-045): ficha del estudiante para la escuela: datos de cuenta, estatus académico y estado
- * de la cuenta, con desactivar y reactivar (RN-CTA-11). No muestra sus postulaciones.
+ * de la cuenta, con desactivar y reactivar (RN-CTA-11) y corregir la matrícula (RN-CTA-20). No muestra
+ * sus postulaciones.
  */
 export default async function FichaEstudianteAdminPage(props: { params: Promise<{ id: string }> }) {
     await exigirPermisoAdmin("admin.estudiantes.ver")
@@ -36,13 +39,13 @@ export default async function FichaEstudianteAdminPage(props: { params: Promise<
     })
     if (!estudiante) notFound()
     const { usuario } = estudiante
+    const historial = (await historialMatricula(estudianteId)).map((c) => ({ ...c, fecha: formatearInstante(c.fecha, "larga") }))
     const nombre = [estudiante.nombre, estudiante.apellidoPaterno, estudiante.apellidoMaterno].filter(Boolean).join(" ")
 
     const datos: [string, string][] = [
         ["Correo", usuario.correo],
         ["Registro", formatearInstante(usuario.createdAt, "larga")],
         ["Correo verificado", usuario.verifiedAt ? formatearInstante(usuario.verifiedAt, "larga") : "No"],
-        ["Matrícula", estudiante.matricula],
         ["Carrera", estudiante.carrera?.nombre ?? "—"],
         ["Estatus académico", ESTATUS_ACADEMICO[estudiante.estatus_academico] ?? estudiante.estatus_academico],
         ["Cuatrimestre", estudiante.periodo_academico ? String(estudiante.periodo_academico) : "—"],
@@ -62,6 +65,8 @@ export default async function FichaEstudianteAdminPage(props: { params: Promise<
                 cambioAt={formatearInstante(usuario.estadoCuentaAt, "larga")}
                 motivo={usuario.estadoCuentaMotivo}
             />
+
+            <CorregirMatriculaAdmin estudianteId={estudianteId} matricula={estudiante.matricula} historial={historial} />
 
             <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
                 <h2 className="text-sm font-bold text-gray-900 mb-4">Datos de la cuenta</h2>

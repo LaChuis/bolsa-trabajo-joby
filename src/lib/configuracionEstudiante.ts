@@ -35,11 +35,15 @@ export function validarDatosPersonales(datos: {
   nombre: string;
   apellidoPaterno: string;
   carreraId: number | null | undefined;
+  estatus?: "ACTIVO" | "EGRESADO";
+  periodo?: string;
 }): ErroresValidacion {
   const errores: ErroresValidacion = {};
   if (!datos.nombre.trim()) errores.nombre = "El nombre es requerido";
   if (!datos.apellidoPaterno.trim()) errores.apellidoPaterno = "El apellido paterno es requerido";
   if (!datos.carreraId) errores.carreraId = "Selecciona tu carrera";
+  // RN-CTA-21: un estudiante activo indica su cuatrimestre
+  if (datos.estatus === "ACTIVO" && !datos.periodo) errores.periodo_academico = "Selecciona en qué cuatrimestre estás";
   return errores;
 }
 

@@ -8,6 +8,7 @@ import { puedeAcceder, type AccionAdministrativa } from "@/lib/permisosAdmin"
 import { ErrorProcesoSeleccion } from "@/lib/postulaciones/transaccion"
 import { z } from "zod"
 import { MAX_CARACTERES_MOTIVO, desactivarCuenta, procesarCierresDesactivacion, reactivarCuenta } from "@/lib/cuentas/desactivacion"
+import { corregirMatricula } from "@/lib/cuentas/matricula"
 
 const entradaSchema = z.object({
     usuarioId: z.number().int().positive(),
@@ -77,5 +78,26 @@ export async function reactivarCuentaAdminAction(usuarioId: number, motivo: stri
         return { success: true as const }
     } catch (error) {
         return { error: mensajeError(error, "No se pudo reactivar la cuenta.") }
+    }
+}
+
+const correccionSchema = z.object({
+    estudianteId: z.number().int().positive(),
+    matricula: z.string().max(20),
+    motivo: z.string(),
+})
+
+/** RN-CTA-20 (DEC-013): la escuela corrige la matrícula de un estudiante con un motivo (RN-ADM-07). */
+export async function corregirMatriculaAction(estudianteId: number, matricula: string, motivo: string) {
+    try {
+        const adminId = await adminConPermiso("admin.estudiantes.matricula.corregir")
+        const entrada = correccionSchema.safeParse({ estudianteId, matricula, motivo })
+        if (!entrada.success) throw new ErrorProcesoSeleccion("Datos inválidos.")
+        await corregirMatricula(adminId, entrada.data.estudianteId, entrada.data.matricula, entrada.data.motivo)
+        revalidatePath("/admin/estudiantes", "layout")
+        revalidatePath("/configuracion")
+        return { success: true as const }
+    } catch (error) {
+        return { error: mensajeError(error, "No se pudo corregir la matrícula.") }
     }
 }

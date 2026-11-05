@@ -33,6 +33,7 @@ import {
     camposRegistroEmpresa,
     camposRegistroEstudiante,
     CUATRIMESTRE_MAXIMO,
+    validarConfirmacionMatricula,
     validarPeriodoAcademico,
 } from "@/lib/registro/esquemas"
 import {
@@ -53,6 +54,7 @@ const registroEstudianteSchema = camposRegistroEstudiante.extend({
     if (data.password !== data.confirmPassword) {
         ctx.addIssue({ code: "custom", message: "Las contraseñas no coinciden", path: ["confirmPassword"] })
     }
+    validarConfirmacionMatricula(data, ctx)
     validarPeriodoAcademico(data, ctx)
 })
 
@@ -73,7 +75,7 @@ type RegistroEmpresaValues = z.infer<typeof registroEmpresaSchema>
 // ============================================================================
 const PASOS_ESTUDIANTE = [
     { id: 1, titulo: "Acceso", subtitulo: "Credenciales de ingreso", campos: ["correo", "password", "confirmPassword"] },
-    { id: 2, titulo: "Identidad", subtitulo: "Matrícula y nombre", campos: ["nombre", "apellidoPaterno", "apellidoMaterno", "matricula"] },
+    { id: 2, titulo: "Identidad", subtitulo: "Matrícula y nombre", campos: ["nombre", "apellidoPaterno", "apellidoMaterno", "matricula", "matriculaConfirmacion"] },
     { id: 3, titulo: "Academia & Privacidad", subtitulo: "Carrera y consentimiento legal", campos: ["carreraId", "estatus_academico", "periodo_academico", "aceptaTerminos"] },
 ]
 
@@ -519,8 +521,27 @@ function RegistroContent() {
                                     </div>
                                     <div className="space-y-2">
                                         <Label htmlFor="matricula" className="text-xs font-bold text-slate-700">Matrícula Universitaria (10 dígitos) *</Label>
-                                        <Input id="matricula" placeholder="Ej. 2300012345" {...register("matricula")} className="h-11 rounded-xl text-sm" />
+                                        <Input id="matricula" inputMode="numeric" autoComplete="off" placeholder="Ej. 2300012345" {...register("matricula")} className="h-11 rounded-xl text-sm" />
                                         {errors.matricula && <p className="text-xs text-rose-500 font-medium">{(errors.matricula as any).message}</p>}
+                                    </div>
+                                </div>
+
+                                {/* RN-CTA-20: se escribe dos veces, sin pegar; después solo la escuela la corrige */}
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div className="space-y-2 md:col-start-2">
+                                        <Label htmlFor="matriculaConfirmacion" className="text-xs font-bold text-slate-700">Confirma tu matrícula *</Label>
+                                        <Input
+                                            id="matriculaConfirmacion"
+                                            inputMode="numeric"
+                                            autoComplete="off"
+                                            placeholder="Escríbela otra vez"
+                                            onPaste={(e) => e.preventDefault()}
+                                            {...register("matriculaConfirmacion")}
+                                            className="h-11 rounded-xl text-sm"
+                                        />
+                                        {errors.matriculaConfirmacion
+                                            ? <p className="text-xs text-rose-500 font-medium">{String(errors.matriculaConfirmacion.message ?? "")}</p>
+                                            : <p className="text-xs text-slate-500">Revísala bien: después solo la escuela puede cambiarla.</p>}
                                     </div>
                                 </div>
                             </div>
