@@ -25,7 +25,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-06 | 🟠 Alto | 0 | CTA | El código de verificación no limita intentos | ✅ DEC-007 | KAN-52 ✅ |
 | HZ-07 | 🟠 Alto | 0 | CTA | Un tercero puede sobrescribir o borrar un registro pendiente | ✅ DEC-074 (se conserva liberar la matrícula o el RFC de un registro vencido) | KAN-32 ✅ |
 | HZ-08 | 🟠 Alto | 0 | CTA | Redirección abierta después del login | — | KAN-52 ✅ |
-| HZ-09 | 🟠 Alto | 0 | POS | La experiencia agregada en `/perfil` no cuenta para poder postular | ✅ DEC-039 (deja de bloquear; el indicador del perfil sigue contándola mal) | KAN-51 ✅ |
+| HZ-09 | 🟠 Alto | 0 | POS | La experiencia agregada en `/perfil` no cuenta para poder postular | ✅ DEC-039 (deja de bloquear; la barra del perfil ya la cuenta) | KAN-51 ✅ |
 | HZ-10 | 🟡 Medio | 0 | CTA | El servidor no valida los datos del registro | — | KAN-32 ✅ |
 | HZ-11 | 🟡 Medio | 0 | CTA | Login y reactivación sin límite de intentos; se puede saber qué correos existen | ✅ DEC-007, DEC-075 | KAN-52 ✅, KAN-33 ✅ |
 | HZ-12 | 🟡 Medio | 0 | VAC | El vencimiento de vacantes es perezoso y hay desfase de zona horaria | ✅ DEC-061, DEC-031 | KAN-27 ✅ |
@@ -585,8 +585,9 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
   (`src/app/(dashboard)/mis-postulaciones/PostulacionCard.tsx:501-507`).
 - **Decisión:** DEC-044 (se mantiene el aviso); DEC-064 (las reglas del núcleo aplican igual en `/api/v1`).
 - **Resuelto (2026-11-05, KAN-51):** el modal manda `aceptaTramitesEstadia` y la acción rechaza una estadía
-  sin ella, al postular y al editar. La app la manda en JSON (`aceptaTramitesEstadia: true`) o en
-  multipart. El modal de edición recibe el tipo de contrato y muestra el aviso.
+  sin ella, al postular y al editar, y otra vez con la vacante bloqueada. `POST /api/v1/postulaciones` la
+  acepta en JSON (`aceptaTramitesEstadia: true`) o en multipart (`"true"` u `"on"`). El modal de edición
+  recibe el tipo de contrato, que ahora es obligatorio, y muestra el aviso.
 
 ### HZ-86 · Una prueba de integración de la cola de correos falla siempre
 - **Severidad:** ⚪ Bajo · **Verificado** (la causa es una sospecha)
@@ -752,9 +753,9 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
   acciones del perfil sí la marcan (`src/actions/perfil/_shared.ts`). Con KAN-51, que cuenta en la barra
   la experiencia del perfil, también al agregar una experiencia (`src/actions/experiencias/gestion.ts` no
   la marca) o al abrir el panel quien ya la tenía.
-- **Resuelto (2026-11-05, KAN-51):** al pintar, `obtenerEstudianteYSincronizarHito` guarda la fecha con
-  `marcarPerfilCompletoSiAplica(id, { revalidar: false })`, sin `revalidatePath`; la página que se está
-  pintando ya usa la fecha. Las acciones siguen revalidando.
+- **Resuelto (2026-11-05, KAN-51):** `marcarPerfilCompletoSiAplica` ya no llama a `revalidatePath`. Al
+  pintar, la página ya usa la fecha recién guardada; las cinco acciones que lo llaman revalidan después con
+  `revalidateDashboardEstudiante`.
 
 ## Etapa 2 · Funciones extra (congelar o definir después, DEC-058)
 
@@ -1027,8 +1028,7 @@ cuando el PM lo pida (DEC-077).
   - En cuanto su perfil tiene lo necesario para postular (`perfilListoParaPostular`, la misma revisión que
     usa la acción de postular), Joby lo regresa a la vacante, donde se abre el formulario.
   - La vacante guardada queda ligada a la cuenta y se borra al cerrar sesión.
-  - Mientras KAN-51 no ajuste el mínimo, la experiencia que se agrega en `/perfil` no cuenta (HZ-09); el
-    aviso dice qué falta.
+  - Desde KAN-51, «lo necesario» es el mínimo de RN-POS-02 y el aviso dice qué falta de esa lista.
 
 ### HZ-40 · Los requisitos para postular contradicen D-03
 - **Severidad:** ⚪ Bajo · **Verificado**
@@ -1110,6 +1110,9 @@ cuando el PM lo pida (DEC-077).
     cualquier estudiante puede postular (D-03, DEC-044). **Resuelto (KAN-51):** dice «Cualquier estudiante
     o egresado con su cuenta verificada se postula a las vacantes que le interesan, sin importar su
     cuatrimestre.» (texto provisional).
+  - La ayuda pública (`src/components/PublicHelpCenter.tsx:24`) pedía «CV y experiencia» para postular.
+    **Resuelto (KAN-51):** enumera lo básico de RN-POS-02 y dice que la foto y la experiencia no son
+    obligatorias (texto provisional).
   - El correo de cambio de estado sin mensaje dice "…ahora se encuentra en estado: EN_REVISION", con el
     nombre interno del estado (`src/actions/postulaciones.ts:690-692`). DEC-040 define los textos
     predeterminados.

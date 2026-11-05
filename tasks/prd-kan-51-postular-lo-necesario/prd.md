@@ -61,9 +61,11 @@ barra lo haría más frecuente.
    edición recibe el tipo de contrato y muestra el aviso.
 6. **«Acerca de».** Dice que cualquier estudiante o egresado verificado postula a las vacantes de su
    interés (texto provisional).
-7. **HZ-102.** Cuando el panel o el inicio guardan la fecha de «perfil completado» mientras se pintan, ya
-   no piden a Next volver a pintar (`revalidatePath`), que es lo que no está permitido. Las acciones sí lo
-   siguen pidiendo.
+7. **HZ-102.** Guardar la fecha de «perfil completado» ya no pide a Next volver a pintar
+   (`revalidatePath`), que no está permitido mientras se pinta el panel o el inicio. Las acciones que la
+   guardan revalidan después, como ya hacían.
+8. **Ayuda pública.** La pregunta del Centro de ayuda deja de pedir «CV y experiencia» y enumera lo básico
+   (texto provisional).
 
 ## User Experience
 

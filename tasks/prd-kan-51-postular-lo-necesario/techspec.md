@@ -62,15 +62,16 @@ que arma la barra sin traerlo.
   campo no es `"true"`, responde «Confirma que completarás los trámites de estadía antes de iniciar con la
   empresa.» (`AVISO_CONFIRMAR_TRAMITES_ESTADIA`, el texto que ya mostraba el modal). Vale para postular y
   para editar.
-- `POST /api/v1/postulaciones`: `aceptaTramitesEstadia: z.boolean().optional()` en JSON; en multipart, el
+- `POST /api/v1/postulaciones`: `aceptaTramitesEstadia` booleano en JSON, con mensaje en español si llega otra cosa; en multipart, `"true"` u `"on"`. La acción la vuelve a revisar con la vacante bloqueada. En multipart, el
   campo con `"true"`.
 
 ### HZ-102
 
-`marcarPerfilCompletoSiAplica(estudianteId, { revalidar })`: las acciones lo llaman como hoy (con
-`revalidar`); `obtenerEstudianteYSincronizarHito`, que corre al pintar el layout y el inicio, lo llama sin
-`revalidar`. La fecha queda guardada y la página que se está pintando ya la usa, así que no hace falta
-volver a pintar nada.
+`marcarPerfilCompletoSiAplica` deja de llamar a `revalidatePath`. Las cinco acciones que lo usan
+(`cv.ts`, `cvGenerator.ts`, `perfil/_shared.ts`) ya revalidan justo después con
+`revalidateDashboardEstudiante`, y `obtenerEstudianteYSincronizarHito`, que corre al pintar el layout y el
+inicio, no necesita revalidar: la página que se está pintando ya usa la fecha. Así no queda una opción que,
+mal usada, vuelva a provocar HZ-102 (cambio de la revisión; la primera versión tenía `{ revalidar }`).
 
 ## Testing Approach
 

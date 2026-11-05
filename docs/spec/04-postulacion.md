@@ -30,8 +30,9 @@ Verificado el 2026-10-20 sobre `develop`.
    (RN-CTA-16). Si falta algo, la acción responde «Para postular te falta: biografía y CV.» y el aviso
    enumera solo eso. Haber llegado al 100 % alguna vez (`perfil_completado_at`) ya no cuenta.
 
-La barra de avance del perfil no cambió; sigue sugiriendo foto y experiencia y ya no decide si puede
-postular:
+La barra de avance del perfil ya no decide si puede postular. Sigue sugiriendo foto y experiencia, con los
+mismos pesos; desde KAN-51 cuenta la experiencia agregada en el perfil y una biografía de solo espacios no
+cuenta, igual que en los requisitos:
 
 | Requisito | Peso |
 |---|---|
@@ -48,7 +49,8 @@ postular:
 6. Si es vacante de estadía, el modal muestra el aviso de trámites en Vinculación Académica con la
    casilla "Entiendo que…" (D-03, `src/lib/avisoEstadia.ts`), también al editar. Desde KAN-51 la revisa
    el servidor: sin `aceptaTramitesEstadia` la acción responde «Confirma que completarás los trámites de
-   estadía antes de iniciar con la empresa.», al postular y al editar, también desde la app (HZ-85).
+   estadía antes de iniciar con la empresa.», al postular y al editar, también por `POST /api/v1/postulaciones`
+   (HZ-85).
 
 ### 1.2 Envío y ventana de gracia
 - Se guarda una copia del perfil, del CV y de las condiciones de la vacante (§1.7).
@@ -263,4 +265,4 @@ P-POS-01 a P-POS-10 en [`preguntas-abiertas.md`](preguntas-abiertas.md#postulaci
 ## 4. Hallazgos relacionados
 
 HZ-04, HZ-09, HZ-13, HZ-15, HZ-16, HZ-23, HZ-27, HZ-33, HZ-40, HZ-43, HZ-58, HZ-61, HZ-62, HZ-64, HZ-66,
-HZ-67, HZ-101 en [`hallazgos.md`](hallazgos.md).
+HZ-67, HZ-85, HZ-101 en [`hallazgos.md`](hallazgos.md).
