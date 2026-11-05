@@ -80,7 +80,7 @@ export async function loginAction(formData: FormData) {
     }
 
     // Creamos la cookie de sesión
-    await createSession(user.id)
+    await createSession(user.id, user.sesionVersion)
 
     // Si el usuario tenía un intent de postulación, redirigir a la vacante
     const intent = await leerIntencionPostular();
@@ -137,7 +137,7 @@ export async function verificarOTPAction(codigo: string) {
     await borrarAccesoPendiente()
 
     // Iniciar Sesión automáticamente
-    await createSession(user.id)
+    await createSession(user.id, user.sesionVersion)
 
     // Si el usuario tenía un intent de postulación, redirigir a la vacante
     const intent = await leerIntencionPostular();
@@ -211,7 +211,7 @@ export async function reactivarCuentaAction(formData: FormData) {
     })
 
     // Iniciar sesión creando cookie
-    await createSession(user.id)
+    await createSession(user.id, user.sesionVersion)
     return { success: true, rol: user.rol }
   } catch (error) {
     console.error("Error al reactivar cuenta:", error)

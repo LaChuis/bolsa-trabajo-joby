@@ -123,7 +123,7 @@ describe.each(entradas)("Autorizacion de $nombre", (entrada) => {
     });
 
     it("mantiene la redireccion OTP antes del bloqueo por estado", async () => {
-        const usuario = { ...cuenta, verifiedAt: null, empresa: { ...empresa, estatus_verificacion: EstatusEmpresa.APROBADA } };
+        const usuario = { ...cuenta, verifiedAt: null, estadoCuenta: "PENDIENTE" as const, empresa: { ...empresa, estatus_verificacion: EstatusEmpresa.APROBADA } };
         vi.mocked(prisma.user.findUnique).mockResolvedValue(usuario);
 
         await expect(entrada.ejecutar()).rejects.toThrow(/^\/verificar-correo$/);

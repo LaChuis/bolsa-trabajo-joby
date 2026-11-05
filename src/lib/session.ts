@@ -17,11 +17,13 @@ type TokenSesion = { userId: number; sv: number };
  * la cuenta (`sv`): al desactivar la cuenta o cambiar la contraseña, la versión sube y los tokens
  * anteriores dejan de servir (RN-CTA-10, RN-CTA-17).
  */
-export async function signSessionToken(userId: number) {
+export async function signSessionToken(userId: number, sesionVersion?: number) {
     // La clave primero: sin SESSION_SECRET debe fallar antes de tocar la base (RN-CTA-15)
     const clave = getClaveSesion();
-    const cuenta = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { sesionVersion: true } });
-    return new SignJWT({ userId, sv: cuenta.sesionVersion })
+    // Con la versión de la misma fila cuya contraseña se revisó, un restablecimiento que llega en medio no
+    // deja pasar un token con la versión nueva (KAN-45)
+    const sv = sesionVersion ?? (await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { sesionVersion: true } })).sesionVersion;
+    return new SignJWT({ userId, sv })
         .setProtectedHeader({ alg: "HS256" })
         .setIssuedAt()
         .setExpirationTime("7d")
@@ -61,10 +63,10 @@ const revisarSesionEnLaBase = cache(async (userId: number, sv: number): Promise<
 });
 
 // 1. Crear la sesión (Se llama cuando el login es exitoso)
-export async function createSession(userId: number) {
+export async function createSession(userId: number, sesionVersion?: number) {
     const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000); // 7 días
 
-    const session = await signSessionToken(userId);
+    const session = await signSessionToken(userId, sesionVersion);
 
     //  SOLUCIÓN: Agregamos "await" antes de cookies()
     const cookieStore = await cookies();

@@ -5,8 +5,11 @@ import { ChevronLeft } from "lucide-react"
 import RevisionWizardClient from "./RevisionWizardClient"
 import EstadoCuentaAdmin from "@/components/admin/EstadoCuentaAdmin"
 import { formatearInstante } from "@/lib/fechasChetumal"
+import { exigirPermisoAdmin } from "@/lib/auth/exigirPermisoAdmin"
 
 export default async function RevisionEmpresaPage(props: { params: Promise<{ id: string }> }) {
+    // La página revisa el permiso por su cuenta: el layout no basta en una navegación parcial
+    await exigirPermisoAdmin("admin.empresas.revisar")
     const params = await props.params;
     const empresaId = parseInt(params.id);
 

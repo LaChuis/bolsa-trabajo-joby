@@ -2,6 +2,7 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 import { ChevronLeft } from "lucide-react"
 import { prisma } from "@/lib/prisma"
+import { exigirPermisoAdmin } from "@/lib/auth/exigirPermisoAdmin"
 import { formatearInstante } from "@/lib/fechasChetumal"
 import EstadoCuentaAdmin from "@/components/admin/EstadoCuentaAdmin"
 
@@ -14,6 +15,7 @@ const ESTATUS_ACADEMICO: Record<string, string> = { ACTIVO: "Activo", EGRESADO: 
  * de la cuenta, con desactivar y reactivar (RN-CTA-11). No muestra sus postulaciones.
  */
 export default async function FichaEstudianteAdminPage(props: { params: Promise<{ id: string }> }) {
+    await exigirPermisoAdmin("admin.estudiantes.ver")
     const { id } = await props.params
     const estudianteId = Number(id)
     if (!Number.isInteger(estudianteId) || estudianteId < 1) notFound()

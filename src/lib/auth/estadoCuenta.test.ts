@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AVISO_CUENTA_DESACTIVADA, AVISO_SESION_CERRADA, avisoDeSesionCortada, cuentaUtilizable, sesionPermitida } from "./estadoCuenta";
+import { AVISO_CUENTA_DESACTIVADA, AVISO_SESION_CERRADA, avisoDeSesionCortada, cuentaUtilizable } from "./estadoCuenta";
 
 describe("estado de la cuenta en una sola columna (DEC-014)", () => {
     it.each([
@@ -10,12 +10,6 @@ describe("estado de la cuenta en una sola columna (DEC-014)", () => {
         ["DESACTIVADA", false, false],
     ] as const)("RN-CTA-10 una cuenta %s con exigirVerificado=%s se puede usar: %s", (estado, exigirVerificado, esperado) => {
         expect(cuentaUtilizable(estado, exigirVerificado)).toBe(esperado);
-    });
-
-    it("RN-CTA-10 solo una cuenta desactivada pierde la sesión por su estado", () => {
-        expect(sesionPermitida("DESACTIVADA")).toBe(false);
-        expect(sesionPermitida("ACTIVA")).toBe(true);
-        expect(sesionPermitida("BAJA_SOLICITADA")).toBe(true);
     });
 
     it("RN-CTA-10 RN-CTA-17 el login dice por qué se cortó la sesión", () => {

@@ -102,12 +102,12 @@ describe("registrarEmpresa", () => {
         expect(data).toMatchObject({ correo: "negocio@gmail.com", rol: "EMPRESA", password_hash: "hash:Segura123", intentos_otp_fallidos: 0 });
         // El navegador que se registró queda con acceso a la pantalla del código
         expect(mocks.establecerAcceso).toHaveBeenCalledWith(expect.objectContaining({ id: 60, correo: "negocio@gmail.com" }));
-        mocks.obtenerAcceso.mockResolvedValue({ id: 60, correo: data.correo, rol: "EMPRESA", verifiedAt: null, estadoCuenta: "PENDIENTE" as const, otpCode: data.otpCode, otpExpiresAt: data.otpExpiresAt });
+        mocks.obtenerAcceso.mockResolvedValue({ id: 60, correo: data.correo, rol: "EMPRESA", verifiedAt: null, estadoCuenta: "PENDIENTE" as const, sesionVersion: 0, otpCode: data.otpCode, otpExpiresAt: data.otpExpiresAt });
         mocks.updateUser.mockResolvedValue({ otpCode: data.otpCode, otpExpiresAt: data.otpExpiresAt, intentos_otp_fallidos: 1 });
 
         expect(await verificarOTPAction(data.otpCode)).toEqual({ success: true, rol: "EMPRESA", redirect: null });
         expect(mocks.updateManyUser).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ id: 60 }), data: expect.objectContaining({ verifiedAt: ahora, estadoCuenta: "ACTIVA" as const }) }));
-        expect(mocks.createSession).toHaveBeenCalledWith(60);
+        expect(mocks.createSession).toHaveBeenCalledWith(60, 0);
     });
 
     it("RN-CTA-07 guarda el correo de la empresa sin espacios y en minúsculas, y el RFC en mayúsculas", async () => {

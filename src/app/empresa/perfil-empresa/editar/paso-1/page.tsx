@@ -11,7 +11,8 @@ export default async function Paso1EmpresaPage() {
         exigirVerificado: false,
     });
     if (!usuario?.empresa) redirect("/login?tipo=empresa");
-    if (!usuario.verifiedAt) {
+    // DEC-014: el estado se lee de estadoCuenta
+    if (usuario.estadoCuenta === "PENDIENTE") {
         redirect("/verificar-correo");
     }
     if (!empresaEditable(usuario.empresa.estatus_verificacion)) {

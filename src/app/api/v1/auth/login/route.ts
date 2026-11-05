@@ -89,7 +89,7 @@ export async function POST(request: Request) {
             );
         }
 
-        const token = await signSessionToken(user.id);
+        const token = await signSessionToken(user.id, user.sesionVersion);
 
         return NextResponse.json({
             success: true,

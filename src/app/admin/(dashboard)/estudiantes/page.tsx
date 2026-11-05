@@ -2,6 +2,7 @@ import Link from "next/link"
 import { Search } from "lucide-react"
 import type { Prisma } from "@prisma/client"
 import { prisma } from "@/lib/prisma"
+import { exigirPermisoAdmin } from "@/lib/auth/exigirPermisoAdmin"
 import { COLOR_ESTADO_CUENTA, ETIQUETA_ESTADO_CUENTA } from "@/lib/auth/etiquetasEstadoCuenta"
 
 export const dynamic = "force-dynamic"
@@ -10,6 +11,7 @@ const TAMANO_PAGINA = 20
 
 /** RN-ADM-09 (DEC-045): la escuela busca estudiantes por nombre, matrícula o correo. No ve postulaciones. */
 export default async function EstudiantesAdminPage(props: { searchParams?: Promise<{ q?: string; page?: string }> }) {
+    await exigirPermisoAdmin("admin.estudiantes.ver")
     const sp = await props.searchParams
     const q = typeof sp?.q === "string" ? sp.q.trim().slice(0, 100) : ""
     const pagina = Math.max(1, Number(sp?.page ?? "1") || 1)

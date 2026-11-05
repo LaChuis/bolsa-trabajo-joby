@@ -67,7 +67,7 @@ describe("PerfilEmpresaPage", () => {
 
     it("dirige a OTP antes de mostrar datos de un correo no verificado", async () => {
         vi.mocked(getUsuarioAutenticado).mockResolvedValue({
-            id: 7, correo: "empresa+otp@example.test", rol: "EMPRESA", estadoCuenta: "ACTIVA" as const,
+            id: 7, correo: "empresa+otp@example.test", rol: "EMPRESA", estadoCuenta: "PENDIENTE" as const,
             deletedAt: null, verifiedAt: null, empresa, estudiante: null, admin: null,
         });
         await expect(PerfilEmpresaPage()).rejects.toThrow(/^\/verificar-correo$/);

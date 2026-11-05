@@ -10,11 +10,6 @@ export const AVISO_CUENTA_DESACTIVADA =
 /** RN-CTA-17: la sesión se cortó porque cambió la contraseña (o la versión de sesión subió). */
 export const AVISO_SESION_CERRADA = "Tu sesión se cerró. Si cambiaste tu contraseña, entra con la nueva.";
 
-/** Una sesión sirve mientras la cuenta no esté desactivada (RN-CTA-10). */
-export function sesionPermitida(estado: EstadoCuenta): boolean {
-    return estado !== EstadoCuenta.DESACTIVADA;
-}
-
 /**
  * Puede usar Joby: activa, o pendiente si la pantalla no exige el correo verificado. Una baja solicitada
  * solo entra para reactivarse (RN-CTA-19) y una cuenta desactivada no entra (RN-CTA-11).

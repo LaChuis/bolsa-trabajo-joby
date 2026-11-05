@@ -56,9 +56,6 @@ function LoginContent({ avisoSesion }: { avisoSesion?: string | null }) {
     if (avisoSesion) toast.warning(avisoSesion, { id: "aviso_sesion", duration: 10000 })
   }, [avisoSesion])
 
-  useEffect(() => {
-  }, [aviso])
-
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setLoading(true)

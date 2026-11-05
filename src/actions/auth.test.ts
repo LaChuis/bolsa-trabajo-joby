@@ -32,7 +32,7 @@ const IP = "203.0.113.7";
 
 function usuario(cambios: Record<string, unknown> = {}) {
     return {
-        id: 3, correo: ANA, rol: "ESTUDIANTE", password_hash: "hash", verifiedAt: new Date("2026-10-01"), estadoCuenta: "ACTIVA" as const,
+        id: 3, correo: ANA, rol: "ESTUDIANTE", password_hash: "hash", verifiedAt: new Date("2026-10-01"), estadoCuenta: "ACTIVA" as const, sesionVersion: 2,
         deletedAt: null, scheduledDeletionAt: null, otpCode: null, otpExpiresAt: null,
         ultimo_reenvio_at: null, intentos_reenvio: 0, intentos_otp_fallidos: 0, estudiante: { id: 1 }, empresa: null, ...cambios,
     };
@@ -66,7 +66,7 @@ describe("loginAction (HZ-10)", () => {
         const resultado = await entrar({ email: correo, tipo: "estudiante" });
         expect(resultado).toEqual({ success: true, rol: "ESTUDIANTE" });
         expect(mocks.credenciales).toHaveBeenCalledWith(ANA, "Segura123", IP);
-        expect(mocks.createSession).toHaveBeenCalledWith(3);
+        expect(mocks.createSession).toHaveBeenCalledWith(3, 2);
     });
 
     it("sin correo pide llenar los campos", async () => {
@@ -201,7 +201,7 @@ describe("pantalla del código con acceso (RN-CTA-04)", () => {
         expect(await auth.verificarOTPAction(" 123456 ")).toEqual({ success: true, rol: "ESTUDIANTE", redirect: null });
         expect(mocks.comprobarCodigo).toHaveBeenCalledWith(pendiente, "123456");
         expect(mocks.borrarAcceso).toHaveBeenCalled();
-        expect(mocks.createSession).toHaveBeenCalledWith(3);
+        expect(mocks.createSession).toHaveBeenCalledWith(3, 2);
     });
 
     it("RN-CTA-04 un código agotado no inicia sesión", async () => {
@@ -245,6 +245,6 @@ describe("reactivar cuenta (RN-CTA-18, HZ-11)", () => {
             where: { id: 3, estadoCuenta: "BAJA_SOLICITADA" as const },
             data: { deletedAt: null, scheduledDeletionAt: null, estadoCuenta: "ACTIVA" as const, estadoCuentaAt: expect.any(Date) },
         });
-        expect(mocks.createSession).toHaveBeenCalledWith(3);
+        expect(mocks.createSession).toHaveBeenCalledWith(3, 2);
     });
 });
