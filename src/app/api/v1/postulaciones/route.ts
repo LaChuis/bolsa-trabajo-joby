@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/session";
 import { postularVacanteAction } from "@/actions/postulaciones";
 import { SELECT_EMPRESA_HISTORIAL, empresaEnHistorialParaApp } from "@/lib/cuentas/empresaEnHistorial";
+import { CAMPO_ACEPTA_TRAMITES_ESTADIA } from "@/lib/avisoEstadia";
 
 export const dynamic = "force-dynamic";
 
@@ -13,6 +14,8 @@ const postularSchema = z.object({
     // PDF en base64 (sin prefijo data:) cuando opcionCV === "nuevo" y no se usa multipart.
     cvBase64: z.string().optional(),
     cvNombre: z.string().optional(),
+    // RN-POS-16: en una vacante de estadía, la confirmación de los trámites en Vinculación.
+    aceptaTramitesEstadia: z.boolean().optional(),
 });
 
 /**
@@ -95,9 +98,9 @@ export async function GET(request: Request) {
 /**
  * POST /api/v1/postulaciones — Postularse a una vacante (móvil).
  * Acepta JSON { vacanteId, opcionCV, cvBase64? } o multipart FormData
- * (vacanteId, opcionCV, nuevo_cv: File). Delega en postularVacanteAction,
- * por lo que aplican las mismas reglas web: perfil 100%, estatus académico,
- * vacante visible y gracia de edición de 5 minutos.
+ * (vacanteId, opcionCV, nuevo_cv: File, aceptaTramitesEstadia: "true"). Delega en postularVacanteAction,
+ * por lo que aplican las mismas reglas web: los requisitos del perfil (RN-POS-02), la casilla de los
+ * trámites en una estadía (RN-POS-16), vacante visible y gracia de edición de 5 minutos.
  */
 export async function POST(request: Request) {
     try {
@@ -114,8 +117,10 @@ export async function POST(request: Request) {
             const vacanteId = incoming.get("vacanteId");
             const opcionCV = incoming.get("opcionCV");
             const nuevoCv = incoming.get("nuevo_cv");
+            const aceptaTramites = incoming.get(CAMPO_ACEPTA_TRAMITES_ESTADIA);
             if (vacanteId !== null) formData.set("vacanteId", String(vacanteId));
             if (opcionCV !== null) formData.set("opcionCV", String(opcionCV));
+            if (aceptaTramites === "true") formData.set(CAMPO_ACEPTA_TRAMITES_ESTADIA, "true");
             if (nuevoCv instanceof File && nuevoCv.size > 0) formData.set("nuevo_cv", nuevoCv);
         } else {
             const body = await request.json().catch(() => null);
@@ -126,9 +131,10 @@ export async function POST(request: Request) {
                     { status: 400 }
                 );
             }
-            const { vacanteId, opcionCV, cvBase64, cvNombre } = parsed.data;
+            const { vacanteId, opcionCV, cvBase64, cvNombre, aceptaTramitesEstadia } = parsed.data;
             formData.set("vacanteId", String(vacanteId));
             formData.set("opcionCV", opcionCV);
+            if (aceptaTramitesEstadia) formData.set(CAMPO_ACEPTA_TRAMITES_ESTADIA, "true");
 
             if (opcionCV === "nuevo") {
                 if (!cvBase64) {

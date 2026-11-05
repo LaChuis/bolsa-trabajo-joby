@@ -36,7 +36,8 @@ describe("AvisoVacantePendiente (RN-CTA-16)", () => {
         const elemento = await AvisoVacantePendiente({ usuarioId: 3 });
         expect(elemento?.props).toEqual({
             titulo: "Prácticas", empresa: "Soluciones del Caribe", destino: VACANTE, listo: false,
-            faltantes: ["Ubicación y Biografía", "Habilidades", "Foto de Perfil", "Currículum Vitae", "Experiencia o Proyectos"],
+            // RN-POS-02: solo los requisitos para postular, no la foto ni la experiencia
+            faltantes: ["Estado y municipio", "Biografía", "Al menos una habilidad", "CV"],
             regresoPendiente: true, regresarAutomaticamente: true,
         });
         expect((await AvisoVacantePendiente({ usuarioId: 3, regresarAutomaticamente: false }))?.props).toMatchObject({ regresarAutomaticamente: false });

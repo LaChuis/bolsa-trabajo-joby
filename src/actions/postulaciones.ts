@@ -4,7 +4,8 @@ import { prisma } from "@/lib/prisma";
 import { getUsuarioAutenticado } from "@/lib/auth/requireUser";
 import { revalidatePath } from "next/cache";
 import { esVisibleParaEstudiantes } from "@/lib/vacanteEstatus";
-import { calcularProgresoEstudiante, perfilListoParaPostular } from "@/lib/perfilEstudiante";
+import { faltantesParaPostular, mensajeFaltaParaPostular } from "@/lib/perfilEstudiante";
+import { AVISO_CONFIRMAR_TRAMITES_ESTADIA, CAMPO_ACEPTA_TRAMITES_ESTADIA, esVacanteEstadiaProfesional } from "@/lib/avisoEstadia";
 import { construirSnapshotPerfil, construirSnapshotVacante } from "@/lib/postulaciones/snapshot";
 import { EstatusPostulacion, RolUsuario } from "@prisma/client";
 import { encodeId } from "@/lib/utils/hash";
@@ -39,11 +40,9 @@ export async function postularVacanteAction(formData: FormData) {
 
         const estudiante = usuario.estudiante;
 
-        // Regla D02: Requisitos de perfil completo
-        if (!perfilListoParaPostular(estudiante)) {
-            const { faltantes } = calcularProgresoEstudiante(estudiante);
-            return { error: `Tu perfil debe estar completo al 100%. Te falta: ${faltantes.join(", ")}.` };
-        }
+        // RN-POS-02 (DEC-039): el perfil actual tiene lo básico; foto y experiencia no se piden
+        const faltantes = faltantesParaPostular(estudiante);
+        if (faltantes.length > 0) return { error: mensajeFaltaParaPostular(faltantes) };
 
         const entrada = z.object({ vacanteId: z.coerce.number().int().positive(), opcionCV: z.enum(["perfil", "nuevo"]) }).safeParse({ vacanteId: formData.get("vacanteId"), opcionCV: formData.get("opcionCV") });
         if (!entrada.success) {
@@ -70,6 +69,12 @@ export async function postularVacanteAction(formData: FormData) {
             return {
                 error: "Esta convocatoria ya no acepta postulaciones (cerrada, pausada o vencida).",
             };
+        }
+
+        // RN-POS-16 (HZ-85): en una estadía, la casilla de los trámites la revisa también el servidor,
+        // al postular y al editar, desde la web y desde la app
+        if (esVacanteEstadiaProfesional(vacante) && formData.get(CAMPO_ACEPTA_TRAMITES_ESTADIA) !== "true") {
+            return { error: AVISO_CONFIRMAR_TRAMITES_ESTADIA };
         }
 
         // Verificar postulación existente
@@ -140,10 +145,9 @@ export async function postularVacanteAction(formData: FormData) {
                 include: { universidad: true, carrera: true, experiencias: true, experienciasAcreditadas: { where: { postulacionId: null } }, proyectos: true, educacion_extra: true },
             });
             if (!estudiante) throw new ErrorProcesoSeleccion("No autorizado.");
-            if (!perfilListoParaPostular(estudiante)) {
-                const { faltantes } = calcularProgresoEstudiante(estudiante);
-                throw new ErrorProcesoSeleccion(`Tu perfil debe estar completo al 100%. Te falta: ${faltantes.join(", ")}.`);
-            }
+            // RN-POS-02: otra vez, con la cuenta bloqueada, por si borró su CV mientras tanto
+            const faltantesAhora = faltantesParaPostular(estudiante);
+            if (faltantesAhora.length > 0) throw new ErrorProcesoSeleccion(mensajeFaltaParaPostular(faltantesAhora));
             if (opcionCV === "perfil" && !estudiante.cv_url) throw new ErrorProcesoSeleccion("No tienes un CV registrado en tu perfil. Por favor sube uno nuevo.");
             const existente = await tx.postulacion.findUnique({
                 where: { estudianteId_vacanteId: { estudianteId: estudiante.id, vacanteId } },

@@ -40,9 +40,22 @@ describe("destino después de verificar (RN-CTA-16, DEC-008)", () => {
         expect(mocks.crear).not.toHaveBeenCalled();
     });
 
-    it("RN-CTA-16 el hito de perfil completado también cuenta como listo", async () => {
-        mocks.estudiante.mockResolvedValue({ ...vacio, perfil_completado_at: new Date("2026-10-01") });
+    it("RN-POS-02 con lo básico (sin foto ni experiencia) ya está listo y va directo a la vacante", async () => {
+        mocks.estudiante.mockResolvedValue({ ...completo, foto_perfil_url: null, experiencias: [] });
         expect(await destinoTrasVerificar(3)).toBe(VACANTE);
+    });
+
+    it("RN-POS-02 haber llegado al 100% alguna vez ya no cuenta como listo (DEC-039)", async () => {
+        mocks.estudiante.mockResolvedValue({ ...vacio, perfil_completado_at: new Date("2026-10-01") });
+        expect(await destinoTrasVerificar(3)).toBe("/perfil");
+    });
+
+    it("RN-POS-02 solo pide a la base los campos de los requisitos", async () => {
+        mocks.estudiante.mockResolvedValue(completo);
+        await destinoTrasVerificar(3);
+        expect(mocks.estudiante).toHaveBeenCalledWith({
+            where: { usuarioId: 3 }, select: { estado: true, municipio: true, bio: true, habilidades: true, cv_url: true },
+        });
     });
 
     it("RN-CTA-16 sin vacante guardada no cambia el destino", async () => {

@@ -97,7 +97,8 @@ export default async function PerfilPage() {
           })
         : {};
 
-    const progreso = calcularProgresoEstudiante(estudiante);
+    // HZ-09: las experiencias que agrega en esta página también cuentan en la barra
+    const progreso = calcularProgresoEstudiante({ ...estudiante, experienciasAcreditadas: experienciasAcreditadas as unknown[] });
     const insigniaCount = (experienciasAcreditadas as ExperienciaResumen[]).filter(
         (e) =>
             e.estatusConfirmacion === "CONFIRMADA_EMPRESA" ||

@@ -16,7 +16,9 @@ import { cn } from "@/lib/utils";
 import { postularVacanteAction } from "@/actions/postulaciones";
 import { toast } from "sonner";
 import { useScrollLock } from "@/hooks/useScrollLock";
-import { esVacanteEstadiaProfesional, MENSAJE_AVISO_ESTADIA } from "@/lib/avisoEstadia";
+import {
+    AVISO_CONFIRMAR_TRAMITES_ESTADIA, CAMPO_ACEPTA_TRAMITES_ESTADIA, esVacanteEstadiaProfesional, MENSAJE_AVISO_ESTADIA,
+} from "@/lib/avisoEstadia";
 import type { TipoContrato } from "@prisma/client";
 
 interface ModalPostulacionProps {
@@ -55,12 +57,14 @@ export default function ModalPostulacion({
         e.preventDefault();
 
         if (requiereAvisoEstadia && !aceptaTramitesEstadia) {
-            return toast.error("Confirma que completarás los trámites de estadía antes de iniciar con la empresa.");
+            return toast.error(AVISO_CONFIRMAR_TRAMITES_ESTADIA);
         }
 
         const formData = new FormData();
         formData.append("vacanteId", vacanteId.toString());
         formData.append("opcionCV", opcionCV);
+        // RN-POS-16: el servidor también revisa la casilla de los trámites de estadía
+        if (requiereAvisoEstadia) formData.append(CAMPO_ACEPTA_TRAMITES_ESTADIA, String(aceptaTramitesEstadia));
 
         if (opcionCV === "nuevo") {
             if (!archivoNuevo) {

@@ -12,12 +12,16 @@ export function revalidateDashboardEstudiante() {
 
 /**
  * Si el perfil alcanza 100% y aún no tiene hito, guarda perfil_completado_at.
+ *
+ * HZ-102: desde una acción revalida las páginas del estudiante (`revalidar`, por defecto). Mientras se
+ * pinta una página (layout o inicio) Next no permite `revalidatePath`, y no hace falta: esa misma página ya
+ * usa la fecha recién guardada.
  * @returns true si se marcó por primera vez en esta llamada
  */
-export async function marcarPerfilCompletoSiAplica(estudianteId: number): Promise<boolean> {
+export async function marcarPerfilCompletoSiAplica(estudianteId: number, { revalidar = true }: { revalidar?: boolean } = {}): Promise<boolean> {
     const estudiante = await prisma.estudiante.findUnique({
         where: { id: estudianteId },
-        include: { experiencias: true, proyectos: true },
+        include: { experiencias: true, experienciasAcreditadas: { select: { id: true } }, proyectos: true },
     });
 
     if (!estudiante || estudiante.perfil_completado_at) {
@@ -35,11 +39,11 @@ export async function marcarPerfilCompletoSiAplica(estudianteId: number): Promis
         data: { perfil_completado_at: new Date() },
     });
 
-    revalidateDashboardEstudiante();
+    if (revalidar) revalidateDashboardEstudiante();
     return true;
 }
 
-/** Obtiene estudiante con relaciones necesarias y sincroniza el hito si aplica */
+/** Obtiene estudiante con relaciones necesarias y sincroniza el hito si aplica. Se llama al pintar. */
 export async function obtenerEstudianteYSincronizarHito(usuarioId: number) {
     const usuarioInfo = await prisma.user.findUnique({
         where: { id: usuarioId },
@@ -49,6 +53,7 @@ export async function obtenerEstudianteYSincronizarHito(usuarioId: number) {
                     universidad: true,
                     carrera: true,
                     experiencias: true,
+                    experienciasAcreditadas: { select: { id: true } },
                     proyectos: true,
                 },
             },
@@ -63,7 +68,8 @@ export async function obtenerEstudianteYSincronizarHito(usuarioId: number) {
     if (!perfilCompletadoAt) {
         const { progreso } = calcularProgresoEstudiante(estudiante);
         if (progreso >= 100) {
-            const marcado = await marcarPerfilCompletoSiAplica(estudiante.id);
+            // Corre mientras se pinta el layout o el inicio: guarda la fecha sin revalidar (HZ-102)
+            const marcado = await marcarPerfilCompletoSiAplica(estudiante.id, { revalidar: false });
             if (marcado) {
                 perfilCompletadoAt = new Date();
             }

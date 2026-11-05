@@ -30,6 +30,8 @@ interface PostularButtonProps {
     recibePostulaciones?: boolean;
     isLoggedIn?: boolean;
     esPerfilCompleto?: boolean;
+    /** RN-POS-02: lo que le falta al perfil para postular (`faltantesParaPostular`), para el aviso. */
+    faltantesPerfil?: string[];
     autoAbrirModal?: boolean;
     redirectAlLogin?: string;
 }
@@ -44,6 +46,7 @@ export default function PostularButton({
     recibePostulaciones = true,
     isLoggedIn = true,
     esPerfilCompleto = true,
+    faltantesPerfil,
     autoAbrirModal = false,
     redirectAlLogin = "",
 }: PostularButtonProps) {
@@ -188,6 +191,7 @@ export default function PostularButton({
                 {showProfileWarningModal && (
                     <ProfileWarningModal
                         vacanteId={vacanteId}
+                        faltantes={faltantesPerfil}
                         redirect={redirectUrl}
                         onClose={() => setShowProfileWarningModal(false)}
                     />
