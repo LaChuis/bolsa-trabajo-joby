@@ -33,7 +33,7 @@ Detalle técnico en `techspec.md`. Puerta de cada tarea:
 - [x] 6.0 Verificación y spec
   - [x] 6.1 `vitest` (UTC y `America/Cancun`), `tsc`, lint, build, `migrate status`
   - [x] 6.2 `01-cuentas.md`, `05-administracion.md`, `hallazgos.md`, `tickets.md` y `auth.md`
-  - [ ] 6.3 `review.md` (revisión independiente)
+  - [x] 6.3 `review.md` (revisión independiente) y sus correcciones
 
 ## Segundo MR
 

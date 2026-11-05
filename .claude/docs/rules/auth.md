@@ -36,6 +36,12 @@ if (!session) redirect("/login");
 - **Sessions can be cut (RN-CTA-10, RN-CTA-17).** The JWT carries `sv` = `User.sesionVersion`. To end every
   open session of an account (deactivation, password change or reset), increment `sesionVersion`; never
   try to delete cookies elsewhere. `getSession()` does one cached DB read per request for this.
+  Sign a new session with the `sesionVersion` of the same row whose password you compared
+  (`createSession(user.id, user.sesionVersion)`). An open tab finds out through polling: the student
+  panel through `useNotificacionesLigeras`, the company panel through `<VigiaSesion>`. Both call
+  `irAlLogin()`, and `/login` says why the session ended. A new panel without the bell should mount
+  `<VigiaSesion>`. A panel page must call `exigirPermisoAdmin(accion)`; the layout check alone does not
+  protect it.
 - **Account state (DEC-014).** Read the state only from `User.estadoCuenta` (`PENDIENTE`, `ACTIVA`,
   `BAJA_SOLICITADA`, `DESACTIVADA`) with the helpers in `@/lib/auth/estadoCuenta`; `verifiedAt`,
   `deletedAt` and `scheduledDeletionAt` are dates only. Any code that creates an admin or a verified

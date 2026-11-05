@@ -25,6 +25,8 @@
 | `src/app/admin/(dashboard)/estudiantes/*` | Búsqueda paginada y ficha |
 | `src/components/admin/EstadoCuentaAdmin.tsx` | Tarjeta con desactivar y reactivar |
 | `src/app/login/page.tsx`, `src/app/(mobile)/m/(public)/login/page.tsx` | Envuelven al cliente y pasan el aviso de la sesión cortada |
+| `src/lib/auth/irAlLogin.ts`, `src/components/VigiaSesion.tsx` | Una pestaña abierta con la sesión cortada va al login: la campana del estudiante y el panel de la empresa |
+| `src/lib/auth/exigirPermisoAdmin.ts` | Cada página del panel revisa sesión, rol y permiso, sin fiarse solo del layout |
 
 ### Revisión de la sesión
 

@@ -358,7 +358,7 @@ La escuela la desactiva (RN-CTA-11). Nadie debe borrar una empresa directamente 
 arrastra vacantes y postulaciones (HZ-37).
 
 ### RN-CTA-14 · Recuperar la contraseña usa un enlace de un solo uso que vence a los 15 minutos
-Decisión: 🟢 Aprobada (enlace: DEC-073) · 🟢 cierre de sesiones (DEC-007) · Código: 🟠 Parcial (el enlace cumple; no cierra las demás sesiones)
+Decisión: 🟢 Aprobada (enlace: DEC-073) · 🟢 cierre de sesiones (DEC-007) · Código: ✅ Cumple (el cierre de sesiones, desde KAN-45)
 Al restablecer la contraseña se cierran todas las sesiones abiertas (ver RN-CTA-17).
 
 ### RN-CTA-15 · Los secretos de la aplicación son obligatorios
