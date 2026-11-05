@@ -181,8 +181,9 @@ export async function establecerReaccionAction(input: {
             return { error: "La publicación ya no está disponible." };
         }
 
-        // RN-GEN-05: no se reacciona a la publicación de una cuenta que ya no se muestra.
-        if (publicacion.autorPerfilId !== miPerfilId && !autorPublicacionVisible(publicacion)) {
+        // RN-GEN-05: no se reacciona a la publicación de una cuenta que ya no se muestra; quitar la
+        // reacción sí se puede, como dejar de seguir.
+        if (meGusta && publicacion.autorPerfilId !== miPerfilId && !autorPublicacionVisible(publicacion)) {
             return { error: AVISO_CUENTA_NO_DISPONIBLE };
         }
 

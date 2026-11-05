@@ -53,8 +53,8 @@ export async function obtenerMiGrupoCarreraAction(carreraIdParam?: number, categ
         grupoId: grupo.id,
         activo: true,
         ocultoPorModeracion: false,
-        // RN-GEN-05: se ocultan las publicaciones de cuentas que ya no se muestran.
-        autorPerfil: PERFIL_VISIBLE
+        // RN-GEN-05: se ocultan las publicaciones de cuentas que ya no se muestran, nunca las propias.
+        autorPerfil: { OR: [PERFIL_VISIBLE, { estudiante: { usuarioId: usuario.id } }] }
     };
 
     if (categoriaFiltro) {

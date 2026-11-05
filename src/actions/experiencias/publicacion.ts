@@ -5,6 +5,7 @@ import { getUsuarioAutenticado } from "@/lib/auth/requireUser";
 import { obtenerOCrearPerfilComunidad } from "@/actions/comunidad/helpers";
 import { revalidatePath } from "next/cache";
 import { formatearFechaGuardada } from "@/lib/fechasChetumal";
+import { AVISO_CUENTA_NO_DISPONIBLE, SELECT_VISIBILIDAD_EMPRESA, empresaVisible } from "@/lib/cuentas/visibilidad";
 
 /**
  * Publicación voluntaria de una tarjeta de logro en el muro de comunidad.
@@ -34,11 +35,16 @@ export async function publicarTarjetaLogroAction(input: {
 
     const exp = await prisma.experienciaEstudiante.findUnique({
         where: { id: input.experienciaId },
-        include: { empresa: true }
+        include: { empresa: { select: { nombre_comercial: true, ...SELECT_VISIBILIDAD_EMPRESA } } }
     });
 
     if (!exp || exp.estudianteId !== usuario.estudiante.id) {
         return { success: false, error: "La experiencia no existe o no te pertenece." };
+    }
+
+    // RN-GEN-05: el texto del logro nombra a la empresa; si ya no se muestra, no se publica.
+    if (exp.empresa && !empresaVisible(exp.empresa)) {
+        return { success: false, error: AVISO_CUENTA_NO_DISPONIBLE };
     }
 
     const nombreEmpresa = exp.empresa?.nombre_comercial || exp.empresaNombreExterno || "Empresa";

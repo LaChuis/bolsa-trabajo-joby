@@ -24,12 +24,13 @@ beforeEach(() => {
 });
 
 describe("obtenerMiGrupoCarreraAction", () => {
-    it("RN-GEN-05 oculta las publicaciones del grupo de cuentas que no se muestran", async () => {
+    it("RN-GEN-05 oculta las publicaciones del grupo de cuentas que no se muestran, nunca las propias", async () => {
         await obtenerMiGrupoCarreraAction(undefined, "DUDA");
 
         const { where } = vi.mocked(prisma.publicacionGrupoCarrera.findMany).mock.calls[0][0]!;
         expect(where).toEqual({
-            grupoId: 12, activo: true, ocultoPorModeracion: false, categoria: "DUDA", autorPerfil: PERFIL_VISIBLE,
+            grupoId: 12, activo: true, ocultoPorModeracion: false, categoria: "DUDA",
+            autorPerfil: { OR: [PERFIL_VISIBLE, { estudiante: { usuarioId: 40 } }] },
         });
     });
 });

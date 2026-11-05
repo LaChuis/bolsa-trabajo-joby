@@ -69,4 +69,23 @@ describe("MisPostulacionesPage (RN-GEN-05)", () => {
         ]);
         expect(mocks.tarjeta.mock.calls[0][0].postulacion).toMatchObject({ estatus: "ACEPTADA", vacante: { titulo: "Practicas" } });
     });
+
+    it("RN-GEN-05 no manda al navegador la copia de la vacante, que trae el nombre real de la empresa", async () => {
+        mocks.postulaciones.mockResolvedValue([]);
+        renderToStaticMarkup(await MisPostulacionesPage({}));
+        expect(mocks.postulaciones.mock.calls[0][0].omit).toEqual({ vacante_snapshot: true });
+    });
+
+    it("RN-GEN-05 la invitación de chat de una empresa que ya no se muestra no se anuncia", async () => {
+        const invitacion = { id: 70, estatus: "PENDIENTE" };
+        mocks.postulaciones.mockResolvedValue([
+            { ...postulacion(1, { estatus_verificacion: EstatusEmpresa.SUSPENDIDA, estadoCuenta: EstadoCuenta.ACTIVA }), solicitudesContacto: [invitacion] },
+            { ...postulacion(2, { estatus_verificacion: EstatusEmpresa.APROBADA, estadoCuenta: EstadoCuenta.ACTIVA }), solicitudesContacto: [invitacion] },
+        ]);
+
+        renderToStaticMarkup(await MisPostulacionesPage({}));
+
+        const invitaciones = mocks.tarjeta.mock.calls.map(([props]) => [props.postulacion.id, props.postulacion.solicitudesContacto]);
+        expect(invitaciones).toEqual([[1, []], [2, [invitacion]]]);
+    });
 });

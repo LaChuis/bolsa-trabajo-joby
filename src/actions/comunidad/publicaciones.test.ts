@@ -118,6 +118,14 @@ describe("interacciones con una publicación", () => {
         expect(prisma.$transaction).not.toHaveBeenCalled();
     });
 
+    it("RN-GEN-05 quitar la reacción a la publicación de una cuenta oculta sí se puede", async () => {
+        vi.mocked(prisma.publicacion.findUnique).mockResolvedValue(publicacionDe(estudianteCon("DESACTIVADA")) as never);
+        vi.mocked(prisma.$transaction).mockResolvedValue(0 as never);
+
+        expect(await establecerReaccionAction({ publicacionId: 77, meGusta: false })).toMatchObject({ success: true });
+        expect(prisma.$transaction).toHaveBeenCalled();
+    });
+
     it("RN-GEN-05 la publicación propia nunca se bloquea", async () => {
         vi.mocked(prisma.publicacion.findUnique).mockResolvedValue(
             publicacionDe(empresaCon("PENDIENTE"), { autorPerfilId: MI_PERFIL_ID }) as never,

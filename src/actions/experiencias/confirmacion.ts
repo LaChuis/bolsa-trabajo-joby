@@ -308,6 +308,8 @@ export async function obtenerSolicitudesValidacionEmpresaAction() {
 
     const experiencias = experienciasLeidas.map(({ estudiante, ...experiencia }) => ({
         ...experiencia,
+        // RN-GEN-05: de un estudiante que ya no se muestra tampoco se abre su evidencia
+        archivoEvidenciaUrl: estudianteVisible(estudiante) ? experiencia.archivoEvidenciaUrl : null,
         estudiante: estudianteParaEmpresa(estudiante),
     }));
 

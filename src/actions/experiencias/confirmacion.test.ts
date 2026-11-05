@@ -199,6 +199,18 @@ describe("cuentas que ya no se muestran (RN-GEN-05)", () => {
         expect(JSON.stringify(historial)).not.toContain("estadoCuenta");
     });
 
+    it("RN-GEN-05 la empresa ya no abre la evidencia de un estudiante que ya no se muestra", async () => {
+        vi.mocked(prisma.user.findUnique).mockResolvedValue(usuarioEmpresa);
+        const conEvidencia = (estadoCuenta: "ACTIVA" | "DESACTIVADA", id: number) =>
+            ({ ...experienciaDe(estadoCuenta, id), archivoEvidenciaUrl: `/evidencia-${id}.pdf` });
+        vi.mocked(prisma.experienciaEstudiante.findMany).mockImplementation((async (args: { select?: unknown }) =>
+            args.select ? [] : [conEvidencia("DESACTIVADA", 50), conEvidencia("ACTIVA", 51)]) as never);
+
+        const { historial } = await obtenerSolicitudesValidacionEmpresaAction();
+
+        expect(historial.map((e) => e.archivoEvidenciaUrl)).toEqual([null, "/evidencia-51.pdf"]);
+    });
+
     it("RN-GEN-05 la empresa lee el estado de la cuenta y no recibe la copia del perfil de la postulación", async () => {
         vi.mocked(prisma.user.findUnique).mockResolvedValue(usuarioEmpresa);
         await obtenerSolicitudesValidacionEmpresaAction();
