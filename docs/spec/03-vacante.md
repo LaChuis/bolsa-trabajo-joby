@@ -5,14 +5,14 @@ Creación, publicación, pausa, vencimiento, cierre y eliminación de vacantes.
 ## Resumen
 
 - Crear vacantes exige empresa `APROBADA` (correcto); editar y eliminar no lo exigen (HZ-42).
-- Hay **dos acciones de cierre** con efectos distintos y poco claros; se dejan solo "Pausar" y
-  "Cerrar vacante" (DEC-033).
+- Desde KAN-50 la empresa tiene "Pausar" y "Cerrar vacante" (DEC-033). "Cerrar vacante" responde en el
+  momento a todos los pendientes, también a los que siguen en su gracia (DEC-067); "Cerrar recepción" se
+  retiró.
 - El vencimiento por fecha límite lo registra la tarea diaria cada noche (KAN-28); el catálogo, postular y
   la tarea deciden con la misma regla en hora de Chetumal (KAN-27). La fecha límite no tiene máximo; se
   limita a 90 días (DEC-032).
 - Los postulantes sin respuesta de una vacante vencida se cierran a los 30 días de la fecha límite, con
-  recordatorios a la empresa los días 15 y 27 (DEC-031, KAN-28). "Concluir selección" se resuelve en la
-  tarea diaria, no al momento, hasta que lo haga "Cerrar vacante" (HZ-27, KAN-50).
+  recordatorios a la empresa los días 15 y 27 (DEC-031, KAN-28).
 - El estudiante ve la vacante **actual**, no las condiciones con las que postuló (HZ-62); con
   postulantes, las condiciones dejan de poder editarse (DEC-034).
 
@@ -44,17 +44,17 @@ recordatorios (`vacanteEmpresa.ts:28` carga el conteo y no lo usa).
 | `PAUSADA` → `ABIERTA` | Empresa aprobada | No concluida y fecha vigente | — |
 | `ABIERTA`/`PAUSADA` → `VENCIDA` | Automático: la tarea diaria cada noche (KAN-28) y al abrir la empresa `/empresa/vacantes` | Terminó el día de la fecha límite, hora de Chetumal (RN-VAC-04) | Ninguno |
 | `VENCIDA`/`ABIERTA`/`PAUSADA` → `ABIERTA` ("Extender convocatoria") | Empresa aprobada | No `CERRADA` ni concluida; fecha desde mañana | — |
-| → `CERRADA` ("Cerrar recepción") | Empresa en **cualquier** estado (`vacantes.ts:373-396`) | — | Ninguno; siguen evaluables; nadie avisa. **Irreversible** |
-| → `CERRADA` + concluida ("Concluir selección") | Empresa aprobada (`vacantes.ts:398-442`) | — | Crea un `TrabajoCierre`; los pendientes pasan a RECHAZADA **solo si corre el cron** (HZ-02). Mientras tanto la empresa ya no puede decidir |
-| → `CERRADA` + concluida (`CUPO_CUBIERTO`) | Automático | Las plazas confirmadas llegan al total | Igual que concluir. ⚫ Se retira (DEC-024, DEC-025) |
+| → `CERRADA` + concluida ("Cerrar vacante") | Empresa aprobada (`cerrarVacanteAction`; los permisos por estado son del ticket 12) | Que no esté concluida; también una que se cerró con el antiguo "Cerrar recepción" | En la misma transacción, cada postulación Enviada, Vista o En revisión pasa a RECHAZADA, también las que siguen en su gracia, con mensaje, campana y correo en la cola (KAN-50). Sin `TrabajoCierre` |
+| → `CERRADA` + concluida (`CUPO_CUBIERTO`) | Automático | Las plazas confirmadas llegan al total | Crea un `TrabajoCierre`: la tarea diaria pasa los pendientes a RECHAZADA cuando termina su gracia. ⚫ Se retira (DEC-024, DEC-025) |
 | `CERRADA` por cupo → reabierta | Automático | Un estudiante confirmado se da de baja | ⚫ Se retira (DEC-024) |
 
-- **"Cerrar recepción"** se confirma en línea con "Confirmar cierre de recepción / No", sin explicar
-  efectos (`DetalleVacanteModal.tsx:447-476`). Hace lo mismo que pausar, pero no se puede deshacer.
-- **"Concluir selección"** abre un diálogo que todavía habla de "ofertas confirmables" (retiradas,
-  DEC-024) (`DetalleVacanteModal.tsx:488-502`). El trabajo de cierre firma su mensaje como la empresa
-  (`procesarCierreVacante.ts:91-95,152-164`) y atiende 25 postulaciones de una sola vacante por corrida
-  (`:246`).
+- **"Cerrar vacante"** abre una confirmación que explica que es definitivo y que los pendientes, también
+  los que se postularon hace menos de 5 minutos, recibirán «No seleccionada» con un aviso y un correo
+  (`DetalleVacanteModal.tsx`, texto provisional). El mensaje al estudiante es el de siempre: «Convocatoria
+  concluida: La empresa dio por concluido el proceso de selección. Tu candidatura no fue seleccionada.»
+- La respuesta a cada candidato la escribe `resolverCandidaturaPorCierre`
+  (`src/lib/postulaciones/cierreVacante.ts`), que también usa el trabajo de cierre por lotes para el cupo
+  cubierto y la empresa desactivada; ese trabajo sí espera a que termine la gracia (RN-CTA-11).
 - **"Recepción cerrada" y "concluida" se ven igual**: badge "Cerrada" en la lista de la empresa y
   "Convocatoria cerrada" para el estudiante.
 
@@ -137,7 +137,7 @@ Es la forma de dejar de recibir postulaciones y seguir evaluando; se puede reabr
 pausada también vence en su fecha límite (RN-VAC-07).
 
 ### RN-VAC-06 · "Cerrar vacante" resuelve en el momento a todos los postulantes pendientes y les avisa
-Decisión: 🟢 Aprobada (DEC-033, DEC-067) · Código: ❌ No cumple (hay dos cierres; "Concluir selección" depende del cron, HZ-02, HZ-27)
+Decisión: 🟢 Aprobada (DEC-033, DEC-067) · Código: ✅ Cumple (KAN-50: `cerrarVacanteAction` y `responderPendientesAlCerrar`; solo empresa aprobada hasta el ticket 12)
 - **Dado** una vacante con postulaciones ENVIADA, VISTA o EN_REVISION
 - **Cuando** la empresa presiona "Cerrar vacante" y confirma
 - **Entonces** la vacante queda CERRADA y esas postulaciones pasan a RECHAZADA ("No seleccionada") en la

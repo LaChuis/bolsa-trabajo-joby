@@ -52,15 +52,17 @@ export async function procesarOutboxEventos(limite = 25) {
                     }) : null;
                 await tx.$queryRaw`SELECT id FROM "OutboxEvento" WHERE id = ${ev.id} FOR UPDATE`;
 
+                // No se anuncia como nueva una candidatura cancelada o que ya recibió «No seleccionada»,
+                // por ejemplo porque la empresa cerró la vacante durante su gracia (RN-VAC-06, KAN-50)
                 const omitir = ev.tipo === "POSTULACION_DISPONIBLE"
-                    ? !post || post.estatus === EstatusPostulacion.CANCELADA
+                    ? !post || post.estatus === EstatusPostulacion.CANCELADA || post.estatus === EstatusPostulacion.RECHAZADA
                     : ev.tipo === "CAMBIO_ESTATUS" && ev.postulacionId !== null && !post;
                 if (omitir) {
                     const cambio = await tx.outboxEvento.updateMany({
                         where: propiedad(),
                         data: {
                             estado: "OMITIDO", procesadoAt: new Date(), bloqueadoHasta: null,
-                            ultimoError: "La postulacion fue cancelada o ya no existe.",
+                            ultimoError: "La postulación fue cancelada, ya tiene respuesta o ya no existe.",
                         },
                     });
                     return { resultado: cambio.count === 1 ? "omitido" : "perdido" };

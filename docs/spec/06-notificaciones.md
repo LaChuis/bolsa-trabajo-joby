@@ -61,8 +61,9 @@ Los avisos nunca se borran, salvo al borrar al usuario.
 | Empresa pone en revisión, selecciona o rechaza | Estudiante | ✅ | Cola ❌ (sin mensaje, muestra el estado interno, p. ej. "EN_REVISION") |
 | Estudiante confirma o declina la plaza | Empresa | Sí, sin campana | Cola ❌ |
 | Reserva vence | Empresa | Solo con el cron | Cola ❌ |
-| Concluir selección / cupo cubierto | Estudiantes no seleccionados | Solo con el cron ❌ | Cola ❌ |
-| Vacante pausada, vencida o con recepción cerrada | Postulantes | ⬜ | ⬜ |
+| Empresa cierra la vacante ("Cerrar vacante") | Estudiantes pendientes, también en su gracia | ✅ Al momento (KAN-50) | Cola: sale con la tarea diaria hasta el ticket 4 |
+| Cupo cubierto | Estudiantes no seleccionados | Con la tarea diaria | Cola |
+| Vacante pausada o vencida | Postulantes | ⬜ | ⬜ |
 | Empresa suspendida o devuelta a correcciones | Sus postulantes | ⬜ | ⬜ |
 | Mensaje de chat | Otro participante | Solo aviso en tiempo real | Directo, **uno por mensaje** si no lo leyó en el último minuto (`chat/mensajes.ts:203-249`, HZ-70) |
 | Comunidad (reacción, comentario, respuesta, compartido, seguimiento) | Autor | ✅ (empresa sin campana) | ⬜ |
@@ -84,7 +85,7 @@ corrida) y a `/api/cron/cleanup-users` (el primer error cortaba el lote), que nu
 | 1 | `registrosSinVerificar` | Borra `User` (y su `Estudiante` o `Empresa`) sin verificar 7 días después del último código (RN-CTA-05) |
 | 2 | `cuentasProgramadas` | Borra las cuentas cuyo último día para reactivar ya pasó: la baja programada cae antes de hoy (DEC-010, DEC-081). Lo que se conserva queda sin autor (DEC-080, KAN-34) |
 | 3 | `vacantesVencidas` | `Vacante` ABIERTA o PAUSADA con fecha límite anterior a hoy → VENCIDA (RN-VAC-04) |
-| 4 | `cierresPorLotes` | Termina cada `TrabajoCierre` pendiente ("Concluir selección" y cupo cubierto) |
+| 4 | `cierresPorLotes` | Termina cada `TrabajoCierre` pendiente (cupo cubierto y empresa desactivada); "Cerrar vacante" ya no encola nada (KAN-50) |
 | 5 | `reservasVencidas` | `AsignacionPlaza` reservada y vencida → VENCIDA (se retira con KAN-41) |
 | 6 | `recordatoriosSinRespuesta` | Encola el correo a la empresa los días 15 y 27 después de la fecha límite (RN-VAC-07) |
 | 7 | `cierresSinRespuesta` | El día 30, `Postulacion` pendiente → RECHAZADA con mensaje de Joby, aviso y correo (RN-VAC-07) |
@@ -120,7 +121,9 @@ Decisión: 🟢 Aprobada (DEC-052) · Código: ❌ No cumple (HZ-02)
 Decisión: 🟢 Aprobada (DEC-052, DEC-053, DEC-068) · Código: 🟠 Parcial (la de "postulación nueva" depende de la cola)
 El aviso de una postulación nueva no lo crea ninguna tarea programada: al abrir su panel, la campana de
 la empresa hace una consulta y cuenta las postulaciones cuya ventana de gracia ya terminó (DEC-038) y
-que no ha visto (DEC-068). Una postulación cancelada dentro de la gracia nunca aparece.
+que no ha visto (DEC-068). Una postulación cancelada dentro de la gracia nunca aparece. Tampoco una que ya
+recibió «No seleccionada», por ejemplo porque la empresa cerró la vacante durante esa gracia: la cola descarta
+su aviso de «nueva postulación» (`outboxProcessor.ts`, KAN-50).
 
 ### RN-NOT-03 · Qué avisos van por correo
 Decisión: 🟢 Aprobada (DEC-053) · Código: 🟠 Implementado vía cola; la tarea diaria la envía una vez al día y el envío al momento es KAN-29 (HZ-02)

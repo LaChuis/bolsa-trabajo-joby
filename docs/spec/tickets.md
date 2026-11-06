@@ -15,9 +15,10 @@ hallazgos (DEC-077). Se crearon en Jira (proyecto **KAN**) el 2026-10-30, de KAN
   No indican orden: el orden está en el [reparto](#reparto-por-sección).
 - **Sin fechas:** no hay fecha límite ni plan obligatorio (DEC-077).
 - **Estado (2026-11-05):** en `develop` están el 1 (MR !15), el 2 (!20), el 3 (!17), el 5 (!16), el 6 (!18),
-  el 7 (!21), el 27 (!22 y !23), el 20 (!25, !26 y !27), el 8 (!29), el 9 (!30), el 10 (!31) y el 29 (!33).
+  el 7 (!21), el 27 (!22 y !23), el 20 (!25, !26 y !27), el 8 (!29), el 9 (!30), el 10 (!31), el 29 (!33) y
+  el 26 (!34).
   Están marcados con ✅ en su fila y como Finalizado en Jira. Sus pasos en producción van en el 28 (KAN-53);
-  el 29 no cambió la base ni agrega pasos.
+  el 29 y el 26 no cambiaron la base ni agregan pasos.
 
 ## Cómo se escribe un ticket
 
@@ -81,7 +82,7 @@ En Jira cada ticket es un ticket normal (Historia o Tarea), sin subtareas. KAN t
 | Base y arquitectura (PM) | 1 ✅, 2 ✅ | 4, 5 ✅, 3 ✅, 28 (producción) | 18, 19 y, al final, 23 |
 | Cuentas | 6 ✅, 7 ✅ | 27 ✅, 20 ✅, 8 ✅, 9 ✅, 10 ✅, 29 ✅ | 24 |
 | Empresa | 13, 11 | 12 | 14, 22 |
-| Vacante y postulación | 25, 26 | 15, 16, 17 | 21 |
+| Vacante y postulación | 25, 26 ✅ | 15, 16, 17 | 21 |
 
 Si son tres personas, la fila de vacante y postulación la toma quien termine primero su primer bloque.
 
@@ -123,7 +124,7 @@ Si son tres personas, la fila de vacante y postulación la toma quien termine pr
 | # | Ticket | Reglas y decisiones | Hallazgos | Notas | Jira |
 |---|---|---|---|---|---|
 | 25 | [Vacante] Cerrar una vacante le da respuesta a todos sus candidatos | RN-VAC-06, RN-POS-10 · DEC-033, DEC-053, DEC-067 | HZ-27 (parte) | [Redactado completo](#tickets-redactados-completos) | KAN-50 |
-| 26 | [Postulación] Para postular solo se pide lo necesario | RN-POS-01, RN-POS-02, RN-POS-16 · DEC-039, DEC-044 | HZ-09, HZ-40, HZ-85, HZ-54 (texto de "Acerca de"), HZ-102 | [Redactado completo](#tickets-redactados-completos). Incluye HZ-102, porque contar la experiencia del perfil en la barra lo haría más frecuente | KAN-51 |
+| 26 | [Postulación] Para postular solo se pide lo necesario | RN-POS-01, RN-POS-02, RN-POS-16 · DEC-039, DEC-044 | HZ-09, HZ-40, HZ-85, HZ-54 (texto de "Acerca de"), HZ-102 | ✅ En `develop` (MR !34, 2026-11-05). [Redactado completo](#tickets-redactados-completos). Incluye HZ-102, porque contar la experiencia del perfil en la barra lo haría más frecuente. Sin cambios en la base; textos provisionales en Detalles por definir | KAN-51 |
 | 15 | [Vacante] Crear, editar y eliminar vacantes con sus límites | RN-VAC-01, RN-VAC-02, RN-VAC-03, RN-VAC-08, RN-VAC-09, RN-VAC-11 | HZ-42, HZ-88 | Usa la hora de Chetumal del 2 y los permisos del 12 | KAN-40 |
 | 16 | [Postulación] Seleccionar a un candidato: sin reservas, sin chat y sin experiencias automáticas | RN-POS-08, RN-POS-09, RN-POS-11, RN-POS-13, RN-POS-15, RN-VAC-10 (retirada: su código se deja de usar, DEC-024) · DEC-024, DEC-037, DEC-065 | HZ-13, HZ-23, HZ-33, HZ-59, HZ-61, HZ-64, HZ-79, HZ-54 (correo con "EN_REVISION"), HZ-90 | Las plazas se dejan de usar, sin borrar su código (DEC-024). Agrega el teléfono del estudiante: cambia la base, con su migración | KAN-41 |
 | 17 | [Postulación] Lo que ve cada lado de una postulación | RN-POS-05, RN-POS-12, RN-POS-14 · DEC-042 | HZ-04, HZ-15, HZ-16, HZ-58, HZ-62, HZ-67, HZ-81 | Guarda el CV una sola vez: cambia la base, con su migración. Incluye el generador de CV, que no usa IA. HZ-66 pasó al 29 | KAN-42 |
@@ -448,7 +449,7 @@ ticket los confirma con el PM antes de esa parte, y la respuesta se anota en el 
 | 22 | En qué pantalla se ve la bitácora. Dónde edita sus datos un admin normal. Vigencia del enlace para que un admin nuevo cree su contraseña. ¿Se quita el acceso de los admins al expediente del estudiante (DEC-045)? |
 | 23 | Qué cuenta como un uso de la IA, cuántos y en qué periodo (RN-GEN-02). ¿Importar reemplaza o agrega experiencias y educación? ¿Se quita `cv-optimize`, que ninguna pantalla usa? |
 | 24 | Si alguien que no es estudiante verifica su código desde la app, ¿se verifica la cuenta sin darle sesión o se rechaza? ¿Se quiere versión iOS o publicar en tiendas? Sin chat ni comunidad, la app queda casi vacía. |
-| 25 | El texto del mensaje al cerrar una vacante: se usa el de hoy salvo que el PM elija otro. |
+| 25 | El texto del mensaje al cerrar una vacante: se usa el de hoy salvo que el PM elija otro. **Avance (KAN-50):** se usa el de hoy («Convocatoria concluida: La empresa dio por concluido el proceso de selección. Tu candidatura no fue seleccionada.»). Provisionales: la confirmación «Cerrar la vacante es definitivo: deja de recibir postulaciones y no se puede reabrir. Los candidatos que siguen pendientes, también los que se postularon hace menos de 5 minutos, recibirán «No seleccionada» con un aviso y un correo. Los que ya seleccionaste no cambian.», el aviso «Vacante cerrada. N candidatos recibieron «No seleccionada».» y, en una vacante que se cerró con el botón anterior, «Esta vacante ya no recibe postulaciones. Ciérrala para dar respuesta a los candidatos pendientes.». Mientras no esté el 12, solo cierra una empresa aprobada: una en correcciones ya no puede cerrar (antes usaba «Cerrar recepción») y puede pausar. |
 | 26 | La frase «Para postular te falta: biografía y CV.» es la del ticket. **Provisionales (KAN-51):** en «Perfil Incompleto», el subtítulo «Te falta lo básico para postularte», el texto «Para postularte a esta vacante, completa esto en tu perfil. La foto y la experiencia no son obligatorias.» y el título de la lista «Te falta:»; en «Acerca de», «Cualquier estudiante o egresado con su cuenta verificada se postula a las vacantes que le interesan, sin importar su cuatrimestre.»; en el Centro de ayuda, «…tener en tu perfil lo básico para postular: estado y municipio, biografía, al menos una habilidad y tu CV (la foto y la experiencia ayudan, pero no son obligatorias).» |
 | 27 | **Avance (KAN-52, 2026-11-04):** se usan textos provisionales. Login bloqueado: «Demasiados intentos fallidos. Espera N minutos para volver a intentarlo.» y «Esta cuenta está bloqueada por demasiados intentos fallidos. Vuelve a intentarlo en N minutos o restablece tu contraseña para entrar.». Correo al dueño: «Bloqueamos el acceso a tu cuenta por 1 hora», con un botón a cambiar la contraseña. Código: «El código dejó de servir después de 5 intentos. Pide uno nuevo.» y «Te quedan N intentos.». Sin acceso a la pantalla del código: «Inicia sesión para terminar de verificar tu correo.». Tras el cuarto reenvío: «Ya pediste varios códigos seguidos. Podrás pedir otro en N horas.». Correos con el código: «Si no fuiste tú, ignora este correo. Sin este código nadie puede activar la cuenta.». **Respuesta (PM, 2026-11-04):** tras el cuarto reenvío se esperan 24 horas y la espera vuelve a empezar (DEC-078). El botón del correo lleva a iniciar sesión y los correos dicen «Si no fuiste tú, ignora este correo» (DEC-079, HZ-97). Siguen por confirmar los demás textos. |
 | 29 | Texto del botón de la vacante para una postulación cancelada cuando ya pasaron sus 5 minutos (antes en el 17). **Provisionales (KAN-54):** el botón dice «Postulación cancelada» y debajo «Ya no puedes volver a postularte a esta vacante.». Para lo cancelado con la cuenta, el mismo botón y el aviso que ya da la acción: «Esta postulación se canceló cuando se cerró tu cuenta y ya no se puede volver a enviar.» |

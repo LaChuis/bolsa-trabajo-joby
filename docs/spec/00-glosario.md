@@ -49,7 +49,8 @@ Donde el significado no está claro se marca ❓.
 | **Plazas** (`numPosiciones`) | Cuántas personas busca la vacante (1–99). ⚫ Se retira (DEC-025) |
 | **Fecha límite** | Último día para postularse. Mínimo: mañana; máximo: 90 días (DEC-032) |
 
-"Cerrar recepción" se retira y "Concluir selección" pasa a llamarse "Cerrar vacante" (DEC-033).
+"Cerrar recepción" se retira y "Concluir selección" pasa a llamarse "Cerrar vacante" (DEC-033); así quedó
+desde KAN-50. **CERRADA** significa que la vacante terminó y todos sus candidatos tienen respuesta.
 
 ## Postulación (`EstatusPostulacion`)
 

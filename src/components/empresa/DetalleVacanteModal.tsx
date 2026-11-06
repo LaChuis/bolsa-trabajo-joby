@@ -23,7 +23,6 @@ import {
 import {
     cambiarEstatusVacanteAction,
     cerrarVacanteAction,
-    concluirSeleccionVacanteAction,
     eliminarVacanteAction,
 } from "@/actions/vacantes"
 import type { VacanteItemConPostulaciones } from "@/actions/vacantes"
@@ -47,7 +46,8 @@ interface DetalleVacanteModalProps {
     onClose: () => void
     onUpdate: () => void
     onExtender?: () => void
-    puedeConcluir?: boolean
+    /** RN-VAC-06: solo una empresa aprobada cierra vacantes (los permisos por estado son del ticket 12). */
+    puedeCerrarVacante?: boolean
 }
 
 export default function DetalleVacanteModal({
@@ -55,12 +55,11 @@ export default function DetalleVacanteModal({
     onClose,
     onUpdate,
     onExtender,
-    puedeConcluir = true,
+    puedeCerrarVacante = false,
 }: DetalleVacanteModalProps) {
     const [isPending, setIsPending] = useState(false)
     const [confirmarEliminar, setConfirmarEliminar] = useState(false)
     const [confirmarCerrar, setConfirmarCerrar] = useState(false)
-    const [confirmarConcluir, setConfirmarConcluir] = useState(false)
     const [showQrModal, setShowQrModal] = useState(false)
 
     const origin = typeof window !== "undefined" ? window.location.origin : ""
@@ -72,9 +71,9 @@ export default function DetalleVacanteModal({
     const esAbierta = estatus === "ABIERTA"
     const esPausada = estatus === "PAUSADA"
     const concluida = Boolean(vacante.procesoConcluidoAt)
-    const puedeCerrar = !esCerrada && !concluida
-    const puedeConcluirSeleccion = puedeConcluir && !concluida
-    const puedeEliminar = puedeCerrar && !vacante.causaConclusion && !vacante.cerrada_en && vacante._count.postulaciones === 0
+    // RN-VAC-06: también una vacante con la recepción cerrada sin concluir (el botón anterior) se puede cerrar
+    const puedeCerrar = puedeCerrarVacante && !concluida
+    const puedeEliminar = !esCerrada && !concluida && !vacante.causaConclusion && !vacante.cerrada_en && vacante._count.postulaciones === 0
 
     const handlePausar = async () => {
         if (!esAbierta || concluida || isPending) return
@@ -131,26 +130,6 @@ export default function DetalleVacanteModal({
         } finally {
             setIsPending(false)
             setConfirmarCerrar(false)
-        }
-    }
-
-    const handleConcluir = async () => {
-        if (!puedeConcluirSeleccion || isPending) return
-        setIsPending(true)
-        try {
-            const res = await concluirSeleccionVacanteAction(vacante.id)
-            if (res.success) {
-                toast.success(res.message)
-                onUpdate()
-                onClose()
-            } else {
-                toast.error(res.error)
-            }
-        } catch {
-            toast.error("Error al concluir la selección")
-        } finally {
-            setIsPending(false)
-            setConfirmarConcluir(false)
         }
     }
 
@@ -211,12 +190,14 @@ export default function DetalleVacanteModal({
                 )}
                 {esCerrada && !concluida && (
                     <p className="text-xs text-slate-600 font-medium">
-                        Recepción cerrada. Puedes continuar la selección de los candidatos recibidos.
+                        {puedeCerrar
+                            ? "Esta vacante ya no recibe postulaciones. Ciérrala para dar respuesta a los candidatos pendientes."
+                            : "Esta vacante ya no recibe postulaciones."}
                     </p>
                 )}
                 {concluida && (
                     <p className="text-xs text-slate-600 font-medium">
-                        Selección concluida. Las ofertas ya emitidas siguen confirmables hasta su plazo original.
+                        Vacante cerrada: ya no recibe postulaciones ni se puede reabrir.
                     </p>
                 )}
                 <div>
@@ -444,60 +425,30 @@ export default function DetalleVacanteModal({
                         </Button>
                     )}
 
-                    {puedeCerrar &&
-                        (confirmarCerrar ? (
-                            <div className="flex flex-wrap items-center gap-2">
-                                <Button
-                                    type="button"
-                                    size="sm"
-                                    onClick={handleCerrar}
-                                    disabled={isPending}
-                                    className="bg-red-600 hover:bg-red-700 text-white font-semibold rounded-xl"
-                                >
-                                    Confirmar cierre de recepción
-                                </Button>
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="sm"
-                                    onClick={() => setConfirmarCerrar(false)}
-                                >
-                                    No
-                                </Button>
-                            </div>
-                        ) : (
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={() => setConfirmarCerrar(true)}
-                                disabled={isPending}
-                                className="border-red-300 bg-red-50 text-red-700 hover:bg-red-100 hover:text-red-800 font-semibold rounded-xl"
-                            >
-                                Cerrar recepción
-                            </Button>
-                        ))}
-                    {puedeConcluirSeleccion && (
+                    {puedeCerrar && (
                         <Button type="button" variant="outline" disabled={isPending}
-                            onClick={() => setConfirmarConcluir(true)}
+                            onClick={() => setConfirmarCerrar(true)}
                             className="border-red-300 bg-red-50 text-red-700 hover:bg-red-100 hover:text-red-800 font-semibold rounded-xl">
-                            Concluir selección
+                            Cerrar vacante
                         </Button>
                     )}
                 </div>
             </div>
 
-            <AlertDialog open={confirmarConcluir && puedeConcluirSeleccion} onOpenChange={setConfirmarConcluir}>
+            {/* RN-VAC-06 (DEC-033): la confirmación explica que es definitivo y qué reciben los pendientes */}
+            <AlertDialog open={confirmarCerrar && puedeCerrar} onOpenChange={setConfirmarCerrar}>
                 <AlertDialogContent className="z-[110]">
                     <AlertDialogHeader>
-                        <AlertDialogTitle>Concluir selección</AlertDialogTitle>
+                        <AlertDialogTitle>Cerrar vacante</AlertDialogTitle>
                         <AlertDialogDescription>
-                            Esta acción concluye la selección y resuelve las candidaturas no seleccionadas.
-                            Las ofertas ya emitidas siguen confirmables hasta su plazo original, incluso con la recepción cerrada o la empresa suspendida.
+                            Cerrar la vacante es definitivo: deja de recibir postulaciones y no se puede reabrir. Los candidatos
+                            que siguen pendientes, también los que se postularon hace menos de 5 minutos, recibirán «No
+                            seleccionada» con un aviso y un correo. Los que ya seleccionaste no cambian.
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
                         <AlertDialogCancel disabled={isPending}>Cancelar</AlertDialogCancel>
-                        <AlertDialogAction disabled={isPending} onClick={handleConcluir}>Confirmar conclusión</AlertDialogAction>
+                        <AlertDialogAction disabled={isPending} onClick={handleCerrar}>Sí, cerrar vacante</AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>

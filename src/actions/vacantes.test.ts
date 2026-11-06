@@ -92,12 +92,18 @@ const mocks = vi.hoisted(() => ({
     historial: vi.fn<TxPrueba["historialComunicacion"]["create"]>(),
     email: vi.fn<typeof sendEmail>(),
     revalidar: vi.fn<typeof revalidatePath>(),
+    responder: vi.fn<(tx: unknown, vacante: unknown, ahora: Date) => Promise<number>>(),
 }));
 
 vi.mock("@/lib/session", () => ({ getSession: mocks.session }));
 vi.mock("@/lib/auth/requireUser", () => ({ getUsuarioAutenticado: vi.fn<typeof getUsuarioAutenticado>() }));
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidar }));
 vi.mock("@/lib/mail", () => ({ sendEmail: mocks.email }));
+// RN-VAC-06: la respuesta a los pendientes tiene sus propias pruebas (cierreVacante.test.ts y la integración)
+vi.mock("@/lib/postulaciones/cierreVacante", async (importOriginal) => ({
+    ...await importOriginal<typeof import("@/lib/postulaciones/cierreVacante")>(),
+    responderPendientesAlCerrar: mocks.responder,
+}));
 vi.mock("@/lib/prisma", () => ({ prisma: { empresa: {
     findUnique: vi.fn<(args: Prisma.EmpresaFindUniqueArgs) => Promise<null>>().mockResolvedValue(null),
 } } }));
@@ -133,7 +139,7 @@ vi.mock("@/lib/postulaciones/transaccion", async (importOriginal) => {
         } };
 });
 
-import { cambiarEstatusVacanteAction, cerrarVacanteAction, concluirSeleccionVacanteAction, crearVacanteAction, editarVacanteAction, eliminarVacanteAction, extenderVacanteAction } from "./vacantes";
+import { cambiarEstatusVacanteAction, cerrarVacanteAction, crearVacanteAction, editarVacanteAction, eliminarVacanteAction, extenderVacanteAction } from "./vacantes";
 import { aprobarEmpresa, enviarCambioDesdeAprobada, reactivarEmpresa, rechazarEmpresa, revisarConstanciaFiscal, solicitarCorreccion, suspenderEmpresa } from "./adminEmpresas";
 import { sincronizarVacantesVencidas } from "@/lib/vacanteEstatus.server";
 import { ErrorProcesoSeleccion } from "@/lib/postulaciones/transaccion";
@@ -179,6 +185,7 @@ beforeEach(() => {
     mocks.conversaciones.mockResolvedValue(0);
     mocks.notificaciones.mockResolvedValue(0);
     mocks.correos.mockResolvedValue(0);
+    mocks.responder.mockResolvedValue(0);
 });
 
 describe("Phase2 vacantes", () => {
@@ -272,11 +279,9 @@ describe("Phase2 vacantes", () => {
         expect((await crearVacanteAction(datos)).success).toBe(false);
         expect(mocks.crearVacante).toHaveBeenCalledTimes(1);
     });
-    it("no exige aprobacion para pausar/cerrar ni concluye reservas", async () => {
+    it("pausar no exige aprobación ni concluye reservas", async () => {
         mocks.empresa.mockResolvedValue({ ...empresa, estatus_verificacion: "REQUIERE_CAMBIOS" });
         expect((await cambiarEstatusVacanteAction(5, "PAUSADA")).success).toBe(true);
-        expect((await cerrarVacanteAction(5)).success).toBe(true);
-        expect(mocks.actualizarVacante.mock.calls[1][0].data).toEqual({ estatus: "CERRADA", cerrada_en: expect.any(Date) });
         expect(mocks.ocupacion).not.toHaveBeenCalled();
         expect(mocks.crearTrabajo).not.toHaveBeenCalled();
     });
@@ -360,20 +365,21 @@ describe("Phase2 vacantes", () => {
     it("cierre repetido conserva timestamp y conclusion sin mutaciones ni trabajos nuevos", async () => {
         mocks.vacante.mockResolvedValue({ ...vacante, estatus: "CERRADA", cerrada_en: fecha,
             procesoConcluidoAt: fecha, causaConclusion: "CUPO_CUBIERTO" });
-        expect(await cerrarVacanteAction(5)).toEqual({ success: true, message: "La recepción de postulaciones ya estaba cerrada." });
-        expect(await cerrarVacanteAction(5)).toEqual({ success: true, message: "La recepción de postulaciones ya estaba cerrada." });
+        expect(await cerrarVacanteAction(5)).toEqual({ success: true, message: "La vacante ya estaba cerrada." });
+        expect(await cerrarVacanteAction(5)).toEqual({ success: true, message: "La vacante ya estaba cerrada." });
         expect(mocks.actualizarVacante).not.toHaveBeenCalled();
         expect(mocks.trabajos).not.toHaveBeenCalled();
         expect(mocks.crearTrabajo).not.toHaveBeenCalled();
         expect(mocks.ocupacion).not.toHaveBeenCalled();
         expect(mocks.crearOutbox).not.toHaveBeenCalled();
+        expect(mocks.responder).not.toHaveBeenCalled();
     });
     it.each(["PAUSADA", "ABIERTA"] as const)("cierre repetido de %s historica concluida no sobrescribe estado ni timestamps", async (estatus) => {
         mocks.vacante.mockResolvedValue({ ...vacante, estatus, cerrada_en: fecha,
             procesoConcluidoAt: fecha, causaConclusion: "CANCELADA_EMPRESA" });
 
         for (let intento = 0; intento < 2; intento++) {
-            expect(await cerrarVacanteAction(5)).toEqual({ success: true, message: "La recepción de postulaciones ya estaba cerrada." });
+            expect(await cerrarVacanteAction(5)).toEqual({ success: true, message: "La vacante ya estaba cerrada." });
         }
         expect(mocks.actualizarVacante).not.toHaveBeenCalled();
         expect(mocks.actualizarPostulaciones).not.toHaveBeenCalled();
@@ -393,15 +399,14 @@ describe("Phase2 vacantes", () => {
     });
 });
 
-describe("conclusion formal y cierre de recepcion", () => {
+describe("RN-VAC-06 cerrar vacante (DEC-033, DEC-067)", () => {
     it.each(["ABIERTA", "PAUSADA", "VENCIDA", "CERRADA"] satisfies Vacante["estatus"][])(
-        "concluye desde %s con CAS y job incluyendo candidaturas en gracia", async (estatus) => {
+        "RN-VAC-06 desde %s cierra y concluye con CAS y responde a los pendientes en la misma transacción", async (estatus) => {
             mocks.vacante.mockResolvedValue({ ...vacante, estatus, cerrada_en: estatus === "CERRADA" ? fecha : null });
-            mocks.postulaciones.mockResolvedValue(3);
-            expect(await concluirSeleccionVacanteAction(5)).toEqual({ success: true,
-                message: "Selección concluida. Las ofertas emitidas conservan su plazo original de confirmación." });
+            mocks.responder.mockResolvedValue(3);
+            expect(await cerrarVacanteAction(5)).toEqual({ success: true,
+                message: "Vacante cerrada. 3 candidatos recibieron «No seleccionada»." });
             expect(mocks.actor).toHaveBeenCalledWith(expect.anything(), { usuarioId: 7, rol: "EMPRESA" });
-            expect(mocks.empresa).toHaveBeenCalledWith({ where: { id: 19, usuarioId: 7 } });
             expect(mocks.raw.mock.calls.map(([sql]) => sql.join("?"))).toEqual([
                 'SELECT id FROM "Empresa" WHERE id = ? FOR UPDATE',
                 'SELECT id FROM "Vacante" WHERE id = ? AND "empresaId" = ? FOR UPDATE',
@@ -412,18 +417,16 @@ describe("conclusion formal y cierre de recepcion", () => {
                 id: 5, empresaId: 19, updatedAt: fecha, estatus, procesoConcluidoAt: null,
             }, data: { procesoConcluidoAt: ahora, causaConclusion: "CANCELADA_EMPRESA", estatus: "CERRADA",
                 cerrada_en: estatus === "CERRADA" ? fecha : ahora } });
-            expect(mocks.postulaciones).toHaveBeenCalledWith({ where: {
-                vacanteId: 5, estatus: { in: ["ENVIADA", "VISTA", "EN_REVISION"] },
-            } });
-            expect(mocks.postulaciones.mock.invocationCallOrder[0]).toBeGreaterThan(mocks.raw.mock.invocationCallOrder[1]);
-            expect(mocks.crearTrabajo).toHaveBeenCalledWith({ data: {
-                vacanteId: 5, estado: "PENDIENTE", version: 1, totalAfectadas: 3,
-            } });
-            expect(mocks.crearTrabajo.mock.invocationCallOrder[0]).toBeLessThan(mocks.commit.mock.invocationCallOrder[0]);
+            // Responde con la vacante ya marcada, con el mismo instante y antes de confirmar la transacción
+            expect(mocks.responder).toHaveBeenCalledWith(expect.anything(),
+                { id: 5, titulo: "Desarrollador", causaConclusion: "CANCELADA_EMPRESA", empresa }, ahora);
+            expect(mocks.responder.mock.invocationCallOrder[0]).toBeGreaterThan(mocks.actualizarVacante.mock.invocationCallOrder[0]);
+            expect(mocks.responder.mock.invocationCallOrder[0]).toBeLessThan(mocks.commit.mock.invocationCallOrder[0]);
+            // Ya no deja la respuesta a la tarea diaria
+            expect(mocks.crearTrabajo).not.toHaveBeenCalled();
+            expect(mocks.trabajoActivo).not.toHaveBeenCalled();
             expect(mocks.actualizarAsignaciones).not.toHaveBeenCalled();
-            expect(mocks.actualizarPostulaciones).not.toHaveBeenCalled();
             expect(mocks.ocupacion).not.toHaveBeenCalled();
-            expect(mocks.crearOutbox).not.toHaveBeenCalled();
             expect(mocks.revalidar.mock.calls).toEqual([
                 ["/empresa/vacantes"],
                 ["/inicio"],
@@ -437,99 +440,87 @@ describe("conclusion formal y cierre de recepcion", () => {
             }
         });
 
-    it.each([1, 4, 99])("conclusion no depende de capacidad %s ni modifica ofertas y confirmadas", async (numPosiciones) => {
+    it.each([
+        [0, "Vacante cerrada."],
+        [1, "Vacante cerrada. 1 candidato recibió «No seleccionada»."],
+        [12, "Vacante cerrada. 12 candidatos recibieron «No seleccionada»."],
+    ])("RN-VAC-06 con %s pendientes responde «%s»", async (respondidas, mensaje) => {
+        mocks.responder.mockResolvedValue(respondidas);
+        expect(await cerrarVacanteAction(5)).toEqual({ success: true, message: mensaje });
+    });
+
+    it.each([1, 4, 99])("RN-VAC-06 no depende de la capacidad %s ni modifica ofertas y confirmadas", async (numPosiciones) => {
         mocks.vacante.mockResolvedValue({ ...vacante, numPosiciones });
-        expect((await concluirSeleccionVacanteAction(5)).success).toBe(true);
+        expect((await cerrarVacanteAction(5)).success).toBe(true);
         expect(mocks.actualizarVacante.mock.calls[0][0].data).not.toHaveProperty("numPosiciones");
         expect(mocks.ocupacion).not.toHaveBeenCalled();
         expect(mocks.actualizarAsignaciones).not.toHaveBeenCalled();
-        expect(mocks.actualizarPostulaciones).not.toHaveBeenCalled();
     });
 
     it.each(["ABIERTA", "PAUSADA", "VENCIDA", "CERRADA"] satisfies Vacante["estatus"][])(
-        "conclusion repetida preserva metadata incluso estado historico %s", async (estatus) => {
+        "RN-VAC-06 cerrar otra vez una vacante ya concluida (%s) no cambia nada", async (estatus) => {
             mocks.vacante.mockResolvedValue({ ...vacante, estatus, procesoConcluidoAt: fecha,
                 causaConclusion: "CUPO_CUBIERTO", cerrada_en: fecha });
             for (let intento = 0; intento < 2; intento++) {
-                expect(await concluirSeleccionVacanteAction(5)).toEqual({ success: true,
-                    message: "La selección de candidatos ya había concluido." });
+                expect(await cerrarVacanteAction(5)).toEqual({ success: true, message: "La vacante ya estaba cerrada." });
             }
             expect(mocks.actualizarVacante).not.toHaveBeenCalled();
-            expect(mocks.trabajoActivo).not.toHaveBeenCalled();
+            expect(mocks.responder).not.toHaveBeenCalled();
             expect(mocks.crearTrabajo).not.toHaveBeenCalled();
-            expect(mocks.postulaciones).not.toHaveBeenCalled();
-            expect(mocks.actualizarAsignaciones).not.toHaveBeenCalled();
         });
 
     it.each(["SIN_ENVIAR", "PENDIENTE", "REQUIERE_CAMBIOS", "RECHAZADA", "SUSPENDIDA"] satisfies Empresa["estatus_verificacion"][])(
-        "requiere APROBADA fresca y rechaza %s antes de escribir", async (estatus_verificacion) => {
+        "RN-VAC-06 solo cierra una empresa aprobada (ticket 12 pendiente): rechaza %s antes de escribir", async (estatus_verificacion) => {
             mocks.empresa.mockResolvedValue({ ...empresa, estatus_verificacion });
-            expect((await concluirSeleccionVacanteAction(5)).error).toContain("verificadas");
+            expect((await cerrarVacanteAction(5)).error).toContain("verificadas");
             expect(mocks.vacante).not.toHaveBeenCalled();
             expect(mocks.actualizarVacante).not.toHaveBeenCalled();
-            expect(mocks.crearTrabajo).not.toHaveBeenCalled();
+            expect(mocks.responder).not.toHaveBeenCalled();
             expect(mocks.revalidar).not.toHaveBeenCalled();
         });
 
-    it("sesion ausente o actor revocado impiden conclusion", async () => {
+    it.each([0, -3, 1.5, Number.NaN])("un id de vacante no válido (%s) se rechaza sin abrir la transacción", async (id) => {
+        expect(await cerrarVacanteAction(id)).toEqual({ success: false, error: "Vacante no válida." });
+        expect(mocks.actor).not.toHaveBeenCalled();
+        expect(mocks.responder).not.toHaveBeenCalled();
+    });
+
+    it("sesión ausente o actor revocado impiden cerrar", async () => {
         mocks.session.mockResolvedValueOnce(null);
-        expect((await concluirSeleccionVacanteAction(5)).success).toBe(false);
+        expect((await cerrarVacanteAction(5)).success).toBe(false);
         expect(mocks.actor).not.toHaveBeenCalled();
         mocks.actor.mockRejectedValueOnce(new ErrorProcesoSeleccion("Cuenta inactiva o revocada"));
-        expect((await concluirSeleccionVacanteAction(5)).error).toBe("Cuenta inactiva o revocada");
+        expect((await cerrarVacanteAction(5)).error).toBe("Cuenta inactiva o revocada");
         expect(mocks.empresa).not.toHaveBeenCalled();
         expect(mocks.actualizarVacante).not.toHaveBeenCalled();
-        expect(mocks.crearTrabajo).not.toHaveBeenCalled();
+        expect(mocks.responder).not.toHaveBeenCalled();
     });
 
-    it.each([null, { ...vacante, empresaId: 99 }])("propiedad fresca impide conclusion de vacante ajena o ausente", async (fila) => {
+    it.each([null, { ...vacante, empresaId: 99 }])("la vacante ajena o ausente no se cierra", async (fila) => {
         mocks.vacante.mockResolvedValue(fila);
-        expect((await concluirSeleccionVacanteAction(5)).success).toBe(false);
+        expect((await cerrarVacanteAction(5)).success).toBe(false);
         expect(mocks.vacante).toHaveBeenCalledWith({ where: { id: 5, empresaId: 19 } });
         expect(mocks.actualizarVacante).not.toHaveBeenCalled();
-        expect(mocks.crearTrabajo).not.toHaveBeenCalled();
-        expect(mocks.revalidar).not.toHaveBeenCalled();
+        expect(mocks.responder).not.toHaveBeenCalled();
     });
 
-    it("trabajo activo existente no se duplica ni resetea y causa queda en vacante", async () => {
-        mocks.trabajoActivo.mockResolvedValue({ id: 80 });
-        expect((await concluirSeleccionVacanteAction(5)).success).toBe(true);
-        expect(mocks.trabajoActivo).toHaveBeenCalledWith({ where: {
-            vacanteId: 5, estado: { in: ["PENDIENTE", "EN_PROCESO"] },
-        }, select: { id: true } });
-        expect(mocks.actualizarVacante.mock.calls[0][0].data.causaConclusion).toBe("CANCELADA_EMPRESA");
-        expect(mocks.crearTrabajo).not.toHaveBeenCalled();
-        expect(mocks.postulaciones).not.toHaveBeenCalled();
-    });
-
-    it("CAS fallido impide encolar y revalidar", async () => {
+    it("CAS fallido de la vacante no responde a nadie ni revalida", async () => {
         mocks.actualizarVacante.mockResolvedValue({ count: 0 });
-        expect((await concluirSeleccionVacanteAction(5)).error).toContain("cambió");
-        expect(mocks.trabajoActivo).not.toHaveBeenCalled();
-        expect(mocks.crearTrabajo).not.toHaveBeenCalled();
+        expect((await cerrarVacanteAction(5)).error).toContain("cambió");
+        expect(mocks.responder).not.toHaveBeenCalled();
         expect(mocks.commit).not.toHaveBeenCalled();
         expect(mocks.abort).toHaveBeenCalledOnce();
         expect(mocks.revalidar).not.toHaveBeenCalled();
     });
 
-    it("fallo de creacion de job aborta la misma transaccion sin success ni revalidacion", async () => {
-        mocks.crearTrabajo.mockRejectedValue(new Error("Prisma SECRET"));
-        expect(await concluirSeleccionVacanteAction(5)).toEqual({ success: false,
+    it("RN-VAC-06 si falla responder a un candidato, se deshace todo: la vacante tampoco queda cerrada", async () => {
+        mocks.responder.mockRejectedValue(new Error("Prisma SECRET"));
+        expect(await cerrarVacanteAction(5)).toEqual({ success: false,
             error: "No se pudo completar la operación. Intenta de nuevo." });
         expect(mocks.actualizarVacante).toHaveBeenCalledOnce();
         expect(mocks.abort).toHaveBeenCalledOnce();
         expect(mocks.commit).not.toHaveBeenCalled();
         expect(mocks.revalidar).not.toHaveBeenCalled();
-        expect(mocks.actualizarAsignaciones).not.toHaveBeenCalled();
-    });
-
-    it("cerrar recepcion no concluye seleccion ni crea trabajo", async () => {
-        expect(await cerrarVacanteAction(5)).toEqual({ success: true,
-            message: "Recepción de postulaciones cerrada. Puedes continuar evaluando candidatos." });
-        expect(mocks.actualizarVacante.mock.calls[0][0].data).toEqual({ estatus: "CERRADA", cerrada_en: expect.any(Date) });
-        expect(mocks.crearTrabajo).not.toHaveBeenCalled();
-        expect(mocks.actualizarAsignaciones).not.toHaveBeenCalled();
-        expect(mocks.actualizarPostulaciones).not.toHaveBeenCalled();
     });
 });
 
