@@ -27,7 +27,7 @@ import PostularButton from "@/components/PostularButton";
 import { cn } from "@/lib/utils";
 import GallerySection from "@/components/GallerySection";
 import { headers } from "next/headers";
-import { perfilListoParaPostular } from "@/lib/perfilEstudiante";
+import { faltantesParaPostular } from "@/lib/perfilEstudiante";
 import { estadoBotonPostular, type EstadoBotonPostular } from "@/lib/reglasPostulacion";
 import BotonSeguirEmpresa from "@/components/comunidad/BotonSeguirEmpresa";
 import ModalReportar from "@/components/comunidad/ModalReportar";
@@ -220,20 +220,14 @@ export default async function EmpresaPublicPage({ params, searchParams }: Params
     let estadoPostulacion: EstadoBotonPostular = "PUEDE_POSTULAR";
     let tieneCVPerfil = false;
     let esPerfilCompleto = false;
+    let faltantesPerfil: string[] = [];
     let esEstudiante = false;
     let panelPath = "/inicio";
 
     if (session) {
         const usuarioInfo = await prisma.user.findUnique({
             where: { id: session.userId },
-            include: {
-                estudiante: {
-                    include: {
-                        experiencias: true,
-                        proyectos: true
-                    }
-                }
-            }
+            include: { estudiante: true },
         });
 
         if (usuarioInfo) {
@@ -247,7 +241,9 @@ export default async function EmpresaPublicPage({ params, searchParams }: Params
 
         if (usuarioInfo?.estudiante) {
             tieneCVPerfil = !!usuarioInfo.estudiante.cv_url;
-            esPerfilCompleto = perfilListoParaPostular(usuarioInfo.estudiante);
+            // RN-POS-02: lo básico del perfil actual; el aviso «Perfil Incompleto» enumera lo que falta
+            faltantesPerfil = faltantesParaPostular(usuarioInfo.estudiante).map((f) => f.etiqueta);
+            esPerfilCompleto = faltantesPerfil.length === 0;
 
             if (highlightedVacanteId) {
                 const postulacion = await prisma.postulacion.findUnique({
@@ -605,6 +601,7 @@ export default async function EmpresaPublicPage({ params, searchParams }: Params
                                             recibePostulaciones={recibePostulaciones}
                                             isLoggedIn={!!session}
                                             esPerfilCompleto={esPerfilCompleto}
+                                            faltantesPerfil={faltantesPerfil}
                                             autoAbrirModal={intentParaEstaVacante && esPerfilCompleto && !!session}
                                             redirectAlLogin={`/perfil-publico-empresa/${encodeId(empresa.id)}?vacante=${encodeId(highlightedVacante.id)}`}
                                         />

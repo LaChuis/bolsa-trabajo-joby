@@ -23,13 +23,15 @@ interface PostularButtonProps {
     vacanteTitulo: string;
     empresaNombre: string;
     tieneCVPerfil: boolean;
-    tipoContrato?: import("@prisma/client").TipoContrato;
+    tipoContrato: import("@prisma/client").TipoContrato;
     /** RN-POS-03, RN-POS-04: lo que ofrece la vacante según la postulación (`estadoBotonPostular`). */
     estadoPostulacion?: EstadoBotonPostular;
     /** RN-VAC-04: abierta, de empresa aprobada y dentro de su fecha límite (`esVisibleParaEstudiantes`). */
     recibePostulaciones?: boolean;
     isLoggedIn?: boolean;
     esPerfilCompleto?: boolean;
+    /** RN-POS-02: lo que le falta al perfil para postular (`faltantesParaPostular`), para el aviso. */
+    faltantesPerfil?: string[];
     autoAbrirModal?: boolean;
     redirectAlLogin?: string;
 }
@@ -44,6 +46,7 @@ export default function PostularButton({
     recibePostulaciones = true,
     isLoggedIn = true,
     esPerfilCompleto = true,
+    faltantesPerfil,
     autoAbrirModal = false,
     redirectAlLogin = "",
 }: PostularButtonProps) {
@@ -188,6 +191,7 @@ export default function PostularButton({
                 {showProfileWarningModal && (
                     <ProfileWarningModal
                         vacanteId={vacanteId}
+                        faltantes={faltantesPerfil}
                         redirect={redirectUrl}
                         onClose={() => setShowProfileWarningModal(false)}
                     />

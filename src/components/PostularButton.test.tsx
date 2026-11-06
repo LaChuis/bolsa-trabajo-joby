@@ -3,19 +3,19 @@ import "@testing-library/jest-dom/vitest";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ iniciarIntencion: vi.fn(), push: vi.fn() }));
+const mocks = vi.hoisted(() => ({ iniciarIntencion: vi.fn(), push: vi.fn(), avisoPerfil: vi.fn<(props: { faltantes?: string[] }) => null>() }));
 
 vi.mock("@/actions/intentPostulacion", () => ({ iniciarIntencionPostularAction: mocks.iniciarIntencion }));
 vi.mock("./ModalPostulacion", () => ({ default: () => <div>Formulario de postulación</div> }));
 vi.mock("./LoginModal", () => ({ default: () => <div>Inicio de sesión</div> }));
-vi.mock("./ProfileWarningModal", () => ({ default: () => null }));
+vi.mock("./ProfileWarningModal", () => ({ default: mocks.avisoPerfil }));
 vi.mock("sonner", () => ({ toast: { error: vi.fn() } }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mocks.push }) }));
 
 import PostularButton from "./PostularButton";
 import { AVISO_CANCELADA_CON_LA_CUENTA, AVISO_CANCELADA_FUERA_DE_GRACIA } from "@/lib/reglasPostulacion";
 
-const props = { vacanteId: 3, vacanteTitulo: "Prácticas", empresaNombre: "Empresa", tieneCVPerfil: true };
+const props = { vacanteId: 3, vacanteTitulo: "Prácticas", empresaNombre: "Empresa", tieneCVPerfil: true, tipoContrato: "ESTADIA" as const };
 
 describe("PostularButton", () => {
     beforeEach(() => {
@@ -73,5 +73,12 @@ describe("PostularButton", () => {
         fireEvent.click(screen.getByRole("link", { name: /regístrate aquí/i }));
         await waitFor(() => expect(mocks.push).toHaveBeenCalledWith(`/registro?redirect=${encodeURIComponent(vacante)}`));
         expect(mocks.iniciarIntencion).toHaveBeenCalledWith({ vacanteId: 3, redirect: vacante });
+    });
+
+    it("RN-POS-02 con el perfil incompleto, el aviso recibe solo lo que le falta", () => {
+        mocks.avisoPerfil.mockReturnValue(null);
+        render(<PostularButton {...props} esPerfilCompleto={false} faltantesPerfil={["Biografía", "CV"]} />);
+        fireEvent.click(screen.getByRole("button", { name: /completa tu perfil para postularte/i }));
+        expect(mocks.avisoPerfil.mock.calls[0][0]).toMatchObject({ vacanteId: 3, faltantes: ["Biografía", "CV"] });
     });
 });

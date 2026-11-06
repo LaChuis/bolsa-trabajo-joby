@@ -1,14 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { EstadoCuenta, EstatusEmpresa } from "@prisma/client";
 
-const mocks = vi.hoisted(() => ({ session: vi.fn(), usuario: vi.fn(), postulaciones: vi.fn() }));
+const mocks = vi.hoisted(() => ({ session: vi.fn(), usuario: vi.fn(), postulaciones: vi.fn(), postular: vi.fn() }));
 vi.mock("@/lib/session", () => ({ getSession: mocks.session }));
 vi.mock("@/lib/prisma", () => ({
     prisma: { user: { findUnique: mocks.usuario }, postulacion: { findMany: mocks.postulaciones } },
 }));
-vi.mock("@/actions/postulaciones", () => ({ postularVacanteAction: vi.fn() }));
+vi.mock("@/actions/postulaciones", () => ({ postularVacanteAction: mocks.postular }));
 
-import { GET } from "./route";
+import { GET, POST } from "./route";
 
 function postulacion(id: number, estadoCuenta: EstadoCuenta, estatus_verificacion: EstatusEmpresa = EstatusEmpresa.APROBADA) {
     return {
@@ -48,5 +48,62 @@ describe("GET /api/v1/postulaciones (RN-GEN-05)", () => {
             { id: 4, nombre_comercial: "Empresa Real", logo_url: "/logo.png", disponible: true },
         ]);
         expect(data[0]).toMatchObject({ id: 1, estatus: "ACEPTADA", vacante: { titulo: "Practicas" } });
+    });
+});
+
+describe("POST /api/v1/postulaciones (RN-POS-16)", () => {
+    beforeEach(() => mocks.postular.mockResolvedValue({ success: true, message: "ok" }));
+
+    function formularioEnviado(): FormData {
+        return mocks.postular.mock.calls[0][0] as FormData;
+    }
+
+    it("RN-POS-16 la app confirma los trámites de estadía en JSON y la acción lo recibe", async () => {
+        const respuesta = await POST(new Request("http://localhost/api/v1/postulaciones", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ vacanteId: 3, opcionCV: "perfil", aceptaTramitesEstadia: true }),
+        }));
+        expect(respuesta.status).toBe(201);
+        expect(formularioEnviado().get("aceptaTramitesEstadia")).toBe("true");
+    });
+
+    it("RN-POS-16 sin la confirmación, la acción no la recibe y decide ella (rechaza una estadía)", async () => {
+        mocks.postular.mockResolvedValue({ error: "Confirma que completarás los trámites de estadía antes de iniciar con la empresa." });
+        const respuesta = await POST(new Request("http://localhost/api/v1/postulaciones", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ vacanteId: 3, opcionCV: "perfil" }),
+        }));
+        expect(respuesta.status).toBe(400);
+        expect(formularioEnviado().get("aceptaTramitesEstadia")).toBeNull();
+    });
+
+    it("RN-POS-16 si la casilla llega como texto en JSON, responde en español", async () => {
+        const respuesta = await POST(new Request("http://localhost/api/v1/postulaciones", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ vacanteId: 3, aceptaTramitesEstadia: "sí" }),
+        }));
+        expect(respuesta.status).toBe(400);
+        expect(await respuesta.json()).toEqual({ error: "aceptaTramitesEstadia debe ser true o false." });
+        expect(mocks.postular).not.toHaveBeenCalled();
+    });
+
+    it("RN-POS-16 en multipart acepta «on», lo que manda una casilla de formulario", async () => {
+        const datos = new FormData();
+        datos.set("vacanteId", "3");
+        datos.set("aceptaTramitesEstadia", "on");
+        await POST(new Request("http://localhost/api/v1/postulaciones", { method: "POST", body: datos }));
+        expect(formularioEnviado().get("aceptaTramitesEstadia")).toBe("true");
+    });
+
+    it("RN-POS-16 en multipart también pasa la confirmación", async () => {
+        const datos = new FormData();
+        datos.set("vacanteId", "3");
+        datos.set("opcionCV", "perfil");
+        datos.set("aceptaTramitesEstadia", "true");
+        await POST(new Request("http://localhost/api/v1/postulaciones", { method: "POST", body: datos }));
+        expect(formularioEnviado().get("aceptaTramitesEstadia")).toBe("true");
     });
 });

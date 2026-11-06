@@ -48,7 +48,7 @@ import { JobyBadge, JobyButton, JobyCard } from "@/components/joby";
 import ModalDetalleSnapshot from "@/components/ModalDetalleSnapshot";
 import ModalPostulacion from "@/components/ModalPostulacion";
 import ModalDetalleVacante from "@/components/ModalDetalleVacante";
-import { EstatusPostulacion } from "@prisma/client";
+import { EstatusPostulacion, type TipoContrato } from "@prisma/client";
 import { formatearInstante } from "@/lib/fechasChetumal";
 
 interface PostulacionCardProps {
@@ -500,6 +500,7 @@ export default function PostulacionCard({ postulacion, index = 0 }: PostulacionC
                     vacanteId={postulacion.vacanteId}
                     vacanteTitulo={postulacion.vacante.titulo}
                     empresaNombre={postulacion.vacante.empresa.nombre_comercial}
+                    tipoContrato={postulacion.vacante.tipo_contrato}
                     onClose={() => setShowEdit(false)}
                     onSuccess={() => router.refresh()}
                 />
@@ -530,6 +531,8 @@ const ModalPostulacionPortal = memo(function ModalPostulacionPortal(props: {
     vacanteId: number;
     vacanteTitulo: string;
     empresaNombre: string;
+    /** RN-POS-16 (HZ-85): con una estadía, el modal de edición también muestra el aviso y su casilla. */
+    tipoContrato: TipoContrato;
     onClose: () => void;
     onSuccess: () => void;
 }) {

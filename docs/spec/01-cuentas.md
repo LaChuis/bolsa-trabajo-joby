@@ -418,8 +418,9 @@ Un usuario que ya tenía cuenta e inicia sesión vuelve directo a la vacante (co
   una sola vez; en los pasos solo ofrece "Ir a la vacante", para no sacarlo a mitad de uno. Sin la marca,
   con el perfil listo, ofrece "Ir a la vacante".
 - El aviso no aparece si la vacante ya no recibe postulaciones o si ya se postuló a ella.
-- Mientras KAN-51 no ajuste el mínimo a RN-POS-02, sigue pidiendo foto y una experiencia o proyecto, y la
-  experiencia que se agrega en `/perfil` no cuenta (HZ-09); el aviso dice qué falta.
+- «Tener lo necesario» es el mínimo de RN-POS-02 (estado y municipio, biografía, una habilidad y un CV),
+  de la misma lista que revisa la acción de postular (`REQUISITOS_PARA_POSTULAR`, KAN-51). El aviso dice
+  qué falta de esa lista.
 
 ### RN-CTA-17 · La sesión dura 7 días y cambiar la contraseña la cierra en todos los dispositivos
 Decisión: 🟢 Aprobada (DEC-007) · Código: ✅ Cumple (KAN-45)

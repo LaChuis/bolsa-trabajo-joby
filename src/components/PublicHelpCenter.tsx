@@ -21,7 +21,7 @@ interface FAQItem {
 const alumnoFAQs: FAQItem[] = [
   {
     question: "¿Qué necesito para registrar mi matrícula en Joby?",
-    answer: "Necesitas una cuenta activa con tu correo institucional @utchetumal.edu.mx verificada y completar tu perfil (datos académicos, habilidades, idiomas, CV y experiencia). Para vacantes de estadía, además de postularte, debes completar los trámites institucionales antes de formalizar con la empresa; esa parte la gestionas con Vinculación Académica, en el edificio de biblioteca."
+    answer: "Necesitas una cuenta activa con tu correo institucional @utchetumal.edu.mx verificada y tener en tu perfil lo básico para postular: estado y municipio, biografía, al menos una habilidad y tu CV (la foto y la experiencia ayudan, pero no son obligatorias). Para vacantes de estadía, además de postularte, debes completar los trámites institucionales antes de formalizar con la empresa; esa parte la gestionas con Vinculación Académica, en el edificio de biblioteca."
   },
   {
     question: "¿Qué es la Carta de Aceptación y cómo la obtengo?",

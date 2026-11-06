@@ -216,6 +216,8 @@ suite("Phase2/Phase3 PostgreSQL real: locks, CAS, worker and outbox", () => {
                 correo: `${runtime.runKey}_${users.length}_student@example.test`, password_hash: "ARTIFICIAL_TEST_ONLY", rol: "ESTUDIANTE", verifiedAt: new Date(), estadoCuenta: "ACTIVA",
                 estudiante: { create: { universidadId: universidadId!, carreraId: carreraId!, nombre: "Artificial", apellidoPaterno: "Student",
                     matricula: `${runtime.runKey}_${users.length}`, habilidades: ["TypeScript"], idiomas: [], tipos_contrato: ["ESTADIA"],
+                    // RN-POS-02: lo básico para postular (estado y municipio, biografía, una habilidad y CV)
+                    estado: "Quintana Roo", municipio: "Othón P. Blanco", bio: "Artificial test student",
                     perfil_completado_at: new Date(), cv_url: "https://example.test/artificial.pdf" } },
             }, include: { estudiante: true } });
             users.push(student.id);
@@ -295,6 +297,7 @@ suite("Phase2/Phase3 PostgreSQL real: locks, CAS, worker and outbox", () => {
         const form = new FormData();
         form.set("vacanteId", String(f.vacancy.id));
         form.set("opcionCV", "perfil");
+        form.set("aceptaTramitesEstadia", "true"); // la vacante de prueba es de estadía (RN-POS-16)
         const result = await postularVacanteAction(form);
         const posts = await prisma.postulacion.findMany({ where: { vacanteId: f.vacancy.id, estudianteId: f.students[0].estudiante!.id }, select: { id: true } });
         for (const post of posts) postIds.add(post.id);

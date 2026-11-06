@@ -57,6 +57,7 @@ import {
 } from "./postulaciones";
 import { revalidatePath } from "next/cache";
 import { AVISO_CANCELADA_CON_LA_CUENTA } from "@/lib/reglasPostulacion";
+import { AVISO_CONFIRMAR_TRAMITES_ESTADIA } from "@/lib/avisoEstadia";
 import { seleccionarCandidatoService } from "@/lib/postulaciones/seleccionarCandidato";
 import { confirmarOfertaPlazaService, declinarOfertaPlazaService } from "@/lib/postulaciones/responderOfertaPlaza";
 
@@ -74,8 +75,8 @@ const estudiante: EstudianteParaSnapshot = {
     id: 42, usuarioId: 9, universidadId: 1, carreraId: 1,
     nombre: "Diego", apellidoPaterno: "Perez", apellidoMaterno: null, matricula: "1234567890",
     foto_perfil_url: null, estado: "Quintana Roo", municipio: "Chetumal", tipos_contrato: [],
-    reubicacion: "NO_DISPONIBLE", bio: null, estatus_academico: "ACTIVO", periodo_academico: 6,
-    habilidades: [], idiomas: [], enlaces: null, cv_url: "data:application/pdf;base64,JVBERg==", perfil_completado_at: fecha,
+    reubicacion: "NO_DISPONIBLE", bio: "Estudiante de software", estatus_academico: "ACTIVO", periodo_academico: 6,
+    habilidades: ["React"], idiomas: [], enlaces: null, cv_url: "data:application/pdf;base64,JVBERg==", perfil_completado_at: fecha,
     perfil_publico: false, compartir_experiencia: true, compartir_proyectos: true,
     compartir_habilidades: true, compartir_idiomas: true, compartir_educacion: true,
     cambio_carrera_usado: false, nombre_modificado_at: null, createdAt: fecha, updatedAt: fecha,
@@ -104,10 +105,12 @@ function post(cambios: Partial<Postulacion> = {}): PostCompleta {
         ...cambios, vacante, estudiante: { ...estudiante, usuario: { id: 9, correo: cuentaEstudiante.correo } },
     };
 }
-function formulario(): FormData {
+function formulario({ aceptaTramitesEstadia = true }: { aceptaTramitesEstadia?: boolean } = {}): FormData {
     const data = new FormData();
     data.set("vacanteId", "3");
     data.set("opcionCV", "perfil");
+    // La vacante de prueba es de estadía: el modal manda la casilla marcada (RN-POS-16)
+    if (aceptaTramitesEstadia) data.set("aceptaTramitesEstadia", "true");
     return data;
 }
 function usarEstudiante() {
@@ -453,6 +456,70 @@ describe("mutaciones de estudiante", () => {
         expect(mocks.tx.postulacion.updateMany).not.toHaveBeenCalled();
     });
 
+    it("RN-POS-02 postula sin foto ni experiencia ni haber llegado al 100%, con lo básico", async () => {
+        usarEstudiante();
+        const sinExtras = { ...estudiante, foto_perfil_url: null, experiencias: [], experienciasAcreditadas: [], proyectos: [], perfil_completado_at: null };
+        mocks.auth.mockResolvedValue({ ...cuentaEstudiante, estudiante: sinExtras });
+        mocks.post.mockResolvedValue(null);
+        mocks.tx.estudiante.findUnique.mockResolvedValue(sinExtras);
+        mocks.tx.postulacion.findUnique.mockResolvedValue(null);
+        expect(await postularVacanteAction(formulario())).toMatchObject({ success: true });
+        expect(mocks.tx.postulacion.create).toHaveBeenCalled();
+    });
+
+    it("RN-POS-02 aunque ya llegó al 100% una vez, sin CV el aviso dice solo que le falta el CV", async () => {
+        mocks.auth.mockResolvedValue({ ...cuentaEstudiante, estudiante: { ...estudiante, cv_url: null, perfil_completado_at: fecha } });
+        expect(await postularVacanteAction(formulario())).toEqual({ error: "Para postular te falta: CV." });
+        expect(mocks.vacante).not.toHaveBeenCalled();
+    });
+
+    it("RN-POS-16 en una vacante de estadía, sin la casilla de los trámites no se guarda la postulación", async () => {
+        usarEstudiante();
+        mocks.post.mockResolvedValue(null);
+        mocks.tx.postulacion.findUnique.mockResolvedValue(null);
+        expect(await postularVacanteAction(formulario({ aceptaTramitesEstadia: false })))
+            .toEqual({ error: AVISO_CONFIRMAR_TRAMITES_ESTADIA });
+        expect(mocks.tx.postulacion.create).not.toHaveBeenCalled();
+        expect(mocks.tx.postulacion.updateMany).not.toHaveBeenCalled();
+    });
+
+    it("RN-POS-16 al editar una postulación de estadía también se pide la casilla", async () => {
+        usarEstudiante();
+        mocks.post.mockResolvedValue(post({ estatus: "ENVIADA" }));
+        expect(await postularVacanteAction(formulario({ aceptaTramitesEstadia: false })))
+            .toEqual({ error: AVISO_CONFIRMAR_TRAMITES_ESTADIA });
+        expect(mocks.tx.postulacion.updateMany).not.toHaveBeenCalled();
+    });
+
+    it("RN-POS-01 un egresado con lo básico postula: el estatus académico no bloquea", async () => {
+        usarEstudiante();
+        const egresado = { ...estudiante, estatus_academico: "EGRESADO" as const, periodo_academico: null };
+        mocks.auth.mockResolvedValue({ ...cuentaEstudiante, estudiante: egresado });
+        mocks.tx.estudiante.findUnique.mockResolvedValue(egresado);
+        mocks.post.mockResolvedValue(null);
+        mocks.tx.postulacion.findUnique.mockResolvedValue(null);
+        expect(await postularVacanteAction(formulario())).toMatchObject({ success: true });
+    });
+
+    it("RN-POS-16 si la vacante pasa a estadía mientras se envía, la revisión con la vacante bloqueada la detiene", async () => {
+        usarEstudiante();
+        mocks.vacante.mockResolvedValue({ ...vacante, tipo_contrato: "TIEMPO_COMPLETO" });
+        mocks.tx.vacante.findUnique.mockResolvedValue(vacante); // ya es ESTADIA dentro de la transacción
+        mocks.post.mockResolvedValue(null);
+        mocks.tx.postulacion.findUnique.mockResolvedValue(null);
+        expect(await postularVacanteAction(formulario({ aceptaTramitesEstadia: false }))).toEqual({ error: AVISO_CONFIRMAR_TRAMITES_ESTADIA });
+        expect(mocks.tx.postulacion.create).not.toHaveBeenCalled();
+    });
+
+    it("RN-POS-16 una vacante que no es de estadía no pide la casilla", async () => {
+        usarEstudiante();
+        mocks.vacante.mockResolvedValue({ ...vacante, tipo_contrato: "TIEMPO_COMPLETO" });
+        mocks.tx.vacante.findUnique.mockResolvedValue({ ...vacante, tipo_contrato: "TIEMPO_COMPLETO" });
+        mocks.post.mockResolvedValue(null);
+        mocks.tx.postulacion.findUnique.mockResolvedValue(null);
+        expect(await postularVacanteAction(formulario({ aceptaTramitesEstadia: false }))).toMatchObject({ success: true });
+    });
+
     it("crea bajo lock de vacante y audita la existencia fresca", async () => {
         usarEstudiante();
         mocks.post.mockResolvedValue(null);
@@ -567,8 +634,9 @@ describe("mutaciones de estudiante", () => {
     });
 
     it.each([
-        { perfil_completado_at: null },
-    ])("vuelve a verificar elegibilidad despues del lock: %j", async (cambios) => {
+        { cv_url: null },
+        { bio: null },
+    ])("RN-POS-02 vuelve a verificar los requisitos despues del lock: %j", async (cambios) => {
         usarEstudiante();
         mocks.post.mockResolvedValue(null);
         mocks.tx.estudiante.findUnique.mockResolvedValue({ ...estudiante, ...cambios });

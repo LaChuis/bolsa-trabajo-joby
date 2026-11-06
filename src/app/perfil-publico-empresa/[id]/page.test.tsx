@@ -188,7 +188,10 @@ describe("/perfil-publico-empresa/[id]", () => {
             mocks.findUsuario.mockResolvedValue({
                 id: USUARIO_ESTUDIANTE_ID,
                 rol: RolUsuario.ESTUDIANTE,
-                estudiante: { id: ESTUDIANTE_ID, cv_url: "/cv.pdf", perfil_completado_at: new Date(), experiencias: [], proyectos: [] },
+                estudiante: {
+                    id: ESTUDIANTE_ID, cv_url: "/cv.pdf", estado: "Quintana Roo", municipio: "Othón P. Blanco",
+                    bio: "Estudiante", habilidades: ["React"], foto_perfil_url: null,
+                },
             });
         });
 
@@ -216,6 +219,26 @@ describe("/perfil-publico-empresa/[id]", () => {
             const pagina = await abrirPerfil(VACANTE_ID);
 
             expect(propsDelBotonPostular(pagina)).toMatchObject({ vacanteId: VACANTE_ID, estadoPostulacion: estado });
+        });
+
+        it("RN-POS-02 sin foto ni experiencia, con lo básico, el perfil está listo para postular", async () => {
+            mocks.findPostulacion.mockResolvedValue(null);
+
+            const pagina = await abrirPerfil(VACANTE_ID);
+
+            expect(propsDelBotonPostular(pagina)).toMatchObject({ esPerfilCompleto: true, faltantesPerfil: [] });
+        });
+
+        it("RN-POS-02 pasa al botón solo lo que falta, para el aviso «Perfil Incompleto»", async () => {
+            mocks.findUsuario.mockResolvedValue({
+                id: USUARIO_ESTUDIANTE_ID, rol: RolUsuario.ESTUDIANTE,
+                estudiante: { id: ESTUDIANTE_ID, cv_url: null, estado: "Quintana Roo", municipio: "Othón P. Blanco", bio: null, habilidades: ["React"], perfil_completado_at: new Date() },
+            });
+            mocks.findPostulacion.mockResolvedValue(null);
+
+            const pagina = await abrirPerfil(VACANTE_ID);
+
+            expect(propsDelBotonPostular(pagina)).toMatchObject({ esPerfilCompleto: false, faltantesPerfil: ["Biografía", "CV"] });
         });
 
         it.each([
