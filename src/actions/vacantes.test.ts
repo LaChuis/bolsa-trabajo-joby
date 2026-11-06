@@ -479,6 +479,12 @@ describe("RN-VAC-06 cerrar vacante (DEC-033, DEC-067)", () => {
             expect(mocks.revalidar).not.toHaveBeenCalled();
         });
 
+    it.each([0, -3, 1.5, Number.NaN])("un id de vacante no válido (%s) se rechaza sin abrir la transacción", async (id) => {
+        expect(await cerrarVacanteAction(id)).toEqual({ success: false, error: "Vacante no válida." });
+        expect(mocks.actor).not.toHaveBeenCalled();
+        expect(mocks.responder).not.toHaveBeenCalled();
+    });
+
     it("sesión ausente o actor revocado impiden cerrar", async () => {
         mocks.session.mockResolvedValueOnce(null);
         expect((await cerrarVacanteAction(5)).success).toBe(false);

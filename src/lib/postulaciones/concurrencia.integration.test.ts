@@ -761,6 +761,24 @@ suite("Phase2/Phase3 PostgreSQL real: locks, CAS, worker and outbox", () => {
         for (const post of f.posts) expect(await prisma.postulacionEvento.count({ where: { postulacionId: post.id } })).toBe(1);
     });
 
+    it("RN-VAC-06 a candidate answered by the close during their grace is not announced to the company, and nobody can apply anymore", async () => {
+        const f = await fixture();
+        await prisma.postulacion.update({ where: { id: f.posts[0].id }, data: { editableHasta: new Date(Date.now() + 60000) } });
+        expect((await apply(f)).success).toBe(true);
+        const notice = (await outboxes(f.posts[0].id)).find((box) => box.tipo === "POSTULACION_DISPONIBLE");
+        expect(notice).toMatchObject({ estado: "PENDIENTE", destinatarioEmail: f.company.correo });
+        expect(await close(f)).toMatchObject({ success: true });
+        // Pasada la gracia, la cola procesaría el aviso de «nueva postulación»
+        await prisma.outboxEvento.update({ where: { id: notice!.id }, data: { notBefore: new Date(Date.now() - 1000) } });
+        await procesarOutboxEventos();
+        expect(await prisma.outboxEvento.findUniqueOrThrow({ where: { id: notice!.id } })).toMatchObject({ estado: "OMITIDO" });
+        expect(await prisma.notificacion.count({ where: { usuarioId: f.company.id } })).toBe(0);
+        expect(runtime.sendEmail).not.toHaveBeenCalledWith(expect.objectContaining({ to: f.company.correo }));
+        // La vacante cerrada ya no recibe postulaciones
+        expect((await apply(f)).success).not.toBe(true);
+        expect(await assertTransition(f.posts[0].id, 3)).toMatchObject({ estatus: "RECHAZADA" });
+    });
+
     it("RN-VAC-06 suspension committed before a queued close invalidates stale company approval", async () => {
         const f = await fixture();
         const admin = await adminFixture();

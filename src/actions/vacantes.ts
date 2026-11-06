@@ -10,6 +10,7 @@ import { fechaGuardadaComoCalendario, fechaLimiteVigente } from "@/lib/fechasChe
 import { encodeId } from "@/lib/hash"
 import { urlCortaVacante, urlPerfilPublicoVacante } from "@/lib/vacanteUrls"
 import { CAUSA_CIERRE_EMPRESA, responderPendientesAlCerrar } from "@/lib/postulaciones/cierreVacante"
+import { logger } from "@/lib/logger"
 
 const sueldoVacante = z
     .number("El sueldo debe ser un número.")
@@ -373,6 +374,7 @@ export async function extenderVacanteAction(id: number, fecha_limite: string) {
  * Solo una empresa aprobada, como hasta ahora: los permisos por estado de la empresa son del ticket 12.
  */
 export async function cerrarVacanteAction(id: number) {
+    if (!z.number().int().positive().safeParse(id).success) return { success: false, error: "Vacante no válida." }
     try {
         const resultado = await conEmpresa(async (tx, empresa) => {
             if (empresa.estatus_verificacion !== "APROBADA") {
@@ -402,14 +404,16 @@ export async function cerrarVacanteAction(id: number) {
         revalidatePath("/empresa/candidatos/[vacanteHashId]", "page")
         revalidatePath("/perfil-estudiante-snapshot/[id]", "page")
         revalidatePath("/mis-postulaciones")
-        return { success: true, message: mensajeCierre(resultado) }
+        return { success: true, message: armarMensajeCierre(resultado) }
     } catch (error: unknown) {
+        // Un fallo inesperado deja la vacante como estaba; se registra para poder revisarlo
+        if (!(error instanceof ErrorProcesoSeleccion)) logger.error("No se pudo cerrar la vacante", { vacanteId: id, error: error instanceof Error ? error.message : String(error) })
         return { success: false, error: mensajeError(error) }
     }
 }
 
 /** Textos provisionales (KAN-50). */
-function mensajeCierre({ yaCerrada, respondidas }: { yaCerrada: boolean; respondidas: number }) {
+function armarMensajeCierre({ yaCerrada, respondidas }: { yaCerrada: boolean; respondidas: number }) {
     if (yaCerrada) return "La vacante ya estaba cerrada."
     if (respondidas === 0) return "Vacante cerrada."
     return respondidas === 1

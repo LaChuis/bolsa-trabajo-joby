@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { EstatusPostulacion, type Prisma } from "@prisma/client";
-import { CAUSA_CIERRE_EMPRESA, responderPendientesAlCerrar } from "./cierreVacante";
+import { CAUSA_CIERRE_EMPRESA, armarResolucionCierre, responderPendientesAlCerrar } from "./cierreVacante";
 
 const ahora = new Date("2026-11-05T18:00:00Z");
 const vacante = { id: 3, titulo: "Prácticas", causaConclusion: CAUSA_CIERRE_EMPRESA, empresa: { usuarioId: 30, nombre_comercial: "Empresa Uno" } };
@@ -17,32 +17,34 @@ function candidatura(id: number, cambios: Partial<{ estatus: EstatusPostulacion;
 }
 
 const mocks = vi.hoisted(() => ({
-    ids: vi.fn(), candidaturas: vi.fn(), cambio: vi.fn(), version: vi.fn(), evento: vi.fn(), notificacion: vi.fn(),
-    outbox: vi.fn(), contactos: vi.fn(), bloqueo: vi.fn(), bandeja: vi.fn(),
+    ids: vi.fn(), candidaturas: vi.fn(), cambio: vi.fn(), eventos: vi.fn(), notificaciones: vi.fn(),
+    correos: vi.fn(), contactos: vi.fn(), bloqueo: vi.fn(), bandeja: vi.fn(),
 }));
 
 const tx = {
     postulacion: {
         findMany: vi.fn((args: Prisma.PostulacionFindManyArgs) => (args.select ? mocks.ids(args) : mocks.candidaturas(args))),
         updateMany: mocks.cambio,
-        findUniqueOrThrow: mocks.version,
     },
-    postulacionEvento: { create: mocks.evento },
-    notificacion: { create: mocks.notificacion },
-    outboxEvento: { create: mocks.outbox },
+    postulacionEvento: { createMany: mocks.eventos },
+    notificacion: { createMany: mocks.notificaciones },
+    outboxEvento: { createMany: mocks.correos },
     solicitudContacto: { updateMany: mocks.contactos },
     $queryRaw: mocks.bloqueo,
     $executeRaw: mocks.bandeja,
 } as unknown as Prisma.TransactionClient;
 
+function filas<T>(mock: ReturnType<typeof vi.fn>): T[] {
+    return mock.mock.calls[0][0].data as T[];
+}
+
 beforeEach(() => {
     vi.clearAllMocks();
-    mocks.cambio.mockResolvedValue({ count: 1 });
-    mocks.version.mockImplementation(async ({ where }: { where: { id: number } }) => ({ version: where.id === 12 ? 4 : 2 }));
+    mocks.cambio.mockImplementation(async ({ where }: { where: { id: { in: number[] } } }) => ({ count: where.id.in.length }));
 });
 
 describe("responderPendientesAlCerrar (RN-VAC-06, RN-POS-10, DEC-067)", () => {
-    it("RN-VAC-06 bloquea las pendientes y responde a todas, también a la que sigue en su gracia", async () => {
+    it("RN-VAC-06 bloquea las pendientes y responde a todas en bloque, también a la que sigue en su gracia", async () => {
         const enGracia = candidatura(12, { estatus: EstatusPostulacion.EN_REVISION, version: 3, editableHasta: new Date(ahora.getTime() + 60_000) });
         mocks.ids.mockResolvedValue([{ id: 11 }, { id: 12 }]);
         mocks.candidaturas.mockResolvedValue([candidatura(11), enGracia]);
@@ -52,17 +54,19 @@ describe("responderPendientesAlCerrar (RN-VAC-06, RN-POS-10, DEC-067)", () => {
         expect(mocks.ids).toHaveBeenCalledWith({
             where: { vacanteId: 3, estatus: { in: ["ENVIADA", "VISTA", "EN_REVISION"] } }, select: { id: true }, orderBy: { id: "asc" },
         });
-        expect(mocks.bloqueo.mock.calls[0][0].join("?")).toContain('FOR UPDATE');
+        expect(mocks.bloqueo.mock.calls[0][0].join("?")).toContain("FOR UPDATE");
         expect(mocks.bloqueo.mock.invocationCallOrder[0]).toBeLessThan(mocks.candidaturas.mock.invocationCallOrder[0]);
-        // Relee con el filtro de pendientes después del bloqueo
-        expect(mocks.candidaturas.mock.calls[0][0]).toMatchObject({
-            where: { id: { in: [11, 12] }, vacanteId: 3, estatus: { in: ["ENVIADA", "VISTA", "EN_REVISION"] } }, orderBy: { id: "asc" },
-        });
-        // DEC-067: la de la gracia también, sin la condición de que su gracia haya terminado
-        expect(mocks.cambio).toHaveBeenNthCalledWith(2, {
-            where: { id: 12, vacanteId: 3, version: 3, estatus: "EN_REVISION" },
+        // Una sola actualización, sin la condición de que la gracia haya terminado (DEC-067)
+        expect(mocks.cambio).toHaveBeenCalledOnce();
+        expect(mocks.cambio).toHaveBeenCalledWith({
+            where: { id: { in: [11, 12] }, vacanteId: 3, estatus: { in: ["ENVIADA", "VISTA", "EN_REVISION"] } },
             data: { estatus: "RECHAZADA", motivoResolucion: "CANCELADA_EMPRESA", resueltaAt: ahora, version: { increment: 1 } },
         });
+        // La secuencia de cada evento es su versión nueva: la leída con la fila bloqueada, más uno
+        expect(filas<{ postulacionId: number; secuencia: number; estatusAnterior: string }>(mocks.eventos)).toEqual([
+            expect.objectContaining({ postulacionId: 11, secuencia: 2, estatusAnterior: "ENVIADA" }),
+            expect.objectContaining({ postulacionId: 12, secuencia: 4, estatusAnterior: "EN_REVISION" }),
+        ]);
     });
 
     it("RN-POS-10 cada una queda con su mensaje, el aviso en la campana y el correo en la cola", async () => {
@@ -71,21 +75,31 @@ describe("responderPendientesAlCerrar (RN-VAC-06, RN-POS-10, DEC-067)", () => {
 
         await responderPendientesAlCerrar(tx, vacante, ahora);
 
-        expect(mocks.evento.mock.calls[0][0].data).toMatchObject({
-            postulacionId: 11, secuencia: 2, tipo: "RECHAZADA", actorRol: "EMPRESA", actorId: 30,
-            estatusAnterior: "ENVIADA", estatusNuevo: "RECHAZADA",
+        expect(filas(mocks.eventos)[0]).toMatchObject({
+            postulacionId: 11, tipo: "RECHAZADA", actorRol: "EMPRESA", actorId: 30, estatusNuevo: "RECHAZADA", createdAt: ahora,
             mensajePublico: "Convocatoria concluida: La empresa dio por concluido el proceso de selección. Tu candidatura no fue seleccionada.",
         });
-        expect(mocks.notificacion.mock.calls[0][0].data).toMatchObject({
+        expect(filas(mocks.notificaciones)).toEqual([expect.objectContaining({
             usuarioId: 211, titulo: "Proceso de selección concluido por la empresa", enlace: "/mis-postulaciones",
-        });
+        })]);
         expect(mocks.bandeja).toHaveBeenCalledOnce();
-        expect(mocks.outbox.mock.calls[0][0].data).toMatchObject({
-            destinatarioEmail: "estudiante11@example.test", claveDeduplicacion: "rechazo-cierre-empresa:11:2", estado: "PENDIENTE",
-        });
+        expect(mocks.bandeja.mock.calls[0].slice(1)).toEqual([[211]]);
+        expect(filas(mocks.correos)).toEqual([expect.objectContaining({
+            destinatarioEmail: "estudiante11@example.test", claveDeduplicacion: "rechazo-cierre-empresa:11:2", estado: "PENDIENTE", notBefore: ahora,
+        })]);
         expect(mocks.contactos).toHaveBeenCalledWith({
-            where: { postulacionId: 11, estatus: "PENDIENTE" }, data: { estatus: "EXPIRADA", respondidaAt: ahora },
+            where: { postulacionId: { in: [11] }, estatus: "PENDIENTE" }, data: { estatus: "EXPIRADA", respondidaAt: ahora },
         });
+    });
+
+    it("las bandejas de la campana se actualizan en una sola sentencia y en orden de usuario", async () => {
+        mocks.ids.mockResolvedValue([{ id: 11 }, { id: 12 }, { id: 13 }]);
+        mocks.candidaturas.mockResolvedValue([candidatura(13), candidatura(11), candidatura(12)]);
+
+        await responderPendientesAlCerrar(tx, vacante, ahora);
+
+        expect(mocks.bandeja).toHaveBeenCalledOnce();
+        expect(mocks.bandeja.mock.calls[0][1]).toEqual([211, 212, 213]);
     });
 
     it("RN-CTA-19 a una candidatura cuya cuenta ya se borró la resuelve sin avisar a nadie", async () => {
@@ -93,9 +107,10 @@ describe("responderPendientesAlCerrar (RN-VAC-06, RN-POS-10, DEC-067)", () => {
         mocks.candidaturas.mockResolvedValue([candidatura(11, { sinCuenta: true })]);
 
         expect(await responderPendientesAlCerrar(tx, vacante, ahora)).toBe(1);
-        expect(mocks.evento).toHaveBeenCalledOnce();
-        expect(mocks.notificacion).not.toHaveBeenCalled();
-        expect(mocks.outbox).not.toHaveBeenCalled();
+        expect(mocks.eventos).toHaveBeenCalledOnce();
+        expect(mocks.notificaciones).not.toHaveBeenCalled();
+        expect(mocks.bandeja).not.toHaveBeenCalled();
+        expect(mocks.correos).not.toHaveBeenCalled();
     });
 
     it("lo que el estudiante canceló o la empresa decidió antes del bloqueo ya no se toca", async () => {
@@ -103,8 +118,7 @@ describe("responderPendientesAlCerrar (RN-VAC-06, RN-POS-10, DEC-067)", () => {
         mocks.candidaturas.mockResolvedValue([candidatura(12)]);
 
         expect(await responderPendientesAlCerrar(tx, vacante, ahora)).toBe(1);
-        expect(mocks.cambio).toHaveBeenCalledOnce();
-        expect(mocks.cambio.mock.calls[0][0].where.id).toBe(12);
+        expect(mocks.cambio.mock.calls[0][0].where.id).toEqual({ in: [12] });
     });
 
     it("sin pendientes no bloquea ni escribe", async () => {
@@ -115,12 +129,29 @@ describe("responderPendientesAlCerrar (RN-VAC-06, RN-POS-10, DEC-067)", () => {
         expect(mocks.cambio).not.toHaveBeenCalled();
     });
 
-    it("si una candidatura cambió a pesar del bloqueo, lanza el error para deshacer todo el cierre", async () => {
-        mocks.ids.mockResolvedValue([{ id: 11 }]);
-        mocks.candidaturas.mockResolvedValue([candidatura(11)]);
-        mocks.cambio.mockResolvedValue({ count: 0 });
+    it("si alguna cambió a pesar del bloqueo, lanza el error para deshacer todo el cierre", async () => {
+        mocks.ids.mockResolvedValue([{ id: 11 }, { id: 12 }]);
+        mocks.candidaturas.mockResolvedValue([candidatura(11), candidatura(12)]);
+        mocks.cambio.mockResolvedValue({ count: 1 });
 
         await expect(responderPendientesAlCerrar(tx, vacante, ahora)).rejects.toThrow("La candidatura cambió durante el cierre.");
-        expect(mocks.evento).not.toHaveBeenCalled();
+        expect(mocks.eventos).not.toHaveBeenCalled();
+    });
+
+    it("el número de consultas no crece con los candidatos", async () => {
+        const muchas = Array.from({ length: 300 }, (_, i) => candidatura(i + 1));
+        mocks.ids.mockResolvedValue(muchas.map(({ id }) => ({ id })));
+        mocks.candidaturas.mockResolvedValue(muchas);
+
+        expect(await responderPendientesAlCerrar(tx, vacante, ahora)).toBe(300);
+        for (const mock of [mocks.cambio, mocks.eventos, mocks.notificaciones, mocks.bandeja, mocks.correos, mocks.contactos, mocks.bloqueo]) {
+            expect(mock).toHaveBeenCalledOnce();
+        }
+    });
+});
+
+describe("armarResolucionCierre", () => {
+    it("una causa sin textos propios es un error, no se responde con los de otra", () => {
+        expect(() => armarResolucionCierre({ ...vacante, causaConclusion: "RETIRADA_ESCUELA" })).toThrow("RETIRADA_ESCUELA");
     });
 });

@@ -36,8 +36,12 @@ export type ResolucionCierre = {
 
 type VacanteQueSeCierra = { id: number; titulo: string; causaConclusion: string | null; empresa: { usuarioId: number; nombre_comercial: string } };
 
-/** Los textos y el motivo que recibe cada candidato, según por qué terminó la vacante. */
-export function resolucionDeCierre(vacante: VacanteQueSeCierra): ResolucionCierre {
+/**
+ * Los textos y el motivo que recibe cada candidato, según por qué terminó la vacante. Una causa que no
+ * conoce es un error: no se responde con los textos de otra (por ejemplo, el retiro por la escuela del
+ * ticket 21 necesita los suyos).
+ */
+export function armarResolucionCierre(vacante: VacanteQueSeCierra): ResolucionCierre {
     if (vacante.causaConclusion === CAUSA_EMPRESA_DESACTIVADA) {
         return {
             motivo: CAUSA_EMPRESA_DESACTIVADA,
@@ -59,6 +63,9 @@ export function resolucionDeCierre(vacante: VacanteQueSeCierra): ResolucionCierr
             asunto: `Actualización: ${vacante.titulo} - Selección concluida por la empresa`,
             correo: `Agradecemos tu interés y el tiempo dedicado a postularte para "${vacante.titulo}".\n\nLa empresa ${vacante.empresa.nombre_comercial} dio por concluido el proceso de selección. Tu candidatura no fue seleccionada. Te invitamos a explorar las demás oportunidades activas en la Bolsa de Trabajo Joby.`,
         };
+    }
+    if (vacante.causaConclusion !== "CUPO_CUBIERTO") {
+        throw new Error(`Causa de conclusión sin textos de respuesta: ${vacante.causaConclusion ?? "null"}.`);
     }
     return {
         motivo: "CUPO_CUBIERTO",
@@ -85,11 +92,68 @@ export const INCLUDE_ESTUDIANTE_PARA_CIERRE = {
 } as const;
 
 type CandidaturaQueSeCierra = Prisma.PostulacionGetPayload<{ include: typeof INCLUDE_ESTUDIANTE_PARA_CIERRE }>;
+type EstudianteQueSeAvisa = NonNullable<CandidaturaQueSeCierra["estudiante"]>;
+
+const DATOS_RESPUESTA = (resolucion: ResolucionCierre, ahora: Date) => ({
+    estatus: EstatusPostulacion.RECHAZADA,
+    motivoResolucion: resolucion.motivo,
+    resueltaAt: ahora,
+    version: { increment: 1 },
+});
+
+/** El evento RECHAZADA con el mensaje que ve el estudiante. Una empresa desactivada no decide: lo firma la escuela. */
+function armarEvento(vacante: Pick<VacanteQueSeCierra, "empresa">, post: CandidaturaQueSeCierra, resolucion: ResolucionCierre, ahora: Date, nuevaVersion: number) {
+    const loCierraLaEscuela = resolucion.motivo === CAUSA_EMPRESA_DESACTIVADA;
+    return {
+        postulacionId: post.id,
+        secuencia: nuevaVersion,
+        tipo: "RECHAZADA" as const,
+        actorRol: loCierraLaEscuela ? RolUsuario.ADMIN : RolUsuario.EMPRESA,
+        actorId: loCierraLaEscuela ? null : vacante.empresa.usuarioId,
+        estatusAnterior: post.estatus,
+        estatusNuevo: EstatusPostulacion.RECHAZADA,
+        mensajePublico: resolucion.mensajePublico,
+        createdAt: ahora,
+    };
+}
+
+/** El aviso en la campana del estudiante. */
+function armarNotificacion(estudiante: EstudianteQueSeAvisa, resolucion: ResolucionCierre) {
+    return {
+        usuarioId: estudiante.usuario.id,
+        titulo: resolucion.motivo === "CUPO_CUBIERTO" ? "Convocatoria concluida" : resolucion.titulo,
+        mensaje: resolucion.notificacion,
+        enlace: "/mis-postulaciones",
+        tipo: "GENERAL" as const,
+    };
+}
+
+/** El correo al estudiante, en la cola. */
+function armarCorreo(post: CandidaturaQueSeCierra, estudiante: EstudianteQueSeAvisa, resolucion: ResolucionCierre, ahora: Date, nuevaVersion: number) {
+    return {
+        tipo: "CAMBIO_ESTATUS",
+        postulacionId: post.id,
+        destinatarioEmail: estudiante.usuario.correo,
+        destinatarioNombre: `${estudiante.nombre} ${estudiante.apellidoPaterno}`,
+        asunto: resolucion.asunto,
+        titulo: resolucion.titulo,
+        mensaje: resolucion.correo,
+        enlace: "/mis-postulaciones",
+        enlaceTexto: "Ver Mis Postulaciones",
+        tipoColor: "WARNING",
+        claveDeduplicacion: `${resolucion.prefijoOutbox}:${post.id}:${nuevaVersion}`,
+        notBefore: ahora,
+        estado: "PENDIENTE",
+    };
+}
+
+const DATOS_SOLICITUD_VENCIDA = (ahora: Date) => ({ estatus: "EXPIRADA" as const, respondidaAt: ahora });
 
 /**
  * Pasa una candidatura bloqueada a RECHAZADA («No seleccionada») y deja su evento con el mensaje, el aviso
  * en la campana y el correo en la cola; vence sus solicitudes de contacto pendientes. Con
- * `respetarGracia`, el cambio solo procede si su gracia ya terminó (el trabajo de cierre).
+ * `respetarGracia`, el cambio solo procede si su gracia ya terminó. La usa el trabajo de cierre por lotes;
+ * «Cerrar vacante» escribe lo mismo en bloque (`responderPendientesAlCerrar`).
  */
 export async function resolverCandidaturaPorCierre(tx: Prisma.TransactionClient, { vacante, post, resolucion, ahora, respetarGracia }: {
     vacante: Pick<VacanteQueSeCierra, "id" | "empresa">;
@@ -103,45 +167,18 @@ export async function resolverCandidaturaPorCierre(tx: Prisma.TransactionClient,
             id: post.id, vacanteId: vacante.id, version: post.version, estatus: post.estatus,
             ...(respetarGracia ? { editableHasta: { lte: ahora } } : {}),
         },
-        data: {
-            estatus: EstatusPostulacion.RECHAZADA,
-            motivoResolucion: resolucion.motivo,
-            resueltaAt: ahora,
-            version: { increment: 1 },
-        },
+        data: DATOS_RESPUESTA(resolucion, ahora),
     });
     if (cambio.count !== 1) throw new ErrorProcesoSeleccion("La candidatura cambió durante el cierre.");
     const actualizada = await tx.postulacion.findUniqueOrThrow({ where: { id: post.id }, select: { version: true } });
     const nuevaVersion = actualizada.version;
 
-    // Una empresa desactivada no decide: el cierre lo hace la escuela
-    const loCierraLaEscuela = resolucion.motivo === CAUSA_EMPRESA_DESACTIVADA;
-    await tx.postulacionEvento.create({
-        data: {
-            postulacionId: post.id,
-            secuencia: nuevaVersion,
-            tipo: "RECHAZADA",
-            actorRol: loCierraLaEscuela ? RolUsuario.ADMIN : RolUsuario.EMPRESA,
-            actorId: loCierraLaEscuela ? null : vacante.empresa.usuarioId,
-            estatusAnterior: post.estatus,
-            estatusNuevo: EstatusPostulacion.RECHAZADA,
-            mensajePublico: resolucion.mensajePublico,
-            createdAt: ahora,
-        },
-    });
+    await tx.postulacionEvento.create({ data: armarEvento(vacante, post, resolucion, ahora, nuevaVersion) });
 
     // RN-CTA-19: si la cuenta del estudiante ya se borró, no hay a quién avisar
     const estudiante = post.estudiante;
     if (estudiante) {
-        await tx.notificacion.create({
-            data: {
-                usuarioId: estudiante.usuario.id,
-                titulo: resolucion.motivo === "CUPO_CUBIERTO" ? "Convocatoria concluida" : resolucion.titulo,
-                mensaje: resolucion.notificacion,
-                enlace: "/mis-postulaciones",
-                tipo: "GENERAL",
-            },
-        });
+        await tx.notificacion.create({ data: armarNotificacion(estudiante, resolucion) });
         // La campana del estudiante vuelve a leer su bandeja
         await tx.$executeRaw`
             INSERT INTO "BandejaEstado" ("usuarioId", "revision", "updatedAt")
@@ -149,35 +186,20 @@ export async function resolverCandidaturaPorCierre(tx: Prisma.TransactionClient,
             ON CONFLICT ("usuarioId")
             DO UPDATE SET "revision" = "BandejaEstado"."revision" + 1, "updatedAt" = NOW()
         `;
-        await tx.outboxEvento.create({
-            data: {
-                tipo: "CAMBIO_ESTATUS",
-                postulacionId: post.id,
-                destinatarioEmail: estudiante.usuario.correo,
-                destinatarioNombre: `${estudiante.nombre} ${estudiante.apellidoPaterno}`,
-                asunto: resolucion.asunto,
-                titulo: resolucion.titulo,
-                mensaje: resolucion.correo,
-                enlace: "/mis-postulaciones",
-                enlaceTexto: "Ver Mis Postulaciones",
-                tipoColor: "WARNING",
-                claveDeduplicacion: `${resolucion.prefijoOutbox}:${post.id}:${nuevaVersion}`,
-                notBefore: ahora,
-                estado: "PENDIENTE",
-            },
-        });
+        await tx.outboxEvento.create({ data: armarCorreo(post, estudiante, resolucion, ahora, nuevaVersion) });
     }
 
     await tx.solicitudContacto.updateMany({
         where: { postulacionId: post.id, estatus: "PENDIENTE" },
-        data: { estatus: "EXPIRADA", respondidaAt: ahora },
+        data: DATOS_SOLICITUD_VENCIDA(ahora),
     });
 }
 
 /**
  * RN-VAC-06 (DEC-033, DEC-067): responde a todas las candidaturas pendientes de una vacante que se acaba de
  * cerrar, también a las que siguen en su gracia. Debe correr en la misma transacción que marca la vacante,
- * con la empresa y la vacante ya bloqueadas. Devuelve cuántas respondió.
+ * con la empresa y la vacante ya bloqueadas. Escribe en bloque, así son unas pocas consultas sin importar
+ * cuántos candidatos haya y la transacción no se acerca a su tiempo límite. Devuelve cuántas respondió.
  */
 export async function responderPendientesAlCerrar(tx: Prisma.TransactionClient, vacante: VacanteQueSeCierra, ahora: Date): Promise<number> {
     const pendientes = await tx.postulacion.findMany({
@@ -188,15 +210,46 @@ export async function responderPendientesAlCerrar(tx: Prisma.TransactionClient, 
     if (pendientes.length === 0) return 0;
     const ids = pendientes.map((post) => post.id);
     await tx.$queryRaw`SELECT id FROM "Postulacion" WHERE id IN (${Prisma.join(ids)}) ORDER BY id FOR UPDATE`;
-    // Después del bloqueo: lo que el estudiante canceló o la empresa decidió mientras tanto ya no se toca
     const candidaturas = await tx.postulacion.findMany({
         where: { id: { in: ids }, vacanteId: vacante.id, estatus: { in: ESTATUS_PENDIENTES_DE_RESPUESTA } },
         orderBy: { id: "asc" },
         include: INCLUDE_ESTUDIANTE_PARA_CIERRE,
     });
-    const resolucion = resolucionDeCierre(vacante);
-    for (const post of candidaturas) {
-        await resolverCandidaturaPorCierre(tx, { vacante, post, resolucion, ahora, respetarGracia: false });
+    if (candidaturas.length === 0) return 0;
+    const resolucion = armarResolucionCierre(vacante);
+    const idsBloqueados = candidaturas.map((post) => post.id);
+
+    const cambio = await tx.postulacion.updateMany({
+        where: { id: { in: idsBloqueados }, vacanteId: vacante.id, estatus: { in: ESTATUS_PENDIENTES_DE_RESPUESTA } },
+        data: DATOS_RESPUESTA(resolucion, ahora),
+    });
+    if (cambio.count !== idsBloqueados.length) throw new ErrorProcesoSeleccion("La candidatura cambió durante el cierre.");
+
+    // Las filas están bloqueadas: la versión nueva de cada una es la leída más uno
+    await tx.postulacionEvento.createMany({
+        data: candidaturas.map((post) => armarEvento(vacante, post, resolucion, ahora, post.version + 1)),
+    });
+
+    // RN-CTA-19: si la cuenta del estudiante ya se borró, no hay a quién avisar
+    const conCuenta = candidaturas.flatMap((post) => (post.estudiante ? [{ post, estudiante: post.estudiante }] : []));
+    if (conCuenta.length > 0) {
+        await tx.notificacion.createMany({ data: conCuenta.map(({ estudiante }) => armarNotificacion(estudiante, resolucion)) });
+        // Una sola sentencia y en orden de usuario, para no cruzar bloqueos con otro cierre
+        const usuarios = [...new Set(conCuenta.map(({ estudiante }) => estudiante.usuario.id))].sort((a, b) => a - b);
+        await tx.$executeRaw`
+            INSERT INTO "BandejaEstado" ("usuarioId", "revision", "updatedAt")
+            SELECT u, 1, NOW() FROM unnest(${usuarios}::int[]) AS u ORDER BY u
+            ON CONFLICT ("usuarioId")
+            DO UPDATE SET "revision" = "BandejaEstado"."revision" + 1, "updatedAt" = NOW()
+        `;
+        await tx.outboxEvento.createMany({
+            data: conCuenta.map(({ post, estudiante }) => armarCorreo(post, estudiante, resolucion, ahora, post.version + 1)),
+        });
     }
-    return candidaturas.length;
+
+    await tx.solicitudContacto.updateMany({
+        where: { postulacionId: { in: idsBloqueados }, estatus: "PENDIENTE" },
+        data: DATOS_SOLICITUD_VENCIDA(ahora),
+    });
+    return idsBloqueados.length;
 }

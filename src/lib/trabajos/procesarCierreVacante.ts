@@ -3,7 +3,7 @@ import { Prisma, type TrabajoCierre } from "@prisma/client";
 import { ejecutarTransaccionSeleccion, ErrorProcesoSeleccion } from "@/lib/postulaciones/transaccion";
 import {
     CAUSA_CIERRE_EMPRESA, CAUSA_EMPRESA_DESACTIVADA, ESTATUS_PENDIENTES_DE_RESPUESTA, INCLUDE_ESTUDIANTE_PARA_CIERRE,
-    resolucionDeCierre, resolverCandidaturaPorCierre,
+    armarResolucionCierre, resolverCandidaturaPorCierre,
 } from "@/lib/postulaciones/cierreVacante";
 
 export { CAUSA_EMPRESA_DESACTIVADA, MENSAJE_VACANTE_CERRADA } from "@/lib/postulaciones/cierreVacante";
@@ -97,7 +97,7 @@ export async function procesarLoteCierreVacante(limiteLote = 25, trabajoId?: num
                     if (cambio.count !== 1) throw new ErrorProcesoSeleccion("El trabajo cambió durante el cierre.");
                     return { error: errorDatos };
                 }
-                const resolucion = resolucionDeCierre(vacante);
+                const resolucion = armarResolucionCierre(vacante);
                 const postulaciones = await tx.postulacion.findMany({
                     where: {
                         vacanteId: trabajo.vacanteId,

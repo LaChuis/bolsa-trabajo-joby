@@ -55,7 +55,7 @@ export default function DetalleVacanteModal({
     onClose,
     onUpdate,
     onExtender,
-    puedeCerrarVacante = true,
+    puedeCerrarVacante = false,
 }: DetalleVacanteModalProps) {
     const [isPending, setIsPending] = useState(false)
     const [confirmarEliminar, setConfirmarEliminar] = useState(false)
@@ -190,12 +190,14 @@ export default function DetalleVacanteModal({
                 )}
                 {esCerrada && !concluida && (
                     <p className="text-xs text-slate-600 font-medium">
-                        Esta vacante ya no recibe postulaciones. Ciérrala para dar respuesta a los candidatos pendientes.
+                        {puedeCerrar
+                            ? "Esta vacante ya no recibe postulaciones. Ciérrala para dar respuesta a los candidatos pendientes."
+                            : "Esta vacante ya no recibe postulaciones."}
                     </p>
                 )}
                 {concluida && (
                     <p className="text-xs text-slate-600 font-medium">
-                        Vacante cerrada. Todos sus candidatos tienen respuesta.
+                        Vacante cerrada: ya no recibe postulaciones ni se puede reabrir.
                     </p>
                 )}
                 <div>

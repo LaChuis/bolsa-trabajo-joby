@@ -192,6 +192,15 @@ describe("procesarOutboxEventos", () => {
         expect(mocks.create).not.toHaveBeenCalled();
     });
 
+    it("RN-VAC-06 no anuncia a la empresa una postulación nueva que ya recibió «No seleccionada»", async () => {
+        rows = [evento({ tipo: "POSTULACION_DISPONIBLE", postulacionId: 8 })];
+        mocks.post.mockResolvedValue({ estatus: "RECHAZADA", editableHasta: new Date(0) });
+        expect((await procesarOutboxEventos()).omitidos).toBe(1);
+        expect(rows[0].estado).toBe("OMITIDO");
+        expect(mocks.send).not.toHaveBeenCalled();
+        expect(mocks.create).not.toHaveBeenCalled();
+    });
+
     it.each(["POSTULACION_DISPONIBLE", "CAMBIO_ESTATUS"])("omits %s when the application has disappeared", async (tipo) => {
         rows = [evento({ tipo, postulacionId: 8 })];
         mocks.bloquear.mockResolvedValue(null);
