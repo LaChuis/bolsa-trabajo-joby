@@ -43,7 +43,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-24 | 🟡 Medio | 2 | GEN | El chat en tiempo real no funciona entre instancias de Vercel | DEC-058 (se define después) | — |
 | HZ-25 | 🟡 Medio | 0 | GEN | App móvil no lista para producción y API duplicada expuesta | ✅ DEC-058 (sigue activa) · DEC-064 | KAN-49 |
 | HZ-26 | 🟡 Medio | 2 | ADM | Acciones de moderación sin efecto | ✅ DEC-049 (se documenta y se resuelve después) · DEC-058 | — |
-| HZ-27 | 🔴 Crítico | 3-4 | POS/EMP | Postulaciones que nunca reciben respuesta | ✅ DEC-019, DEC-023, DEC-026, DEC-031, DEC-033 | KAN-28 🟠, KAN-37, KAN-50 |
+| HZ-27 | 🔴 Crítico | 3-4 | POS/EMP | Postulaciones que nunca reciben respuesta | ✅ DEC-019, DEC-023, DEC-026, DEC-031, DEC-033 | KAN-28 🟠, KAN-37, KAN-50 ✅ |
 | HZ-28 | 🟠 Alto | 3-4 | EMP | Empresa suspendida o rechazada sigue viendo CVs y escribiendo por chat | ✅ DEC-019, DEC-026, DEC-029, DEC-064 | KAN-37 |
 | HZ-29 | 🟠 Alto | 3-4 | EMP | Devolver una empresa aprobada a correcciones no pausa sus vacantes | ✅ DEC-019 | KAN-37 |
 | HZ-30 | 🟠 Alto | 3-4 | EMP | Perfil público de empresa visible en cualquier estado | ✅ DEC-027 | KAN-39 |
@@ -916,6 +916,9 @@ cuando el PM lo pida (DEC-077).
   los días 15 y 27 y al día 30 cierra los pendientes con mensaje de Joby, aviso y correo (RN-VAC-07), y
   "Concluir selección" ya se resuelve cada noche; faltan las empresas no aprobadas (KAN-37) y que
   "Cerrar vacante" resuelva al momento (KAN-50).
+- **Resuelto en parte (2026-11-05, KAN-50):** "Cerrar vacante" reemplaza a "Cerrar recepción" y a
+  "Concluir selección" y responde en la misma transacción a todos los pendientes, también a los que siguen en
+  su gracia (DEC-067). Faltan las empresas no aprobadas (KAN-37) y el retiro por la escuela (KAN-46).
 
 ### HZ-28 · Empresa suspendida o rechazada sigue viendo CVs y escribiendo por chat
 - **Severidad:** 🟠 Alto · **Verificado**

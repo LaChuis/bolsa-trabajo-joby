@@ -117,7 +117,7 @@ Decidido: ver RN-EMP-07 (DEC-019, DEC-026, DEC-029, DEC-064).
 ## 2. Reglas
 
 ### RN-EMP-01 · Solo una empresa aprobada puede publicar vacantes y decidir candidatos
-Decisión: 🟢 Aprobada (DEC-073) · Código: 🟠 Parcial (la parte base se cumple; la excepción de correcciones no existe y "Cerrar recepción" y editar no revisan el estado, HZ-28, HZ-42)
+Decisión: 🟢 Aprobada (DEC-073) · Código: 🟠 Parcial (la parte base se cumple; la excepción de correcciones no existe y editar no revisa el estado, HZ-28, HZ-42; "Cerrar recepción" se retiró y "Cerrar vacante" exige empresa aprobada, KAN-50)
 Evidencia: `src/actions/vacantes.ts:160-164`, `src/actions/postulaciones.ts:451,545`. Excepción decidida: en
 REQUIERE_CAMBIOS después de haber estado aprobada puede marcar EN_REVISION, rechazar y usar "Cerrar
 vacante" (DEC-033), pero no seleccionar (DEC-019); si reenvía su solicitud (PENDIENTE), solo ve (DEC-029).
