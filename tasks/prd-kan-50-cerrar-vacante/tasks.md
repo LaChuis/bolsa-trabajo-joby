@@ -24,7 +24,12 @@ Detalle técnico en `techspec.md`. Puerta de cada tarea:
   - [x] 5.1 `npx vitest run`, `npx tsc --noEmit`, `npm run lint`, `npm run build`, `npm run test:integracion`
   - [x] 5.2 Revisión en `npm run dev` con una base temporal
   - [x] 5.3 `03-vacante.md`, `04-postulacion.md`, `02-empresa.md`, `06-notificaciones.md`, `07-matriz-eventos.md`, `00-glosario.md`, `hallazgos.md`, `tickets.md`
-  - [ ] 5.4 Revisión independiente y `review.md`
+  - [x] 5.4 Revisión independiente y `review.md`
+- [x] 6.0 Cambios de la revisión
+  - [x] 6.1 Cierre en bloque con las mismas filas que el trabajo; `logger.error` y validación del `id`
+  - [x] 6.2 La cola no anuncia como nueva una candidatura que ya es RECHAZADA, con prueba de integración
+  - [x] 6.3 Causa desconocida = error; `puedeCerrarVacante` en `false` por omisión; textos del modal
+  - [x] 6.4 Spec: `02-empresa.md`, `03-vacante.md`, `06-notificaciones.md`, `07-matriz-eventos.md`
 
 ## Execution Order
 

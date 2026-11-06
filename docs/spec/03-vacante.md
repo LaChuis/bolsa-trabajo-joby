@@ -45,7 +45,7 @@ recordatorios (`vacanteEmpresa.ts:28` carga el conteo y no lo usa).
 | `ABIERTA`/`PAUSADA` → `VENCIDA` | Automático: la tarea diaria cada noche (KAN-28) y al abrir la empresa `/empresa/vacantes` | Terminó el día de la fecha límite, hora de Chetumal (RN-VAC-04) | Ninguno |
 | `VENCIDA`/`ABIERTA`/`PAUSADA` → `ABIERTA` ("Extender convocatoria") | Empresa aprobada | No `CERRADA` ni concluida; fecha desde mañana | — |
 | → `CERRADA` + concluida ("Cerrar vacante") | Empresa aprobada (`cerrarVacanteAction`; los permisos por estado son del ticket 12) | Que no esté concluida; también una que se cerró con el antiguo "Cerrar recepción" | En la misma transacción, cada postulación Enviada, Vista o En revisión pasa a RECHAZADA, también las que siguen en su gracia, con mensaje, campana y correo en la cola (KAN-50). Sin `TrabajoCierre` |
-| → `CERRADA` + concluida (`CUPO_CUBIERTO`) | Automático | Las plazas confirmadas llegan al total | Igual que concluir. ⚫ Se retira (DEC-024, DEC-025) |
+| → `CERRADA` + concluida (`CUPO_CUBIERTO`) | Automático | Las plazas confirmadas llegan al total | Crea un `TrabajoCierre`: la tarea diaria pasa los pendientes a RECHAZADA cuando termina su gracia. ⚫ Se retira (DEC-024, DEC-025) |
 | `CERRADA` por cupo → reabierta | Automático | Un estudiante confirmado se da de baja | ⚫ Se retira (DEC-024) |
 
 - **"Cerrar vacante"** abre una confirmación que explica que es definitivo y que los pendientes, también

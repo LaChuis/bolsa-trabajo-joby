@@ -121,7 +121,9 @@ Decisión: 🟢 Aprobada (DEC-052) · Código: ❌ No cumple (HZ-02)
 Decisión: 🟢 Aprobada (DEC-052, DEC-053, DEC-068) · Código: 🟠 Parcial (la de "postulación nueva" depende de la cola)
 El aviso de una postulación nueva no lo crea ninguna tarea programada: al abrir su panel, la campana de
 la empresa hace una consulta y cuenta las postulaciones cuya ventana de gracia ya terminó (DEC-038) y
-que no ha visto (DEC-068). Una postulación cancelada dentro de la gracia nunca aparece.
+que no ha visto (DEC-068). Una postulación cancelada dentro de la gracia nunca aparece. Tampoco una que ya
+recibió «No seleccionada», por ejemplo porque la empresa cerró la vacante durante esa gracia: la cola descarta
+su aviso de «nueva postulación» (`outboxProcessor.ts`, KAN-50).
 
 ### RN-NOT-03 · Qué avisos van por correo
 Decisión: 🟢 Aprobada (DEC-053) · Código: 🟠 Implementado vía cola; la tarea diaria la envía una vez al día y el envío al momento es KAN-29 (HZ-02)

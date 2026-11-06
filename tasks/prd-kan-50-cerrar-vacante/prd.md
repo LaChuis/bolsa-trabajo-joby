@@ -46,15 +46,18 @@ RN-VAC-06, RN-POS-10, DEC-033, DEC-053, DEC-067 y HZ-27.
    - si ya estaba concluida, no hace nada y lo dice.
 2. **Responder a los pendientes.** Lo hace una función compartida con el trabajo de cierre
    (`src/lib/postulaciones/cierreVacante.ts`):
-   - es, consulta por consulta, lo que el trabajo de cierre ya hacía por cada candidatura, así los dos
-     escriben exactamente lo mismo;
+   - escribe en bloque, unas pocas consultas sin importar cuántos candidatos haya; las filas (evento,
+     aviso y correo) se arman con las mismas funciones que usa el trabajo de cierre, así los dos escriben lo
+     mismo;
    - escribe por cada postulación el evento RECHAZADA con el mensaje, la notificación de la campana y el
      correo en la cola, y vence sus solicitudes de contacto pendientes;
    - los textos son los que Joby usa hoy para «Concluir selección»: «Convocatoria concluida: La empresa
      dio por concluido el proceso de selección. Tu candidatura no fue seleccionada.»
-3. **El trabajo de cierre** (cupo cubierto y empresa desactivada) usa la misma función para su lote y
-   sigue esperando la gracia, como manda RN-CTA-11.
-4. **Pantalla de la empresa** (`DetalleVacanteModal`):
+3. **El trabajo de cierre** (cupo cubierto y empresa desactivada) usa los mismos textos y filas, candidatura
+   por candidatura, y sigue esperando la gracia, como manda RN-CTA-11.
+4. **El aviso de «nueva postulación» a la empresa** no sale para una candidatura que ya recibió «No
+   seleccionada» (la cola lo descarta), así cerrar durante la gracia no le anuncia a quien acaba de cerrar.
+5. **Pantalla de la empresa** (`DetalleVacanteModal`):
    - sin «Cerrar recepción»;
    - «Cerrar vacante» con su confirmación;
    - una vacante cerrada con el botón anterior (recepción cerrada sin concluir) también muestra «Cerrar

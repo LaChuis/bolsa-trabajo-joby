@@ -90,9 +90,9 @@ comparan `updatedAt` (`adminEmpresas.ts:24,36-39`). Los correos de cambio de est
 | Cambiar nombre comercial o correo | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ (nadie puede, HZ-52) |
 | Crear, reabrir o extender vacantes | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ |
 | Editar o eliminar vacantes (sin historial) | ✅ ⚠️ | ✅ ⚠️ | ✅ ⚠️ | ✅ | ✅ ⚠️ | ✅ ⚠️ |
-| Pausar o cerrar recepción | ✅ ⚠️ | ✅ ⚠️ | ✅ ⚠️ | ✅ | ✅ ⚠️ | ✅ ⚠️ |
+| Pausar | ✅ ⚠️ | ✅ ⚠️ | ✅ ⚠️ | ✅ | ✅ ⚠️ | ✅ ⚠️ |
 | Ver candidatos, expedientes y CVs | ✅ ⚠️ | ✅ ⚠️ | ✅ ⚠️ | ✅ | ✅ ⚠️ | ✅ ⚠️ |
-| Marcar VISTA / EN_REVISION, aceptar, rechazar, concluir | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ |
+| Marcar VISTA / EN_REVISION, aceptar, rechazar, "Cerrar vacante" (KAN-50; "Cerrar recepción" se retiró) | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ |
 | Escribir en conversaciones existentes y descargar documentos | ✅ ⚠️ | ✅ ⚠️ | ✅ ⚠️ | ✅ | ✅ ⚠️ | ✅ ⚠️ |
 | Enviar invitaciones de chat nuevas | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ |
 | Publicar en comunidad / acreditar experiencias | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ |
