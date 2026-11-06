@@ -92,7 +92,7 @@ import { confirmarOfertaPlazaService, declinarOfertaPlazaService } from "./respo
 import { ejecutarTransaccionSeleccion } from "./transaccion";
 import { cancelarPostulacionAction, reactivarPostulacionAction, postularVacanteAction,
     cambiarEstatusPostulacionAction, marcarPostulacionVistaAction } from "@/actions/postulaciones";
-import { editarVacanteAction, cerrarVacanteAction, concluirSeleccionVacanteAction, eliminarVacanteAction } from "@/actions/vacantes";
+import { editarVacanteAction, cerrarVacanteAction, eliminarVacanteAction } from "@/actions/vacantes";
 import { expirarReservasVencidas } from "./expirarReservas";
 import { suspenderEmpresa, reactivarEmpresa } from "@/actions/adminEmpresas";
 import { suspenderCuentaEstudiante } from "@/actions/perfil/cuenta";
@@ -235,7 +235,7 @@ suite("Phase2/Phase3 PostgreSQL real: locks, CAS, worker and outbox", () => {
         return admin;
     }
     const select = (f: Fixture, index = 0) => as(f.company.id, () => seleccionarCandidatoService({ postulacionId: f.posts[index].id, versionEsperada: 1 }));
-    const conclude = (f: Fixture) => as(f.company.id, () => concluirSeleccionVacanteAction(f.vacancy.id));
+    const close = (f: Fixture) => as(f.company.id, () => cerrarVacanteAction(f.vacancy.id));
     const decision = (f: Fixture, status: EstatusPostulacion = "RECHAZADA") => as(f.company.id, () => cambiarEstatusPostulacionAction({ postulacionId: f.posts[0].id, nuevoEstatus: status, versionEsperada: 1, mensajePublico: "Artificial integration decision." }));
     async function reservation(f: Fixture, index = 0) {
         expect((await select(f, index)).success).toBe(true);
@@ -733,33 +733,6 @@ suite("Phase2/Phase3 PostgreSQL real: locks, CAS, worker and outbox", () => {
         expect(runtime.sendEmail).not.toHaveBeenCalled();
     });
 
-    it("intake closure versus selection serializes without concluding selection or revoking a reservation", async () => {
-        const f = await fixture();
-        const results = await overlap<{ success?: boolean; error?: string }>(f.empresaId, [
-            () => as(f.company.id, () => cerrarVacanteAction(f.vacancy.id)), () => select(f),
-        ]);
-        expect(results.every((result) => result.success)).toBe(true);
-        expect(await prisma.vacante.findUniqueOrThrow({ where: { id: f.vacancy.id } })).toMatchObject({ estatus: "CERRADA", procesoConcluidoAt: null, causaConclusion: null });
-        expect((await assertTransition(f.posts[0].id, 2)).estatus).toBe("ACEPTADA");
-        const assigned = await prisma.asignacionPlaza.findMany({ where: { vacanteId: f.vacancy.id } });
-        expect(assigned).toHaveLength(1);
-        expect(assigned[0]).toMatchObject({ estatus: "RESERVADA", version: 1 });
-        expect(assigned[0].expiraAt.getTime()).toBeGreaterThan(Date.now());
-        expect(assigned.length).toBeLessThanOrEqual(f.vacancy.numPosiciones);
-        expect(await outboxes(f.posts[0].id)).toHaveLength(1);
-        expect(await prisma.trabajoCierre.count({ where: { vacanteId: f.vacancy.id } })).toBe(0);
-    });
-
-    it("intake closure leaves no formal marker and existing review and selection can continue", async () => {
-        const f = await fixture();
-        expect(await as(f.company.id, () => cerrarVacanteAction(f.vacancy.id))).toMatchObject({ success: true });
-        expect(await decision(f, "EN_REVISION")).toMatchObject({ success: true });
-        expect((await as(f.company.id, () => seleccionarCandidatoService({ postulacionId: f.posts[0].id, versionEsperada: 2 }))).success).toBe(true);
-        expect((await assertTransition(f.posts[0].id, 3)).estatus).toBe("ACEPTADA");
-        expect(await prisma.vacante.findUniqueOrThrow({ where: { id: f.vacancy.id } })).toMatchObject({ estatus: "CERRADA", procesoConcluidoAt: null, causaConclusion: null });
-        expect(await prisma.trabajoCierre.count({ where: { vacanteId: f.vacancy.id } })).toBe(0);
-    });
-
     it.each(["PAUSADA", "VENCIDA"] as const)("%s intake without a formal marker permits existing evaluations", async (estatus) => {
         const f = await fixture(2, 3);
         await prisma.vacante.update({ where: { id: f.vacancy.id }, data: { estatus } });
@@ -769,74 +742,80 @@ suite("Phase2/Phase3 PostgreSQL real: locks, CAS, worker and outbox", () => {
         expect(await prisma.vacante.findUniqueOrThrow({ where: { id: f.vacancy.id } })).toMatchObject({ estatus, procesoConcluidoAt: null });
     });
 
-    it("concurrent and repeated formal conclusions retain one job, original timestamps/cause and grace candidates", async () => {
+    it("RN-VAC-06 concurrent and repeated closes answer each pending candidate once, grace included, without a closing job", async () => {
         const f = await fixture();
         const deadline = new Date(Date.now() + 60000);
         await prisma.postulacion.update({ where: { id: f.posts[0].id }, data: { editableHasta: deadline } });
-        expect((await overlap(f.empresaId, [() => conclude(f), () => conclude(f)])).every((result) => result.success)).toBe(true);
+        expect((await overlap(f.empresaId, [() => close(f), () => close(f)])).every((result) => result.success)).toBe(true);
         const vacancy = await prisma.vacante.findUniqueOrThrow({ where: { id: f.vacancy.id } });
         expect(vacancy).toMatchObject({ estatus: "CERRADA", causaConclusion: "CANCELADA_EMPRESA", procesoConcluidoAt: expect.any(Date), cerrada_en: vacancy.procesoConcluidoAt });
-        const jobs = await prisma.trabajoCierre.findMany({ where: { vacanteId: vacancy.id } });
-        expect(jobs).toEqual([expect.objectContaining({ estado: "PENDIENTE", totalAfectadas: 2, procesadas: 0, version: 1 })]);
-        expect(await conclude(f)).toMatchObject({ success: true });
-        expect(await prisma.vacante.findUniqueOrThrow({ where: { id: vacancy.id } })).toEqual(vacancy);
-        expect(await prisma.trabajoCierre.findMany({ where: { vacanteId: vacancy.id } })).toEqual(jobs);
-        expect(await prisma.postulacion.findUniqueOrThrow({ where: { id: f.posts[0].id } })).toMatchObject({ estatus: "ENVIADA", version: 1, editableHasta: deadline });
+        expect(await prisma.trabajoCierre.count({ where: { vacanteId: vacancy.id } })).toBe(0);
+        // DEC-067: la que seguía en su gracia también quedó respondida, sin esperar a la tarea diaria
         for (const post of f.posts) {
-            expect(await prisma.postulacionEvento.count({ where: { postulacionId: post.id } })).toBe(0);
-            expect(await outboxes(post.id)).toHaveLength(0);
+            expect(await assertTransition(post.id, 2)).toMatchObject({ estatus: "RECHAZADA", motivoResolucion: "CANCELADA_EMPRESA" });
+            expect(await prisma.postulacionEvento.count({ where: { postulacionId: post.id } })).toBe(1);
+            expect(await outboxes(post.id)).toHaveLength(1);
         }
+        expect(await close(f)).toMatchObject({ success: true, message: "La vacante ya estaba cerrada." });
+        expect(await prisma.vacante.findUniqueOrThrow({ where: { id: vacancy.id } })).toEqual(vacancy);
+        for (const post of f.posts) expect(await prisma.postulacionEvento.count({ where: { postulacionId: post.id } })).toBe(1);
     });
 
-    it("suspension committed before a queued formal conclusion invalidates stale company approval", async () => {
+    it("RN-VAC-06 suspension committed before a queued close invalidates stale company approval", async () => {
         const f = await fixture();
         const admin = await adminFixture();
         const results = await overlap<{ success?: boolean; error?: string }>(f.empresaId, [
             () => as(admin.id, () => suspenderEmpresa(f.empresaId, "Artificial approval race")),
-            async () => { await waitLocks(1); return conclude(f); },
+            async () => { await waitLocks(1); return close(f); },
         ]);
         expect(results[0]).toMatchObject({ success: true });
         expect(results[1].success).not.toBe(true);
         expect(results[1].error).toBeTruthy();
         expect(await prisma.vacante.findUniqueOrThrow({ where: { id: f.vacancy.id } })).toMatchObject({ estatus: "PAUSADA", procesoConcluidoAt: null, causaConclusion: null });
         expect(await prisma.trabajoCierre.count({ where: { vacanteId: f.vacancy.id } })).toBe(0);
+        for (const post of f.posts) expect(await prisma.postulacionEvento.count({ where: { postulacionId: post.id } })).toBe(0);
     });
 
-    it.each([true, false])("formal conclusion versus selection honors the real lock order (selection first: %s)", async (selectionFirst) => {
+    it.each([true, false])("RN-VAC-06 close versus selection honors the real lock order (selection first: %s)", async (selectionFirst) => {
         const f = await fixture();
-        const writers = selectionFirst ? [() => select(f), () => conclude(f)] : [() => conclude(f), () => select(f)];
+        const writers = selectionFirst ? [() => select(f), () => close(f)] : [() => close(f), () => select(f)];
         const results = await overlap(f.empresaId, [writers[0], async () => { await waitLocks(1); return writers[1](); }]);
         expect(results[selectionFirst ? 1 : 0]).toMatchObject({ success: true });
         const selection = results[selectionFirst ? 0 : 1];
         expect(selection.success).toBe(selectionFirst);
         expect(await prisma.vacante.findUniqueOrThrow({ where: { id: f.vacancy.id } })).toMatchObject({ causaConclusion: "CANCELADA_EMPRESA", procesoConcluidoAt: expect.any(Date) });
-        expect(await prisma.trabajoCierre.count({ where: { vacanteId: f.vacancy.id } })).toBe(1);
+        expect(await prisma.trabajoCierre.count({ where: { vacanteId: f.vacancy.id } })).toBe(0);
+        // El otro candidato siempre recibe «No seleccionada» en el mismo cierre
+        expect(await assertTransition(f.posts[1].id, 2)).toMatchObject({ estatus: "RECHAZADA", motivoResolucion: "CANCELADA_EMPRESA" });
         if (selectionFirst) {
             expect((await assertTransition(f.posts[0].id, 2)).estatus).toBe("ACEPTADA");
             expect(await prisma.asignacionPlaza.findUniqueOrThrow({ where: { postulacionId: f.posts[0].id } })).toMatchObject({ estatus: "RESERVADA", version: 1, expiraAt: expect.any(Date) });
             expect(await outboxes(f.posts[0].id)).toHaveLength(1);
         } else {
-            expect(selection.error).toMatch(/conclu/i);
-            expect(await prisma.postulacion.findUniqueOrThrow({ where: { id: f.posts[0].id } })).toEqual(f.posts[0]);
+            // La candidatura ya quedó «No seleccionada» con el cierre, así que no se puede seleccionar
+            expect(selection.error).toBeTruthy();
+            expect(await assertTransition(f.posts[0].id, 2)).toMatchObject({ estatus: "RECHAZADA", motivoResolucion: "CANCELADA_EMPRESA" });
             expect(await prisma.asignacionPlaza.count({ where: { vacanteId: f.vacancy.id } })).toBe(0);
-            expect(await outboxes(f.posts[0].id)).toHaveLength(0);
+            expect(await outboxes(f.posts[0].id)).toEqual([expect.objectContaining({ claveDeduplicacion: `rechazo-cierre-empresa:${f.posts[0].id}:2` })]);
         }
     });
 
-    it("formal conclusion rejects new review, rejection and VISTA-as-decision without history mutations", async () => {
+    it("RN-VAC-06 after closing, review, rejection and VISTA-as-decision are rejected without new history", async () => {
         const f = await fixture();
-        expect(await conclude(f)).toMatchObject({ success: true });
+        expect(await close(f)).toMatchObject({ success: true });
+        const closed = await prisma.postulacion.findUniqueOrThrow({ where: { id: f.posts[0].id } });
+        expect(closed).toMatchObject({ estatus: "RECHAZADA", version: 2 });
         for (const status of ["EN_REVISION", "RECHAZADA", "VISTA"] as const) {
             const result = await decision(f, status);
             expect(result.success).not.toBe(true);
-            expect(result.error).toMatch(/conclu/i);
+            expect(result.error).toBeTruthy();
         }
-        expect(await prisma.postulacion.findUniqueOrThrow({ where: { id: f.posts[0].id } })).toEqual(f.posts[0]);
-        expect(await prisma.postulacionEvento.count({ where: { postulacionId: f.posts[0].id } })).toBe(0);
-        expect(await outboxes(f.posts[0].id)).toHaveLength(0);
+        expect(await prisma.postulacion.findUniqueOrThrow({ where: { id: f.posts[0].id } })).toEqual(closed);
+        expect(await prisma.postulacionEvento.count({ where: { postulacionId: f.posts[0].id } })).toBe(1);
+        expect(await outboxes(f.posts[0].id)).toHaveLength(1);
     });
 
-    it("company closure worker uses company-specific reasons/messages and preserves selected offers and confirmed places", async () => {
+    it("RN-VAC-06 RN-POS-10 closing answers pending candidates at once with company messages and preserves selected offers and confirmed places", async () => {
         const f = await fixture(3, 4);
         const reserved = await reservation(f, 2);
         const offered = await reservation(f, 3);
@@ -844,44 +823,33 @@ suite("Phase2/Phase3 PostgreSQL real: locks, CAS, worker and outbox", () => {
         const selected = await prisma.postulacion.findMany({ where: { id: { in: f.posts.slice(2).map((post) => post.id) } }, orderBy: { id: "asc" } });
         const assignments = await prisma.asignacionPlaza.findMany({ where: { vacanteId: f.vacancy.id }, orderBy: { id: "asc" } });
         const selectedBoxes = await prisma.outboxEvento.findMany({ where: { postulacionId: { in: selected.map((post) => post.id) } }, orderBy: { id: "asc" } });
-        const now = Date.now();
-        const deadline = new Date(now + 60000);
-        await prisma.postulacion.update({ where: { id: f.posts[0].id }, data: { editableHasta: deadline } });
-        vi.useFakeTimers({ toFake: ["Date"] });
-        vi.setSystemTime(now);
-        try {
-            expect(await conclude(f)).toMatchObject({ success: true });
-            const conclusion = await prisma.vacante.findUniqueOrThrow({ where: { id: f.vacancy.id } });
-            const admin = await adminFixture();
-            expect(await as(admin.id, () => suspenderEmpresa(f.empresaId, "Artificial preserved offers"))).toMatchObject({ success: true });
-            expect(await prisma.vacante.findUniqueOrThrow({ where: { id: f.vacancy.id } })).toEqual(conclusion);
-            expect(await procesarLoteCierreVacante()).toMatchObject({ procesados: 1, finalizado: false });
-            expect(await prisma.postulacion.findUniqueOrThrow({ where: { id: f.posts[0].id } })).toMatchObject({ estatus: "ENVIADA", version: 1 });
-            vi.setSystemTime(deadline);
-            expect(await procesarLoteCierreVacante()).toMatchObject({ procesados: 0, finalizado: false, cursor: 0 });
-            expect(await procesarLoteCierreVacante()).toMatchObject({ procesados: 1, finalizado: true });
-            for (const [index, post] of f.posts.slice(0, 2).entries()) {
-                expect(await assertTransition(post.id, 2)).toMatchObject({ estatus: "RECHAZADA", motivoResolucion: "CANCELADA_EMPRESA" });
-                const events = await prisma.postulacionEvento.findMany({ where: { postulacionId: post.id } });
-                expect(events).toEqual([expect.objectContaining({ tipo: "RECHAZADA", actorRol: "EMPRESA", actorId: f.company.id, mensajePublico: expect.stringContaining("empresa dio por concluido") })]);
-                const boxes = await outboxes(post.id);
-                expect(boxes).toEqual([expect.objectContaining({ claveDeduplicacion: `rechazo-cierre-empresa:${post.id}:2`, mensaje: expect.stringContaining("dio por concluido el proceso"), asunto: expect.stringContaining("empresa") })]);
-                expect(boxes[0].mensaje).not.toMatch(/plazas.*asignadas|100%|cupo/i);
-                expect(await prisma.notificacion.findMany({ where: { usuarioId: f.students[index].id } })).toEqual([expect.objectContaining({ mensaje: expect.stringContaining("dio por concluido") })]);
-                expect((await prisma.bandejaEstado.findUniqueOrThrow({ where: { usuarioId: f.students[index].id } })).revision).toBe(BigInt(1));
-            }
-            expect(await prisma.postulacion.findMany({ where: { id: { in: selected.map((post) => post.id) } }, orderBy: { id: "asc" } })).toEqual(selected);
-            expect(await prisma.asignacionPlaza.findMany({ where: { vacanteId: f.vacancy.id }, orderBy: { id: "asc" } })).toEqual(assignments);
-            expect(await prisma.outboxEvento.findMany({ where: { postulacionId: { in: selected.map((post) => post.id) } }, orderBy: { id: "asc" } })).toEqual(selectedBoxes);
-            expect(Date.now()).toBeLessThan(reserved.expiraAt.getTime());
-            expect(await as(f.students[2].id, () => confirmarOfertaPlazaService({ asignacionId: reserved.id, versionEsperada: 1 }))).toMatchObject({ success: true });
-            expect(await prisma.asignacionPlaza.findUniqueOrThrow({ where: { id: reserved.id } })).toMatchObject({ estatus: "CONFIRMADA", version: 2, expiraAt: reserved.expiraAt });
-            expect(await prisma.vacante.findUniqueOrThrow({ where: { id: f.vacancy.id } })).toEqual(conclusion);
-            const completed = await prisma.trabajoCierre.findFirstOrThrow({ where: { vacanteId: f.vacancy.id } });
-            expect(completed).toMatchObject({ estado: "COMPLETADO", procesadas: 2, totalAfectadas: 2 });
-            expect(await procesarLoteCierreVacante()).toEqual({ procesados: 0, finalizado: false });
-            expect(await prisma.trabajoCierre.findUniqueOrThrow({ where: { id: completed.id } })).toEqual(completed);
-        } finally { vi.useRealTimers(); }
+        // Una de las pendientes se acaba de postular: sigue en su gracia (DEC-067)
+        await prisma.postulacion.update({ where: { id: f.posts[0].id }, data: { editableHasta: new Date(Date.now() + 60000) } });
+
+        expect(await close(f)).toMatchObject({ success: true, message: "Vacante cerrada. 2 candidatos recibieron «No seleccionada»." });
+
+        const conclusion = await prisma.vacante.findUniqueOrThrow({ where: { id: f.vacancy.id } });
+        for (const [index, post] of f.posts.slice(0, 2).entries()) {
+            expect(await assertTransition(post.id, 2)).toMatchObject({ estatus: "RECHAZADA", motivoResolucion: "CANCELADA_EMPRESA" });
+            const events = await prisma.postulacionEvento.findMany({ where: { postulacionId: post.id } });
+            expect(events).toEqual([expect.objectContaining({ tipo: "RECHAZADA", actorRol: "EMPRESA", actorId: f.company.id, mensajePublico: expect.stringContaining("empresa dio por concluido") })]);
+            const boxes = await outboxes(post.id);
+            expect(boxes).toEqual([expect.objectContaining({ claveDeduplicacion: `rechazo-cierre-empresa:${post.id}:2`, mensaje: expect.stringContaining("dio por concluido el proceso"), asunto: expect.stringContaining("empresa") })]);
+            expect(boxes[0].mensaje).not.toMatch(/plazas.*asignadas|100%|cupo/i);
+            expect(await prisma.notificacion.findMany({ where: { usuarioId: f.students[index].id } })).toEqual([expect.objectContaining({ mensaje: expect.stringContaining("dio por concluido") })]);
+            expect((await prisma.bandejaEstado.findUniqueOrThrow({ where: { usuarioId: f.students[index].id } })).revision).toBe(BigInt(1));
+        }
+        expect(await prisma.postulacion.findMany({ where: { id: { in: selected.map((post) => post.id) } }, orderBy: { id: "asc" } })).toEqual(selected);
+        expect(await prisma.asignacionPlaza.findMany({ where: { vacanteId: f.vacancy.id }, orderBy: { id: "asc" } })).toEqual(assignments);
+        expect(await prisma.outboxEvento.findMany({ where: { postulacionId: { in: selected.map((post) => post.id) } }, orderBy: { id: "asc" } })).toEqual(selectedBoxes);
+        // Las plazas son del ticket 16: la oferta reservada sigue confirmable
+        expect(await as(f.students[2].id, () => confirmarOfertaPlazaService({ asignacionId: reserved.id, versionEsperada: 1 }))).toMatchObject({ success: true });
+        // La suspensión posterior no cambia una vacante ya cerrada, y no queda nada para la tarea diaria
+        const admin = await adminFixture();
+        expect(await as(admin.id, () => suspenderEmpresa(f.empresaId, "Artificial preserved offers"))).toMatchObject({ success: true });
+        expect(await prisma.vacante.findUniqueOrThrow({ where: { id: f.vacancy.id } })).toMatchObject({ estatus: "CERRADA", procesoConcluidoAt: conclusion.procesoConcluidoAt, causaConclusion: "CANCELADA_EMPRESA" });
+        expect(await prisma.trabajoCierre.count({ where: { vacanteId: f.vacancy.id } })).toBe(0);
+        expect(await procesarLoteCierreVacante()).toEqual({ procesados: 0, finalizado: false });
     });
 
     it("physical vacancy deletion versus selection rejects deletion and retains all history and outboxes", async () => {

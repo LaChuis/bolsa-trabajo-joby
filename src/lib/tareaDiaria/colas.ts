@@ -89,7 +89,7 @@ async function completarTrabajoCierre(trabajoId: number, presupuesto: Presupuest
     }
 }
 
-/** Termina los cierres de convocatoria encolados ("Concluir selección" y cupo cubierto), sin tope de 25. */
+/** Termina los cierres de convocatoria encolados (cupo cubierto y empresa desactivada), sin tope de 25. «Cerrar vacante» ya no encola (KAN-50). */
 export async function procesarCierresPorLotes({ presupuesto }: ContextoTrabajo): Promise<ResultadoTrabajo> {
     return recorrerPorLotes({
         trabajo: "cierresPorLotes",

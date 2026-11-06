@@ -7,7 +7,6 @@ import type { VacanteItemConPostulaciones } from "@/actions/vacantes";
 const mocks = vi.hoisted(() => ({
     cambiar: vi.fn(),
     cerrar: vi.fn(),
-    concluir: vi.fn(),
     eliminar: vi.fn(),
     onClose: vi.fn(),
     onUpdate: vi.fn(),
@@ -17,7 +16,6 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/actions/vacantes", () => ({
     cambiarEstatusVacanteAction: mocks.cambiar,
     cerrarVacanteAction: mocks.cerrar,
-    concluirSeleccionVacanteAction: mocks.concluir,
     eliminarVacanteAction: mocks.eliminar,
 }));
 vi.mock("@/components/CompartirVacanteModal", () => ({ default: () => null }));
@@ -55,24 +53,24 @@ beforeEach(() => {
     vi.resetAllMocks();
     mocks.cambiar.mockResolvedValue({ success: true, message: "Actualizada" });
     mocks.cerrar.mockResolvedValue({ success: true, message: "Cerrada" });
-    mocks.concluir.mockResolvedValue({ success: true, message: "Concluida" });
     mocks.eliminar.mockResolvedValue({ success: true, message: "Eliminada" });
 });
 
 describe("DetalleVacanteModal", () => {
-    it.each(estatus)("conserva los controles de una vacante %s sin conclusion", (estado) => {
+    it.each(estatus)("RN-VAC-06 una vacante %s sin concluir tiene Pausar o Reactivar y Cerrar vacante, sin Cerrar recepción", (estado) => {
         render(<DetalleVacanteModal vacante={{ ...vacante, estatus: estado }} {...callbacks} />);
         expect(screen.queryByRole("button", { name: "Pausar" }) !== null).toBe(estado === "ABIERTA");
         expect(screen.queryByRole("button", { name: "Reactivar" }) !== null).toBe(estado === "PAUSADA");
         expect(screen.queryByRole("button", { name: "Extender convocatoria" }) !== null).toBe(estado === "VENCIDA");
         expect(screen.queryByRole("button", { name: "Eliminar Vacante" }) !== null).toBe(estado !== "CERRADA");
-        expect(screen.queryByRole("button", { name: "Cerrar recepción" }) !== null).toBe(estado !== "CERRADA");
-        expect(screen.getByRole("button", { name: "Concluir selección" })).toBeEnabled();
+        expect(screen.queryByRole("button", { name: "Cerrar recepción" })).not.toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: "Concluir selección" })).not.toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Cerrar vacante" })).toBeEnabled();
     });
 
     it.each(estatus)("bloquea cambios y borrado con conclusion formal aunque el estatus sea %s", (estado) => {
         render(<DetalleVacanteModal vacante={{ ...vacante, estatus: estado, procesoConcluidoAt: new Date() }} {...callbacks} />);
-        for (const name of ["Pausar", "Reactivar", "Extender convocatoria", "Eliminar Vacante", "Cerrar recepción", "Confirmar cierre de recepción", "Concluir selección"]) {
+        for (const name of ["Pausar", "Reactivar", "Extender convocatoria", "Eliminar Vacante", "Cerrar vacante"]) {
             expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
         }
         expect(screen.getByRole("button", { name: "Código QR" })).toBeEnabled();
@@ -106,17 +104,14 @@ describe("DetalleVacanteModal", () => {
         expect(screen.getByRole("button", { name: "Pausar" })).toBeEnabled();
     });
 
-    it("retira ambas confirmaciones si las props pasan a concluida sin despachar acciones", () => {
+    it("retira la confirmación de borrado si las props pasan a concluida sin despachar acciones", () => {
         const { rerender } = render(<DetalleVacanteModal vacante={vacante} {...callbacks} />);
         fireEvent.click(screen.getByRole("button", { name: "Eliminar Vacante" }));
-        fireEvent.click(screen.getByRole("button", { name: "Cerrar recepción" }));
         expect(screen.getByRole("button", { name: "SÍ, BORRAR" })).toBeInTheDocument();
-        expect(screen.getByRole("button", { name: "Confirmar cierre de recepción" })).toBeInTheDocument();
 
         rerender(<DetalleVacanteModal vacante={{ ...vacante, procesoConcluidoAt: new Date() }} {...callbacks} />);
         expect(screen.queryByText("¿CONFIRMAS ELIMINAR?")).not.toBeInTheDocument();
         expect(screen.queryByRole("button", { name: "SÍ, BORRAR" })).not.toBeInTheDocument();
-        expect(screen.queryByRole("button", { name: "Confirmar cierre de recepción" })).not.toBeInTheDocument();
         expect(mocks.cambiar).not.toHaveBeenCalled();
         expect(mocks.cerrar).not.toHaveBeenCalled();
         expect(mocks.eliminar).not.toHaveBeenCalled();
@@ -140,34 +135,39 @@ describe("DetalleVacanteModal", () => {
         expect(mocks.onClose).toHaveBeenCalledOnce();
     });
 
-    it("cierra solo recepcion sin despachar conclusion", async () => {
-        render(<DetalleVacanteModal vacante={vacante} {...callbacks} />);
-        fireEvent.click(screen.getByRole("button", { name: "Cerrar recepción" }));
-        fireEvent.click(screen.getByRole("button", { name: "Confirmar cierre de recepción" }));
-        await waitFor(() => expect(mocks.onUpdate).toHaveBeenCalledOnce());
-        expect(mocks.cerrar).toHaveBeenCalledExactlyOnceWith(vacante.id);
-        expect(mocks.concluir).not.toHaveBeenCalled();
-    });
+    it.each([vacante, { ...vacante, estatus: "CERRADA" as const, cerrada_en: new Date() }])(
+        "RN-VAC-06 Cerrar vacante pide confirmación, explica que es definitivo y qué reciben los pendientes (%#)", async (fila) => {
+            render(<DetalleVacanteModal vacante={fila} {...callbacks} />);
+            fireEvent.click(screen.getByRole("button", { name: "Cerrar vacante" }));
+            const confirmacion = screen.getByRole("alertdialog");
+            expect(confirmacion).toHaveTextContent("es definitivo");
+            expect(confirmacion).toHaveTextContent("menos de 5 minutos");
+            expect(confirmacion).toHaveTextContent("«No seleccionada»");
+            expect(mocks.cerrar).not.toHaveBeenCalled();
+            fireEvent.click(screen.getByRole("button", { name: "Sí, cerrar vacante" }));
+            await waitFor(() => expect(mocks.onUpdate).toHaveBeenCalledOnce());
+            expect(mocks.cerrar).toHaveBeenCalledExactlyOnceWith(vacante.id);
+            expect(mocks.onClose).toHaveBeenCalledOnce();
+        });
 
-    it("concluye seleccion aun con recepcion cerrada y conserva el plazo de ofertas emitidas", async () => {
+    it("RN-VAC-06 una vacante con la recepción cerrada sin concluir pide cerrarla para responder a los pendientes", () => {
         render(<DetalleVacanteModal vacante={{ ...vacante, estatus: "CERRADA", cerrada_en: new Date() }} {...callbacks} />);
-        fireEvent.click(screen.getByRole("button", { name: "Concluir selección" }));
-        expect(screen.getByRole("alertdialog")).toHaveTextContent("Las ofertas ya emitidas siguen confirmables hasta su plazo original");
-        expect(mocks.concluir).not.toHaveBeenCalled();
-        fireEvent.click(screen.getByRole("button", { name: "Confirmar conclusión" }));
-        await waitFor(() => expect(mocks.onUpdate).toHaveBeenCalledOnce());
-        expect(mocks.concluir).toHaveBeenCalledExactlyOnceWith(vacante.id);
-        expect(mocks.cerrar).not.toHaveBeenCalled();
+        expect(screen.getByText(/Ciérrala para dar respuesta a los candidatos pendientes/)).toBeInTheDocument();
     });
 
-    it.each(["concluida", "sin permiso"])("retira la confirmacion de conclusion con props nuevas: %s", (caso) => {
+    it("RN-VAC-06 sin permiso de la empresa no aparece Cerrar vacante", () => {
+        render(<DetalleVacanteModal vacante={vacante} puedeCerrarVacante={false} {...callbacks} />);
+        expect(screen.queryByRole("button", { name: "Cerrar vacante" })).not.toBeInTheDocument();
+    });
+
+    it.each(["concluida", "sin permiso"])("retira la confirmación de cierre con props nuevas: %s", (caso) => {
         const { rerender } = render(<DetalleVacanteModal vacante={vacante} {...callbacks} />);
-        fireEvent.click(screen.getByRole("button", { name: "Concluir selección" }));
+        fireEvent.click(screen.getByRole("button", { name: "Cerrar vacante" }));
         expect(screen.getByRole("alertdialog")).toBeInTheDocument();
         rerender(<DetalleVacanteModal vacante={{ ...vacante, procesoConcluidoAt: caso === "concluida" ? new Date() : null }}
-            puedeConcluir={caso !== "sin permiso"} {...callbacks} />);
+            puedeCerrarVacante={caso !== "sin permiso"} {...callbacks} />);
         expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
-        expect(screen.queryByRole("button", { name: "Concluir selección" })).not.toBeInTheDocument();
-        expect(mocks.concluir).not.toHaveBeenCalled();
+        expect(screen.queryByRole("button", { name: "Cerrar vacante" })).not.toBeInTheDocument();
+        expect(mocks.cerrar).not.toHaveBeenCalled();
     });
 });

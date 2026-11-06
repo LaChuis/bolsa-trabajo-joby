@@ -9,6 +9,7 @@ import { esFechaCierreVacanteValida, fechaLimiteParaGuardar } from "@/lib/vacant
 import { fechaGuardadaComoCalendario, fechaLimiteVigente } from "@/lib/fechasChetumal"
 import { encodeId } from "@/lib/hash"
 import { urlCortaVacante, urlPerfilPublicoVacante } from "@/lib/vacanteUrls"
+import { CAUSA_CIERRE_EMPRESA, responderPendientesAlCerrar } from "@/lib/postulaciones/cierreVacante"
 
 const sueldoVacante = z
     .number("El sueldo debe ser un número.")
@@ -363,64 +364,37 @@ export async function extenderVacanteAction(id: number, fecha_limite: string) {
     }
 }
 
+/**
+ * RN-VAC-06 (DEC-033, DEC-067): «Cerrar vacante». En una sola transacción la vacante queda CERRADA y
+ * concluida, y cada postulación Enviada, Vista o En revisión pasa a «No seleccionada», también las que
+ * siguen en sus 5 minutos de gracia, con su mensaje, aviso y correo. Si algo falla, no cambia nada.
+ * Reemplaza a «Cerrar recepción» y a «Concluir selección».
+ *
+ * Solo una empresa aprobada, como hasta ahora: los permisos por estado de la empresa son del ticket 12.
+ */
 export async function cerrarVacanteAction(id: number) {
     try {
-        const yaCerrada = await conEmpresa(async (tx, empresa) => {
-            const vacante = await bloquearVacantePropia(tx, id, empresa.id)
-
-            if (!vacante) throw new ErrorProcesoSeleccion("Vacante no encontrada o no pertenece a tu empresa")
-
-            if (vacante.estatus === EstatusVacante.CERRADA || vacante.procesoConcluidoAt !== null) {
-                return true
-            }
-
-            await actualizarVacante(tx, vacante, {
-                estatus: EstatusVacante.CERRADA,
-                cerrada_en: new Date(),
-            })
-            return false
-        })
-
-        revalidarRutasVacante()
-        return { success: true, message: yaCerrada ? "La recepción de postulaciones ya estaba cerrada." : "Recepción de postulaciones cerrada. Puedes continuar evaluando candidatos." }
-    } catch (error: unknown) {
-        return { success: false, error: mensajeError(error) }
-    }
-}
-
-export async function concluirSeleccionVacanteAction(id: number) {
-    try {
-        const yaConcluida = await conEmpresa(async (tx, empresa) => {
+        const resultado = await conEmpresa(async (tx, empresa) => {
             if (empresa.estatus_verificacion !== "APROBADA") {
-                throw new ErrorProcesoSeleccion("Solo las empresas verificadas pueden concluir la selección de candidatos.")
+                throw new ErrorProcesoSeleccion("Solo las empresas verificadas pueden cerrar vacantes.")
             }
             const vacante = await bloquearVacantePropia(tx, id, empresa.id)
             if (!vacante || vacante.empresaId !== empresa.id) {
                 throw new ErrorProcesoSeleccion("Vacante no encontrada o no pertenece a tu empresa")
             }
-            if (vacante.procesoConcluidoAt !== null) return true
+            if (vacante.procesoConcluidoAt !== null) return { yaCerrada: true, respondidas: 0 }
 
             const ahora = new Date()
             await actualizarVacante(tx, vacante, {
                 procesoConcluidoAt: ahora,
-                causaConclusion: "CANCELADA_EMPRESA",
+                causaConclusion: CAUSA_CIERRE_EMPRESA,
                 estatus: EstatusVacante.CERRADA,
                 cerrada_en: vacante.cerrada_en ?? ahora,
             })
-            const trabajoActivo = await tx.trabajoCierre.findFirst({
-                where: { vacanteId: id, estado: { in: ["PENDIENTE", "EN_PROCESO"] } },
-                select: { id: true },
-            })
-            if (!trabajoActivo) {
-                // Incluye la gracia: el worker difiere esas candidaturas, no las pierde.
-                const totalAfectadas = await tx.postulacion.count({ where: {
-                    vacanteId: id, estatus: { in: ["ENVIADA", "VISTA", "EN_REVISION"] },
-                } })
-                await tx.trabajoCierre.create({ data: {
-                    vacanteId: id, estado: "PENDIENTE", version: 1, totalAfectadas,
-                } })
-            }
-            return false
+            const respondidas = await responderPendientesAlCerrar(tx, {
+                id: vacante.id, titulo: vacante.titulo, causaConclusion: CAUSA_CIERRE_EMPRESA, empresa,
+            }, ahora)
+            return { yaCerrada: false, respondidas }
         })
 
         revalidarRutasVacante()
@@ -428,10 +402,19 @@ export async function concluirSeleccionVacanteAction(id: number) {
         revalidatePath("/empresa/candidatos/[vacanteHashId]", "page")
         revalidatePath("/perfil-estudiante-snapshot/[id]", "page")
         revalidatePath("/mis-postulaciones")
-        return { success: true, message: yaConcluida ? "La selección de candidatos ya había concluido." : "Selección concluida. Las ofertas emitidas conservan su plazo original de confirmación." }
+        return { success: true, message: mensajeCierre(resultado) }
     } catch (error: unknown) {
         return { success: false, error: mensajeError(error) }
     }
+}
+
+/** Textos provisionales (KAN-50). */
+function mensajeCierre({ yaCerrada, respondidas }: { yaCerrada: boolean; respondidas: number }) {
+    if (yaCerrada) return "La vacante ya estaba cerrada."
+    if (respondidas === 0) return "Vacante cerrada."
+    return respondidas === 1
+        ? "Vacante cerrada. 1 candidato recibió «No seleccionada»."
+        : `Vacante cerrada. ${respondidas} candidatos recibieron «No seleccionada».`
 }
 
 export async function eliminarVacanteAction(id: number) {

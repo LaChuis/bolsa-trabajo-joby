@@ -1,17 +1,15 @@
 import { prisma } from "@/lib/prisma";
-import { EstatusPostulacion, Prisma, RolUsuario, type TrabajoCierre } from "@prisma/client";
+import { Prisma, type TrabajoCierre } from "@prisma/client";
 import { ejecutarTransaccionSeleccion, ErrorProcesoSeleccion } from "@/lib/postulaciones/transaccion";
+import {
+    CAUSA_CIERRE_EMPRESA, CAUSA_EMPRESA_DESACTIVADA, ESTATUS_PENDIENTES_DE_RESPUESTA, INCLUDE_ESTUDIANTE_PARA_CIERRE,
+    resolucionDeCierre, resolverCandidaturaPorCierre,
+} from "@/lib/postulaciones/cierreVacante";
 
-/** Causa de conclusión de las vacantes de una empresa que la escuela desactivó (RN-CTA-11, KAN-45). */
-export const CAUSA_EMPRESA_DESACTIVADA = "EMPRESA_DESACTIVADA";
-const CAUSAS_SOPORTADAS = ["CUPO_CUBIERTO", "CANCELADA_EMPRESA", CAUSA_EMPRESA_DESACTIVADA];
+export { CAUSA_EMPRESA_DESACTIVADA, MENSAJE_VACANTE_CERRADA } from "@/lib/postulaciones/cierreVacante";
 
-/**
- * RN-CTA-11: mensaje neutro para los candidatos de una empresa desactivada; no dice por qué (PM,
- * 2026-11-04). Texto provisional, fila 20 de "Detalles por definir".
- */
-export const MENSAJE_VACANTE_CERRADA =
-    "Esta vacante se cerró y tu postulación ya no continuará. Gracias por tu interés; sigue explorando otras vacantes en Joby.";
+// CANCELADA_EMPRESA solo queda para trabajos encolados antes de KAN-50: «Cerrar vacante» ya responde al momento.
+const CAUSAS_SOPORTADAS = ["CUPO_CUBIERTO", CAUSA_CIERRE_EMPRESA, CAUSA_EMPRESA_DESACTIVADA];
 
 type ResultadoLote = { procesados: number; finalizado: boolean; cursor?: number; error?: string; busy?: boolean };
 
@@ -26,7 +24,8 @@ async function intentarBloquearVacante(tx: Prisma.TransactionClient, vacanteId: 
 }
 
 /**
- * Worker durable que procesa la conclusión de convocatorias por lotes acotados (ej. 25).
+ * Worker durable que procesa la conclusión de convocatorias por lotes acotados (ej. 25): cupo cubierto y
+ * empresa desactivada. «Cerrar vacante» responde en su propia transacción (`responderPendientesAlCerrar`).
  * - No colapsa la transacción HTTP original.
  * - Respeta la ventana de gracia de 5 minutos de aspirantes que acaban de postularse.
  * - Distingue CUPO_CUBIERTO de la conclusion formal CANCELADA_EMPRESA, no del cierre de recepcion.
@@ -57,7 +56,7 @@ export async function procesarLoteCierreVacante(limiteLote = 25, trabajoId?: num
                 const vacante = await intentarBloquearVacante(tx, ruta.vacanteId);
                 if (!vacante) return { ocupado: true };
 
-                const pendientes = [EstatusPostulacion.ENVIADA, EstatusPostulacion.VISTA, EstatusPostulacion.EN_REVISION];
+                const pendientes = ESTATUS_PENDIENTES_DE_RESPUESTA;
                 // Esta lectura solo enruta los bloqueos: Empresa -> Vacante -> Postulacion -> TrabajoCierre.
                 const referencia = await tx.trabajoCierre.findUnique({ where: { id: ruta.id } });
                 if (!referencia || referencia.vacanteId !== vacante.id ||
@@ -98,31 +97,7 @@ export async function procesarLoteCierreVacante(limiteLote = 25, trabajoId?: num
                     if (cambio.count !== 1) throw new ErrorProcesoSeleccion("El trabajo cambió durante el cierre.");
                     return { error: errorDatos };
                 }
-                const resolucion = vacante.causaConclusion === CAUSA_EMPRESA_DESACTIVADA ? {
-                    motivo: CAUSA_EMPRESA_DESACTIVADA,
-                    prefijoOutbox: "rechazo-empresa-desactivada",
-                    mensajePublico: MENSAJE_VACANTE_CERRADA,
-                    titulo: "La vacante se cerró",
-                    notificacion: `La vacante "${vacante.titulo}" se cerró y tu postulación ya no continuará. Gracias por tu interés; sigue explorando otras vacantes en Joby.`,
-                    asunto: `Actualización: ${vacante.titulo}`,
-                    correo: `La vacante "${vacante.titulo}" se cerró y tu postulación ya no continuará.\n\nGracias por tu interés; sigue explorando otras vacantes en la Bolsa de Trabajo Joby.`,
-                } : vacante.causaConclusion === "CANCELADA_EMPRESA" ? {
-                    motivo: "CANCELADA_EMPRESA",
-                    prefijoOutbox: "rechazo-cierre-empresa",
-                    mensajePublico: "Convocatoria concluida: La empresa dio por concluido el proceso de selección. Tu candidatura no fue seleccionada.",
-                    titulo: "Proceso de selección concluido por la empresa",
-                    notificacion: `La empresa ${vacante.empresa.nombre_comercial} dio por concluido el proceso de selección de la vacante "${vacante.titulo}". Tu candidatura no fue seleccionada.`,
-                    asunto: `Actualización: ${vacante.titulo} - Selección concluida por la empresa`,
-                    correo: `Agradecemos tu interés y el tiempo dedicado a postularte para "${vacante.titulo}".\n\nLa empresa ${vacante.empresa.nombre_comercial} dio por concluido el proceso de selección. Tu candidatura no fue seleccionada. Te invitamos a explorar las demás oportunidades activas en la Bolsa de Trabajo Joby.`,
-                } : {
-                    motivo: "CUPO_CUBIERTO",
-                    prefijoOutbox: "rechazo-cupo",
-                    mensajePublico: "Convocatoria concluida: Las plazas disponibles fueron cubiertas por otros postulantes seleccionados.",
-                    titulo: "Convocatoria finalizada",
-                    notificacion: `La vacante "${vacante.titulo}" en ${vacante.empresa.nombre_comercial} ha cubierto el 100% de sus plazas disponibles.`,
-                    asunto: `Actualización: ${vacante.titulo} - Plazas cubiertas`,
-                    correo: `Agradecemos enormemente tu interés y el tiempo dedicado a postularte para "${vacante.titulo}".\n\nTe informamos que las plazas para esta posición han sido asignadas en su totalidad. Te invitamos a continuar explorando las demás oportunidades activas en la Bolsa de Trabajo Joby.`,
-                };
+                const resolucion = resolucionDeCierre(vacante);
                 const postulaciones = await tx.postulacion.findMany({
                     where: {
                         vacanteId: trabajo.vacanteId,
@@ -131,17 +106,7 @@ export async function procesarLoteCierreVacante(limiteLote = 25, trabajoId?: num
                     },
                     take: limite,
                     orderBy: { id: "asc" },
-                    include: {
-                        estudiante: {
-                            select: {
-                                id: true,
-                                nombre: true,
-                                apellidoPaterno: true,
-                                usuarioId: true,
-                                usuario: { select: { id: true, correo: true } }
-                            }
-                        }
-                    }
+                    include: INCLUDE_ESTUDIANTE_PARA_CIERRE,
                 });
 
                 let procesadasEnEsteLote = 0;
@@ -156,89 +121,7 @@ export async function procesarLoteCierreVacante(limiteLote = 25, trabajoId?: num
                     }
 
                     // El worker representa la decision original de la empresa, aun si fue suspendida.
-                    const cambio = await tx.postulacion.updateMany({
-                        where: { id: post.id, vacanteId: vacante.id, version: post.version, estatus: post.estatus, editableHasta: { lte: ahora } },
-                        data: {
-                            estatus: EstatusPostulacion.RECHAZADA,
-                            motivoResolucion: resolucion.motivo,
-                            resueltaAt: ahora,
-                            version: { increment: 1 },
-                        }
-                    });
-                    if (cambio.count !== 1) throw new ErrorProcesoSeleccion("La candidatura cambió durante el cierre.");
-                    const actualizada = await tx.postulacion.findUniqueOrThrow({ where: { id: post.id }, select: { version: true } });
-                    const nuevaVersion = actualizada.version;
-
-                    // Auditoría
-                    await tx.postulacionEvento.create({
-                        data: {
-                            postulacionId: post.id,
-                            secuencia: nuevaVersion,
-                            tipo: "RECHAZADA",
-                            // Una empresa desactivada no decide: el cierre lo hace la escuela
-                            actorRol: resolucion.motivo === CAUSA_EMPRESA_DESACTIVADA ? RolUsuario.ADMIN : RolUsuario.EMPRESA,
-                            actorId: resolucion.motivo === CAUSA_EMPRESA_DESACTIVADA ? null : vacante.empresa.usuarioId,
-                            estatusAnterior: post.estatus,
-                            estatusNuevo: EstatusPostulacion.RECHAZADA,
-                            mensajePublico: resolucion.mensajePublico,
-                            createdAt: ahora,
-                        }
-                    });
-
-                    // RN-CTA-19: si la cuenta del estudiante ya se borró, no hay a quién avisar
-                    const estudiante = post.estudiante;
-                    if (estudiante) {
-                        // Notificación in-app al estudiante
-                        await tx.notificacion.create({
-                            data: {
-                                usuarioId: estudiante.usuario.id,
-                                titulo: resolucion.motivo === "CUPO_CUBIERTO" ? "Convocatoria concluida" : resolucion.titulo,
-                                mensaje: resolucion.notificacion,
-                                enlace: "/mis-postulaciones",
-                                tipo: "GENERAL"
-                            }
-                        });
-
-                        // Monotónico para estudiante
-                        await tx.$executeRaw`
-                            INSERT INTO "BandejaEstado" ("usuarioId", "revision", "updatedAt")
-                            VALUES (${estudiante.usuario.id}, 1, NOW())
-                            ON CONFLICT ("usuarioId")
-                            DO UPDATE SET "revision" = "BandejaEstado"."revision" + 1, "updatedAt" = NOW()
-                        `;
-
-                        // Encolar correo transaccional en Outbox
-                        const dedupKey = `${resolucion.prefijoOutbox}:${post.id}:${nuevaVersion}`;
-                        await tx.outboxEvento.create({
-                            data: {
-                                tipo: "CAMBIO_ESTATUS",
-                                postulacionId: post.id,
-                                destinatarioEmail: estudiante.usuario.correo,
-                                destinatarioNombre: `${estudiante.nombre} ${estudiante.apellidoPaterno}`,
-                                asunto: resolucion.asunto,
-                                titulo: resolucion.titulo,
-                                mensaje: resolucion.correo,
-                                enlace: "/mis-postulaciones",
-                                enlaceTexto: "Ver Mis Postulaciones",
-                                tipoColor: "WARNING",
-                                claveDeduplicacion: dedupKey,
-                                notBefore: ahora,
-                                estado: "PENDIENTE"
-                            }
-                        });
-                    }
-
-                    // Cancelar solicitudes de contacto pendientes huérfanas
-                    await tx.solicitudContacto.updateMany({
-                        where: {
-                            postulacionId: post.id,
-                            estatus: "PENDIENTE"
-                        },
-                        data: {
-                            estatus: "EXPIRADA",
-                            respondidaAt: ahora
-                        }
-                    });
+                    await resolverCandidaturaPorCierre(tx, { vacante, post, resolucion, ahora, respetarGracia: true });
                     procesadasEnEsteLote++;
                 }
 
