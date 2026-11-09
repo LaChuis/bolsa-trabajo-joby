@@ -119,6 +119,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-100 | 🟡 Medio | 0 | CTA | Al volver al paso 2 del registro, «Continuar» crea la cuenta sin mostrar el paso 3 | — | KAN-54 ✅ |
 | HZ-101 | 🟡 Medio | 0 | POS | En una vacante de estadía, el modal para postularse no cabe en la pantalla y no se desplaza | — | KAN-54 ✅ |
 | HZ-102 | ⚪ Bajo | 0 | CTA | El panel del estudiante falla una vez si su perfil llega al 100 % sin marcarse | — | KAN-51 ✅ |
+| HZ-103 | ⚪ Bajo | 3-4 | POS | El CV que genera Joby lleva el correo del estudiante, así que la empresa lo ve antes de seleccionarlo | ❓ PM | — |
 
 ---
 
@@ -1206,3 +1207,15 @@ cuando el PM lo pida (DEC-077).
     (`cv-upload/route.ts:299`, `cv-assistant/route.ts:182`). Si solo existe `GEMINI_API_KEY`, esa clave
     se manda a MiniMax (`cv-upload/route.ts:102`).
 - **Decisión:** DEC-060: interruptor para apagarlo; límite y correcciones al trabajarlo.
+
+### HZ-103 · El CV que genera Joby lleva el correo del estudiante, así que la empresa lo ve antes de seleccionarlo
+- **Severidad:** ⚪ Bajo · **Verificado en código** (2026-11-09, revisión de KAN-41)
+- **Evidencia:** el generador pone el correo de la cuenta en el PDF (`src/actions/cvGenerator.ts:87`) y, al
+  postular con ese CV, se copia en la postulación (`cv_url_snapshot`, `src/actions/postulaciones.ts:173`).
+  La empresa lo lee en el expediente aunque no haya seleccionado al estudiante.
+- **Impacto:** RN-POS-15 (DEC-037) dice que la empresa ve el correo solo al seleccionar, y el modal de
+  postular avisa «Si la empresa te selecciona, verá tu correo y tu teléfono». Viene de antes de KAN-41; el
+  teléfono no está en el CV.
+- **Pregunta al PM:** ¿se quita el correo del CV que genera Joby, o se acepta porque el estudiante lo eligió
+  al generarlo (como en un CV propio)?
+

@@ -363,8 +363,8 @@ El texto de `/configuracion` y el correo de baja describen este comportamiento.
   invitaciones de chat pendientes de esas postulaciones vencen.
 - Una postulación Seleccionada se conserva y la empresa recibe en su campana «La persona que seleccionaste
   para «…» ya no está disponible en Joby.», sin correo (RN-NOT-03). Desde KAN-41 no hay plazas que liberar
-  (DEC-024): la baja ya no lee ni borra asignaciones ni reabre vacantes. Una asignación antigua declinada o
-  vencida se queda como historial y la empresa no recibe aviso por ella.
+  (DEC-024): la baja y la desactivación ya no leen ni borran asignaciones ni reabren vacantes; las
+  asignaciones antiguas se quedan como historial.
 - En «Candidatos», la empresa ve las canceladas por la baja que ya tenía, con «El estudiante se dio de
   baja», y al estudiante como «Usuario no disponible». La que estaba en sus 5 minutos de gracia nunca le
   aparece.

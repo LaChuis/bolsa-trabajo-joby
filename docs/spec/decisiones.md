@@ -311,7 +311,7 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 - **Reglas afectadas:** RN-EMP-19, RN-EMP-04, RN-EMP-07, RN-EMP-09, RN-POS-10.
 
 ### DEC-024 · Se retira el sistema de plazas: "Seleccionada" es el final dentro de Joby
-- **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Vigente (documentada; implementación pendiente)
+- **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Vigente (implementada en KAN-41, 2026-11-09)
 - **Pregunta:** P-POS-01
 - **Decisión:** se retira la reserva de plazas (RESERVADA → CONFIRMADA / DECLINADA / VENCIDA, 3 días
   para confirmar). Cuando la empresa acepta a un candidato, la postulación queda **ACEPTADA
@@ -325,8 +325,9 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
   móvil no lo soporta y agrega estados, vencimientos y tareas automáticas al núcleo.
 - **Ajusta:** DEC-009 y DEC-011 ("si tenía plaza, se libera" → "si estaba seleccionado, se avisa a la
   empresa"); elimina el conflicto de reservas en la suspensión (DEC-026).
-- **Implementación:** por ahora solo se documenta. El refactor está pausado (DEC-001): el código se deja
-  de usar, no se borra. No hay usuarios en producción (2026-10-20), así que no hay datos que migrar.
+- **Implementación (KAN-41):** seleccionar ya no crea reservas, la vacante ya no tiene número de plazas y nadie
+  llama a confirmar, declinar, vencer reservas ni liberar plazas. El refactor está pausado (DEC-001): el código
+  se deja de usar, no se borra. No hay usuarios en producción (2026-10-20), así que no hay datos que migrar.
   La funcionalidad retirada queda descrita en `04-postulacion.md` §1.4.
 - **Origen:** introducida en el commit `9aae903` (2026-09-22) junto con el chat consentido.
 - **Alternativas descartadas:** mantener las plazas mostrándolas a ambos lados.

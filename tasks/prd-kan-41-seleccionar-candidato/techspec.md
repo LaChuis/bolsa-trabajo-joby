@@ -60,7 +60,7 @@ export const MENSAJES_PREDETERMINADOS: Partial<Record<EstatusPostulacion, string
 export function mensajeObligatorio(estatus: EstatusPostulacion): boolean;              // todo menos EN_REVISION y RECHAZADA
 
 // src/lib/postulaciones/contactoSeleccionado.ts
-export function puedeVerContacto(p: { esEmpresa: boolean; estatus: EstatusPostulacion; cuentaActiva: boolean }): boolean;
+export function puedeVerContacto(p: { esEmpresaDuena: boolean; empresaAprobada: boolean; estatus: EstatusPostulacion; estadoCuenta: EstadoCuenta | null | undefined }): boolean;
 ```
 
 ### Decisiones de diseño

@@ -261,7 +261,7 @@ Decisión: 🟢 Aprobada (DEC-041, modifica D-06) · Código: 🟠 Hoy desaparec
 - El filtro se aplica en la consulta, así los conteos y "Cargar más" coinciden.
 
 ### RN-POS-15 · Al seleccionar, la empresa ve el correo y el teléfono del estudiante
-Decisión: 🟢 Aprobada (DEC-037) · Código: ✅ Cumple (KAN-41: `Estudiante.telefono`, `contactoSeleccionado.ts`, expediente y modal de postular)
+Decisión: 🟢 Aprobada (DEC-037) · Código: ✅ Cumple (KAN-41: `Estudiante.telefono`, `contactoSeleccionado.ts`, expediente y modal de postular; solo empresa aprobada hasta el ticket 12. Salvedad: el CV que genera Joby lleva el correo, HZ-103 ❓)
 - **Dado** un candidato seleccionado
 - **Entonces** su expediente muestra a la empresa el correo de su cuenta y, si lo registró, su teléfono
 - Antes de seleccionar no los ve.
