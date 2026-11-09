@@ -61,7 +61,9 @@ export default function VacantesClient({
     const vacanteAEditar = vacantes.find((v) => v.id === editarId) ?? null
     const vacanteParaExtender = vacantes.find((v) => v.id === extenderId) ?? null
 
+    // RN-VAC-01: solo una empresa aprobada edita, extiende, reactiva, elimina o cierra (ticket 12 para los demás estados)
     const estaAprobada = estatusEmpresa === "APROBADA"
+    const puedeEditar = (v: VacanteEmpresaDTO) => estaAprobada && esEditableCompleta(v)
 
     const abrirCrearForm = () => {
         setEditarId(null)
@@ -173,7 +175,7 @@ export default function VacantesClient({
                             key={v.id}
                             className={`relative bg-white p-6 rounded-3xl border transition-all group ${clasesTarjetaVacanteEstatus(v.estatus)}`}
                         >
-                            {esEditableCompleta(v) && (
+                            {puedeEditar(v) && (
                                 <button
                                     type="button"
                                     onClick={() => abrirEditarForm(v.id)}
@@ -185,7 +187,7 @@ export default function VacantesClient({
                                 </button>
                             )}
                             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                                <div className={`space-y-1 min-w-0 flex-1 ${esEditableCompleta(v) ? "pr-10 md:pr-0" : ""}`}>
+                                <div className={`space-y-1 min-w-0 flex-1 ${puedeEditar(v) ? "pr-10 md:pr-0" : ""}`}>
                                     <div className="flex items-center gap-2 flex-wrap">
                                         <h3 className="text-xl font-black text-gray-800 group-hover:text-violet-600 transition-colors tracking-tight">
                                             {v.titulo}
@@ -222,7 +224,7 @@ export default function VacantesClient({
                                     </div>
                                 </div>
                                 <div className="flex flex-col gap-2 shrink-0 w-full md:w-auto">
-                                    {v.estatus === "VENCIDA" && (
+                                    {estaAprobada && v.estatus === "VENCIDA" && (
                                         <button
                                             type="button"
                                             onClick={() => setExtenderId(v.id)}
@@ -248,7 +250,7 @@ export default function VacantesClient({
                                         >
                                             Ver detalles
                                         </button>
-                                        {esEditableCompleta(v) && (
+                                        {puedeEditar(v) && (
                                             <button
                                                 type="button"
                                                 onClick={() => abrirEditarForm(v.id)}
@@ -286,10 +288,11 @@ export default function VacantesClient({
                     <DetalleVacanteModal
                         vacante={vacanteSeleccionada}
                         puedeCerrarVacante={estaAprobada}
+                        puedeGestionarVacante={estaAprobada}
                         onClose={() => setSeleccionadaId(null)}
                         onUpdate={recargar}
                         onExtender={
-                            vacanteSeleccionada.estatus === "VENCIDA"
+                            estaAprobada && vacanteSeleccionada.estatus === "VENCIDA"
                                 ? () => {
                                       setExtenderId(vacanteSeleccionada.id)
                                       setSeleccionadaId(null)

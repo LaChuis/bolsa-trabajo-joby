@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, expectTypeOf, it, vi } from "vitest";
 import { Prisma, type Empresa, type Postulacion, type Vacante } from "@prisma/client";
 import type { UsuarioAutenticadoDetallado } from "@/lib/auth/requireUser";
-import type { EstudianteParaSnapshot } from "@/lib/postulaciones/snapshot";
+import { construirSnapshotVacante, type EstudianteParaSnapshot } from "@/lib/postulaciones/snapshot";
+import { MENSAJE_CONDICIONES_CAMBIARON_AL_REACTIVAR } from "@/lib/vacanteCondiciones";
 
 type VacanteCompleta = Vacante & { empresa: Empresa & { usuario: { id: number; correo: string } } };
 type PostCompleta = Postulacion & { vacante: VacanteCompleta; estudiante: EstudianteParaSnapshot & { usuario: { id: number; correo: string } } };
@@ -101,7 +102,8 @@ function post(cambios: Partial<Postulacion> = {}): PostCompleta {
     return {
         id: 12, estudianteId: 42, vacanteId: 3, estatus: "ENVIADA", editableHasta: fecha, version: 1,
         primeraVistaAt: null, resueltaAt: null, canceladaAt: null, cv_url_snapshot: null,
-        perfil_snapshot: null, vacante_snapshot: null, motivoResolucion: null, createdAt: fecha, updatedAt: fecha,
+        // La copia de la vacante con la que se postuló (las mismas condiciones que la vacante de prueba)
+        perfil_snapshot: null, vacante_snapshot: construirSnapshotVacante(vacante), motivoResolucion: null, createdAt: fecha, updatedAt: fecha,
         ...cambios, vacante, estudiante: { ...estudiante, usuario: { id: 9, correo: cuentaEstudiante.correo } },
     };
 }
@@ -367,6 +369,37 @@ describe("contratos publicos de acciones", () => {
         usarEstudiante();
         expect(await cancelarPostulacionAction(12)).toEqual({ error: "Postulación no encontrada." });
         expect(await reactivarPostulacionAction(12)).toEqual({ error: "Postulación no encontrada." });
+    });
+});
+
+describe("RN-VAC-02 una vacante recibe postulaciones solo si está abierta, vigente y su empresa aprobada", () => {
+    const AVISO = { error: "Esta convocatoria ya no acepta postulaciones (cerrada, pausada o vencida)." };
+
+    it.each([
+        ["pausada", { estatus: "PAUSADA" }],
+        ["vencida por estatus", { estatus: "VENCIDA" }],
+        ["vencida por fecha, aún sin marcar", { fecha_limite: new Date("2020-01-01T00:00:00.000Z") }],
+        ["cerrada", { estatus: "CERRADA", procesoConcluidoAt: fecha, causaConclusion: "CANCELADA_EMPRESA" }],
+        ["de una empresa en correcciones", { empresa: { ...vacante.empresa, estatus_verificacion: "REQUIERE_CAMBIOS" } }],
+        ["de una empresa suspendida", { empresa: { ...vacante.empresa, estatus_verificacion: "SUSPENDIDA" } }],
+    ] satisfies [string, Partial<VacanteCompleta>][])("RN-VAC-02 rechaza postular a una vacante %s sin escribir nada", async (_caso, cambios) => {
+        usarEstudiante();
+        mocks.post.mockResolvedValue(null);
+        mocks.vacante.mockResolvedValue({ ...vacante, ...cambios });
+
+        expect(await postularVacanteAction(formulario())).toEqual(AVISO);
+        expect(mocks.transaction).not.toHaveBeenCalled();
+        expect(mocks.tx.postulacion.create).not.toHaveBeenCalled();
+    });
+
+    it("RN-VAC-02 si la vacante deja de recibir mientras tanto, la revisión con la vacante bloqueada la rechaza", async () => {
+        usarEstudiante();
+        mocks.post.mockResolvedValue(null);
+        mocks.tx.postulacion.findUnique.mockResolvedValue(null);
+        mocks.tx.vacante.findUnique.mockResolvedValue({ ...vacante, estatus: "PAUSADA" });
+
+        expect(await postularVacanteAction(formulario())).toEqual(AVISO);
+        expect(mocks.tx.postulacion.create).not.toHaveBeenCalled();
     });
 });
 
@@ -664,6 +697,33 @@ describe("mutaciones de estudiante", () => {
         expect(await accion(12)).toHaveProperty("error");
         expect(mocks.tx.postulacionEvento.create).not.toHaveBeenCalled();
         expect(mocks.tx.outboxEvento.updateMany).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        ["el sueldo", { sueldo_min: 8000 }],
+        ["el tipo de contrato", { tipo_contrato: "TIEMPO_COMPLETO" }],
+        ["la modalidad", { modalidad: "REMOTO" }],
+    ] satisfies [string, Partial<VacanteCompleta>][])("RN-VAC-09 si la empresa cambió %s mientras estaba cancelada, no reactiva: pide volver a postular", async (_campo, cambios) => {
+        usarEstudiante();
+        mocks.tx.postulacion.findUnique.mockResolvedValue(post({ estatus: "CANCELADA", editableHasta: new Date(Date.now() + 60000) }));
+        mocks.tx.vacante.findUnique.mockResolvedValue({ ...vacante, ...cambios });
+
+        expect(await reactivarPostulacionAction(12)).toEqual({ error: MENSAJE_CONDICIONES_CAMBIARON_AL_REACTIVAR });
+        expect(mocks.tx.postulacion.updateMany).not.toHaveBeenCalled();
+        expect(mocks.tx.outboxEvento.updateMany).not.toHaveBeenCalled();
+    });
+
+    it("RN-VAC-09 una postulación sin copia de la vacante tampoco se reactiva a ciegas", async () => {
+        usarEstudiante();
+        mocks.tx.postulacion.findUnique.mockResolvedValue(post({ estatus: "CANCELADA", editableHasta: new Date(Date.now() + 60000), vacante_snapshot: null }));
+        expect(await reactivarPostulacionAction(12)).toEqual({ error: MENSAJE_CONDICIONES_CAMBIARON_AL_REACTIVAR });
+    });
+
+    it("RN-VAC-09 un cambio de título o descripción no impide reactivar", async () => {
+        usarEstudiante();
+        mocks.tx.postulacion.findUnique.mockResolvedValue(post({ estatus: "CANCELADA", editableHasta: new Date(Date.now() + 60000) }));
+        mocks.tx.vacante.findUnique.mockResolvedValue({ ...vacante, titulo: "Prácticas de desarrollo", descripcion: "Otra descripción" });
+        expect(await reactivarPostulacionAction(12)).toMatchObject({ success: true });
     });
 
     it("reactivar no extiende gracia y no permite convocatoria suspendida", async () => {

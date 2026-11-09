@@ -5,7 +5,6 @@ import type { getSession } from "@/lib/session";
 import type { sendEmail } from "@/lib/mail";
 import type { getUsuarioAutenticado } from "@/lib/auth/requireUser";
 import type { revalidatePath } from "next/cache";
-import { encodeId } from "@/lib/hash";
 
 type EmpresaLeida = Pick<Empresa, "id" | "usuarioId" | "estatus_verificacion" | "updatedAt" | "rfc" | "razon_social" | "estado" | "municipio" | "contactoAutorizado"> & {
     constanciaFiscal: { resultado: "VALIDADA" };
@@ -93,6 +92,7 @@ const mocks = vi.hoisted(() => ({
     email: vi.fn<typeof sendEmail>(),
     revalidar: vi.fn<typeof revalidatePath>(),
     responder: vi.fn<(tx: unknown, vacante: unknown, ahora: Date) => Promise<number>>(),
+    historialEliminar: vi.fn<(db: unknown, vacantes: { id: number; empresaId: number }[]) => Promise<Map<number, string>>>(),
 }));
 
 vi.mock("@/lib/session", () => ({ getSession: mocks.session }));
@@ -103,6 +103,11 @@ vi.mock("@/lib/mail", () => ({ sendEmail: mocks.email }));
 vi.mock("@/lib/postulaciones/cierreVacante", async (importOriginal) => ({
     ...await importOriginal<typeof import("@/lib/postulaciones/cierreVacante")>(),
     responderPendientesAlCerrar: mocks.responder,
+}));
+// RN-VAC-08: la revisión de historial tiene sus propias pruebas (vacanteEliminacion.test.ts y la integración)
+vi.mock("@/lib/vacanteEliminacion", async (importOriginal) => ({
+    ...await importOriginal<typeof import("@/lib/vacanteEliminacion")>(),
+    historialQueImpideEliminar: mocks.historialEliminar,
 }));
 vi.mock("@/lib/prisma", () => ({ prisma: { empresa: {
     findUnique: vi.fn<(args: Prisma.EmpresaFindUniqueArgs) => Promise<null>>().mockResolvedValue(null),
@@ -143,8 +148,13 @@ import { cambiarEstatusVacanteAction, cerrarVacanteAction, crearVacanteAction, e
 import { aprobarEmpresa, enviarCambioDesdeAprobada, reactivarEmpresa, rechazarEmpresa, revisarConstanciaFiscal, solicitarCorreccion, suspenderEmpresa } from "./adminEmpresas";
 import { sincronizarVacantesVencidas } from "@/lib/vacanteEstatus.server";
 import { ErrorProcesoSeleccion } from "@/lib/postulaciones/transaccion";
+import { hoyEnChetumal, instanteDeFechaGuardada, sumarDias } from "@/lib/fechasChetumal";
+import { MOTIVO_HISTORIAL_RELACIONADO, MOTIVO_NOTIFICACIONES } from "@/lib/vacanteEliminacion";
+import { MENSAJE_CONDICIONES_FIJAS } from "@/lib/vacanteCondiciones";
 
 const fecha = new Date(2026, 5, 15, 12);
+/** Fecha de calendario a N días de hoy en Chetumal (RN-VAC-11: de mañana a 90 días). */
+const enDias = (dias: number) => sumarDias(hoyEnChetumal(), dias);
 const empresa: EmpresaLeida = { id: 19, usuarioId: 7, estatus_verificacion: "APROBADA", updatedAt: fecha,
     rfc: "AAA010101AAA", razon_social: "Empresa", estado: "Quintana Roo", municipio: "Chetumal",
     contactoAutorizado: true, constanciaFiscal: { resultado: "VALIDADA" } };
@@ -152,12 +162,13 @@ const vacante: Vacante = {
     id: 5, empresaId: 19, titulo: "Desarrollador", descripcion: "Una descripcion suficientemente detallada",
     tipo_contrato: "ESTADIA", modalidad: "PRESENCIAL", estado: "Quintana Roo", municipio: "Chetumal",
     horario: null, habilidades_req: ["React"], idiomas_req: [], sueldo_min: null, sueldo_max: null,
-    estatus: "ABIERTA", fecha_limite: new Date(2099, 5, 20), cerrada_en: null, numPosiciones: 4,
+    estatus: "ABIERTA", fecha_limite: instanteDeFechaGuardada(enDias(30)), cerrada_en: null, numPosiciones: 4,
     procesoConcluidoAt: null, causaConclusion: null, createdAt: fecha, updatedAt: fecha,
 };
 const datos = { titulo: vacante.titulo, descripcion: vacante.descripcion, tipo_contrato: vacante.tipo_contrato,
     modalidad: vacante.modalidad, estado: vacante.estado, municipio: vacante.municipio,
-    habilidades_req: vacante.habilidades_req, idiomas_req: [], fecha_limite: "2099-06-20" };
+    habilidades_req: vacante.habilidades_req, idiomas_req: [], horario: null, sueldo_min: null, sueldo_max: null,
+    fecha_limite: enDias(30) };
 
 beforeEach(() => {
     vi.resetAllMocks();
@@ -186,6 +197,7 @@ beforeEach(() => {
     mocks.notificaciones.mockResolvedValue(0);
     mocks.correos.mockResolvedValue(0);
     mocks.responder.mockResolvedValue(0);
+    mocks.historialEliminar.mockResolvedValue(new Map());
 });
 
 describe("Phase2 vacantes", () => {
@@ -248,17 +260,17 @@ describe("Phase2 vacantes", () => {
             vi.useRealTimers();
         }
     });
-    it("RN-VAC-04 al editar conserva la fecha guardada a las 05:00Z como la misma fecha", async () => {
-        mocks.vacante.mockResolvedValue({ ...vacante, fecha_limite: new Date("2099-06-20T05:00:00.000Z") });
+    it("RN-VAC-04 al editar guarda la fecha a las 00:00Z aunque la original estuviera a las 05:00Z", async () => {
+        mocks.vacante.mockResolvedValue({ ...vacante, fecha_limite: new Date(`${enDias(30)}T05:00:00.000Z`) });
         expect((await editarVacanteAction(5, datos)).success).toBe(true);
         expect(mocks.actualizarVacante).toHaveBeenCalledWith(expect.objectContaining({
-            data: expect.objectContaining({ fecha_limite: new Date("2099-06-20T00:00:00.000Z") }),
+            data: expect.objectContaining({ fecha_limite: new Date(`${enDias(30)}T00:00:00.000Z`) }),
         }));
     });
     it("exige fecha nueva cuando la original ya venció", async () => {
         mocks.vacante.mockResolvedValue({ ...vacante, fecha_limite: new Date(2020, 0, 1) });
         expect((await editarVacanteAction(5, { ...datos, fecha_limite: "2020-01-01" })).success).toBe(false);
-        expect((await editarVacanteAction(5, { ...datos, fecha_limite: "2099-07-01" })).success).toBe(true);
+        expect((await editarVacanteAction(5, { ...datos, fecha_limite: enDias(40) })).success).toBe(true);
         expect(mocks.actualizarVacante).toHaveBeenCalledTimes(1);
     });
     it("extender distingue vacío de inválido y rechaza fechas irreales", async () => {
@@ -268,7 +280,7 @@ describe("Phase2 vacantes", () => {
         });
         expect(await extenderVacanteAction(5, "2099-02-30")).toEqual({
             success: false,
-            error: expect.stringContaining("como mínimo mañana"),
+            error: "La fecha de cierre debe estar entre mañana y 90 días",
         });
         expect(mocks.actualizarVacante).not.toHaveBeenCalled();
     });
@@ -288,7 +300,7 @@ describe("Phase2 vacantes", () => {
     it("impide reapertura indirecta de procesos concluidos", async () => {
         mocks.vacante.mockResolvedValue({ ...vacante, estatus: "PAUSADA", procesoConcluidoAt: fecha });
         expect((await cambiarEstatusVacanteAction(5, "ABIERTA")).success).toBe(false);
-        expect((await extenderVacanteAction(5, "2099-07-20")).success).toBe(false);
+        expect((await extenderVacanteAction(5, enDias(40))).success).toBe(false);
         expect((await editarVacanteAction(5, datos)).success).toBe(false);
         expect(mocks.postulaciones).not.toHaveBeenCalled();
         expect(mocks.actualizarVacante).not.toHaveBeenCalled();
@@ -299,9 +311,8 @@ describe("Phase2 vacantes", () => {
         mocks.actualizarVacante.mockRejectedValue(new Error("Prisma SECRET"));
         expect((await editarVacanteAction(5, datos)).error).not.toContain("SECRET");
     });
-    it.each(["ABIERTA", "PAUSADA", "VENCIDA"] satisfies Vacante["estatus"][])("borrado permite %s sin historial despues de locks y conteos", async (estatus) => {
+    it.each(["ABIERTA", "PAUSADA", "VENCIDA"] satisfies Vacante["estatus"][])("RN-VAC-08 borrado permite %s sin historial con la revisión compartida después de los bloqueos", async (estatus) => {
         mocks.vacante.mockResolvedValue({ ...vacante, estatus });
-        mocks.ocupacion.mockResolvedValue(0);
         expect((await eliminarVacanteAction(5)).success).toBe(true);
         expect(mocks.raw.mock.calls.map(([sql]) => sql.join("?"))).toEqual([
             'SELECT id FROM "Empresa" WHERE id = ? FOR UPDATE',
@@ -309,54 +320,32 @@ describe("Phase2 vacantes", () => {
             'SELECT id FROM "Postulacion" WHERE "vacanteId" = ? ORDER BY id FOR UPDATE',
             'SELECT id FROM "AsignacionPlaza" WHERE "vacanteId" = ? ORDER BY id FOR UPDATE',
         ]);
-        for (const contador of [mocks.postulaciones, mocks.ocupacion, mocks.trabajos, mocks.publicaciones,
-            mocks.solicitudes, mocks.conversaciones]) {
-            expect(contador).toHaveBeenCalledWith({ where: { vacanteId: 5 } });
-            expect(contador.mock.invocationCallOrder[0]).toBeGreaterThan(mocks.raw.mock.invocationCallOrder[3]);
-            expect(contador.mock.invocationCallOrder[0]).toBeLessThan(mocks.eliminarVacante.mock.invocationCallOrder[0]);
-        }
+        // La misma revisión que usa la página para mostrar el botón, con la vacante ya bloqueada
+        expect(mocks.historialEliminar).toHaveBeenCalledWith(expect.anything(), [expect.objectContaining({ id: 5, empresaId: 19 })]);
+        expect(mocks.historialEliminar.mock.invocationCallOrder[0]).toBeGreaterThan(mocks.raw.mock.invocationCallOrder[3]);
+        expect(mocks.historialEliminar.mock.invocationCallOrder[0]).toBeLessThan(mocks.eliminarVacante.mock.invocationCallOrder[0]);
         expect(mocks.eliminarVacante).toHaveBeenCalledWith({ where: { id: 5, empresaId: 19,
             updatedAt: fecha, estatus, procesoConcluidoAt: null } });
         expect(mocks.outbox).not.toHaveBeenCalled();
     });
     it.each([
         { estatus: "CERRADA" }, { procesoConcluidoAt: fecha }, { causaConclusion: "CUPO_CUBIERTO" }, { cerrada_en: fecha },
-    ] satisfies Partial<Vacante>[])("borrado conserva historia de cierre %j", async (historia) => {
+    ] satisfies Partial<Vacante>[])("RN-VAC-08 borrado conserva historia de cierre %j", async (historia) => {
         mocks.vacante.mockResolvedValue({ ...vacante, ...historia });
         expect((await eliminarVacanteAction(5)).success).toBe(false);
+        expect(mocks.historialEliminar).not.toHaveBeenCalled();
         expect(mocks.eliminarVacante).not.toHaveBeenCalled();
         expect(mocks.outbox).not.toHaveBeenCalled();
         expect(mocks.revalidar).not.toHaveBeenCalled();
     });
-    it.each(["postulaciones", "ocupacion", "trabajos", "publicaciones", "solicitudes", "conversaciones",
-        "correos", "notificaciones"] as const)("borrado conserva cualquier referencia %s sin efectos", async (referencia) => {
-        mocks.ocupacion.mockResolvedValue(0);
-        mocks[referencia].mockResolvedValue(1);
-        expect((await eliminarVacanteAction(5)).success).toBe(false);
+    it.each([MOTIVO_HISTORIAL_RELACIONADO, MOTIVO_NOTIFICACIONES])("RN-VAC-08 con historial responde «%s» sin borrar", async (motivo) => {
+        mocks.historialEliminar.mockResolvedValue(new Map([[5, motivo]]));
+        expect(await eliminarVacanteAction(5)).toEqual({ success: false, error: motivo });
         expect(mocks.eliminarVacante).not.toHaveBeenCalled();
         expect(mocks.outbox).not.toHaveBeenCalled();
         expect(mocks.revalidar).not.toHaveBeenCalled();
-        if (referencia === "postulaciones" || referencia === "ocupacion") {
-            // Sin filtro de estatus: incluye canceladas, vencidas y revocadas.
-            expect(mocks[referencia]).toHaveBeenCalledWith({ where: { vacanteId: 5 } });
-        }
-        if (referencia !== "correos" && referencia !== "notificaciones") {
-            expect(mocks.correos).not.toHaveBeenCalled();
-            expect(mocks.notificaciones).not.toHaveBeenCalled();
-        }
-    });
-    it("referencias sin FK usan vacanteId JSON y enlaces exactos sin titulo ni estado", async () => {
-        mocks.ocupacion.mockResolvedValue(0);
-        expect((await eliminarVacanteAction(5)).success).toBe(true);
-        const enlaces = mocks.correos.mock.calls[0][0].where?.enlace;
-        expect(enlaces).toEqual({ in: expect.arrayContaining([`/empresa/candidatos/${encodeId(5)}`, "/vacantes/5"]) });
-        expect(mocks.correos.mock.calls[0][0].where).toEqual({ enlace: enlaces });
-        expect(mocks.notificaciones).toHaveBeenCalledWith({ where: { OR: [
-            { datos: { path: ["vacanteId"], equals: 5 } }, { enlace: enlaces },
-        ] } });
     });
     it("borrado CAS fallido no revalida ni omite correos", async () => {
-        mocks.ocupacion.mockResolvedValue(0);
         mocks.eliminarVacante.mockResolvedValue({ count: 0 });
         expect((await eliminarVacanteAction(5)).error).toContain("cambió");
         expect(mocks.outbox).not.toHaveBeenCalled();
@@ -395,6 +384,114 @@ describe("Phase2 vacantes", () => {
         expect((await cerrarVacanteAction(5)).error).toBe("Cuenta revocada");
         mocks.vacante.mockResolvedValue(null);
         expect((await cerrarVacanteAction(5)).success).toBe(false);
+        expect(mocks.actualizarVacante).not.toHaveBeenCalled();
+    });
+});
+
+describe("RN-VAC-01 solo una empresa aprobada gestiona vacantes (DEC-034, DEC-035)", () => {
+    it.each(["SIN_ENVIAR", "PENDIENTE", "REQUIERE_CAMBIOS", "RECHAZADA", "SUSPENDIDA"] as const)("RN-VAC-01 una empresa %s no edita ni elimina, y no llega a bloquear la vacante", async (estatus) => {
+        mocks.empresa.mockResolvedValue({ ...empresa, estatus_verificacion: estatus });
+
+        expect(await editarVacanteAction(5, { ...datos, titulo: "Título nuevo" })).toEqual({
+            success: false, error: "Solo las empresas verificadas pueden editar vacantes.",
+        });
+        expect(await eliminarVacanteAction(5)).toEqual({
+            success: false, error: "Solo las empresas verificadas pueden eliminar vacantes.",
+        });
+        expect(mocks.vacante).not.toHaveBeenCalled();
+        expect(mocks.actualizarVacante).not.toHaveBeenCalled();
+        expect(mocks.eliminarVacante).not.toHaveBeenCalled();
+        expect(mocks.historialEliminar).not.toHaveBeenCalled();
+        expect(mocks.revalidar).not.toHaveBeenCalled();
+    });
+
+    it("RN-VAC-01 publicar, reactivar, extender y cerrar dicen lo mismo a una empresa no aprobada; pausar sí puede", async () => {
+        mocks.empresa.mockResolvedValue({ ...empresa, estatus_verificacion: "SUSPENDIDA" });
+        expect((await crearVacanteAction(datos)).error).toBe("Solo las empresas verificadas pueden publicar vacantes.");
+        mocks.vacante.mockResolvedValue({ ...vacante, estatus: "PAUSADA" });
+        expect((await cambiarEstatusVacanteAction(5, "ABIERTA")).error).toBe("Solo las empresas verificadas pueden reactivar vacantes.");
+        expect((await extenderVacanteAction(5, enDias(10))).error).toBe("Solo las empresas verificadas pueden extender vacantes.");
+        expect((await cerrarVacanteAction(5)).error).toBe("Solo las empresas verificadas pueden cerrar vacantes.");
+        mocks.vacante.mockResolvedValue(vacante);
+        expect((await cambiarEstatusVacanteAction(5, "PAUSADA")).success).toBe(true);
+    });
+});
+
+describe("RN-VAC-09 con postulantes, las condiciones de la vacante no cambian (DEC-034)", () => {
+    const conPostulantes = () => mocks.postulaciones.mockResolvedValue(1);
+
+    it("RN-VAC-09 cuenta como postulantes todas las postulaciones menos las canceladas, con la vacante bloqueada", async () => {
+        expect((await editarVacanteAction(5, datos)).success).toBe(true);
+        expect(mocks.postulaciones).toHaveBeenCalledWith({ where: { vacanteId: 5, estatus: { not: "CANCELADA" } } });
+        expect(mocks.postulaciones.mock.invocationCallOrder[0]).toBeGreaterThan(mocks.raw.mock.invocationCallOrder[1]);
+    });
+
+    it.each([
+        ["sueldo_min", 8000], ["sueldo_max", 15000], ["modalidad", "REMOTO"], ["estado", "Yucatán"],
+        ["municipio", "Bacalar"], ["horario", "08:00 - 14:00"], ["tipo_contrato", "TIEMPO_COMPLETO"],
+    ] as const)("RN-VAC-09 rechaza cambiar %s sin escribir nada", async (campo, valor) => {
+        conPostulantes();
+        expect(await editarVacanteAction(5, { ...datos, titulo: "Título nuevo", [campo]: valor })).toEqual({
+            success: false, error: MENSAJE_CONDICIONES_FIJAS,
+        });
+        expect(mocks.actualizarVacante).not.toHaveBeenCalled();
+        expect(mocks.revalidar).not.toHaveBeenCalled();
+    });
+
+    it("RN-VAC-09 RN-VAC-11 sí guarda título, descripción, requisitos y fecha, y solo eso", async () => {
+        conPostulantes();
+        const cambios = { titulo: "Desarrollador Backend", descripcion: "Una descripción nueva y suficientemente detallada",
+            habilidades_req: ["Node.js"], idiomas_req: ["Inglés - B2"], fecha_limite: enDias(1) };
+
+        expect((await editarVacanteAction(5, { ...datos, ...cambios })).success).toBe(true);
+        const { data } = mocks.actualizarVacante.mock.calls[0][0];
+        expect(data).toEqual({ ...cambios, fecha_limite: instanteDeFechaGuardada(enDias(1)), numPosiciones: 4 });
+    });
+
+    it("RN-VAC-09 un horario guardado en otro formato no impide editar el título", async () => {
+        conPostulantes();
+        const horario = "Lunes a Viernes de 9:00 AM a 6:00 PM";
+        mocks.vacante.mockResolvedValue({ ...vacante, horario });
+        expect((await editarVacanteAction(5, { ...datos, horario, titulo: "Título nuevo" })).success).toBe(true);
+        expect(mocks.actualizarVacante.mock.calls[0][0].data).not.toHaveProperty("horario");
+    });
+
+    it("RN-VAC-09 si todas sus postulaciones están canceladas, se edita completa", async () => {
+        mocks.postulaciones.mockResolvedValue(0);
+        const condiciones = { sueldo_min: 8000, sueldo_max: 9000, modalidad: "REMOTO", estado: "Yucatán",
+            municipio: "Mérida", horario: "08:00 - 14:00", tipo_contrato: "TIEMPO_COMPLETO" } as const;
+
+        expect((await editarVacanteAction(5, { ...datos, ...condiciones })).success).toBe(true);
+        expect(mocks.actualizarVacante.mock.calls[0][0].data).toMatchObject(condiciones);
+    });
+});
+
+describe("RN-VAC-11 la fecha límite va de mañana a 90 días (DEC-032)", () => {
+    it("RN-VAC-11 crear, editar y extender aceptan mañana y el día 90, y rechazan hoy y el día 91", async () => {
+        for (const valida of [enDias(1), enDias(90)]) {
+            expect((await crearVacanteAction({ ...datos, fecha_limite: valida })).success).toBe(true);
+            expect((await editarVacanteAction(5, { ...datos, fecha_limite: valida })).success).toBe(true);
+            expect((await extenderVacanteAction(5, valida)).success).toBe(true);
+        }
+        for (const invalida of [enDias(0), enDias(91)]) {
+            expect((await crearVacanteAction({ ...datos, fecha_limite: invalida })).error).toContain("entre mañana y 90 días");
+            expect((await editarVacanteAction(5, { ...datos, fecha_limite: invalida })).error).toContain("entre mañana y 90 días");
+            expect((await extenderVacanteAction(5, invalida)).error).toBe("La fecha de cierre debe estar entre mañana y 90 días");
+        }
+        expect(mocks.crearVacante).toHaveBeenCalledTimes(2);
+        expect(mocks.actualizarVacante).toHaveBeenCalledTimes(4);
+    });
+
+    it("RN-VAC-11 al editar se puede acortar la fecha límite (PM, 2026-11-09)", async () => {
+        mocks.vacante.mockResolvedValue({ ...vacante, fecha_limite: instanteDeFechaGuardada(enDias(80)) });
+        expect((await editarVacanteAction(5, { ...datos, fecha_limite: enDias(1) })).success).toBe(true);
+        expect(mocks.actualizarVacante.mock.calls[0][0].data).toMatchObject({ fecha_limite: instanteDeFechaGuardada(enDias(1)) });
+    });
+
+    it("RN-VAC-11 una fecha guardada a más de 90 días no se acepta tal cual al editar", async () => {
+        const lejana = sumarDias(hoyEnChetumal(), 400);
+        mocks.vacante.mockResolvedValue({ ...vacante, fecha_limite: instanteDeFechaGuardada(lejana) });
+        expect((await editarVacanteAction(5, { ...datos, fecha_limite: lejana })).success).toBe(false);
         expect(mocks.actualizarVacante).not.toHaveBeenCalled();
     });
 });

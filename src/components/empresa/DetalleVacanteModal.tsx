@@ -48,6 +48,8 @@ interface DetalleVacanteModalProps {
     onExtender?: () => void
     /** RN-VAC-06: solo una empresa aprobada cierra vacantes (los permisos por estado son del ticket 12). */
     puedeCerrarVacante?: boolean
+    /** RN-VAC-01: solo una empresa aprobada reactiva, extiende o elimina vacantes. Pausar no lo exige. */
+    puedeGestionarVacante?: boolean
 }
 
 export default function DetalleVacanteModal({
@@ -56,6 +58,7 @@ export default function DetalleVacanteModal({
     onUpdate,
     onExtender,
     puedeCerrarVacante = false,
+    puedeGestionarVacante = false,
 }: DetalleVacanteModalProps) {
     const [isPending, setIsPending] = useState(false)
     const [confirmarEliminar, setConfirmarEliminar] = useState(false)
@@ -73,7 +76,9 @@ export default function DetalleVacanteModal({
     const concluida = Boolean(vacante.procesoConcluidoAt)
     // RN-VAC-06: también una vacante con la recepción cerrada sin concluir (el botón anterior) se puede cerrar
     const puedeCerrar = puedeCerrarVacante && !concluida
-    const puedeEliminar = !esCerrada && !concluida && !vacante.causaConclusion && !vacante.cerrada_en && vacante._count.postulaciones === 0
+    // RN-VAC-08: `eliminable` viene de la misma revisión que hace el servidor al eliminar
+    const puedeEliminar = puedeGestionarVacante && vacante.eliminable
+    const puedeReactivar = puedeGestionarVacante && esPausada && !concluida
 
     const handlePausar = async () => {
         if (!esAbierta || concluida || isPending) return
@@ -95,7 +100,7 @@ export default function DetalleVacanteModal({
     }
 
     const handleReactivar = async () => {
-        if (!esPausada || concluida || isPending) return
+        if (!puedeReactivar || isPending) return
         setIsPending(true)
         try {
             const res = await cambiarEstatusVacanteAction(vacante.id, "ABIERTA")
@@ -185,7 +190,9 @@ export default function DetalleVacanteModal({
                 </div>
                 {esVencida && !concluida && (
                     <p className="text-xs text-red-700 font-medium">
-                        La recepción venció. Puedes extenderla o continuar la selección de los candidatos recibidos.
+                        {puedeGestionarVacante
+                            ? "La recepción venció. Puedes extenderla o continuar la selección de los candidatos recibidos."
+                            : "La recepción venció. Puedes continuar la selección de los candidatos recibidos."}
                     </p>
                 )}
                 {esCerrada && !concluida && (
@@ -389,7 +396,7 @@ export default function DetalleVacanteModal({
                         Código QR
                     </Button>
 
-                    {esVencida && !concluida && onExtender && (
+                    {puedeGestionarVacante && esVencida && !concluida && onExtender && (
                         <Button
                             type="button"
                             onClick={onExtender}
@@ -413,7 +420,7 @@ export default function DetalleVacanteModal({
                         </Button>
                     )}
 
-                    {esPausada && !concluida && (
+                    {puedeReactivar && (
                         <Button
                             type="button"
                             onClick={handleReactivar}

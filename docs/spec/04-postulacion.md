@@ -110,7 +110,7 @@ Cómo funciona hoy (verificado 2026-10-20):
   llegan al total (`responderOfertaPlaza.ts:122-130`), y entonces el sistema rechaza al resto.
 - Declinar o dejar vencer la reserva **libera la plaza** y avisa a la empresa; la postulación sigue
   `ACEPTADA` ("Seleccionada").
-- Una vacante con postulaciones no se puede eliminar, solo cerrar (`vacantes.ts:452-466`).
+- Una vacante con postulaciones no se puede eliminar, solo cerrar (`vacanteEliminacion.ts`, RN-VAC-08).
 
 Al pasar a `ACEPTADA`, en una sola transacción (`seleccionarCandidato.ts:47-318`):
 1. Se crea una **reserva** (`RESERVADA`) que vence en **3 días**.
@@ -175,6 +175,8 @@ Dentro de los 5 minutos de gracia puede cancelar y reactivar; después no puede 
 se canceló con la baja o la desactivación de la cuenta no se reactiva ni se vuelve a enviar, aunque
 siguiera dentro de la gracia (`canceladaConLaCuenta`).
 La vacante aplica la misma regla en su botón (`estadoBotonPostular`, KAN-54).
+Desde KAN-40, si la empresa cambió las condiciones de la vacante mientras la postulación estaba cancelada,
+reactivarla se rechaza y el estudiante vuelve a postularse desde la vacante (RN-VAC-09).
 
 ### RN-POS-04 · El estudiante puede editar o cancelar su postulación solo durante 5 minutos
 Decisión: 🟢 Aprobada (DEC-038) · Código: ✅ Cumple (desde KAN-54 el botón de la vacante deja volver a postular dentro de la gracia, HZ-66)

@@ -6,9 +6,13 @@ const mocks = vi.hoisted(() => ({ findVacantes: vi.fn() }));
 vi.mock("@/lib/prisma", () => ({ prisma: { vacante: { findMany: mocks.findVacantes } } }));
 vi.mock("@/components/VacantesCarousel", () => ({ default: () => null }));
 
-import TVDisplayPage from "./page";
+import TVDisplayPage, { metadata } from "./page";
 
 describe("/tv (cartelera)", () => {
+    it("RN-VAC-03 la cartelera tampoco se indexa (PM, 2026-11-09)", () => {
+        expect(metadata.robots).toEqual({ index: false });
+    });
+
     beforeEach(() => {
         vi.clearAllMocks();
         mocks.findVacantes.mockResolvedValue([]);

@@ -24,13 +24,17 @@ import SelectorHabilidades from "@/components/empresa/SelectorHabilidades"
 import SelectorIdiomas from "@/components/empresa/SelectorIdiomas"
 import { separarHabilidadesEIdiomas } from "@/lib/habilidadesVacante"
 import {
+    getMaximaFechaCierreVacanteString,
     getMinimaFechaCierreVacanteString,
     textoCierrePostulaciones,
+    textoRangoFechaCierre,
     TEXTO_CIERRE_POSTULACIONES_SIN_FECHA,
 } from "@/lib/vacanteFechaLimite"
+import { avisoCondicionesFijas, condicionesDe, NOTA_CAMPO_BLOQUEADO } from "@/lib/vacanteCondiciones"
 import { esFechaCalendario } from "@/lib/fechasChetumal"
 import {
     vacanteFormSchema,
+    vacanteFormSchemaCondicionesFijas,
     parseSueldo,
     fechaLimiteParaFormulario,
     horarioRegex,
@@ -64,6 +68,13 @@ export default function FormularioVacante({ onSuccess, onCancel, vacanteAEditar 
     })
     const [errorRequisitos, setErrorRequisitos] = React.useState(false)
     const [confirmarGuardar, setConfirmarGuardar] = React.useState(false)
+    // RN-VAC-09: con postulantes (sin contar las canceladas) las condiciones quedan fijas
+    const postulantes = vacanteAEditar?.postulantes ?? 0
+    const condicionesFijas = postulantes > 0
+    // Un horario antiguo en otro formato no cabe en los campos de hora: se muestra tal cual
+    const horarioGuardadoLibre = condicionesFijas && vacanteAEditar?.horario && !horarioRegex.test(vacanteAEditar.horario)
+        ? vacanteAEditar.horario
+        : null
 
     const {
         register,
@@ -72,7 +83,8 @@ export default function FormularioVacante({ onSuccess, onCancel, vacanteAEditar 
         watch,
         formState: { errors, isSubmitting },
     } = useForm<VacanteFormValues>({
-        resolver: zodResolver(vacanteFormSchema),
+        // RN-VAC-09: las condiciones bloqueadas no se validan; se envían tal como están guardadas
+        resolver: zodResolver(condicionesFijas ? vacanteFormSchemaCondicionesFijas : vacanteFormSchema),
         defaultValues: {
             titulo: vacanteAEditar?.titulo || "",
             descripcion: vacanteAEditar?.descripcion || "",
@@ -106,23 +118,27 @@ export default function FormularioVacante({ onSuccess, onCancel, vacanteAEditar 
         const horario =
             horarioStr.trim() && horarioRegex.test(horarioStr) ? horarioStr : null
 
-        const sueldo_min = parseSueldo(data.sueldo_min)
-        const sueldo_max = parseSueldo(data.sueldo_max)
         const fecha_limite = data.fecha_limite.trim()
+        // RN-VAC-09: las condiciones fijas se envían tal como están guardadas
+        const condiciones = condicionesFijas && vacanteAEditar
+            ? condicionesDe(vacanteAEditar)
+            : {
+                tipo_contrato: data.tipo_contrato,
+                modalidad: data.modalidad,
+                estado: data.estado,
+                municipio: data.municipio,
+                horario,
+                sueldo_min: parseSueldo(data.sueldo_min),
+                sueldo_max: parseSueldo(data.sueldo_max),
+            }
 
         const datos = {
             titulo: data.titulo,
             descripcion: data.descripcion,
-            tipo_contrato: data.tipo_contrato,
-            modalidad: data.modalidad,
-            estado: data.estado,
-            municipio: data.municipio,
+            ...condiciones,
             habilidades_req: habilidadesSeleccionadas,
             idiomas_req: idiomasSeleccionados,
-            sueldo_min,
-            sueldo_max,
             numPosiciones: Number(data.numPosiciones) || 1,
-            horario,
             fecha_limite,
         }
 
@@ -163,23 +179,15 @@ export default function FormularioVacante({ onSuccess, onCancel, vacanteAEditar 
         )()
     }
 
-    const tienePostulaciones = (vacanteAEditar?._count?.postulaciones ?? 0) > 0
     const esEdicion = !!vacanteAEditar
 
     return (
         <div className="bg-white rounded-2xl border border-gray-100 shadow-lg overflow-hidden animate-in zoom-in-95 duration-300 max-h-[90vh] overflow-y-auto">
-            {/* Banner de Advertencia si está en edición y tiene postulantes */}
-            {vacanteAEditar && tienePostulaciones && (
-                <div className="bg-amber-50 border-b border-amber-200 p-4 flex items-start gap-3">
+            {/* RN-VAC-09 (DEC-034): con postulantes, qué queda fijo y qué hacer para cambiarlo */}
+            {condicionesFijas && (
+                <div role="note" className="bg-amber-50 border-b border-amber-200 p-4 flex items-start gap-3">
                     <AlertCircle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
-                    <div>
-                        <p className="text-sm font-bold text-amber-900">
-                            Vacante con postulaciones activas ({vacanteAEditar._count.postulaciones} alumnos)
-                        </p>
-                        <p className="text-xs text-amber-700 mt-0.5 leading-relaxed">
-                            Esta vacante ya tiene alumnos postulados. El tipo de contrato no se podrá modificar para proteger el estatus de los candidatos. Si modificas otros campos, asegúrate de que no afecte drásticamente las condiciones acordadas.
-                        </p>
-                    </div>
+                    <p className="text-xs text-amber-800 leading-relaxed">{avisoCondicionesFijas(postulantes)}</p>
                 </div>
             )}
 
@@ -258,7 +266,7 @@ export default function FormularioVacante({ onSuccess, onCancel, vacanteAEditar 
                                 </Label>
                                 <select
                                     id="vacante-tipo-contrato"
-                                    disabled={tienePostulaciones}
+                                    disabled={condicionesFijas}
                                     className={cn(
                                         "w-full rounded-lg border border-gray-300 bg-white p-2.5 text-sm focus:ring-2 focus:ring-violet-500 outline-none disabled:bg-gray-100 disabled:cursor-not-allowed",
                                         errors.tipo_contrato && "border-red-500"
@@ -270,11 +278,7 @@ export default function FormularioVacante({ onSuccess, onCancel, vacanteAEditar 
                                     <option value="MEDIO_TIEMPO">Medio Tiempo</option>
                                     <option value="TIEMPO_COMPLETO">Tiempo Completo</option>
                                 </select>
-                                {tienePostulaciones && (
-                                    <p className="text-[10px] text-amber-600 font-semibold mt-1">
-                                        Bloqueado por postulaciones activas.
-                                    </p>
-                                )}
+                                {condicionesFijas && <NotaBloqueado />}
                                 {errors.tipo_contrato && (
                                     <p className="text-xs text-red-500">{errors.tipo_contrato.message}</p>
                                 )}
@@ -285,8 +289,9 @@ export default function FormularioVacante({ onSuccess, onCancel, vacanteAEditar 
                                 </Label>
                                 <select
                                     id="vacante-modalidad"
+                                    disabled={condicionesFijas}
                                     className={cn(
-                                        "w-full rounded-lg border border-gray-300 bg-white p-2.5 text-sm focus:ring-2 focus:ring-violet-500 outline-none",
+                                        "w-full rounded-lg border border-gray-300 bg-white p-2.5 text-sm focus:ring-2 focus:ring-violet-500 outline-none disabled:bg-gray-100 disabled:cursor-not-allowed",
                                         errors.modalidad && "border-red-500"
                                     )}
                                     {...register("modalidad")}
@@ -296,6 +301,7 @@ export default function FormularioVacante({ onSuccess, onCancel, vacanteAEditar 
                                     <option value="HIBRIDO">Híbrido</option>
                                     <option value="REMOTO">Remoto</option>
                                 </select>
+                                {condicionesFijas && <NotaBloqueado />}
                                 {errors.modalidad && (
                                     <p className="text-xs text-red-500">{errors.modalidad.message}</p>
                                 )}
@@ -330,41 +336,57 @@ export default function FormularioVacante({ onSuccess, onCancel, vacanteAEditar 
                         </div>
 
                         <div className="rounded-xl border border-dashed border-gray-200 bg-white/80 p-4 space-y-3">
-                            <Label className="text-sm font-medium text-gray-700 flex items-center gap-2">
+                            <Label htmlFor="vacante-hora-entrada" className="text-sm font-medium text-gray-700 flex items-center gap-2">
                                 <Clock className="w-4 h-4 text-violet-600" />
                                 Rango de horario (entrada — salida)
                             </Label>
-                            <div className="flex flex-wrap items-center gap-3">
-                                <Input
-                                    type="time"
-                                    value={horaEntrada}
-                                    onChange={(e) => setHoraEntrada(e.target.value)}
-                                    className="flex-1 min-w-[120px]"
-                                />
-                                <span className="text-gray-400 text-sm font-medium">—</span>
-                                <Input
-                                    type="time"
-                                    value={horaSalida}
-                                    onChange={(e) => setHoraSalida(e.target.value)}
-                                    className="flex-1 min-w-[120px]"
-                                />
-                            </div>
-                            <p className="text-xs text-gray-500">
-                                Formato 24 h: {horaEntrada} a {horaSalida}
-                            </p>
+                            {horarioGuardadoLibre ? (
+                                <Input id="vacante-hora-entrada" value={horarioGuardadoLibre} disabled readOnly />
+                            ) : (
+                                <>
+                                    <div className="flex flex-wrap items-center gap-3">
+                                        <Input
+                                            id="vacante-hora-entrada"
+                                            type="time"
+                                            aria-label="Hora de entrada"
+                                            value={horaEntrada}
+                                            disabled={condicionesFijas}
+                                            onChange={(e) => setHoraEntrada(e.target.value)}
+                                            className="flex-1 min-w-[120px]"
+                                        />
+                                        <span className="text-gray-400 text-sm font-medium">—</span>
+                                        <Input
+                                            type="time"
+                                            aria-label="Hora de salida"
+                                            value={horaSalida}
+                                            disabled={condicionesFijas}
+                                            onChange={(e) => setHoraSalida(e.target.value)}
+                                            className="flex-1 min-w-[120px]"
+                                        />
+                                    </div>
+                                    <p className="text-xs text-gray-500">
+                                        Formato 24 h: {horaEntrada} a {horaSalida}
+                                    </p>
+                                </>
+                            )}
+                            {condicionesFijas && <NotaBloqueado />}
                         </div>
 
-                        <SelectorEstadoMunicipio
-                            className="grid grid-cols-1 sm:grid-cols-2 gap-4"
-                            contentClassName="z-[110]"
-                            align="start"
-                            estado={estadoActual}
-                            municipio={municipioActual}
-                            onEstadoChange={(e) => setValue("estado", e, { shouldValidate: true })}
-                            onMunicipioChange={(m) => setValue("municipio", m, { shouldValidate: true })}
-                            errorEstado={errors.estado?.message}
-                            errorMunicipio={errors.municipio?.message}
-                        />
+                        <div className="space-y-1.5">
+                            <SelectorEstadoMunicipio
+                                className="grid grid-cols-1 sm:grid-cols-2 gap-4"
+                                contentClassName="z-[110]"
+                                align="start"
+                                disabled={condicionesFijas}
+                                estado={estadoActual}
+                                municipio={municipioActual}
+                                onEstadoChange={(e) => setValue("estado", e, { shouldValidate: true })}
+                                onMunicipioChange={(m) => setValue("municipio", m, { shouldValidate: true })}
+                                errorEstado={errors.estado?.message}
+                                errorMunicipio={errors.municipio?.message}
+                            />
+                            {condicionesFijas && <NotaBloqueado />}
+                        </div>
                     </div>
 
                     <div className="bg-violet-50/40 p-5 rounded-2xl border border-violet-100 space-y-5">
@@ -385,6 +407,7 @@ export default function FormularioVacante({ onSuccess, onCancel, vacanteAEditar 
                                     min={0}
                                     step={1}
                                     placeholder="0"
+                                    disabled={condicionesFijas}
                                     {...register("sueldo_min")}
                                 />
                             </div>
@@ -398,23 +421,22 @@ export default function FormularioVacante({ onSuccess, onCancel, vacanteAEditar 
                                     min={0}
                                     step={1}
                                     placeholder="0"
+                                    disabled={condicionesFijas}
                                     {...register("sueldo_max")}
                                 />
                             </div>
+                            {condicionesFijas && <div className="sm:col-span-2"><NotaBloqueado /></div>}
                         </div>
                         <div className="space-y-1.5">
                             <Label htmlFor="vacante-fecha-limite" className="text-sm font-medium text-gray-700">
                                 Cierre de vacante *
                             </Label>
+                            {/* RN-VAC-11 (DEC-032): de mañana a 90 días, también al editar (se puede acortar) */}
                             <Input
                                 id="vacante-fecha-limite"
                                 type="date"
-                                min={(() => {
-                                    const minima = getMinimaFechaCierreVacanteString()
-                                    if (!vacanteAEditar?.fecha_limite) return minima
-                                    const original = fechaLimiteParaFormulario(vacanteAEditar.fecha_limite)
-                                    return original >= minima ? original : minima
-                                })()}
+                                min={getMinimaFechaCierreVacanteString()}
+                                max={getMaximaFechaCierreVacanteString()}
                                 className={cn(errors.fecha_limite && "border-red-500 focus-visible:ring-red-200")}
                                 {...register("fecha_limite")}
                             />
@@ -422,9 +444,7 @@ export default function FormularioVacante({ onSuccess, onCancel, vacanteAEditar 
                                 <p className="text-xs text-red-500">{errors.fecha_limite.message}</p>
                             )}
                             <p className="text-xs text-gray-600 font-medium">{avisoCierre}.</p>
-                            <p className="text-xs text-gray-500">
-                                Solo puedes elegir fechas a partir de mañana.
-                            </p>
+                            <p className="text-xs text-gray-500">{textoRangoFechaCierre()}</p>
                         </div>
                     </div>
                 </div>
@@ -502,4 +522,8 @@ export default function FormularioVacante({ onSuccess, onCancel, vacanteAEditar 
             </form>
         </div>
     )
+}
+
+function NotaBloqueado() {
+    return <p className="text-[11px] text-amber-700 font-semibold mt-1">{NOTA_CAMPO_BLOQUEADO}</p>
 }

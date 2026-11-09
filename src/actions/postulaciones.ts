@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { getUsuarioAutenticado } from "@/lib/auth/requireUser";
 import { revalidatePath } from "next/cache";
 import { esVisibleParaEstudiantes } from "@/lib/vacanteEstatus";
+import { condicionesCambiadas, MENSAJE_CONDICIONES_CAMBIARON_AL_REACTIVAR } from "@/lib/vacanteCondiciones";
 import { faltantesParaPostular, mensajeFaltaParaPostular } from "@/lib/perfilEstudiante";
 import { AVISO_CONFIRMAR_TRAMITES_ESTADIA, CAMPO_ACEPTA_TRAMITES_ESTADIA, esVacanteEstadiaProfesional } from "@/lib/avisoEstadia";
 import { construirSnapshotPerfil, construirSnapshotVacante } from "@/lib/postulaciones/snapshot";
@@ -392,6 +393,11 @@ export async function reactivarPostulacionAction(postulacionId: number): Promise
 
             if (vacante.procesoConcluidoAt !== null || !esVisibleParaEstudiantes(vacante)) {
                 return { error: "La convocatoria ya no acepta postulaciones." };
+            }
+
+            // RN-VAC-09: lo que reactiva debe coincidir con las condiciones a las que se postuló
+            if (condicionesCambiadas(postulacion.vacante_snapshot, vacante).length > 0) {
+                return { error: MENSAJE_CONDICIONES_CAMBIARON_AL_REACTIVAR };
             }
 
             const updated = await tx.postulacion.updateMany({

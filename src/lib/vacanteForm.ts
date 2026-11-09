@@ -2,6 +2,7 @@ import * as z from "zod";
 import {
   esFechaCierreVacanteValida,
   getMinimaFechaCierreVacanteString,
+  MENSAJE_FECHA_CIERRE_FUERA_DE_RANGO,
 } from "@/lib/vacanteFechaLimite";
 import { fechaGuardadaComoCalendario, type FechaCalendario } from "@/lib/fechasChetumal";
 
@@ -17,8 +18,7 @@ const sueldoTextoSchema = z
     message: "Ingresa un sueldo entero no negativo o deja el campo vacío.",
   });
 
-/** Alineado con `vacanteSchema` del servidor (mismos límites y mensajes clave). */
-export const vacanteFormSchema = z.object({
+const camposVacanteForm = z.object({
   titulo: z
     .string()
     .trim()
@@ -42,10 +42,16 @@ export const vacanteFormSchema = z.object({
   fecha_limite: z
     .string()
     .min(1, "Selecciona la fecha de cierre de la vacante")
-    .refine(esFechaCierreVacanteValida, {
-      message: "La fecha de cierre debe ser como mínimo mañana",
+    // RN-VAC-11: de mañana a 90 días, igual que el servidor
+    .refine((fecha) => esFechaCierreVacanteValida(fecha), {
+      message: MENSAJE_FECHA_CIERRE_FUERA_DE_RANGO,
     }),
-}).refine(
+});
+
+type CamposVacanteForm = z.infer<typeof camposVacanteForm>;
+
+/** Alineado con `vacanteSchema` del servidor (mismos límites y mensajes clave). */
+export const vacanteFormSchema = camposVacanteForm.refine(
   (data) => {
     const min = parseSueldo(data.sueldo_min);
     const max = parseSueldo(data.sueldo_max);
@@ -58,6 +64,23 @@ export const vacanteFormSchema = z.object({
 );
 
 export type VacanteFormValues = z.infer<typeof vacanteFormSchema>;
+
+/** Acepta el valor tal como llega, con el mismo tipo que el campo que reemplaza. */
+const sinValidar = <T,>() => z.custom<T>(() => true);
+
+/**
+ * RN-VAC-09: con postulantes, las condiciones están bloqueadas y se envían tal como están guardadas, así que
+ * no se validan, igual que en el servidor. Una vacante antigua sin estado ni municipio, o con un sueldo en
+ * otro formato, se puede editar igual.
+ */
+export const vacanteFormSchemaCondicionesFijas = camposVacanteForm.extend({
+  tipo_contrato: sinValidar<CamposVacanteForm["tipo_contrato"]>(),
+  modalidad: sinValidar<CamposVacanteForm["modalidad"]>(),
+  estado: sinValidar<string>(),
+  municipio: sinValidar<string>(),
+  sueldo_min: sinValidar<CamposVacanteForm["sueldo_min"]>(),
+  sueldo_max: sinValidar<CamposVacanteForm["sueldo_max"]>(),
+});
 
 /** Convierte el texto de un input numérico a número, o null si está vacío/no es finito. */
 export function parseSueldo(raw: string | undefined): number | null {

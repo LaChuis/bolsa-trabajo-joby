@@ -14,11 +14,11 @@ hallazgos (DEC-077). Se crearon en Jira (proyecto **KAN**) el 2026-10-30, de KAN
   es KAN-53 y el 29, KAN-54.
   No indican orden: el orden está en el [reparto](#reparto-por-sección).
 - **Sin fechas:** no hay fecha límite ni plan obligatorio (DEC-077).
-- **Estado (2026-11-05):** en `develop` están el 1 (MR !15), el 2 (!20), el 3 (!17), el 5 (!16), el 6 (!18),
-  el 7 (!21), el 27 (!22 y !23), el 20 (!25, !26 y !27), el 8 (!29), el 9 (!30), el 10 (!31), el 29 (!33) y
-  el 26 (!34).
+- **Estado (2026-11-06):** en `develop` están el 1 (MR !15), el 2 (!20), el 3 (!17), el 5 (!16), el 6 (!18),
+  el 7 (!21), el 27 (!22 y !23), el 20 (!25, !26 y !27), el 8 (!29), el 9 (!30), el 10 (!31), el 29 (!33),
+  el 26 (!34) y el 25 (!35).
   Están marcados con ✅ en su fila y como Finalizado en Jira. Sus pasos en producción van en el 28 (KAN-53);
-  el 29 y el 26 no cambiaron la base ni agregan pasos.
+  el 29, el 26 y el 25 no cambiaron la base ni agregan pasos.
 
 ## Cómo se escribe un ticket
 
@@ -82,7 +82,7 @@ En Jira cada ticket es un ticket normal (Historia o Tarea), sin subtareas. KAN t
 | Base y arquitectura (PM) | 1 ✅, 2 ✅ | 4, 5 ✅, 3 ✅, 28 (producción) | 18, 19 y, al final, 23 |
 | Cuentas | 6 ✅, 7 ✅ | 27 ✅, 20 ✅, 8 ✅, 9 ✅, 10 ✅, 29 ✅ | 24 |
 | Empresa | 13, 11 | 12 | 14, 22 |
-| Vacante y postulación | 25, 26 ✅ | 15, 16, 17 | 21 |
+| Vacante y postulación | 25 ✅, 26 ✅ | 15, 16, 17 | 21 |
 
 Si son tres personas, la fila de vacante y postulación la toma quien termine primero su primer bloque.
 
@@ -123,7 +123,7 @@ Si son tres personas, la fila de vacante y postulación la toma quien termine pr
 
 | # | Ticket | Reglas y decisiones | Hallazgos | Notas | Jira |
 |---|---|---|---|---|---|
-| 25 | [Vacante] Cerrar una vacante le da respuesta a todos sus candidatos | RN-VAC-06, RN-POS-10 · DEC-033, DEC-053, DEC-067 | HZ-27 (parte) | [Redactado completo](#tickets-redactados-completos) | KAN-50 |
+| 25 | [Vacante] Cerrar una vacante le da respuesta a todos sus candidatos | RN-VAC-06, RN-POS-10 · DEC-033, DEC-053, DEC-067 | HZ-27 (parte) | ✅ En `develop` (MR !35, 2026-11-06). [Redactado completo](#tickets-redactados-completos). «Cerrar vacante» responde a todos los pendientes en la misma transacción, también a los que siguen en su gracia. Sin cambios en la base; textos provisionales en Detalles por definir. Solo cierra una empresa aprobada hasta el 12 | KAN-50 |
 | 26 | [Postulación] Para postular solo se pide lo necesario | RN-POS-01, RN-POS-02, RN-POS-16 · DEC-039, DEC-044 | HZ-09, HZ-40, HZ-85, HZ-54 (texto de "Acerca de"), HZ-102 | ✅ En `develop` (MR !34, 2026-11-05). [Redactado completo](#tickets-redactados-completos). Incluye HZ-102, porque contar la experiencia del perfil en la barra lo haría más frecuente. Sin cambios en la base; textos provisionales en Detalles por definir | KAN-51 |
 | 15 | [Vacante] Crear, editar y eliminar vacantes con sus límites | RN-VAC-01, RN-VAC-02, RN-VAC-03, RN-VAC-08, RN-VAC-09, RN-VAC-11 | HZ-42, HZ-88 | Usa la hora de Chetumal del 2 y los permisos del 12 | KAN-40 |
 | 16 | [Postulación] Seleccionar a un candidato: sin reservas, sin chat y sin experiencias automáticas | RN-POS-08, RN-POS-09, RN-POS-11, RN-POS-13, RN-POS-15, RN-VAC-10 (retirada: su código se deja de usar, DEC-024) · DEC-024, DEC-037, DEC-065 | HZ-13, HZ-23, HZ-33, HZ-59, HZ-61, HZ-64, HZ-79, HZ-54 (correo con "EN_REVISION"), HZ-90 | Las plazas se dejan de usar, sin borrar su código (DEC-024). Agrega el teléfono del estudiante: cambia la base, con su migración | KAN-41 |
@@ -439,7 +439,7 @@ ticket los confirma con el PM antes de esa parte, y la respuesta se anota en el 
 | 12 | Tras un rechazo, ¿la empresa sigue viendo a sus candidatos y sus CV? ¿Sus vacantes pausadas pasan a Cerradas? En correcciones, ¿abrir un expediente lo marca "Vista"? |
 | 13 | Vigencia e intentos del código para cambiar el correo. Cuando el admin cambia el correo de una empresa: verificación, autorización y contraseña. Cómo pide una empresa aprobada cambiar sus datos de verificación. ¿El historial de la CSF va en una tabla propia o en la bitácora del 22? |
 | 14 | Ocultar los enlaces internos a empresas no aprobadas (muro, tarjetas de logro; DEC-027). HZ-49 solo se mitiga mientras `decodeId` acepte números. |
-| 15 | Texto del error para una fecha fuera de "mañana a 90 días". ¿`/tv` también lleva `noindex`? |
+| 15 | Texto del error para una fecha fuera de "mañana a 90 días". ¿`/tv` también lleva `noindex`? **Respuesta (PM, 2026-11-09):** `/tv` también lleva `noindex`, y al editar se puede acortar la fecha límite (HZ-88). **Provisionales (KAN-40):** «La fecha de cierre debe estar entre mañana y 90 días», «De mañana a 90 días (hasta el …).», el aviso con postulantes «Esta vacante ya tiene N postulantes. Para respetar las condiciones con las que se postularon, no puedes cambiar el sueldo, la modalidad, la ubicación, el horario ni el tipo de contrato. Si necesitas cambiarlas, cierra esta vacante y publica otra.», «Bloqueado: ya hay postulantes.», el rechazo del servidor «Esta vacante ya tiene postulantes: no puedes cambiar sueldo, modalidad, ubicación, horario ni tipo de contrato. Si necesitas cambiarlos, cierra la vacante y publica otra.» «Solo las empresas verificadas pueden publicar \| reactivar \| extender \| editar \| eliminar \| cerrar vacantes.», que reemplaza a los «Acceso Denegado: …», y, al reactivar una postulación cuya vacante cambió de condiciones, «La empresa cambió las condiciones de la vacante después de que cancelaste. Para enviarla de nuevo, vuelve a postularte desde la vacante y revisa las condiciones nuevas.» |
 | 16 | Dónde va el campo de teléfono del estudiante en su perfil y qué formato acepta. Título del aviso de selección en la campana. |
 | 17 | Etiqueta de los mensajes de Joby en la tarjeta. ¿Se borran los CV que ya nadie usa? (El texto del botón para una postulación cancelada pasó al 29.) |
 | 18 | En la campana de la empresa, ¿"no ha visto" es "sigue en Enviada" o "no vista en la campana"? En el resumen diario, ¿"nueva" es la que terminó sus 5 minutos desde la corrida anterior? ¿Los correos de experiencias se quitan o se quedan (DEC-058)? ¿Un admin desactivado sigue recibiendo correos? |

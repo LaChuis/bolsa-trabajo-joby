@@ -107,3 +107,19 @@ describe("POST /api/v1/postulaciones (RN-POS-16)", () => {
         expect(formularioEnviado().get("aceptaTramitesEstadia")).toBe("true");
     });
 });
+
+describe("POST /api/v1/postulaciones (RN-VAC-02)", () => {
+    it("RN-VAC-02 la app recibe el mismo rechazo de la web cuando la vacante ya no recibe postulaciones", async () => {
+        const rechazo = { error: "Esta convocatoria ya no acepta postulaciones (cerrada, pausada o vencida)." };
+        mocks.postular.mockResolvedValue(rechazo);
+
+        const respuesta = await POST(new Request("http://localhost/api/v1/postulaciones", {
+            method: "POST", headers: { "content-type": "application/json" },
+            body: JSON.stringify({ vacanteId: 3, opcionCV: "perfil" }),
+        }));
+
+        expect(respuesta.status).toBe(400);
+        expect(await respuesta.json()).toEqual(rechazo);
+        expect((mocks.postular.mock.calls[0][0] as FormData).get("vacanteId")).toBe("3");
+    });
+});
