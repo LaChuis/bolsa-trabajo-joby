@@ -98,6 +98,8 @@ import { suspenderEmpresa, reactivarEmpresa } from "@/actions/adminEmpresas";
 import { suspenderCuentaEstudiante } from "@/actions/perfil/cuenta";
 import { procesarLoteCierreVacante } from "@/lib/trabajos/procesarCierreVacante";
 import { procesarOutboxEventos } from "@/lib/notificaciones/outboxProcessor";
+import { vacantesEliminables, MOTIVO_HISTORIAL_RELACIONADO } from "@/lib/vacanteEliminacion";
+import { MENSAJE_CONDICIONES_FIJAS } from "@/lib/vacanteCondiciones";
 
 if (!runtime.url) expect(runtime.client).toBeUndefined();
 
@@ -868,6 +870,97 @@ suite("Phase2/Phase3 PostgreSQL real: locks, CAS, worker and outbox", () => {
         expect(await prisma.vacante.findUniqueOrThrow({ where: { id: f.vacancy.id } })).toMatchObject({ estatus: "CERRADA", procesoConcluidoAt: conclusion.procesoConcluidoAt, causaConclusion: "CANCELADA_EMPRESA" });
         expect(await prisma.trabajoCierre.count({ where: { vacanteId: f.vacancy.id } })).toBe(0);
         expect(await procesarLoteCierreVacante()).toEqual({ procesados: 0, finalizado: false });
+    });
+
+    // KAN-40: un estudiante sin postulación en la vacante del fixture, para postular desde cero
+    async function withoutApplication(f: Fixture) {
+        await prisma.postulacion.delete({ where: { id: f.posts[0].id } });
+        return f;
+    }
+    const edit = (f: Fixture, changes: Record<string, unknown>) => as(f.company.id, () => editarVacanteAction(f.vacancy.id, { ...editData(f, f.vacancy.numPosiciones), ...changes }));
+
+    it("RN-VAC-09 with an applicant the conditions stay fixed, the rest is saved, and once every application is cancelled everything can change", async () => {
+        const f = await fixture(1, 1);
+        const before = await prisma.vacante.findUniqueOrThrow({ where: { id: f.vacancy.id } });
+
+        for (const changes of [{ sueldo_min: 9000 }, { modalidad: "PRESENCIAL" }, { municipio: "Bacalar" }, { horario: "08:00 - 14:00" }, { tipo_contrato: "TIEMPO_COMPLETO" }]) {
+            expect(await edit(f, { titulo: "Changed title", ...changes })).toEqual({ success: false, error: MENSAJE_CONDICIONES_FIJAS });
+        }
+        expect(await prisma.vacante.findUniqueOrThrow({ where: { id: f.vacancy.id } })).toEqual(before);
+
+        const nuevaFecha = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10);
+        expect(await edit(f, { titulo: "Changed title", descripcion: "A changed description that is long enough.", fecha_limite: nuevaFecha })).toMatchObject({ success: true });
+        expect(await prisma.vacante.findUniqueOrThrow({ where: { id: f.vacancy.id } })).toMatchObject({
+            titulo: "Changed title", modalidad: before.modalidad, sueldo_min: before.sueldo_min, tipo_contrato: before.tipo_contrato,
+            fecha_limite: new Date(`${nuevaFecha}T00:00:00.000Z`),
+        });
+
+        // El postulante cancela dentro de sus 5 minutos: ya no fija las condiciones
+        await prisma.postulacion.update({ where: { id: f.posts[0].id }, data: { editableHasta: new Date(Date.now() + 60000) } });
+        expect(await as(f.students[0].id, () => cancelarPostulacionAction(f.posts[0].id))).toMatchObject({ success: true });
+        expect(await edit(f, { sueldo_min: 9000, modalidad: "PRESENCIAL" })).toMatchObject({ success: true });
+        expect(await prisma.vacante.findUniqueOrThrow({ where: { id: f.vacancy.id } })).toMatchObject({ sueldo_min: 9000, modalidad: "PRESENCIAL" });
+    });
+
+    it("RN-VAC-09 applying while the company changes conditions: the applicant's copy always matches the vacancy", async () => {
+        const f = await withoutApplication(await fixture(1, 1));
+        const [applied, edited] = await overlap<{ success?: boolean; error?: string }>(f.empresaId, [() => apply(f), () => edit(f, { sueldo_min: 9999 })]);
+        expect(applied.success).toBe(true);
+        const post = await prisma.postulacion.findFirstOrThrow({ where: { vacanteId: f.vacancy.id, estudianteId: f.students[0].estudiante!.id } });
+        const vacancy = await prisma.vacante.findUniqueOrThrow({ where: { id: f.vacancy.id } });
+        // Si la edición entró antes, la postulación ve el sueldo nuevo; si entró después, se rechazó
+        expect((post.vacante_snapshot as { sueldo_min: number | null }).sueldo_min).toBe(vacancy.sueldo_min);
+        expect(vacancy.sueldo_min).toBe(edited.success ? 9999 : null);
+        if (!edited.success) expect(edited.error).toBe(MENSAJE_CONDICIONES_FIJAS);
+    });
+
+    it("RN-VAC-01 a company under corrections or suspended can neither edit nor delete its vacancies", async () => {
+        const f = await fixture(1, 0);
+        for (const estatus of ["REQUIERE_CAMBIOS", "SUSPENDIDA"] as const) {
+            await prisma.empresa.update({ where: { id: f.empresaId }, data: { estatus_verificacion: estatus } });
+            expect(await edit(f, { titulo: "Changed title" })).toEqual({ success: false, error: "Solo las empresas verificadas pueden editar vacantes." });
+            expect(await as(f.company.id, () => eliminarVacanteAction(f.vacancy.id))).toEqual({ success: false, error: "Solo las empresas verificadas pueden eliminar vacantes." });
+        }
+        expect(await prisma.vacante.findUniqueOrThrow({ where: { id: f.vacancy.id } })).toMatchObject({ titulo: f.vacancy.titulo });
+    });
+
+    it("RN-VAC-08 a vacancy attached to a community post is neither offered nor deleted; one without history is", async () => {
+        const f = await fixture(1, 0);
+        const clean = await prisma.vacante.create({ data: {
+            empresaId: f.empresaId, titulo: "Clean test vacancy", descripcion: "Artificial integration fixture only.",
+            tipo_contrato: "ESTADIA", modalidad: "REMOTO", estado: "Quintana Roo", municipio: "Chetumal",
+            habilidades_req: ["TypeScript"], idiomas_req: [], fecha_limite: new Date(Date.now() + 30 * 86400000),
+        } });
+        vacancies.push(clean.id);
+        await prisma.publicacion.create({ data: { empresaId: f.empresaId, contenido: "Artificial post with a vacancy", vacanteId: f.vacancy.id } });
+
+        const listed = await prisma.vacante.findMany({ where: { id: { in: [f.vacancy.id, clean.id] } } });
+        expect(await vacantesEliminables(prisma, listed)).toEqual(new Set([clean.id]));
+        expect(await as(f.company.id, () => eliminarVacanteAction(f.vacancy.id))).toEqual({ success: false, error: MOTIVO_HISTORIAL_RELACIONADO });
+        expect(await prisma.vacante.count({ where: { id: f.vacancy.id } })).toBe(1);
+        expect(await as(f.company.id, () => eliminarVacanteAction(clean.id))).toMatchObject({ success: true });
+        expect(await prisma.vacante.count({ where: { id: clean.id } })).toBe(0);
+    });
+
+    it("RN-VAC-02 applying to a paused, expired or closed vacancy, or to one of a company that is not approved, is rejected", async () => {
+        const f = await withoutApplication(await fixture(1, 1));
+        const open = { estatus: "ABIERTA" as const, fecha_limite: f.vacancy.fecha_limite, procesoConcluidoAt: null, causaConclusion: null };
+        const cases: Array<[string, () => Promise<unknown>]> = [
+            ["paused", () => prisma.vacante.update({ where: { id: f.vacancy.id }, data: { estatus: "PAUSADA" } })],
+            ["expired", () => prisma.vacante.update({ where: { id: f.vacancy.id }, data: { fecha_limite: new Date("2020-01-01T00:00:00.000Z") } })],
+            ["closed", () => prisma.vacante.update({ where: { id: f.vacancy.id }, data: { estatus: "CERRADA", procesoConcluidoAt: new Date(), causaConclusion: "CANCELADA_EMPRESA" } })],
+            ["company under corrections", () => prisma.empresa.update({ where: { id: f.empresaId }, data: { estatus_verificacion: "REQUIERE_CAMBIOS" } })],
+            ["company suspended", () => prisma.empresa.update({ where: { id: f.empresaId }, data: { estatus_verificacion: "SUSPENDIDA" } })],
+        ];
+        for (const [, prepare] of cases) {
+            await prepare();
+            expect(await apply(f)).toEqual({ error: "Esta convocatoria ya no acepta postulaciones (cerrada, pausada o vencida)." });
+            await prisma.vacante.update({ where: { id: f.vacancy.id }, data: open });
+            await prisma.empresa.update({ where: { id: f.empresaId }, data: { estatus_verificacion: "APROBADA" } });
+        }
+        expect(await prisma.postulacion.count({ where: { vacanteId: f.vacancy.id } })).toBe(0);
+        // Abierta, vigente y de empresa aprobada sí recibe
+        expect((await apply(f)).success).toBe(true);
     });
 
     it("physical vacancy deletion versus selection rejects deletion and retains all history and outboxes", async () => {

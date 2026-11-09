@@ -8,6 +8,8 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
     title: "Joby TV | Cartelera de Vacantes",
     description: "Visualizador para Smart TV y pantallas públicas de las vacantes activas en Joby",
+    // RN-VAC-03: muestra las mismas vacantes que el catálogo, así que tampoco se indexa (PM, 2026-11-09)
+    robots: { index: false },
 };
 
 export default async function TVDisplayPage() {

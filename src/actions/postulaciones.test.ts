@@ -370,6 +370,37 @@ describe("contratos publicos de acciones", () => {
     });
 });
 
+describe("RN-VAC-02 una vacante recibe postulaciones solo si está abierta, vigente y su empresa aprobada", () => {
+    const AVISO = { error: "Esta convocatoria ya no acepta postulaciones (cerrada, pausada o vencida)." };
+
+    it.each([
+        ["pausada", { estatus: "PAUSADA" }],
+        ["vencida por estatus", { estatus: "VENCIDA" }],
+        ["vencida por fecha, aún sin marcar", { fecha_limite: new Date("2020-01-01T00:00:00.000Z") }],
+        ["cerrada", { estatus: "CERRADA", procesoConcluidoAt: fecha, causaConclusion: "CANCELADA_EMPRESA" }],
+        ["de una empresa en correcciones", { empresa: { ...vacante.empresa, estatus_verificacion: "REQUIERE_CAMBIOS" } }],
+        ["de una empresa suspendida", { empresa: { ...vacante.empresa, estatus_verificacion: "SUSPENDIDA" } }],
+    ] satisfies [string, Partial<VacanteCompleta>][])("RN-VAC-02 rechaza postular a una vacante %s sin escribir nada", async (_caso, cambios) => {
+        usarEstudiante();
+        mocks.post.mockResolvedValue(null);
+        mocks.vacante.mockResolvedValue({ ...vacante, ...cambios });
+
+        expect(await postularVacanteAction(formulario())).toEqual(AVISO);
+        expect(mocks.transaction).not.toHaveBeenCalled();
+        expect(mocks.tx.postulacion.create).not.toHaveBeenCalled();
+    });
+
+    it("RN-VAC-02 si la vacante deja de recibir mientras tanto, la revisión con la vacante bloqueada la rechaza", async () => {
+        usarEstudiante();
+        mocks.post.mockResolvedValue(null);
+        mocks.tx.postulacion.findUnique.mockResolvedValue(null);
+        mocks.tx.vacante.findUnique.mockResolvedValue({ ...vacante, estatus: "PAUSADA" });
+
+        expect(await postularVacanteAction(formulario())).toEqual(AVISO);
+        expect(mocks.tx.postulacion.create).not.toHaveBeenCalled();
+    });
+});
+
 describe("mutaciones de estudiante", () => {
     it.each(["crear", "editar"] as const)("bloquea %s en ABIERTA concluida antes de leer CV o escribir", async (operacion) => {
         usarEstudiante();

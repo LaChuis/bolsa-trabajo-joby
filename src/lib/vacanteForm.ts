@@ -2,6 +2,7 @@ import * as z from "zod";
 import {
   esFechaCierreVacanteValida,
   getMinimaFechaCierreVacanteString,
+  MENSAJE_FECHA_CIERRE_FUERA_DE_RANGO,
 } from "@/lib/vacanteFechaLimite";
 import { fechaGuardadaComoCalendario, type FechaCalendario } from "@/lib/fechasChetumal";
 
@@ -42,8 +43,9 @@ export const vacanteFormSchema = z.object({
   fecha_limite: z
     .string()
     .min(1, "Selecciona la fecha de cierre de la vacante")
-    .refine(esFechaCierreVacanteValida, {
-      message: "La fecha de cierre debe ser como mínimo mañana",
+    // RN-VAC-11: de mañana a 90 días, igual que el servidor
+    .refine((fecha) => esFechaCierreVacanteValida(fecha), {
+      message: MENSAJE_FECHA_CIERRE_FUERA_DE_RANGO,
     }),
 }).refine(
   (data) => {

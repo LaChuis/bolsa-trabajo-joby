@@ -10,9 +10,13 @@ vi.mock("@/lib/prisma", () => ({
     prisma: { vacante: { count: mocks.contarVacantes, findMany: mocks.findVacantes } },
 }));
 
-import VacantesPublicasPage from "./page";
+import VacantesPublicasPage, { metadata } from "./page";
 
 describe("/vacantes (lista pública)", () => {
+    it("RN-VAC-03 el catálogo pide a los buscadores no indexarlo (noindex)", () => {
+        expect(metadata.robots).toEqual({ index: false });
+    });
+
     beforeEach(() => {
         vi.clearAllMocks();
         mocks.contarVacantes.mockResolvedValue(0);

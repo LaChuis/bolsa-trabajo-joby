@@ -1,7 +1,9 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import {
   getMinimaFechaCierreVacanteString,
+  getMaximaFechaCierreVacanteString,
   esFechaCierreVacanteValida,
+  textoRangoFechaCierre,
   fechaLimiteParaGuardar,
   textoCierrePostulaciones,
 } from "./vacanteFechaLimite";
@@ -58,8 +60,8 @@ describe("vacanteFechaLimite", () => {
       expect(esFechaCierreVacanteValida("2026-06-16")).toBe(true);
     });
 
-    it("acepta una fecha futura lejana", () => {
-      expect(esFechaCierreVacanteValida("2026-12-31")).toBe(true);
+    it("RN-VAC-11 rechaza una fecha a más de 90 días", () => {
+      expect(esFechaCierreVacanteValida("2026-12-31")).toBe(false);
     });
 
     it("rechaza hoy", () => {
@@ -85,8 +87,30 @@ describe("vacanteFechaLimite", () => {
       },
     );
 
-    it("acepta el 29 de febrero de un año bisiesto futuro", () => {
+    it("acepta el 29 de febrero de un año bisiesto", () => {
+      vi.setSystemTime(new Date("2028-02-01T17:00:00.000Z"));
       expect(esFechaCierreVacanteValida("2028-02-29")).toBe(true);
+    });
+  });
+
+  describe("RN-VAC-11 de mañana a 90 días (DEC-032)", () => {
+    it("acepta mañana y el día 90; rechaza hoy y el día 91", () => {
+      expect(getMaximaFechaCierreVacanteString()).toBe("2026-09-13");
+      expect(esFechaCierreVacanteValida("2026-06-16")).toBe(true);
+      expect(esFechaCierreVacanteValida("2026-09-13")).toBe(true);
+      expect(esFechaCierreVacanteValida("2026-06-15")).toBe(false);
+      expect(esFechaCierreVacanteValida("2026-09-14")).toBe(false);
+    });
+
+    it("cuenta los 90 días desde hoy en Chetumal, no en UTC", () => {
+      vi.setSystemTime(new Date("2026-11-04T01:00:00.000Z")); // 3 nov, 20:00 en Chetumal; 4 nov en UTC
+      expect(getMaximaFechaCierreVacanteString()).toBe("2027-02-01");
+      expect(esFechaCierreVacanteValida("2027-02-01")).toBe(true);
+      expect(esFechaCierreVacanteValida("2027-02-02")).toBe(false);
+    });
+
+    it("el texto de ayuda dice el rango y la fecha máxima", () => {
+      expect(textoRangoFechaCierre()).toBe("De mañana a 90 días (hasta el 13 de septiembre).");
     });
   });
 

@@ -44,9 +44,11 @@ const vacante: VacanteItemConPostulaciones = {
     procesoConcluidoAt: null,
     causaConclusion: null,
     createdAt: new Date("2026-10-01T12:00:00Z"),
-    _count: { postulaciones: 0 },
+    postulantes: 0,
+    eliminable: true,
 };
-const callbacks = { onClose: mocks.onClose, onUpdate: mocks.onUpdate, onExtender: mocks.onExtender, puedeCerrarVacante: true };
+const callbacks = { onClose: mocks.onClose, onUpdate: mocks.onUpdate, onExtender: mocks.onExtender,
+    puedeCerrarVacante: true, puedeGestionarVacante: true };
 const estatus: VacanteItemConPostulaciones["estatus"][] = ["ABIERTA", "PAUSADA", "VENCIDA", "CERRADA"];
 
 beforeEach(() => {
@@ -58,7 +60,8 @@ beforeEach(() => {
 
 describe("DetalleVacanteModal", () => {
     it.each(estatus)("RN-VAC-06 una vacante %s sin concluir tiene Pausar o Reactivar y Cerrar vacante, sin Cerrar recepción", (estado) => {
-        render(<DetalleVacanteModal vacante={{ ...vacante, estatus: estado }} {...callbacks} />);
+        // `eliminable` lo calcula la página con la revisión del servidor: una vacante CERRADA nunca lo es
+        render(<DetalleVacanteModal vacante={{ ...vacante, estatus: estado, eliminable: estado !== "CERRADA" }} {...callbacks} />);
         expect(screen.queryByRole("button", { name: "Pausar" }) !== null).toBe(estado === "ABIERTA");
         expect(screen.queryByRole("button", { name: "Reactivar" }) !== null).toBe(estado === "PAUSADA");
         expect(screen.queryByRole("button", { name: "Extender convocatoria" }) !== null).toBe(estado === "VENCIDA");
@@ -69,7 +72,7 @@ describe("DetalleVacanteModal", () => {
     });
 
     it.each(estatus)("bloquea cambios y borrado con conclusion formal aunque el estatus sea %s", (estado) => {
-        render(<DetalleVacanteModal vacante={{ ...vacante, estatus: estado, procesoConcluidoAt: new Date() }} {...callbacks} />);
+        render(<DetalleVacanteModal vacante={{ ...vacante, estatus: estado, procesoConcluidoAt: new Date(), eliminable: false }} {...callbacks} />);
         for (const name of ["Pausar", "Reactivar", "Extender convocatoria", "Eliminar Vacante", "Cerrar vacante"]) {
             expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
         }
@@ -94,14 +97,32 @@ describe("DetalleVacanteModal", () => {
         expect(screen.getByText("Sueldo no mostrado")).toBeInTheDocument();
     });
 
-    it.each([
-        { _count: { postulaciones: 1 } },
-        { causaConclusion: "CANCELADA_EMPRESA" },
-        { cerrada_en: new Date("2026-10-02T12:00:00Z") },
-    ])("oculta borrado cuando hay historial visible %j", (historial) => {
-        render(<DetalleVacanteModal vacante={{ ...vacante, ...historial }} {...callbacks} />);
+    it("RN-VAC-08 sin la revisión del servidor (p. ej. adjunta a una publicación del muro) no ofrece eliminar", () => {
+        render(<DetalleVacanteModal vacante={{ ...vacante, eliminable: false }} {...callbacks} />);
         expect(screen.queryByRole("button", { name: "Eliminar Vacante" })).not.toBeInTheDocument();
         expect(screen.getByRole("button", { name: "Pausar" })).toBeEnabled();
+    });
+
+    it.each(["ABIERTA", "PAUSADA", "VENCIDA"] as const)("RN-VAC-01 a una empresa no aprobada no le ofrece eliminar, reactivar ni extender una vacante %s; pausar sí", (estado) => {
+        render(<DetalleVacanteModal vacante={{ ...vacante, estatus: estado }} {...callbacks} puedeGestionarVacante={false} puedeCerrarVacante={false} />);
+        for (const name of ["Eliminar Vacante", "Reactivar", "Extender convocatoria", "Cerrar vacante"]) {
+            expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
+        }
+        expect(screen.queryByRole("button", { name: "Pausar" }) !== null).toBe(estado === "ABIERTA");
+    });
+
+    it("RN-VAC-01 una vacante vencida solo invita a extenderla si la empresa puede hacerlo", () => {
+        const vencida = { ...vacante, estatus: "VENCIDA" as const };
+        const { rerender } = render(<DetalleVacanteModal vacante={vencida} {...callbacks} />);
+        expect(screen.getByText(/Puedes extenderla o continuar/)).toBeInTheDocument();
+        rerender(<DetalleVacanteModal vacante={vencida} {...callbacks} puedeGestionarVacante={false} />);
+        expect(screen.getByText("La recepción venció. Puedes continuar la selección de los candidatos recibidos.")).toBeInTheDocument();
+        expect(screen.queryByText(/extenderla/)).not.toBeInTheDocument();
+    });
+
+    it("RN-VAC-01 sin el permiso, por omisión, tampoco ofrece eliminar", () => {
+        render(<DetalleVacanteModal vacante={vacante} onClose={mocks.onClose} onUpdate={mocks.onUpdate} />);
+        expect(screen.queryByRole("button", { name: "Eliminar Vacante" })).not.toBeInTheDocument();
     });
 
     it("retira la confirmación de borrado si las props pasan a concluida sin despachar acciones", () => {
@@ -109,7 +130,7 @@ describe("DetalleVacanteModal", () => {
         fireEvent.click(screen.getByRole("button", { name: "Eliminar Vacante" }));
         expect(screen.getByRole("button", { name: "SÍ, BORRAR" })).toBeInTheDocument();
 
-        rerender(<DetalleVacanteModal vacante={{ ...vacante, procesoConcluidoAt: new Date() }} {...callbacks} />);
+        rerender(<DetalleVacanteModal vacante={{ ...vacante, procesoConcluidoAt: new Date(), eliminable: false }} {...callbacks} />);
         expect(screen.queryByText("¿CONFIRMAS ELIMINAR?")).not.toBeInTheDocument();
         expect(screen.queryByRole("button", { name: "SÍ, BORRAR" })).not.toBeInTheDocument();
         expect(mocks.cambiar).not.toHaveBeenCalled();
@@ -121,7 +142,7 @@ describe("DetalleVacanteModal", () => {
     it("retira la confirmacion de borrado si llegan postulaciones", () => {
         const { rerender } = render(<DetalleVacanteModal vacante={vacante} {...callbacks} />);
         fireEvent.click(screen.getByRole("button", { name: "Eliminar Vacante" }));
-        rerender(<DetalleVacanteModal vacante={{ ...vacante, _count: { postulaciones: 1 } }} {...callbacks} />);
+        rerender(<DetalleVacanteModal vacante={{ ...vacante, postulantes: 1, eliminable: false }} {...callbacks} />);
         expect(screen.queryByRole("button", { name: "SÍ, BORRAR" })).not.toBeInTheDocument();
         expect(mocks.eliminar).not.toHaveBeenCalled();
     });

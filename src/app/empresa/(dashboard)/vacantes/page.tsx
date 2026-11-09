@@ -3,7 +3,8 @@ import { prisma } from "@/lib/prisma";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { EstatusVacante } from "@prisma/client";
-import { seleccionVacanteEmpresa } from "@/lib/vacanteEmpresa";
+import { aVacanteEmpresaDTO, seleccionVacanteEmpresa } from "@/lib/vacanteEmpresa";
+import { vacantesEliminables } from "@/lib/vacanteEliminacion";
 import { ordenarVacantesPorEstatus } from "@/lib/vacanteEstatus";
 import { sincronizarVacantesVencidas } from "@/lib/vacanteEstatus.server";
 import VacantesClient, { type FiltroVacantes } from "@/components/empresa/VacantesClient";
@@ -42,7 +43,7 @@ export default async function VacantesPage({
         });
     });
 
-    const [vacantes, totalVacantes] = await Promise.all([
+    const [filas, totalVacantes] = await Promise.all([
         prisma.vacante.findMany({
             where: wherePorFiltro(filtroTab, empresa.id),
             select: seleccionVacanteEmpresa,
@@ -50,6 +51,9 @@ export default async function VacantesPage({
         }),
         prisma.vacante.count({ where: { empresaId: empresa.id } }),
     ]);
+    // RN-VAC-08: el botón «Eliminar Vacante» usa la misma revisión que el servidor, en una sola tanda
+    const eliminables = await vacantesEliminables(prisma, filas);
+    const vacantes = filas.map((fila) => aVacanteEmpresaDTO(fila, eliminables));
 
     return (
         <VacantesClient

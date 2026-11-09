@@ -5,11 +5,11 @@ import { z } from "zod"
 import { EstatusVacante, type Empresa, type Prisma, type Vacante } from "@prisma/client"
 import { getSession } from "@/lib/session"
 import { bloquearCuentaActor, contarOcupacionVigente, ejecutarTransaccionSeleccion, ErrorProcesoSeleccion } from "@/lib/postulaciones/transaccion"
-import { esFechaCierreVacanteValida, fechaLimiteParaGuardar } from "@/lib/vacanteFechaLimite"
-import { fechaGuardadaComoCalendario, fechaLimiteVigente } from "@/lib/fechasChetumal"
-import { encodeId } from "@/lib/hash"
-import { urlCortaVacante, urlPerfilPublicoVacante } from "@/lib/vacanteUrls"
+import { esFechaCierreVacanteValida, fechaLimiteParaGuardar, MENSAJE_FECHA_CIERRE_FUERA_DE_RANGO } from "@/lib/vacanteFechaLimite"
+import { fechaLimiteVigente } from "@/lib/fechasChetumal"
 import { CAUSA_CIERRE_EMPRESA, responderPendientesAlCerrar } from "@/lib/postulaciones/cierreVacante"
+import { condicionesCambiadas, MENSAJE_CONDICIONES_FIJAS, POSTULACIONES_QUE_FIJAN_CONDICIONES } from "@/lib/vacanteCondiciones"
+import { estadoPermiteEliminar, historialQueImpideEliminar, MOTIVO_HISTORIAL_DE_CIERRE } from "@/lib/vacanteEliminacion"
 import { logger } from "@/lib/logger"
 
 const sueldoVacante = z
@@ -43,20 +43,14 @@ const vacanteCamposComunes = {
 }
 
 /**
- * Fecha de cierre compartida por creación, edición y extensión: como mínimo mañana en Chetumal y se
- * guarda a las 00:00Z (RN-VAC-04). Si se conserva la fecha original de la vacante, se acepta tal cual
- * solo cuando aún cumple ese mínimo; una fecha original ya vencida obliga a elegir una nueva.
+ * Fecha de cierre compartida por creación, edición y extensión (RN-VAC-11, DEC-032): de mañana a 90 días en
+ * Chetumal, también al editar para acortarla (PM, 2026-11-09). Se guarda a las 00:00Z (RN-VAC-04).
  */
-function schemaFechaCierre(fechaLimiteConservable?: string | null) {
+function schemaFechaCierre() {
     return z
         .string()
         .min(1, "Selecciona la fecha de cierre de la vacante")
-        .refine((val) => {
-            if (fechaLimiteConservable && val === fechaLimiteConservable) return true
-            return esFechaCierreVacanteValida(val)
-        }, {
-            message: "La fecha de cierre debe ser como mínimo mañana",
-        })
+        .refine((val) => esFechaCierreVacanteValida(val), { message: MENSAJE_FECHA_CIERRE_FUERA_DE_RANGO })
         .transform((val) => fechaLimiteParaGuardar(val))
 }
 
@@ -95,15 +89,33 @@ const vacanteExtensionSchema = z.object({
     fecha_limite: schemaFechaCierre(),
 });
 
-function crearSchemaEdicion(fechaLimiteOriginal?: string | null) {
-    return z
-        .object({
-            ...vacanteCamposComunes,
-            numPosiciones: vacanteCamposComunes.numPosiciones.removeDefault().optional(),
-            fecha_limite: schemaFechaCierre(fechaLimiteOriginal),
-        })
-        .refine(tieneRequisito, REQUISITO_FALTANTE)
-        .refine(sueldosCoherentes, SUELDO_INCOHERENTE);
+const vacanteEdicionSchema = z
+    .object({
+        ...vacanteCamposComunes,
+        numPosiciones: vacanteCamposComunes.numPosiciones.removeDefault().optional(),
+        fecha_limite: schemaFechaCierre(),
+    })
+    .refine(tieneRequisito, REQUISITO_FALTANTE)
+    .refine(sueldosCoherentes, SUELDO_INCOHERENTE);
+
+/**
+ * RN-VAC-09: con postulantes solo se validan y guardan los campos que se pueden cambiar. Las condiciones solo
+ * se comparan con las guardadas: un horario antiguo en otro formato no impide editar el título.
+ */
+const vacanteEdicionConPostulantesSchema = z
+    .object({
+        titulo: vacanteCamposComunes.titulo,
+        descripcion: vacanteCamposComunes.descripcion,
+        habilidades_req: vacanteCamposComunes.habilidades_req,
+        idiomas_req: vacanteCamposComunes.idiomas_req,
+        numPosiciones: vacanteCamposComunes.numPosiciones.removeDefault().optional(),
+        fecha_limite: schemaFechaCierre(),
+    })
+    .refine(tieneRequisito, REQUISITO_FALTANTE);
+
+function errorDeValidacion(issues: z.core.$ZodIssue[]) {
+    const detalle = issues.map((e) => `${(e.path || []).join(".") || "campo"}: ${e.message}`).join(" | ")
+    return new ErrorProcesoSeleccion(`Datos inválidos: ${detalle}`)
 }
 
 export type CrearVacanteInput = z.input<typeof vacanteSchema>
@@ -137,6 +149,16 @@ async function actualizarVacante(tx: Prisma.TransactionClient, vacante: Vacante,
     if (resultado.count !== 1) throw new ErrorProcesoSeleccion("La vacante cambió. Recarga la página e intenta de nuevo.")
 }
 
+/**
+ * RN-VAC-01 (DEC-034, DEC-035): solo una empresa aprobada publica, reactiva, extiende, edita, elimina o cierra
+ * vacantes; pausar no lo exige. Los permisos por estado de la empresa son del ticket 12. Texto provisional.
+ */
+function exigirEmpresaAprobada(empresa: Empresa, accion: "publicar" | "reactivar" | "extender" | "editar" | "eliminar" | "cerrar") {
+    if (empresa.estatus_verificacion !== "APROBADA") {
+        throw new ErrorProcesoSeleccion(`Solo las empresas verificadas pueden ${accion} vacantes.`)
+    }
+}
+
 function mensajeError(error: unknown) {
     return error instanceof ErrorProcesoSeleccion ? error.message : "No se pudo completar la operación. Intenta de nuevo."
 }
@@ -149,21 +171,10 @@ function revalidarRutasVacante() {
 export async function crearVacanteAction(datos: unknown) {
     try {
         await conEmpresa(async (tx, empresa) => {
-
-            if (empresa.estatus_verificacion !== "APROBADA") {
-                throw new ErrorProcesoSeleccion(
-                    "Acceso Denegado: Su cuenta corporativa aún no ha sido validada por la administración de la UTCH."
-                )
-            }
+            exigirEmpresaAprobada(empresa, "publicar")
 
             const validacion = vacanteSchema.safeParse(datos)
-            if (!validacion.success) {
-                const issues = validacion.error.issues || []
-                const erroresDetallados = issues
-                    .map((e) => `${(e.path || []).join(".") || "campo"}: ${e.message}`)
-                    .join(" | ")
-                throw new ErrorProcesoSeleccion(`Datos inválidos: ${erroresDetallados}`)
-            }
+            if (!validacion.success) throw errorDeValidacion(validacion.error.issues)
 
             const data = validacion.data
 
@@ -195,9 +206,16 @@ export async function crearVacanteAction(datos: unknown) {
     }
 }
 
+/**
+ * Editar (RN-VAC-01, RN-VAC-09, RN-VAC-11). Con la Empresa bloqueada nadie postula ni cancela mientras tanto,
+ * así que el número de postulantes no cambia antes de guardar. Con postulantes (sin contar las canceladas),
+ * cualquier cambio de condiciones se rechaza sin escribir y solo se guardan título, descripción, requisitos,
+ * plazas y fecha. Sin postulantes se edita todo. Editar no avisa a nadie (DEC-034).
+ */
 export async function editarVacanteAction(id: number, datos: unknown) {
     try {
         await conEmpresa(async (tx, empresa) => {
+            exigirEmpresaAprobada(empresa, "editar")
             const vacanteExistente = await bloquearVacantePropia(tx, id, empresa.id)
 
             if (!vacanteExistente || vacanteExistente.empresaId !== empresa.id) {
@@ -214,48 +232,47 @@ export async function editarVacanteAction(id: number, datos: unknown) {
                 )
             }
 
-            const fechaLimiteOriginal = vacanteExistente.fecha_limite
-                ? fechaGuardadaComoCalendario(vacanteExistente.fecha_limite)
-                : null
-            // Solo se conserva la fecha original si sigue vigente; si ya venció,
-            // la edición debe traer una fecha nueva (no se reinterpreta el pasado).
-            const originalVigente =
-                fechaLimiteOriginal !== null && esFechaCierreVacanteValida(fechaLimiteOriginal)
-            const schemaEdicion = crearSchemaEdicion(originalVigente ? fechaLimiteOriginal : null)
-
-            const validacion = schemaEdicion.safeParse(datos)
-            if (!validacion.success) {
-                const issues = validacion.error.issues || []
-                const erroresDetallados = issues
-                    .map((e) => `${(e.path || []).join(".") || "campo"}: ${e.message}`)
-                    .join(" | ")
-                throw new ErrorProcesoSeleccion(`Datos inválidos: ${erroresDetallados}`)
+            const postulantes = await tx.postulacion.count({ where: { vacanteId: id, ...POSTULACIONES_QUE_FIJAN_CONDICIONES } })
+            let cambios: Prisma.VacanteUpdateManyMutationInput
+            let capacidadPedida: number | undefined
+            if (postulantes > 0) {
+                if (condicionesCambiadas(datos, vacanteExistente).length > 0) throw new ErrorProcesoSeleccion(MENSAJE_CONDICIONES_FIJAS)
+                const validacion = vacanteEdicionConPostulantesSchema.safeParse(datos)
+                if (!validacion.success) throw errorDeValidacion(validacion.error.issues)
+                const data = validacion.data
+                capacidadPedida = data.numPosiciones
+                cambios = {
+                    titulo: data.titulo,
+                    descripcion: data.descripcion,
+                    habilidades_req: data.habilidades_req,
+                    idiomas_req: data.idiomas_req,
+                    fecha_limite: data.fecha_limite,
+                }
+            } else {
+                const validacion = vacanteEdicionSchema.safeParse(datos)
+                if (!validacion.success) throw errorDeValidacion(validacion.error.issues)
+                const data = validacion.data
+                capacidadPedida = data.numPosiciones
+                cambios = {
+                    titulo: data.titulo,
+                    descripcion: data.descripcion,
+                    tipo_contrato: data.tipo_contrato,
+                    modalidad: data.modalidad,
+                    estado: data.estado,
+                    municipio: data.municipio,
+                    habilidades_req: data.habilidades_req,
+                    idiomas_req: data.idiomas_req,
+                    sueldo_min: data.sueldo_min,
+                    sueldo_max: data.sueldo_max,
+                    horario: data.horario,
+                    fecha_limite: data.fecha_limite,
+                }
             }
 
-            const data = validacion.data
-
-            const tienePostulaciones = await tx.postulacion.count({ where: { vacanteId: id } }) > 0
-            if (tienePostulaciones && data.tipo_contrato !== vacanteExistente.tipo_contrato) {
-                throw new ErrorProcesoSeleccion("No se puede modificar el tipo de contrato porque ya hay alumnos postulados.")
-            }
-            const capacidad = data.numPosiciones ?? vacanteExistente.numPosiciones
+            const capacidad = capacidadPedida ?? vacanteExistente.numPosiciones
             const ocupacion = await contarOcupacionVigente(tx, id, new Date())
             if (capacidad < ocupacion) throw new ErrorProcesoSeleccion("Las plazas no pueden ser menores que las reservas vigentes y plazas confirmadas.")
-            await actualizarVacante(tx, vacanteExistente, {
-                titulo: data.titulo,
-                descripcion: data.descripcion,
-                tipo_contrato: data.tipo_contrato,
-                modalidad: data.modalidad,
-                estado: data.estado,
-                municipio: data.municipio,
-                habilidades_req: data.habilidades_req || [],
-                idiomas_req: data.idiomas_req || [],
-                sueldo_min: data.sueldo_min,
-                sueldo_max: data.sueldo_max,
-                numPosiciones: capacidad,
-                horario: data.horario,
-                fecha_limite: data.fecha_limite,
-            })
+            await actualizarVacante(tx, vacanteExistente, { ...cambios, numPosiciones: capacidad })
         })
 
         revalidarRutasVacante()
@@ -287,11 +304,7 @@ export async function cambiarEstatusVacanteAction(
 
             if (nuevoEstatus === "ABIERTA") {
                 if (vacante.procesoConcluidoAt) throw new ErrorProcesoSeleccion("El proceso de selección ya concluyó y no puede reabrirse.")
-                if (empresa.estatus_verificacion !== "APROBADA") {
-                    throw new ErrorProcesoSeleccion(
-                        "Acceso Denegado: Solo las empresas verificadas pueden publicar vacantes en la bolsa."
-                    )
-                }
+                exigirEmpresaAprobada(empresa, "reactivar")
                 if (!fechaLimiteVigente(vacante.fecha_limite)) {
                     throw new ErrorProcesoSeleccion(
                         "La fecha de cierre ya pasó. Extiende la convocatoria con una nueva fecha antes de reactivar."
@@ -327,13 +340,7 @@ export async function cambiarEstatusVacanteAction(
 export async function extenderVacanteAction(id: number, fecha_limite: string) {
     try {
         await conEmpresa(async (tx, empresa) => {
-
-            if (empresa.estatus_verificacion !== "APROBADA") {
-                throw new ErrorProcesoSeleccion(
-                    "Acceso Denegado: Solo las empresas verificadas pueden publicar vacantes en la bolsa."
-                )
-            }
-
+            exigirEmpresaAprobada(empresa, "extender")
             const vacante = await bloquearVacantePropia(tx, id, empresa.id)
 
             if (!vacante) throw new ErrorProcesoSeleccion("Vacante no encontrada o no pertenece a tu empresa")
@@ -348,7 +355,7 @@ export async function extenderVacanteAction(id: number, fecha_limite: string) {
             })
             if (!validacionFecha.success) {
                 const mensaje = validacionFecha.error.issues[0]?.message
-                throw new ErrorProcesoSeleccion(mensaje || "La nueva fecha de cierre debe ser como mínimo mañana.")
+                throw new ErrorProcesoSeleccion(mensaje || MENSAJE_FECHA_CIERRE_FUERA_DE_RANGO)
             }
 
             await actualizarVacante(tx, vacante, {
@@ -377,9 +384,7 @@ export async function cerrarVacanteAction(id: number) {
     if (!z.number().int().positive().safeParse(id).success) return { success: false, error: "Vacante no válida." }
     try {
         const resultado = await conEmpresa(async (tx, empresa) => {
-            if (empresa.estatus_verificacion !== "APROBADA") {
-                throw new ErrorProcesoSeleccion("Solo las empresas verificadas pueden cerrar vacantes.")
-            }
+            exigirEmpresaAprobada(empresa, "cerrar")
             const vacante = await bloquearVacantePropia(tx, id, empresa.id)
             if (!vacante || vacante.empresaId !== empresa.id) {
                 throw new ErrorProcesoSeleccion("Vacante no encontrada o no pertenece a tu empresa")
@@ -421,48 +426,24 @@ function armarMensajeCierre({ yaCerrada, respondidas }: { yaCerrada: boolean; re
         : `Vacante cerrada. ${respondidas} candidatos recibieron «No seleccionada».`
 }
 
+/**
+ * Eliminar (RN-VAC-01, RN-VAC-08): solo una empresa aprobada y solo una vacante sin historial. La revisión es la
+ * misma que usa la página para mostrar el botón (`vacanteEliminacion.ts`), aquí con la vacante bloqueada.
+ */
 export async function eliminarVacanteAction(id: number) {
     try {
         await conEmpresa(async (tx, empresa) => {
+            exigirEmpresaAprobada(empresa, "eliminar")
             const vacante = await bloquearVacantePropia(tx, id, empresa.id)
 
             if (!vacante) throw new ErrorProcesoSeleccion("No puedes eliminar esta vacante")
-            if (vacante.estatus === EstatusVacante.CERRADA || vacante.procesoConcluidoAt !== null ||
-                vacante.causaConclusion !== null || vacante.cerrada_en !== null) {
-                throw new ErrorProcesoSeleccion("No puedes eliminar una vacante con historial de cierre o conclusión.")
-            }
+            if (!estadoPermiteEliminar(vacante)) throw new ErrorProcesoSeleccion(MOTIVO_HISTORIAL_DE_CIERRE)
 
             await tx.$queryRaw`SELECT id FROM "Postulacion" WHERE "vacanteId" = ${id} ORDER BY id FOR UPDATE`
             await tx.$queryRaw`SELECT id FROM "AsignacionPlaza" WHERE "vacanteId" = ${id} ORDER BY id FOR UPDATE`
-            const referencias = await Promise.all([
-                tx.postulacion.count({ where: { vacanteId: id } }),
-                tx.asignacionPlaza.count({ where: { vacanteId: id } }),
-                tx.trabajoCierre.count({ where: { vacanteId: id } }),
-                tx.publicacion.count({ where: { vacanteId: id } }),
-                tx.solicitudContacto.count({ where: { vacanteId: id } }),
-                tx.conversacion.count({ where: { vacanteId: id } }),
-            ])
-            if (referencias.some((cantidad) => cantidad > 0)) {
-                throw new ErrorProcesoSeleccion("No puedes eliminar una vacante con postulaciones o historial relacionado.")
-            }
+            const motivo = (await historialQueImpideEliminar(tx, [vacante])).get(vacante.id)
+            if (motivo) throw new ErrorProcesoSeleccion(motivo)
 
-            // Referencias sin FK: solo identificadores estructurados y enlaces exactos conocidos.
-            const origen = process.env.NEXT_PUBLIC_APP_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL
-                ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-                : (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000"))
-            const rutas = [`/empresa/candidatos/${encodeId(id)}`, `/vacantes/${id}`,
-                urlCortaVacante(empresa.id, id), urlPerfilPublicoVacante(empresa.id, id)]
-            const enlaces = [...rutas, ...rutas.map((ruta) => `${origen}${ruta}`)]
-            const [correos, notificaciones] = await Promise.all([
-                tx.outboxEvento.count({ where: { enlace: { in: enlaces } } }),
-                tx.notificacion.count({ where: { OR: [
-                    { datos: { path: ["vacanteId"], equals: id } },
-                    { enlace: { in: enlaces } },
-                ] } }),
-            ])
-            if (correos > 0 || notificaciones > 0) {
-                throw new ErrorProcesoSeleccion("No puedes eliminar una vacante con notificaciones relacionadas.")
-            }
             const resultado = await tx.vacante.deleteMany({ where: condicionVacante(vacante) })
             if (resultado.count !== 1) throw new ErrorProcesoSeleccion("La vacante cambió. Recarga la página e intenta de nuevo.")
         })

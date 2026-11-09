@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { Metadata } from "next";
 import { Search, MapPin, Briefcase, Building2, Clock, ChevronRight } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { encodeId } from "@/lib/hash";
@@ -15,6 +16,9 @@ interface SearchParams {
 }
 
 const PAGE_SIZE = 12;
+
+// RN-VAC-03 (DEC-036): el catálogo se ve sin cuenta, pero pide a los buscadores no indexarlo
+export const metadata: Metadata = { robots: { index: false } };
 
 const MODALIDADES = new Set<ModalidadTrabajo>(["PRESENCIAL", "HIBRIDO", "REMOTO"]);
 const CONTRATOS = new Set<TipoContrato>(["ESTADIA", "MEDIO_TIEMPO", "TIEMPO_COMPLETO"]);
