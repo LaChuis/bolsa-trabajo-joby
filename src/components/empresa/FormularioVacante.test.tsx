@@ -69,6 +69,18 @@ describe("FormularioVacante", () => {
         });
     });
 
+    it("RN-VAC-09 con postulantes no valida las condiciones bloqueadas: una vacante antigua sin ubicación se puede editar", async () => {
+        // Como las del seed: sin estado ni municipio, con un horario libre y un sueldo mínimo mayor que el máximo
+        const antigua = { ...vacante, postulantes: 1, estado: null, municipio: null, horario: "Rotativo de 6 horas diarias", sueldo_min: 9000, sueldo_max: 8000 };
+        renderizar(antigua);
+        fireEvent.change(screen.getByLabelText("Título de la oferta *"), { target: { value: "Recepcionista bilingüe" } });
+
+        expect(await guardar()).toMatchObject({
+            titulo: "Recepcionista bilingüe", estado: null, municipio: null, horario: "Rotativo de 6 horas diarias", sueldo_min: 9000, sueldo_max: 8000,
+        });
+        expect(screen.queryByText("Selecciona un estado")).not.toBeInTheDocument();
+    });
+
     it("RN-VAC-09 sin postulantes (o solo canceladas) todo se edita y no hay aviso", async () => {
         renderizar(vacante);
 

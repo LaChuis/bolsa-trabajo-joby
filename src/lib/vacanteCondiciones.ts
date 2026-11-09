@@ -20,6 +20,13 @@ export const POSTULACIONES_QUE_FIJAN_CONDICIONES = {
 export const MENSAJE_CONDICIONES_FIJAS =
     "Esta vacante ya tiene postulantes: no puedes cambiar sueldo, modalidad, ubicación, horario ni tipo de contrato. Si necesitas cambiarlos, cierra la vacante y publica otra.";
 export const NOTA_CAMPO_BLOQUEADO = "Bloqueado: ya hay postulantes.";
+/**
+ * Una postulación cancelada no fija las condiciones, así que la empresa pudo cambiarlas durante la gracia. Al
+ * reactivarla, si ya no coinciden con su copia, el estudiante vuelve a postularse desde la vacante: así ve las
+ * condiciones nuevas, se guarda la copia otra vez y, en una estadía, confirma los trámites (RN-POS-16).
+ */
+export const MENSAJE_CONDICIONES_CAMBIARON_AL_REACTIVAR =
+    "La empresa cambió las condiciones de la vacante después de que cancelaste. Para enviarla de nuevo, vuelve a postularte desde la vacante y revisa las condiciones nuevas.";
 
 export function avisoCondicionesFijas(postulantes: number): string {
     const quienes = postulantes === 1 ? "1 postulante" : `${postulantes} postulantes`;

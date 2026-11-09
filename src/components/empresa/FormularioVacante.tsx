@@ -34,6 +34,7 @@ import { avisoCondicionesFijas, condicionesDe, NOTA_CAMPO_BLOQUEADO } from "@/li
 import { esFechaCalendario } from "@/lib/fechasChetumal"
 import {
     vacanteFormSchema,
+    vacanteFormSchemaCondicionesFijas,
     parseSueldo,
     fechaLimiteParaFormulario,
     horarioRegex,
@@ -82,7 +83,8 @@ export default function FormularioVacante({ onSuccess, onCancel, vacanteAEditar 
         watch,
         formState: { errors, isSubmitting },
     } = useForm<VacanteFormValues>({
-        resolver: zodResolver(vacanteFormSchema),
+        // RN-VAC-09: las condiciones bloqueadas no se validan; se envían tal como están guardadas
+        resolver: zodResolver(condicionesFijas ? vacanteFormSchemaCondicionesFijas : vacanteFormSchema),
         defaultValues: {
             titulo: vacanteAEditar?.titulo || "",
             descripcion: vacanteAEditar?.descripcion || "",

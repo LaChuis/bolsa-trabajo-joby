@@ -51,8 +51,11 @@ export default async function VacantesPage({
         }),
         prisma.vacante.count({ where: { empresaId: empresa.id } }),
     ]);
-    // RN-VAC-08: el botón «Eliminar Vacante» usa la misma revisión que el servidor, en una sola tanda
-    const eliminables = await vacantesEliminables(prisma, filas);
+    // RN-VAC-08: el botón «Eliminar Vacante» usa la misma revisión que el servidor, en una sola tanda. Una
+    // empresa no aprobada no puede eliminar (RN-VAC-01), así que no se consulta.
+    const eliminables = empresa.estatus_verificacion === "APROBADA"
+        ? await vacantesEliminables(prisma, filas)
+        : new Set<number>();
     const vacantes = filas.map((fila) => aVacanteEmpresaDTO(fila, eliminables));
 
     return (

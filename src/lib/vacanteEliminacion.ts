@@ -17,7 +17,7 @@ export type EstadoVacanteParaEliminar = {
     cerrada_en: Date | null;
 };
 
-type ClienteConsultas = Pick<Prisma.TransactionClient, "vacante" | "outboxEvento" | "notificacion">;
+type ClienteConsultas = Pick<Prisma.TransactionClient, "$queryRaw" | "outboxEvento" | "notificacion">;
 
 export const MOTIVO_HISTORIAL_DE_CIERRE = "No puedes eliminar una vacante con historial de cierre o conclusión.";
 export const MOTIVO_HISTORIAL_RELACIONADO = "No puedes eliminar una vacante con postulaciones o historial relacionado.";
@@ -39,8 +39,10 @@ function enlacesDeVacante(vacante: { id: number; empresaId: number }): string[] 
 
 /**
  * Qué vacantes tienen historial y por qué, en tres consultas para cualquier número de vacantes:
- * las relaciones (postulaciones, aun canceladas, plazas, trabajos de cierre, publicaciones, solicitudes y
- * conversaciones) y, para las que no tienen, los correos y notificaciones que apuntan a ellas.
+ * 1. las relaciones (postulaciones, aun canceladas, plazas, trabajos de cierre, publicaciones, solicitudes y
+ *    conversaciones), con `EXISTS` por vacante: usa los índices por vacante y se detiene en la primera fila,
+ *    en vez de contar tablas completas (lo que hace `_count` de Prisma);
+ * 2. y 3. para las que no tienen relaciones, los correos y notificaciones que apuntan a ellas.
  */
 export async function historialQueImpideEliminar(
     db: ClienteConsultas,
@@ -49,16 +51,18 @@ export async function historialQueImpideEliminar(
     const motivos = new Map<number, string>();
     if (vacantes.length === 0) return motivos;
 
-    const conteos = await db.vacante.findMany({
-        where: { id: { in: vacantes.map(({ id }) => id) } },
-        select: { id: true, _count: { select: {
-            postulaciones: true, asignacionesPlaza: true, trabajosCierre: true,
-            publicaciones: true, solicitudesContacto: true, conversaciones: true,
-        } } },
-    });
-    for (const { id, _count } of conteos) {
-        if (Object.values(_count).some((cantidad) => cantidad > 0)) motivos.set(id, MOTIVO_HISTORIAL_RELACIONADO);
-    }
+    const ids = vacantes.map(({ id }) => id);
+    const conRelaciones = await db.$queryRaw<{ id: number }[]>`
+        SELECT v.id FROM "Vacante" v
+        WHERE v.id = ANY(${ids}::int[]) AND (
+            EXISTS (SELECT 1 FROM "Postulacion" r WHERE r."vacanteId" = v.id) OR
+            EXISTS (SELECT 1 FROM "AsignacionPlaza" r WHERE r."vacanteId" = v.id) OR
+            EXISTS (SELECT 1 FROM "TrabajoCierre" r WHERE r."vacanteId" = v.id) OR
+            EXISTS (SELECT 1 FROM "Publicacion" r WHERE r."vacanteId" = v.id) OR
+            EXISTS (SELECT 1 FROM "SolicitudContacto" r WHERE r."vacanteId" = v.id) OR
+            EXISTS (SELECT 1 FROM "Conversacion" r WHERE r."vacanteId" = v.id)
+        )`;
+    for (const { id } of conRelaciones) motivos.set(id, MOTIVO_HISTORIAL_RELACIONADO);
 
     const sinRelaciones = vacantes.filter(({ id }) => !motivos.has(id));
     if (sinRelaciones.length === 0) return motivos;
@@ -78,13 +82,13 @@ export async function historialQueImpideEliminar(
             select: { enlace: true, datos: true },
         }),
     ]);
-    const ids = new Set(sinRelaciones.map(({ id }) => id));
+    const candidatas = new Set(sinRelaciones.map(({ id }) => id));
     for (const aviso of [...correos, ...notificaciones]) {
         const porEnlace = aviso.enlace ? vacantePorEnlace.get(aviso.enlace) : undefined;
         if (porEnlace !== undefined) motivos.set(porEnlace, MOTIVO_NOTIFICACIONES);
         const datos = "datos" in aviso ? aviso.datos : null;
         const porDatos = datos && typeof datos === "object" && !Array.isArray(datos) ? (datos as Prisma.JsonObject).vacanteId : undefined;
-        if (typeof porDatos === "number" && ids.has(porDatos)) motivos.set(porDatos, MOTIVO_NOTIFICACIONES);
+        if (typeof porDatos === "number" && candidatas.has(porDatos)) motivos.set(porDatos, MOTIVO_NOTIFICACIONES);
     }
     return motivos;
 }

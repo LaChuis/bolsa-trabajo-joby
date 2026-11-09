@@ -99,7 +99,7 @@ import { suspenderCuentaEstudiante } from "@/actions/perfil/cuenta";
 import { procesarLoteCierreVacante } from "@/lib/trabajos/procesarCierreVacante";
 import { procesarOutboxEventos } from "@/lib/notificaciones/outboxProcessor";
 import { vacantesEliminables, MOTIVO_HISTORIAL_RELACIONADO } from "@/lib/vacanteEliminacion";
-import { MENSAJE_CONDICIONES_FIJAS } from "@/lib/vacanteCondiciones";
+import { MENSAJE_CONDICIONES_CAMBIARON_AL_REACTIVAR, MENSAJE_CONDICIONES_FIJAS } from "@/lib/vacanteCondiciones";
 
 if (!runtime.url) expect(runtime.client).toBeUndefined();
 
@@ -912,6 +912,25 @@ suite("Phase2/Phase3 PostgreSQL real: locks, CAS, worker and outbox", () => {
         expect((post.vacante_snapshot as { sueldo_min: number | null }).sueldo_min).toBe(vacancy.sueldo_min);
         expect(vacancy.sueldo_min).toBe(edited.success ? 9999 : null);
         if (!edited.success) expect(edited.error).toBe(MENSAJE_CONDICIONES_FIJAS);
+    });
+
+    it("RN-VAC-09 a cancelled application whose conditions changed is not reactivated; applying again shows the new ones", async () => {
+        const f = await withoutApplication(await fixture(1, 1));
+        expect((await apply(f)).success).toBe(true);
+        const post = await prisma.postulacion.findFirstOrThrow({ where: { vacanteId: f.vacancy.id, estudianteId: f.students[0].estudiante!.id } });
+        expect(await as(f.students[0].id, () => cancelarPostulacionAction(post.id))).toMatchObject({ success: true });
+        // La cancelada no fija las condiciones: la empresa puede cambiarlas durante la gracia
+        expect(await edit(f, { sueldo_min: 9999 })).toMatchObject({ success: true });
+
+        expect(await as(f.students[0].id, () => reactivarPostulacionAction(post.id))).toEqual({ error: MENSAJE_CONDICIONES_CAMBIARON_AL_REACTIVAR });
+        expect(await prisma.postulacion.findUniqueOrThrow({ where: { id: post.id } })).toMatchObject({ estatus: "CANCELADA" });
+
+        expect((await apply(f)).success).toBe(true);
+        const sent = await prisma.postulacion.findUniqueOrThrow({ where: { id: post.id } });
+        expect(sent.estatus).toBe("ENVIADA");
+        expect((sent.vacante_snapshot as { sueldo_min: number | null }).sueldo_min).toBe(9999);
+        // Ya con postulante, las condiciones vuelven a quedar fijas
+        expect(await edit(f, { sueldo_min: 5000 })).toEqual({ success: false, error: MENSAJE_CONDICIONES_FIJAS });
     });
 
     it("RN-VAC-01 a company under corrections or suspended can neither edit nor delete its vacancies", async () => {
