@@ -175,6 +175,8 @@ Dentro de los 5 minutos de gracia puede cancelar y reactivar; después no puede 
 se canceló con la baja o la desactivación de la cuenta no se reactiva ni se vuelve a enviar, aunque
 siguiera dentro de la gracia (`canceladaConLaCuenta`).
 La vacante aplica la misma regla en su botón (`estadoBotonPostular`, KAN-54).
+Desde KAN-40, si la empresa cambió las condiciones de la vacante mientras la postulación estaba cancelada,
+reactivarla se rechaza y el estudiante vuelve a postularse desde la vacante (RN-VAC-09).
 
 ### RN-POS-04 · El estudiante puede editar o cancelar su postulación solo durante 5 minutos
 Decisión: 🟢 Aprobada (DEC-038) · Código: ✅ Cumple (desde KAN-54 el botón de la vacante deja volver a postular dentro de la gracia, HZ-66)

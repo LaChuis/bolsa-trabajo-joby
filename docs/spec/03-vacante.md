@@ -36,8 +36,9 @@ Panel de empresa → menú **"Vacantes"** (`/empresa/vacantes`). Pestañas *Acti
 *Vencidas* y *Cerradas*, sin contadores (`VacantesClient.tsx:40-44`). Cada tarjeta tiene el lápiz
 "Editar vacante" y **"Ver detalles"**, que abre una ventana con los botones de acción
 (`DetalleVacanteModal.tsx`). A una empresa no aprobada no se le ofrecen el lápiz, "Extender convocatoria",
-"Reactivar", "Eliminar Vacante" ni "Cerrar vacante"; sí "Pausar" (KAN-40). Las tarjetas no muestran cuántos candidatos esperan respuesta y no hay
-recordatorios (`vacanteEmpresa.ts:28` carga el conteo y no lo usa).
+"Reactivar", "Eliminar Vacante" ni "Cerrar vacante"; sí "Pausar" (KAN-40). Las tarjetas no muestran cuántos
+candidatos esperan respuesta; la lista carga los postulantes de cada vacante (sin contar las canceladas) solo
+para bloquear las condiciones en el formulario (`vacanteEmpresa.ts`, RN-VAC-09).
 
 ### 1.3 Estados y transiciones
 
@@ -105,7 +106,11 @@ recordatorios (`vacanteEmpresa.ts:28` carga el conteo y no lo usa).
   guardados. El servidor cuenta los postulantes con la Empresa bloqueada (nadie postula ni cancela mientras
   tanto) y rechaza cualquier cambio de condiciones sin escribir; solo guarda título, descripción,
   requisitos, plazas y fecha. Un horario antiguo en otro formato se compara, no se valida.
-- Sin postulantes, o con todas canceladas, se edita todo.
+- Sin postulantes, o con todas canceladas, se edita todo. Como una cancelada no fija las condiciones, la
+  empresa puede cambiarlas durante la gracia del estudiante; si lo hace, reactivar esa postulación se rechaza
+  («La empresa cambió las condiciones de la vacante después de que cancelaste…», texto provisional) y el
+  estudiante vuelve a postularse desde la vacante: ve las condiciones nuevas, se guarda la copia otra vez y,
+  en una estadía, confirma los trámites (RN-POS-16).
 - La fecha va de mañana a 90 días; se puede acortar (PM, 2026-11-09).
 - Pide confirmar dos veces y no avisa a nadie: no crea notificación, correo ni evento.
 

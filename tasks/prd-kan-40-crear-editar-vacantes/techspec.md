@@ -27,7 +27,9 @@ Sin cambios en la base.
 | `src/lib/vacanteEliminacion.ts` (nuevo, servidor) | `estadoPermiteEliminar` (sin cierre ni conclusión), `historialQueImpideEliminar(db, vacantes)` (en una tanda, con el motivo de cada vacante) y `vacantesEliminables(db, vacantes)` |
 | `src/lib/vacanteEmpresa.ts` | El DTO deja `_count` y lleva `postulantes` (sin canceladas) y `eliminable`; `aVacanteEmpresaDTO` lo arma |
 | `src/actions/vacantes.ts` | `exigirEmpresaAprobada(empresa, accion)` en crear, reactivar, extender, editar y eliminar. Editar cuenta postulantes con la Empresa bloqueada; si hay, rechaza cualquier cambio de condiciones y guarda solo lo demás. Eliminar usa `vacanteEliminacion`. Sin la excepción de la fecha original |
-| `src/app/empresa/(dashboard)/vacantes/page.tsx` | Calcula `eliminable` con `vacantesEliminables` y arma el DTO |
+| `src/app/empresa/(dashboard)/vacantes/page.tsx` | Calcula `eliminable` con `vacantesEliminables` (solo si la empresa está aprobada) y arma el DTO |
+| `src/actions/postulaciones.ts` | Reactivar una cancelada se rechaza si las condiciones de la vacante ya no coinciden con su copia (cambio de la revisión) |
+| `src/lib/vacanteForm.ts` | `vacanteFormSchemaCondicionesFijas`: con postulantes, el formulario no valida las condiciones bloqueadas (cambio de la revisión) |
 | `src/components/empresa/FormularioVacante.tsx` | Fecha con mínimo y máximo, y su texto de ayuda. Con postulantes: aviso nuevo, condiciones bloqueadas y enviadas tal como están guardadas |
 | `src/components/SelectorEstadoMunicipio.tsx` | Prop `disabled` |
 | `src/components/empresa/ExtenderVacanteModal.tsx` | Mínimo, máximo y texto de ayuda |
@@ -80,8 +82,9 @@ export async function vacantesEliminables(db, vacantes: EstadoVacanteParaElimina
 - **`condicionesCambiadas`:** normaliza vacío, `null` y `undefined` como lo mismo y recorta los textos. Un
   campo que no llega cuenta como cambio, para no aceptar a medias una petición alterada.
 - **`historialQueImpideEliminar`:** tres consultas para cualquier número de vacantes:
-  1. un `findMany` con `_count` de postulaciones, plazas, trabajos de cierre, publicaciones, solicitudes y
-     conversaciones;
+  1. una consulta con `EXISTS` por vacante sobre postulaciones, plazas, trabajos de cierre, publicaciones,
+     solicitudes y conversaciones: usa los índices por vacante y se detiene en la primera fila (cambio de la
+     revisión; `_count` de Prisma contaba las tablas completas);
   2. y 3. para las que quedan sin relaciones, los correos (`OutboxEvento.enlace`) y las notificaciones
      (`enlace`, o `datos.vacanteId`) que apuntan a ellas.
 
@@ -121,7 +124,8 @@ empresas verificadas pueden … vacantes.», en `vacantes.ts`.
   - `ExtenderVacanteModal.test.tsx`: rango del calendario y texto;
   - `DetalleVacanteModal.test.tsx` y `VacantesClient.test.tsx`: sin lápiz, «Eliminar», «Reactivar» ni
     «Extender» para una empresa no aprobada; «Eliminar» solo con `eliminable`.
-- `metadatosNoindex.test.ts`: `/vacantes` y `/tv` llevan `noindex`; la portada no.
+- `src/app/vacantes/page.test.tsx`, `src/app/tv/page.test.tsx` y `src/app/page.test.tsx`: `/vacantes` y `/tv`
+  llevan `noindex`; la portada y el layout raíz no.
 
 ### Integration Tests
 

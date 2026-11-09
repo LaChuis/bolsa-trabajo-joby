@@ -26,14 +26,20 @@ Detalle técnico en `techspec.md`. Puerta de cada tarea:
   - [x] 3.5 Pruebas de componentes
 - [x] 4.0 Buscadores: `noindex` en `/vacantes` y `/tv`, con prueba (RN-VAC-03)
 - [x] 5.0 Integración con PostgreSQL (RN-VAC-01, 02, 08, 09)
-- [ ] 6.0 Verificación y spec
+- [x] 6.0 Verificación y spec
   - [x] 6.1 `npx vitest run`, `npx tsc --noEmit`, `npm run lint`, `npm run build`, `npm run test:integracion`
   - [x] 6.2 Revisión en `npm run dev` con una base temporal
   - [x] 6.3 `03-vacante.md`, `hallazgos.md` (HZ-42, HZ-88), `decisiones.md`, `tickets.md`
-  - [ ] 6.4 Revisión independiente y `review.md`
+  - [x] 6.4 Revisión independiente y `review.md`
+- [x] 7.0 Cambios de la revisión
+  - [x] 7.1 Reactivar una cancelada exige que las condiciones coincidan con su copia (RN-VAC-09, RN-POS-16)
+  - [x] 7.2 El formulario no valida las condiciones bloqueadas (vacantes antiguas o del seed)
+  - [x] 7.3 La revisión de «Eliminar» usa `EXISTS` y no corre para empresas no aprobadas
+  - [x] 7.4 Spec y techspec corregidos
 
 ## Execution Order
 
 - step 1: [1]
 - step 2: [2, 3, 4]
 - step 3: [5, 6]
+- step 4: [7]
