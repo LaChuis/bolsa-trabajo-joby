@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache"
 import { z } from "zod"
 import { EstatusVacante, type Empresa, type Prisma, type Vacante } from "@prisma/client"
 import { getSession } from "@/lib/session"
-import { bloquearCuentaActor, contarOcupacionVigente, ejecutarTransaccionSeleccion, ErrorProcesoSeleccion } from "@/lib/postulaciones/transaccion"
+import { bloquearCuentaActor, ejecutarTransaccionSeleccion, ErrorProcesoSeleccion } from "@/lib/postulaciones/transaccion"
 import { esFechaCierreVacanteValida, fechaLimiteParaGuardar, MENSAJE_FECHA_CIERRE_FUERA_DE_RANGO } from "@/lib/vacanteFechaLimite"
 import { fechaLimiteVigente } from "@/lib/fechasChetumal"
 import { CAUSA_CIERRE_EMPRESA, responderPendientesAlCerrar } from "@/lib/postulaciones/cierreVacante"
@@ -31,7 +31,6 @@ const vacanteCamposComunes = {
     idiomas_req: z.array(z.string().trim().min(1, "Los requisitos no pueden estar vacíos.")),
     sueldo_min: sueldoVacante,
     sueldo_max: sueldoVacante,
-    numPosiciones: z.coerce.number().int().min(1, "Mínimo 1 plaza").max(99, "Máximo 99 plazas").default(1),
     horario: z
         .string()
         .regex(
@@ -92,7 +91,6 @@ const vacanteExtensionSchema = z.object({
 const vacanteEdicionSchema = z
     .object({
         ...vacanteCamposComunes,
-        numPosiciones: vacanteCamposComunes.numPosiciones.removeDefault().optional(),
         fecha_limite: schemaFechaCierre(),
     })
     .refine(tieneRequisito, REQUISITO_FALTANTE)
@@ -108,7 +106,6 @@ const vacanteEdicionConPostulantesSchema = z
         descripcion: vacanteCamposComunes.descripcion,
         habilidades_req: vacanteCamposComunes.habilidades_req,
         idiomas_req: vacanteCamposComunes.idiomas_req,
-        numPosiciones: vacanteCamposComunes.numPosiciones.removeDefault().optional(),
         fecha_limite: schemaFechaCierre(),
     })
     .refine(tieneRequisito, REQUISITO_FALTANTE);
@@ -191,7 +188,6 @@ export async function crearVacanteAction(datos: unknown) {
                     idiomas_req: data.idiomas_req || [],
                     sueldo_min: data.sueldo_min,
                     sueldo_max: data.sueldo_max,
-                    numPosiciones: data.numPosiciones || 1,
                     horario: data.horario,
                     fecha_limite: data.fecha_limite,
                     estatus: EstatusVacante.ABIERTA,
@@ -209,8 +205,8 @@ export async function crearVacanteAction(datos: unknown) {
 /**
  * Editar (RN-VAC-01, RN-VAC-09, RN-VAC-11). Con la Empresa bloqueada nadie postula ni cancela mientras tanto,
  * así que el número de postulantes no cambia antes de guardar. Con postulantes (sin contar las canceladas),
- * cualquier cambio de condiciones se rechaza sin escribir y solo se guardan título, descripción, requisitos,
- * plazas y fecha. Sin postulantes se edita todo. Editar no avisa a nadie (DEC-034).
+ * cualquier cambio de condiciones se rechaza sin escribir y solo se guardan título, descripción, requisitos y
+ * fecha. Sin postulantes se edita todo. Editar no avisa a nadie (DEC-034).
  */
 export async function editarVacanteAction(id: number, datos: unknown) {
     try {
@@ -234,13 +230,11 @@ export async function editarVacanteAction(id: number, datos: unknown) {
 
             const postulantes = await tx.postulacion.count({ where: { vacanteId: id, ...POSTULACIONES_QUE_FIJAN_CONDICIONES } })
             let cambios: Prisma.VacanteUpdateManyMutationInput
-            let capacidadPedida: number | undefined
             if (postulantes > 0) {
                 if (condicionesCambiadas(datos, vacanteExistente).length > 0) throw new ErrorProcesoSeleccion(MENSAJE_CONDICIONES_FIJAS)
                 const validacion = vacanteEdicionConPostulantesSchema.safeParse(datos)
                 if (!validacion.success) throw errorDeValidacion(validacion.error.issues)
                 const data = validacion.data
-                capacidadPedida = data.numPosiciones
                 cambios = {
                     titulo: data.titulo,
                     descripcion: data.descripcion,
@@ -252,7 +246,6 @@ export async function editarVacanteAction(id: number, datos: unknown) {
                 const validacion = vacanteEdicionSchema.safeParse(datos)
                 if (!validacion.success) throw errorDeValidacion(validacion.error.issues)
                 const data = validacion.data
-                capacidadPedida = data.numPosiciones
                 cambios = {
                     titulo: data.titulo,
                     descripcion: data.descripcion,
@@ -269,10 +262,8 @@ export async function editarVacanteAction(id: number, datos: unknown) {
                 }
             }
 
-            const capacidad = capacidadPedida ?? vacanteExistente.numPosiciones
-            const ocupacion = await contarOcupacionVigente(tx, id, new Date())
-            if (capacidad < ocupacion) throw new ErrorProcesoSeleccion("Las plazas no pueden ser menores que las reservas vigentes y plazas confirmadas.")
-            await actualizarVacante(tx, vacanteExistente, { ...cambios, numPosiciones: capacidad })
+            // DEC-024, DEC-025: la vacante ya no tiene número de plazas (`numPosiciones` se queda sin usarse)
+            await actualizarVacante(tx, vacanteExistente, cambios)
         })
 
         revalidarRutasVacante()

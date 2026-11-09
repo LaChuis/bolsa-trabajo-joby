@@ -3,7 +3,8 @@
 import { prisma } from "@/lib/prisma";
 import { getUsuarioAutenticado } from "@/lib/auth/requireUser";
 import { revalidatePath } from "next/cache";
-import { esVisibleParaEstudiantes } from "@/lib/vacanteEstatus";
+import { esVisibleParaEstudiantes, ETIQUETA_ESTATUS_POSTULACION } from "@/lib/vacanteEstatus";
+import { CONFIRMACION_SELECCION, MENSAJES_PREDETERMINADOS, confirmacionDecision, tituloDecision } from "@/lib/postulaciones/textosDecision";
 import { condicionesCambiadas, MENSAJE_CONDICIONES_CAMBIARON_AL_REACTIVAR } from "@/lib/vacanteCondiciones";
 import { faltantesParaPostular, mensajeFaltaParaPostular } from "@/lib/perfilEstudiante";
 import { AVISO_CONFIRMAR_TRAMITES_ESTADIA, CAMPO_ACEPTA_TRAMITES_ESTADIA, esVacanteEstadiaProfesional } from "@/lib/avisoEstadia";
@@ -561,7 +562,13 @@ export async function cambiarEstatusPostulacionAction({
             return { error: "Acceso denegado: Solo empresas aprobadas pueden calificar candidatos." };
         }
 
-        const validacionMensaje = validarMensajePostulacion(mensajePublico ?? "");
+        // RN-POS-11 (DEC-030, DEC-040): obligatorio al seleccionar; en «En revisión» y al rechazar es opcional y,
+        // si la empresa no escribe, Joby envía el texto predeterminado
+        const escrito = (mensajePublico ?? "").trim();
+        const predeterminado = MENSAJES_PREDETERMINADOS[nuevoEstatus];
+        const validacionMensaje = escrito === "" && predeterminado
+            ? { ok: true as const, limpio: predeterminado }
+            : validarMensajePostulacion(escrito);
         if (!validacionMensaje.ok) {
             return { error: validacionMensaje.mensaje };
         }
@@ -577,7 +584,7 @@ export async function cambiarEstatusPostulacionAction({
             if (ruta) revalidatePath(`/empresa/candidatos/${encodeId(ruta.vacanteId)}`);
             revalidatePath(`/perfil-estudiante-snapshot/${encodeId(postulacionId)}`);
             revalidatePath("/mis-postulaciones");
-            return { success: true, message: resSeleccion.message || "Candidato seleccionado con éxito." };
+            return { success: true, message: resSeleccion.message || CONFIRMACION_SELECCION };
         }
 
         const resultado = await ejecutarTransaccionSeleccion(async (tx): Promise<{ vacanteId: number } | { error: string }> => {
@@ -621,7 +628,7 @@ export async function cambiarEstatusPostulacionAction({
             // Validar transiciones de estado permitidas (mapa compartido con la interfaz)
             const permitidas = transicionesPostulacionPermitidas(postulacion.estatus);
             if (!permitidas.includes(nuevoEstatus)) {
-                return { error: `Transición de estado no válida de ${postulacion.estatus} a ${nuevoEstatus}.` };
+                return { error: `No se puede pasar de «${ETIQUETA_ESTATUS_POSTULACION[postulacion.estatus]}» a «${ETIQUETA_ESTATUS_POSTULACION[nuevoEstatus]}».` };
             }
 
             // Control de concurrencia optimista
@@ -655,33 +662,21 @@ export async function cambiarEstatusPostulacionAction({
                     actorId: usuario.id,
                     estatusAnterior: postulacion.estatus,
                     estatusNuevo: nuevoEstatus,
-                    mensajePublico: validacionMensaje.ok ? validacionMensaje.limpio : null,
+                    mensajePublico: validacionMensaje.limpio,
                     notaInterna: notaInternaVal ?? null,
                 }
             });
 
-            // 2. Crear notificación interna para el estudiante
-            const titulosNotif: Record<string, string> = {
-                EN_REVISION: `Tu postulación está en revisión`,
-                ACEPTADA: `¡Felicidades! Has sido seleccionado/a`,
-                RECHAZADA: `Actualización de tu postulación`,
-            };
-
-            const tipoColor: Record<string, "GENERAL"> = {
-                EN_REVISION: "GENERAL",
-                ACEPTADA: "GENERAL",
-                RECHAZADA: "GENERAL",
-            };
-
+            // 2. Aviso en la campana del estudiante, con el mensaje de la empresa o el predeterminado (HZ-54: sin
+            // nombres internos de estados)
+            const titulo = tituloDecision(nuevoEstatus);
             await tx.notificacion.create({
                 data: {
                     usuarioId: postulacion.estudiante.usuario.id,
-                    titulo: titulosNotif[nuevoEstatus] || `Postulación: ${nuevoEstatus}`,
-                    mensaje: validacionMensaje.ok && validacionMensaje.limpio
-                        ? validacionMensaje.limpio
-                        : `La empresa ${empresa.nombre_comercial} ha cambiado el estado de tu postulación para "${postulacion.vacante.titulo}".`,
+                    titulo,
+                    mensaje: validacionMensaje.limpio,
                     enlace: "/mis-postulaciones",
-                    tipo: tipoColor[nuevoEstatus] || "GENERAL",
+                    tipo: "GENERAL",
                 }
             });
 
@@ -701,14 +696,12 @@ export async function cambiarEstatusPostulacionAction({
                     postulacionId,
                     destinatarioEmail: postulacion.estudiante.usuario.correo,
                     destinatarioNombre: `${postulacion.estudiante.nombre} ${postulacion.estudiante.apellidoPaterno}`,
-                    asunto: `${titulosNotif[nuevoEstatus] || "Actualización de postulación"} - ${postulacion.vacante.titulo}`,
-                    titulo: titulosNotif[nuevoEstatus] || `Estado: ${nuevoEstatus}`,
-                    mensaje: mensajePublico
-                        ? `${mensajePublico}\n\nEmpresa: ${empresa.nombre_comercial}\nVacante: ${postulacion.vacante.titulo}`
-                        : `Tu candidatura para la vacante "${postulacion.vacante.titulo}" en ${empresa.nombre_comercial} ahora se encuentra en estado: ${nuevoEstatus}.`,
+                    asunto: `${titulo} - ${postulacion.vacante.titulo}`,
+                    titulo,
+                    mensaje: `${validacionMensaje.limpio}\n\nEmpresa: ${empresa.nombre_comercial}\nVacante: ${postulacion.vacante.titulo}`,
                     enlace: "/mis-postulaciones",
                     enlaceTexto: "Revisar en Joby",
-                    tipoColor: tipoColor[nuevoEstatus] || "INFO",
+                    tipoColor: "INFO",
                     claveDeduplicacion: dedupKey,
                     notBefore: ahora,
                     estado: "PENDIENTE",
@@ -722,7 +715,7 @@ export async function cambiarEstatusPostulacionAction({
         revalidatePath(`/perfil-estudiante-snapshot/${encodeId(postulacionId)}`);
         revalidatePath("/mis-postulaciones");
 
-        return { success: true, message: `Estatus actualizado a ${nuevoEstatus} con éxito.` };
+        return { success: true, message: confirmacionDecision(nuevoEstatus) };
 
     } catch (error: unknown) {
         console.error("Error al cambiar estatus:", error);
@@ -755,38 +748,5 @@ export async function verificarPostulacionExistente(vacanteId: number) {
     } catch {
         return false;
     }
-}
-
-/**
- * 7. Estudiante confirma la oferta de plaza reservada.
- */
-export async function confirmarOfertaPlazaAction(input: {
-    asignacionId: number;
-    versionEsperada?: number;
-}) {
-    const { confirmarOfertaPlazaService } = await import("@/lib/postulaciones/responderOfertaPlaza");
-    const res = await confirmarOfertaPlazaService(input);
-    if (res.success) {
-        revalidatePath("/mis-postulaciones");
-        revalidatePath("/inicio");
-    }
-    return res;
-}
-
-/**
- * 8. Estudiante declina la oferta de plaza reservada.
- */
-export async function declinarOfertaPlazaAction(input: {
-    asignacionId: number;
-    versionEsperada?: number;
-    motivoDeclinacion?: string;
-}) {
-    const { declinarOfertaPlazaService } = await import("@/lib/postulaciones/responderOfertaPlaza");
-    const res = await declinarOfertaPlazaService(input);
-    if (res.success) {
-        revalidatePath("/mis-postulaciones");
-        revalidatePath("/inicio");
-    }
-    return res;
 }
 

@@ -89,7 +89,8 @@ describe("TablaCandidatosClient", () => {
     it("RN-GEN-05 muestra al estudiante oculto como Usuario no disponible, sin matrícula ni enlace al expediente", () => {
         render(<TablaCandidatosClient {...props} candidatos={[oculto]} />);
         expect(screen.getByText("Usuario no disponible")).toBeInTheDocument();
-        expect(screen.getByText("SELECCIONADO")).toBeInTheDocument();
+        // HZ-54: la etiqueta, no el nombre interno
+        expect(screen.getByText("Seleccionada")).toBeInTheDocument();
         expect(screen.queryByText(/Matrícula/)).not.toBeInTheDocument();
         expect(screen.queryByText(/Sin biografía capturada/)).not.toBeInTheDocument();
         expect(screen.queryByRole("link", { name: "Ver" })).not.toBeInTheDocument();
@@ -102,7 +103,7 @@ describe("TablaCandidatosClient", () => {
 
     it("RN-CTA-12 la postulación cancelada por la baja aparece como Cancelada, con el motivo y en su propia pestaña", () => {
         render(<TablaCandidatosClient {...props} candidatos={[candidato, { ...oculto, id: 12, estatus: EstatusPostulacion.CANCELADA, canceladaPorBaja: true }]} />);
-        expect(screen.getByText("CANCELADA")).toBeInTheDocument();
+        expect(screen.getByText("Cancelada")).toBeInTheDocument();
         expect(screen.getByText("El estudiante se dio de baja")).toBeInTheDocument();
         fireEvent.click(screen.getByRole("button", { name: /Canceladas/ }));
         expect(screen.queryByText("Candidato")).not.toBeInTheDocument();

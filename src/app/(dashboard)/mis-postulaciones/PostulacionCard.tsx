@@ -11,7 +11,6 @@ import {
     Trash2,
     Loader2,
     RotateCcw,
-    CheckCircle2,
     AlertCircle,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -26,8 +25,6 @@ import {
 import {
     cancelarPostulacionAction,
     reactivarPostulacionAction,
-    confirmarOfertaPlazaAction,
-    declinarOfertaPlazaAction
 } from "@/actions/postulaciones";
 import { toast } from "sonner";
 import { canceladaConLaCuenta } from "@/lib/reglasPostulacion";
@@ -166,50 +163,6 @@ export default function PostulacionCard({ postulacion, index = 0 }: PostulacionC
         setIsPending(false);
     };
 
-    const asignacion = postulacion.asignacionPlaza;
-    const tieneOfertaPendiente =
-        asignacion &&
-        asignacion.estatus === "RESERVADA" &&
-        new Date(asignacion.expiraAt).getTime() > Date.now();
-    const tienePlazaConfirmada = asignacion && asignacion.estatus === "CONFIRMADA";
-    const tienePlazaDeclinada = asignacion && asignacion.estatus === "DECLINADA";
-    const tienePlazaVencida =
-        asignacion &&
-        (asignacion.estatus === "VENCIDA" ||
-            (asignacion.estatus === "RESERVADA" && new Date(asignacion.expiraAt).getTime() <= Date.now()));
-
-    const handleConfirmarPlaza = async () => {
-        if (!asignacion) return;
-        setIsPending(true);
-        const res = await confirmarOfertaPlazaAction({
-            asignacionId: asignacion.id,
-            versionEsperada: asignacion.version
-        });
-        if (res.success) {
-            toast.success(res.message);
-            router.refresh();
-        } else {
-            toast.error(res.error);
-        }
-        setIsPending(false);
-    };
-
-    const handleDeclinarPlaza = async () => {
-        if (!asignacion) return;
-        setIsPending(true);
-        const res = await declinarOfertaPlazaAction({
-            asignacionId: asignacion.id,
-            versionEsperada: asignacion.version
-        });
-        if (res.success) {
-            toast.success(res.message);
-            router.refresh();
-        } else {
-            toast.error(res.error);
-        }
-        setIsPending(false);
-    };
-
     const estatusVacante = postulacion.vacante?.estatus as string | undefined;
     const vacanteNoAbierta = estatusVacante && estatusVacante !== "ABIERTA";
 
@@ -222,7 +175,6 @@ export default function PostulacionCard({ postulacion, index = 0 }: PostulacionC
             className={cn(
                 "group relative overflow-hidden",
                 "animate-in fade-in slide-in-from-bottom-2",
-                tieneOfertaPendiente && "ring-2 ring-emerald-300/70 dark:ring-emerald-700/50 border-emerald-300/70 dark:border-emerald-700/60",
                 esCancelada && "opacity-80"
             )}
             style={{ animationDelay: `${(index % 8) * 60}ms` }}
@@ -259,24 +211,6 @@ export default function PostulacionCard({ postulacion, index = 0 }: PostulacionC
                                 {estatusLabel}
                             </JobyBadge>
 
-                            {tienePlazaConfirmada && (
-                                <JobyBadge tone="emerald" size="sm" icon={<CheckCircle2 className="size-3" />}>
-                                    Plaza Confirmada
-                                </JobyBadge>
-                            )}
-
-                            {tienePlazaDeclinada && (
-                                <JobyBadge tone="stone" size="sm">
-                                    Oferta Declinada
-                                </JobyBadge>
-                            )}
-
-                            {tienePlazaVencida && (
-                                <JobyBadge tone="amber" size="sm">
-                                    Reserva Vencida
-                                </JobyBadge>
-                            )}
-
                             {vacanteNoAbierta && estatusVacante && (
                                 <span className={cn(
                                     "px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider border",
@@ -294,71 +228,6 @@ export default function PostulacionCard({ postulacion, index = 0 }: PostulacionC
                             <Building2 className="w-3.5 h-3.5" />
                             {postulacion.vacante.empresa.nombre_comercial}
                         </p>
-
-                        {/* Banner de Oferta de Plaza Reservada */}
-                        {tieneOfertaPendiente && (
-                            <div className="mt-4 p-4 bg-gradient-to-r from-amber-50 to-emerald-50 dark:from-amber-950/30 dark:to-emerald-950/30 border-2 border-emerald-300 dark:border-emerald-700/60 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-xs">
-                                <div className="flex items-start gap-3 min-w-0">
-                                    <div className="p-2 bg-emerald-600 dark:bg-emerald-500 text-white rounded-xl shrink-0 mt-0.5 shadow-sm">
-                                        <CheckCircle2 className="w-5 h-5" />
-                                    </div>
-                                    <div className="min-w-0">
-                                        <p className="font-black text-sm text-emerald-950 dark:text-emerald-200">
-                                            ¡Tienes una oferta de plaza reservada!
-                                        </p>
-                                        <p className="text-xs text-emerald-800 dark:text-emerald-300/90 font-semibold mt-0.5">
-                                            La empresa te ha seleccionado. Tienes hasta el{" "}
-                                            <span className="font-bold underline">
-                                                {formatearInstante(asignacion.expiraAt, "fechaHora")}
-                                            </span>{" "}
-                                            para confirmar tu aceptación o declinar la plaza.
-                                        </p>
-                                    </div>
-                                </div>
-                                <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto">
-                                    <JobyButton
-                                        variant="primary"
-                                        size="sm"
-                                        leftIcon={isPending ? <Loader2 className="size-3.5 animate-spin" /> : <CheckCircle2 className="size-3.5" />}
-                                        onClick={handleConfirmarPlaza}
-                                        disabled={isPending}
-                                        className="bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-600"
-                                    >
-                                        Confirmar Plaza
-                                    </JobyButton>
-                                    <AlertDialog>
-                                        <AlertDialogTrigger asChild>
-                                            <JobyButton
-                                                variant="outline"
-                                                size="sm"
-                                                disabled={isPending}
-                                                className="border-rose-200 dark:border-rose-800 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30"
-                                            >
-                                                Declinar
-                                            </JobyButton>
-                                        </AlertDialogTrigger>
-                                        <AlertDialogContent>
-                                            <AlertDialogHeader>
-                                                <AlertDialogTitle>¿Deseas declinar esta oferta de plaza?</AlertDialogTitle>
-                                                <AlertDialogDescription>
-                                                    Al declinar la oferta, la plaza se liberará inmediatamente para que la empresa pueda otorgarla a otro aspirante. Esta acción no se puede deshacer.
-                                                </AlertDialogDescription>
-                                            </AlertDialogHeader>
-                                            <AlertDialogFooter>
-                                                <AlertDialogCancel disabled={isPending}>Volver</AlertDialogCancel>
-                                                <AlertDialogAction
-                                                    onClick={handleDeclinarPlaza}
-                                                    className="bg-rose-600 hover:bg-rose-700 text-white"
-                                                    disabled={isPending}
-                                                >
-                                                    Sí, declinar oferta
-                                                </AlertDialogAction>
-                                            </AlertDialogFooter>
-                                        </AlertDialogContent>
-                                    </AlertDialog>
-                                </div>
-                            </div>
-                        )}
 
                         {/* Aviso de invitación de chat pendiente si existe */}
                         {postulacion.solicitudesContacto && postulacion.solicitudesContacto.length > 0 && (

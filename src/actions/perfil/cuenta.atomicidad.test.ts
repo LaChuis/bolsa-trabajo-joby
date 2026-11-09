@@ -177,17 +177,14 @@ describe("RN-CTA-12 la baja cancela sin borrar (DEC-009)", () => {
         expect(mocks.tx.outboxEvento.create).not.toHaveBeenCalled();
     });
 
-    it("RN-CTA-12 si la empresa ya recibió el aviso de la plaza liberada, no recibe otro por la misma selección", async () => {
-        mocks.tx.asignacionPlaza.findMany.mockResolvedValue([{
-            id: 90, version: 3, estatus: "RESERVADA", expiraAt: new Date("2026-10-10T00:00:00Z"), postulacionId: 4,
-            postulacion: { estudiante: { nombre: "Ana", apellidoPaterno: "Perez" } },
-            vacante: { ...vacante, estatus: "ABIERTA", causaConclusion: null, numPosiciones: 1, fecha_limite: null, updatedAt: ahora,
-                empresa: { nombre_comercial: "Acme", estatus_verificacion: "APROBADA", usuario: { id: 70, correo: "rh@acme.mx", estadoCuenta: "ACTIVA" as const } } },
-        }]);
+    it("DEC-024 (KAN-41) la baja no lee ni borra asignaciones, no reabre vacantes y avisa una sola vez por la selección", async () => {
         mocks.tx.postulacion.findMany.mockResolvedValue([post(4, "ACEPTADA")]);
         expect(await suspenderCuentaEstudiante({ passwordActual: "password" })).toEqual({ success: true });
+        expect(mocks.tx.asignacionPlaza.findMany).not.toHaveBeenCalled();
+        expect(mocks.tx.asignacionPlaza.deleteMany).not.toHaveBeenCalled();
+        expect(mocks.tx.vacante.updateMany).not.toHaveBeenCalled();
         expect(mocks.tx.notificacion.create).toHaveBeenCalledOnce();
-        expect(mocks.tx.notificacion.create).toHaveBeenCalledWith({ data: expect.objectContaining({ titulo: "Plaza liberada" }) });
+        expect(mocks.tx.notificacion.create).toHaveBeenCalledWith({ data: expect.objectContaining({ titulo: "Una persona seleccionada ya no está disponible" }) });
     });
 
     it("RN-CTA-12 el correo de la baja dice que las postulaciones se cancelan, hasta cuándo puede reactivar y qué se borra después", async () => {
@@ -198,107 +195,6 @@ describe("RN-CTA-12 la baja cancela sin borrar (DEC-009)", () => {
         expect(message).toContain("se borran tu cuenta, tu perfil, tu CV, tus fotos y los documentos que compartiste");
         expect(message).toContain("Tus mensajes, publicaciones y comentarios se conservan sin tu nombre");
         expect(message).not.toMatch(/eliminad/);
-    });
-});
-
-describe("suspension de cuenta con plazas asignadas", () => {
-    const vacanteUpdatedAt = new Date("2026-09-30T00:00:00Z");
-    function asignacion(estatus: "CONFIRMADA" | "RESERVADA", vacante: Record<string, unknown> = {}) {
-        return {
-            id: 90, version: 3, estatus, expiraAt: new Date("2026-10-10T00:00:00Z"),
-            postulacion: { estudiante: { nombre: "Ana", apellidoPaterno: "Perez" } },
-            vacante: {
-                id: 5, titulo: "Dev Jr", estatus: "CERRADA", causaConclusion: "CUPO_CUBIERTO", numPosiciones: 1,
-                fecha_limite: new Date("2026-12-01T12:00:00Z"), updatedAt: vacanteUpdatedAt,
-                empresa: { nombre_comercial: "Acme", estatus_verificacion: "APROBADA", usuario: { id: 70, correo: "rh@acme.mx", estadoCuenta: "ACTIVA" as const } },
-                ...vacante,
-            },
-        };
-    }
-
-    it("RN-CTA-12 RN-NOT-03 reabre como ABIERTA la vacante cerrada por cupo, cancela el cierre y avisa a la empresa en su campana, sin correo ni nombre", async () => {
-        mocks.tx.asignacionPlaza.findMany.mockResolvedValue([asignacion("CONFIRMADA")]);
-        expect(await suspenderCuentaEstudiante({ passwordActual: "password" })).toEqual({ success: true });
-        expect(mocks.tx.asignacionPlaza.findMany).toHaveBeenCalledWith(expect.objectContaining({
-            where: { postulacion: { estudianteId: 42 }, OR: [{ estatus: "CONFIRMADA" }, { estatus: "RESERVADA", expiraAt: { gt: ahora } }] },
-        }));
-        expect(mocks.tx.vacante.updateMany).toHaveBeenCalledWith({
-            where: { id: 5, updatedAt: vacanteUpdatedAt, estatus: "CERRADA", causaConclusion: "CUPO_CUBIERTO" },
-            data: { estatus: "ABIERTA", procesoConcluidoAt: null, causaConclusion: null, cerrada_en: null },
-        });
-        expect(mocks.tx.trabajoCierre.updateMany).toHaveBeenCalledWith(expect.objectContaining({
-            where: { vacanteId: 5, estado: { in: ["PENDIENTE", "EN_PROCESO"] } },
-            data: expect.objectContaining({ estado: "CANCELADO" }),
-        }));
-        expect(mocks.tx.notificacion.create).toHaveBeenCalledWith({ data: expect.objectContaining({
-            usuarioId: 70, titulo: "Plaza liberada: vacante reabierta",
-            mensaje: "La persona que tenía su plaza confirmada en «Dev Jr» ya no está disponible en Joby, así que quedó liberada. La vacante se reabrió y vuelve a recibir postulaciones.",
-        }) });
-        expect(JSON.stringify(mocks.tx.notificacion.create.mock.calls)).not.toContain("Ana");
-        expect(mocks.tx.outboxEvento.create).not.toHaveBeenCalled();
-        expect(mocks.tx.notificacion.create.mock.invocationCallOrder[0])
-            .toBeLessThan(mocks.tx.postulacion.findMany.mock.invocationCallOrder[0]);
-    });
-
-    it("reabre como VENCIDA si la fecha limite ya paso, para que la empresa decida extenderla", async () => {
-        mocks.tx.asignacionPlaza.findMany.mockResolvedValue([asignacion("CONFIRMADA", { fecha_limite: new Date("2026-09-01T12:00:00Z") })]);
-        expect(await suspenderCuentaEstudiante({ passwordActual: "password" })).toEqual({ success: true });
-        expect(mocks.tx.vacante.updateMany).toHaveBeenCalledWith(expect.objectContaining({
-            data: expect.objectContaining({ estatus: "VENCIDA" }),
-        }));
-        expect(mocks.tx.notificacion.create).toHaveBeenCalledWith({ data: expect.objectContaining({
-            mensaje: expect.stringContaining("extiéndela"),
-        }) });
-    });
-
-    it("reabre en PAUSADA si la empresa no esta aprobada", async () => {
-        mocks.tx.asignacionPlaza.findMany.mockResolvedValue([asignacion("CONFIRMADA", {
-            empresa: { nombre_comercial: "Acme", estatus_verificacion: "SUSPENDIDA", usuario: { id: 70, correo: "rh@acme.mx", estadoCuenta: "ACTIVA" as const } },
-        })]);
-        expect(await suspenderCuentaEstudiante({ passwordActual: "password" })).toEqual({ success: true });
-        expect(mocks.tx.vacante.updateMany).toHaveBeenCalledWith(expect.objectContaining({
-            data: expect.objectContaining({ estatus: "PAUSADA" }),
-        }));
-    });
-
-    it("RN-CTA-12 libera las plazas del estudiante como antes (borra sus asignaciones) y conserva sus postulaciones", async () => {
-        mocks.tx.asignacionPlaza.findMany.mockResolvedValue([asignacion("CONFIRMADA")]);
-        expect(await suspenderCuentaEstudiante({ passwordActual: "password" })).toEqual({ success: true });
-        // Solo las que ocupan lugar: una declinada o vencida se queda como historial
-        expect(mocks.tx.asignacionPlaza.deleteMany).toHaveBeenCalledWith({ where: {
-            postulacion: { estudianteId: 42 },
-            OR: [{ estatus: "CONFIRMADA" }, { estatus: "RESERVADA", expiraAt: { gt: ahora } }],
-        } });
-        expect(mocks.tx.notificacion.create.mock.invocationCallOrder[0]).toBeLessThan(mocks.tx.asignacionPlaza.deleteMany.mock.invocationCallOrder[0]);
-    });
-
-    it("una reserva en vacante abierta solo avisa; no reabre ni toca el cierre", async () => {
-        mocks.tx.asignacionPlaza.findMany.mockResolvedValue([asignacion("RESERVADA", { estatus: "ABIERTA", causaConclusion: null })]);
-        expect(await suspenderCuentaEstudiante({ passwordActual: "password" })).toEqual({ success: true });
-        expect(mocks.tx.vacante.updateMany).not.toHaveBeenCalled();
-        expect(mocks.tx.trabajoCierre.updateMany).not.toHaveBeenCalled();
-        expect(mocks.tx.notificacion.create).toHaveBeenCalledWith({ data: expect.objectContaining({
-            titulo: "Plaza liberada", mensaje: expect.stringContaining("su reserva de plaza"),
-        }) });
-        expect(mocks.tx.outboxEvento.create).not.toHaveBeenCalled();
-    });
-
-    it("no reabre si otras plazas confirmadas siguen cubriendo el cupo", async () => {
-        mocks.tx.asignacionPlaza.findMany.mockResolvedValue([asignacion("CONFIRMADA")]);
-        mocks.tx.asignacionPlaza.count.mockResolvedValue(1);
-        expect(await suspenderCuentaEstudiante({ passwordActual: "password" })).toEqual({ success: true });
-        expect(mocks.tx.vacante.updateMany).not.toHaveBeenCalled();
-        expect(mocks.tx.notificacion.create).toHaveBeenCalledOnce();
-    });
-
-    it("si la vacante cambio durante la suspension aborta todo sin cancelar ni enviar correo", async () => {
-        mocks.tx.asignacionPlaza.findMany.mockResolvedValue([asignacion("CONFIRMADA")]);
-        mocks.tx.vacante.updateMany.mockResolvedValue({ count: 0 });
-        expect(await suspenderCuentaEstudiante({ passwordActual: "password" })).toEqual({
-            error: "Una vacante cambió durante la suspensión. Vuelve a intentarlo.",
-        });
-        expect(mocks.tx.postulacion.updateMany).not.toHaveBeenCalled();
-        expect(mocks.email).not.toHaveBeenCalled();
     });
 });
 

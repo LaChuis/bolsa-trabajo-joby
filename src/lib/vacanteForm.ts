@@ -38,7 +38,6 @@ const camposVacanteForm = z.object({
   municipio: z.string().min(2, "Selecciona un municipio"),
   sueldo_min: sueldoTextoSchema,
   sueldo_max: sueldoTextoSchema,
-  numPosiciones: z.number().int().min(1, "Mínimo 1 plaza disponible").max(99, "Máximo 99 plazas"),
   fecha_limite: z
     .string()
     .min(1, "Selecciona la fecha de cierre de la vacante")

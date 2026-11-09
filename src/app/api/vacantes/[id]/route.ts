@@ -76,7 +76,6 @@ export async function GET(
                 sueldo_min: vacante.sueldo_min,
                 sueldo_max: vacante.sueldo_max,
                 horario: vacante.horario,
-                numPosiciones: vacante.numPosiciones,
                 fecha_limite: vacante.fecha_limite ? vacante.fecha_limite.toISOString() : null,
                 createdAt: vacante.createdAt.toISOString(),
                 empresa: vacante.empresa

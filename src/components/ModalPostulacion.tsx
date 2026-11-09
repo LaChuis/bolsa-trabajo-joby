@@ -7,6 +7,7 @@ import {
     Upload,
     ShieldCheck,
     Clock,
+    Phone,
     AlertTriangle,
     ChevronRight,
     Loader2,
@@ -16,6 +17,7 @@ import { cn } from "@/lib/utils";
 import { postularVacanteAction } from "@/actions/postulaciones";
 import { toast } from "sonner";
 import { useScrollLock } from "@/hooks/useScrollLock";
+import { AVISO_CONTACTO_AL_POSTULAR } from "@/lib/postulaciones/contactoSeleccionado";
 import {
     AVISO_CONFIRMAR_TRAMITES_ESTADIA, CAMPO_ACEPTA_TRAMITES_ESTADIA, esVacanteEstadiaProfesional, MENSAJE_AVISO_ESTADIA,
 } from "@/lib/avisoEstadia";
@@ -243,6 +245,14 @@ export default function ModalPostulacion({
                                 <p className="text-[10px] font-bold text-gray-500 leading-tight">
                                     Tendrás **5 minutos** para cancelar o modificar tu solicitud. Pasado ese tiempo, el envío será definitivo.
                                 </p>
+                            </div>
+                        </div>
+                        {/* RN-POS-15 (DEC-037) */}
+                        <div className="flex items-start gap-3">
+                            <Phone className="w-5 h-5 text-teal-600 shrink-0 mt-0.5" />
+                            <div>
+                                <p className="text-xs font-black text-gray-800 uppercase tracking-tighter">Tus datos de contacto</p>
+                                <p className="text-[10px] font-bold text-gray-500 leading-tight">{AVISO_CONTACTO_AL_POSTULAR}</p>
                             </div>
                         </div>
                     </div>

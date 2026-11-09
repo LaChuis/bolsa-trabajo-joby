@@ -5,14 +5,14 @@ type Trabajo = (contexto: ContextoTrabajo) => Promise<ResultadoTrabajo>;
 
 const mocks = vi.hoisted(() => ({
     contadores: vi.fn<Trabajo>(), registros: vi.fn<Trabajo>(), cuentas: vi.fn<Trabajo>(), vencidas: vi.fn<Trabajo>(), cierresLotes: vi.fn<Trabajo>(),
-    reservas: vi.fn<Trabajo>(), recordatorios: vi.fn<Trabajo>(), cierresSinRespuesta: vi.fn<Trabajo>(), correos: vi.fn<Trabajo>(),
+    recordatorios: vi.fn<Trabajo>(), cierresSinRespuesta: vi.fn<Trabajo>(), correos: vi.fn<Trabajo>(),
 }));
 vi.mock("./contadoresVencidos", () => ({ borrarContadoresDeIntentosVencidos: mocks.contadores }));
 vi.mock("./registrosSinVerificar", () => ({ purgarRegistrosSinVerificar: mocks.registros }));
 vi.mock("./cuentasProgramadas", () => ({ borrarCuentasProgramadas: mocks.cuentas }));
 vi.mock("./vacantesVencidas", () => ({ vencerVacantes: mocks.vencidas }));
 vi.mock("./colas", () => ({
-    procesarCierresPorLotes: mocks.cierresLotes, vencerReservas: mocks.reservas, reintentarCorreos: mocks.correos,
+    procesarCierresPorLotes: mocks.cierresLotes, reintentarCorreos: mocks.correos,
 }));
 vi.mock("./candidatosSinRespuesta", () => ({
     enviarRecordatoriosSinRespuesta: mocks.recordatorios, cerrarPostulacionesSinRespuesta: mocks.cierresSinRespuesta,
@@ -23,7 +23,8 @@ import { ejecutarTareaDiaria } from "./ejecutarTareaDiaria";
 const ahora = new Date("2026-11-03T06:00:00.000Z");
 const ok = (procesados = 1): ResultadoTrabajo => ({ procesados, fallidos: 0, omitidos: 0, incompleto: false });
 const ORDEN = [
-    "contadoresVencidos", "registrosSinVerificar", "cuentasProgramadas", "vacantesVencidas", "cierresPorLotes", "reservasVencidas",
+    // DEC-024 (KAN-41): sin `reservasVencidas`, ya no hay reservas de plaza
+    "contadoresVencidos", "registrosSinVerificar", "cuentasProgramadas", "vacantesVencidas", "cierresPorLotes",
     "recordatoriosSinRespuesta", "cierresSinRespuesta", "correos",
 ];
 

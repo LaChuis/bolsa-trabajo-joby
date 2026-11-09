@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
     getSession: vi.fn(),
     findUsuario: vi.fn(),
     findPostulacion: vi.fn(),
+    findEstudiante: vi.fn(),
     transaction: vi.fn(),
     updatePostulacion: vi.fn(),
     crearEvento: vi.fn(),
@@ -19,6 +20,8 @@ vi.mock("@/lib/prisma", () => ({
     prisma: {
         user: { findUnique: mocks.findUsuario },
         postulacion: { findUnique: mocks.findPostulacion, update: mocks.updatePostulacion },
+        // RN-POS-15: solo para el contacto del seleccionado
+        estudiante: { findUnique: mocks.findEstudiante },
         postulacionEvento: { create: mocks.crearEvento },
         $transaction: mocks.transaction,
     },
@@ -312,7 +315,7 @@ describe("PerfilSnapshotPage autorizacion sensible", () => {
         expect(mocks.crearEvento).not.toHaveBeenCalled();
         expect(mocks.findPostulacion).toHaveBeenCalledTimes(2);
         expect(mocks.findPostulacion.mock.calls[0][0].select).toEqual({
-            id: true, vacanteId: true, estatus: true, version: true, createdAt: true,
+            id: true, vacanteId: true, estudianteId: true, estatus: true, version: true, createdAt: true,
             perfil_snapshot: true, vacante_snapshot: true, cv_url_snapshot: true,
             editableHasta: true, canceladaAt: true, motivoResolucion: true,
             estudiante: { select: { usuario: { select: { estadoCuenta: true } } } },
@@ -376,7 +379,9 @@ describe("PerfilSnapshotPage cuentas que ya no se muestran (RN-GEN-05)", () => {
         expect(html).toContain("Usuario no disponible");
         expect(html).toContain("Esta cuenta ya no está disponible.");
         expect(html).toContain("Vacante historica");
-        expect(html).toContain("SELECCIONADA");
+        expect(html).toContain("Seleccionada");
+        // RN-POS-15: con la cuenta dada de baja o desactivada tampoco ve su contacto
+        expect(mocks.findEstudiante).not.toHaveBeenCalled();
         expect(html).not.toContain("Nombre historico");
         expect(html).not.toContain("HISTORICA");
         expect(html).not.toContain("Bio historica");
@@ -411,5 +416,49 @@ describe("PerfilSnapshotPage cuentas que ya no se muestran (RN-GEN-05)", () => {
         const html = await htmlSnapshot();
         expect(html).toContain("Empresa historica");
         expect(html).not.toContain("Usuario no disponible");
+    });
+});
+
+describe("PerfilSnapshotPage contacto del seleccionado (RN-POS-15)", () => {
+    beforeEach(() => {
+        mocks.findEstudiante.mockResolvedValue({ telefono: "+501 612 3456", usuario: { correo: "ana@example.test" } });
+    });
+
+    it("RN-POS-15 la empresa ve el correo de la cuenta y el teléfono del candidato que seleccionó, leídos de su cuenta", async () => {
+        postulacion.estatus = EstatusPostulacion.ACEPTADA;
+        const html = await htmlSnapshot();
+        expect(mocks.findEstudiante).toHaveBeenCalledWith({
+            where: { id: 3 }, select: { telefono: true, usuario: { select: { correo: true } } },
+        });
+        expect(html).toContain("ana@example.test");
+        expect(html).toContain("mailto:ana@example.test");
+        expect(html).toContain("+501 612 3456");
+        expect(html).toContain("tel:+5016123456");
+    });
+
+    it("RN-POS-15 si no registró teléfono, lo dice", async () => {
+        postulacion.estatus = EstatusPostulacion.ACEPTADA;
+        mocks.findEstudiante.mockResolvedValue({ telefono: null, usuario: { correo: "ana@example.test" } });
+        expect(await htmlSnapshot()).toContain("No registró teléfono");
+    });
+
+    it.each(["ENVIADA", "VISTA", "EN_REVISION", "RECHAZADA"] as const)("RN-POS-15 antes de seleccionar (%s) no ve el contacto ni lo consulta", async (estatus) => {
+        postulacion.estatus = estatus;
+        const html = await htmlSnapshot();
+        expect(mocks.findEstudiante).not.toHaveBeenCalled();
+        expect(html).not.toContain("ana@example.test");
+    });
+
+    it.each([RolUsuario.ESTUDIANTE, RolUsuario.ADMIN])("RN-POS-15 solo la empresa lo ve, no %s", async (rol) => {
+        cuenta = cuentaFixture(rol);
+        postulacion.estatus = EstatusPostulacion.ACEPTADA;
+        await htmlSnapshot();
+        expect(mocks.findEstudiante).not.toHaveBeenCalled();
+    });
+
+    it("HZ-64 junto al sobre ya no aparece la matrícula", async () => {
+        const html = await htmlSnapshot();
+        expect(html).toContain("Nombre historico");
+        expect(html).not.toContain("HISTORICA");
     });
 });

@@ -40,7 +40,6 @@ const vacante: VacanteItemConPostulaciones = {
     estatus: "ABIERTA",
     fecha_limite: new Date("2026-11-01T12:00:00Z"),
     cerrada_en: null,
-    numPosiciones: 1,
     procesoConcluidoAt: null,
     causaConclusion: null,
     createdAt: new Date("2026-10-01T12:00:00Z"),
@@ -90,6 +89,11 @@ describe("DetalleVacanteModal", () => {
     ])("muestra sueldos parciales como Desde o Hasta %j", (sueldo, texto) => {
         render(<DetalleVacanteModal vacante={{ ...vacante, ...sueldo }} {...callbacks} />);
         expect(screen.getByText(texto)).toBeInTheDocument();
+    });
+
+    it("DEC-025 el detalle ya no muestra plazas disponibles", () => {
+        render(<DetalleVacanteModal vacante={vacante} {...callbacks} />);
+        expect(screen.queryByText(/plazas? disponibles?/i)).not.toBeInTheDocument();
     });
 
     it("muestra aviso cuando no hay sueldo", () => {

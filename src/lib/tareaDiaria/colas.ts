@@ -1,6 +1,5 @@
 import { prisma } from "@/lib/prisma";
 import { procesarOutboxEventos } from "@/lib/notificaciones/outboxProcessor";
-import { expirarReservasVencidas } from "@/lib/postulaciones/expirarReservas";
 import { procesarLoteCierreVacante } from "@/lib/trabajos/procesarCierreVacante";
 import {
     recorrerPorLotes, resultadoVacio, type ContextoTrabajo, type Presupuesto, type ResultadoElemento,
@@ -9,7 +8,7 @@ import {
 
 /** Máximo que acepta `procesarLoteCierreVacante` por llamada. */
 const LOTE_CIERRE = 25;
-/** Máximo que aceptan `procesarOutboxEventos` y `expirarReservasVencidas` por llamada. */
+/** Máximo que acepta `procesarOutboxEventos` por llamada. */
 const LOTE_COLA = 100;
 
 type LoteCola = { procesados: number; omitidos: number; fallidos: number; diferidos?: number };
@@ -61,20 +60,6 @@ export async function reintentarCorreos({ presupuesto }: ContextoTrabajo): Promi
             return { procesados: lote.procesados, omitidos: lote.omitidos, fallidos: lote.errores, diferidos: lote.diferidos };
         },
         sigue: loteCompleto,
-    });
-}
-
-/** Vence las reservas de plaza sin respuesta. KAN-41 retira este trabajo junto con las reservas. */
-export async function vencerReservas({ presupuesto }: ContextoTrabajo): Promise<ResultadoTrabajo> {
-    return vaciarCola({
-        trabajo: "reservasVencidas",
-        presupuesto,
-        tomarLote: async () => {
-            const lote = await expirarReservasVencidas(LOTE_COLA);
-            return { procesados: lote.expiradas, omitidos: lote.omitidas, fallidos: lote.errores };
-        },
-        // Una reserva que falla sigue vencida: sin avance, otro lote traería las mismas.
-        sigue: (lote) => loteCompleto(lote) && lote.procesados > 0,
     });
 }
 

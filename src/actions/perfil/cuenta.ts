@@ -7,7 +7,7 @@ import { sendEmail } from "@/lib/mail";
 import bcrypt from "bcryptjs";
 import { sincronizarHitoPerfilEstudiante } from "./_shared";
 import { ErrorProcesoSeleccion, ejecutarTransaccionSeleccion } from "@/lib/postulaciones/transaccion";
-import { bloquearCuentaCascada, bloquearCascadasCuenta, liberarPlazasPorSuspensionEstudiante, omitirOutboxCuenta } from "@/lib/postulaciones/cascadasCuenta";
+import { bloquearCuentaCascada, bloquearCascadasCuenta, omitirOutboxCuenta } from "@/lib/postulaciones/cascadasCuenta";
 import { formatearInstante } from "@/lib/fechasChetumal";
 import { cerrarProcesosEstudiante } from "@/lib/cuentas/desactivacion";
 import { correoBaja } from "@/lib/cuentas/baja";
@@ -230,21 +230,13 @@ export async function suspenderCuentaEstudiante(data: {
             const ids = await bloquearCascadasCuenta(tx, session.userId);
             await omitirOutboxCuenta(tx, ids);
             const ahora = new Date();
-            // Mientras existan las plazas (KAN-41): avisar a las empresas y reabrir vacantes cerradas por cupo cubierto.
-            const avisadas = await liberarPlazasPorSuspensionEstudiante(tx, estudianteId, ahora);
-            // La plaza se libera como antes, cuando se borraba la postulación con su asignación; ahora la
-            // postulación se conserva y solo se borra la asignación.
-            await tx.asignacionPlaza.deleteMany({ where: {
-                postulacion: { estudianteId },
-                OR: [{ estatus: "CONFIRMADA" }, { estatus: "RESERVADA", expiraAt: { gt: ahora } }],
-            } });
             // RN-CTA-12 (DEC-009): no se borra ninguna postulación. Las que estaban en proceso pasan a
             // CANCELADA con el motivo de la baja; si estaba seleccionado, la empresa recibe un aviso en su
-            // campana, sin correo (RN-NOT-03), salvo que ya lo avisó la plaza liberada.
+            // campana, sin correo (RN-NOT-03). Desde KAN-41 no hay plazas que liberar (DEC-024).
             await cerrarProcesosEstudiante(tx, {
                 estudianteId, motivo: MOTIVO_BAJA_ESTUDIANTE,
                 actor: { rol: RolUsuario.ESTUDIANTE, usuarioId: session.userId }, ahora,
-                avisoSeleccionPorCorreo: false, sinAvisoSeleccion: new Set(avisadas),
+                avisoSeleccionPorCorreo: false,
             });
             const limite = new Date(ahora.getTime() + 15 * 24 * 60 * 60 * 1000);
             const actualizado = await tx.user.updateMany({

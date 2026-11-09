@@ -8,6 +8,7 @@ import { encodeId } from "@/lib/utils/hash";
 import ModalCambiarEstatusCandidato from "./ModalCambiarEstatusCandidato";
 import { useRouter } from "next/navigation";
 import { EstatusPostulacion } from "@prisma/client";
+import { ETIQUETA_ESTATUS_POSTULACION } from "@/lib/vacanteEstatus";
 import type { Prisma } from "@prisma/client";
 import { leerSnapshotPerfil } from "@/lib/postulaciones/snapshot";
 import { formatearInstante } from "@/lib/fechasChetumal";
@@ -204,7 +205,7 @@ export default function TablaCandidatosClient({
                                                     c.estatus === EstatusPostulacion.RECHAZADA && "bg-slate-100 text-slate-500 border-slate-200",
                                                     c.estatus === EstatusPostulacion.CANCELADA && "bg-destructive/10 text-destructive border-destructive/20"
                                                 )}>
-                                                    {c.estatus === EstatusPostulacion.ACEPTADA ? "SELECCIONADO" : c.estatus}
+                                                    {ETIQUETA_ESTATUS_POSTULACION[c.estatus]}
                                                 </span>
                                                 {c.canceladaPorBaja && (
                                                     <p className="mt-1.5 text-[11px] font-semibold text-muted-foreground">{MOTIVO_CANCELADA_POR_BAJA}</p>

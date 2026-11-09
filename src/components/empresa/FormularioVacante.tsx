@@ -13,7 +13,6 @@ import {
     Sparkles,
     Clock,
     AlertCircle,
-    Users,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -94,7 +93,6 @@ export default function FormularioVacante({ onSuccess, onCancel, vacanteAEditar 
             municipio: vacanteAEditar?.municipio || "",
             sueldo_min: vacanteAEditar?.sueldo_min != null ? String(vacanteAEditar.sueldo_min) : "",
             sueldo_max: vacanteAEditar?.sueldo_max != null ? String(vacanteAEditar.sueldo_max) : "",
-            numPosiciones: vacanteAEditar?.numPosiciones != null ? vacanteAEditar.numPosiciones : 1,
             fecha_limite: fechaLimiteParaFormulario(vacanteAEditar?.fecha_limite),
         },
     })
@@ -138,7 +136,6 @@ export default function FormularioVacante({ onSuccess, onCancel, vacanteAEditar 
             ...condiciones,
             habilidades_req: habilidadesSeleccionadas,
             idiomas_req: idiomasSeleccionados,
-            numPosiciones: Number(data.numPosiciones) || 1,
             fecha_limite,
         }
 
@@ -304,33 +301,6 @@ export default function FormularioVacante({ onSuccess, onCancel, vacanteAEditar 
                                 {condicionesFijas && <NotaBloqueado />}
                                 {errors.modalidad && (
                                     <p className="text-xs text-red-500">{errors.modalidad.message}</p>
-                                )}
-                            </div>
-
-                            <div className="space-y-1.5 sm:col-span-2 pt-2 border-t border-gray-200/80">
-                                <Label htmlFor="vacante-numPosiciones" className="text-sm font-bold text-gray-800 flex items-center justify-between">
-                                    <span className="flex items-center gap-1.5">
-                                        <Users className="w-4 h-4 text-violet-600" />
-                                        Plazas / Cupos disponibles *
-                                    </span>
-                                    <span className="text-[11px] text-gray-500 font-normal">Capacidad de aspirantes</span>
-                                </Label>
-                                <div className="flex items-center gap-3">
-                                    <Input
-                                        id="vacante-numPosiciones"
-                                        type="number"
-                                        min={1}
-                                        max={99}
-                                        placeholder="1"
-                                        className={cn("w-28 font-bold text-sm", errors.numPosiciones && "border-red-500 focus-visible:ring-red-200")}
-                                        {...register("numPosiciones", { valueAsNumber: true })}
-                                    />
-                                    <p className="text-xs text-gray-500 leading-snug">
-                                        La vacante admitirá postulaciones hasta que se acepten todos los cupos definidos o se alcance la fecha de cierre.
-                                    </p>
-                                </div>
-                                {errors.numPosiciones && (
-                                    <p className="text-xs text-red-500">{errors.numPosiciones.message}</p>
                                 )}
                             </div>
                         </div>
