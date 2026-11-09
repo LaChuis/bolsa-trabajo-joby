@@ -41,18 +41,12 @@ export interface EstadiaAcreditadaItem {
 }
 
 /**
- * Obtiene todas las estadías y prácticas vinculadas a postulaciones aceptadas en Joby
- * para el estudiante autenticado. Si existe una postulación aceptada que aún no tiene
- * su registro de experiencia inicializado, lo auto-genera de forma segura.
+ * Obtiene las estadías y prácticas vinculadas a postulaciones aceptadas en Joby para el estudiante autenticado.
+ * Solo lee: desde KAN-41 (DEC-065) no crea experiencias ni las acredita sola.
  */
 export async function obtenerEstadiasYPostulacionesAceptadasAction(): Promise<EstadiaAcreditadaItem[]> {
     const usuario = await getUsuarioAutenticado();
     if (!usuario || !usuario.estudiante) {
-        return [];
-    }
-
-    const perfilInfo = await obtenerOCrearPerfilComunidad(usuario);
-    if (!perfilInfo) {
         return [];
     }
 
@@ -94,31 +88,9 @@ export async function obtenerEstadiasYPostulacionesAceptadasAction(): Promise<Es
     });
 
     for (const post of postulacionesAceptadas) {
-        let exp = expsPorPostulacion.get(post.id);
-
-        // 2. Si no tiene experiencia asociada, auto-inicializarla con los datos oficiales de la vacante
-        if (!exp) {
-            exp = await prisma.experienciaEstudiante.create({
-                data: {
-                    estudianteId: usuario.estudiante.id,
-                    perfilId: perfilInfo.perfil.id,
-                    empresaId: post.vacante.empresaId,
-                    tipo: post.vacante.tipo_contrato === "ESTADIA" ? "ESTADIA_PRACTICAS" : "EMPLEO_FORMAL",
-                    puestoFuncion: post.vacante.titulo,
-                    fechaInicio: post.resueltaAt || post.createdAt,
-                    fechaFin: null,
-                    esActual: true,
-                    habilidades: post.vacante.habilidades_req || [],
-                    postulacionId: post.id,
-                    estatusConfirmacion: "SOLICITADA_EMPRESA",
-                    version: 1,
-                    compartidaEnMuro: false
-                },
-                include: {
-                    empresa: { select: SELECT_EMPRESA_HISTORIAL }
-                }
-            });
-        }
+        // DEC-065 (HZ-61): Joby ya no crea la experiencia al seleccionar; solo se muestran las que existen
+        const exp = expsPorPostulacion.get(post.id);
+        if (!exp) continue;
 
         // 3. Calcular estado de la estadía y reglas de recordatorio
         const esConfirmada = ["CONFIRMADA_EMPRESA", "CONFIRMADA_INSTITUCION", "ACREDITACION_AUTOMATICA"].includes(exp.estatusConfirmacion);
@@ -132,19 +104,8 @@ export async function obtenerEstadiasYPostulacionesAceptadasAction(): Promise<Es
         // Está en curso si tiene fechaFin en el futuro O han transcurrido menos de 30 días
         const estaEnCurso = (fechaFinReal !== null && fechaFinReal > ahora) || (fechaFinReal === null && tiempoTranscurrido < DIAS_MINIMOS_ESTADIA_MS);
 
-        // Acreditación automática si tras 3 recordatorios (o 45 días tras fin) la empresa no ha respondido
-        let estatusFinal = exp.estatusConfirmacion;
-        if (!esConfirmada && !esRechazada && (exp.contadorRecordatorios >= 3 || (fechaFinReal !== null && ahora - fechaFinReal > 45 * 24 * 60 * 60 * 1000))) {
-            await prisma.experienciaEstudiante.update({
-                where: { id: exp.id },
-                data: {
-                    estatusConfirmacion: "ACREDITACION_AUTOMATICA",
-                    acreditadaAt: new Date(),
-                    comentarioEmpresa: "Acreditación emitida automáticamente al concluirse el periodo institucional de estadía."
-                }
-            });
-            estatusFinal = "ACREDITACION_AUTOMATICA";
-        }
+        // DEC-065 (HZ-59, HZ-79): sin acreditación automática; solo la empresa o la escuela confirman
+        const estatusFinal = exp.estatusConfirmacion;
 
         let puedeRecordar = true;
         let horasRestantesCooldown = 0;

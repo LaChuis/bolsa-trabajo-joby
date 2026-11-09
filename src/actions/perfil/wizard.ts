@@ -3,16 +3,21 @@ import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/session";
 import { DisponibilidadReubicacion, TipoContrato } from "@prisma/client";
 import { sincronizarHitoPerfilEstudiante } from "./_shared";
+import { validarTelefono } from "@/lib/telefonoContacto";
 
 export async function guardarPaso1(data: {
     estado: string;
     municipio: string;
     reubicacion: DisponibilidadReubicacion;
     tipos_contrato: TipoContrato[];
-    bio: string
+    bio: string;
+    /** RN-POS-15 (DEC-037): opcional; vacío lo borra. */
+    telefono?: string;
 }) {
     const session = await getSession();
     if (!session) return { error: "No autorizado" };
+    const telefono = validarTelefono(data.telefono);
+    if (!telefono.ok) return { error: telefono.mensaje };
 
     try {
         await prisma.estudiante.update({
@@ -23,6 +28,8 @@ export async function guardarPaso1(data: {
                 reubicacion: data.reubicacion,
                 tipos_contrato: data.tipos_contrato,
                 bio: data.bio,
+                // Si no llega, se conserva el que había
+                ...(data.telefono !== undefined ? { telefono: telefono.telefono } : {}),
             }
         });
         await sincronizarHitoPerfilEstudiante(session.userId);

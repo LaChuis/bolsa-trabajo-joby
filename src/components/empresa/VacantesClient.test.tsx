@@ -31,7 +31,7 @@ const vacante: VacanteEmpresaDTO = {
     id: 5, empresaId: 4, titulo: "Desarrollo", descripcion: "Descripcion suficientemente detallada",
     tipo_contrato: "ESTADIA", modalidad: "REMOTO", estado: "Quintana Roo", municipio: "Chetumal",
     horario: null, habilidades_req: ["React"], idiomas_req: [], sueldo_min: null, sueldo_max: null,
-    numPosiciones: 2, estatus: EstatusVacante.ABIERTA, fecha_limite: new Date("2099-06-20T12:00:00Z"),
+    estatus: EstatusVacante.ABIERTA, fecha_limite: new Date("2099-06-20T12:00:00Z"),
     cerrada_en: null, procesoConcluidoAt: null, causaConclusion: null,
     createdAt: new Date("2026-01-01T12:00:00Z"), postulantes: 0, eliminable: true,
 };

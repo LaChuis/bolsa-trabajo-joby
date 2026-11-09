@@ -49,18 +49,17 @@ vi.mock("@/lib/auth/requireUser", () => ({ getUsuarioAutenticado: mocks.auth }))
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/intentPostulacion", () => ({ limpiarIntencionPostular: vi.fn() }));
 vi.mock("@/lib/postulaciones/seleccionarCandidato", () => ({ seleccionarCandidatoService: vi.fn() }));
-vi.mock("@/lib/postulaciones/responderOfertaPlaza", () => ({ confirmarOfertaPlazaService: vi.fn(), declinarOfertaPlazaService: vi.fn() }));
 
 import {
     postularVacanteAction, cancelarPostulacionAction, reactivarPostulacionAction,
     marcarPostulacionVistaAction, cambiarEstatusPostulacionAction, verificarPostulacionExistente,
-    confirmarOfertaPlazaAction, declinarOfertaPlazaAction,
 } from "./postulaciones";
+import * as accionesPostulacion from "./postulaciones";
+import { MENSAJES_PREDETERMINADOS, confirmacionDecision } from "@/lib/postulaciones/textosDecision";
 import { revalidatePath } from "next/cache";
 import { AVISO_CANCELADA_CON_LA_CUENTA } from "@/lib/reglasPostulacion";
 import { AVISO_CONFIRMAR_TRAMITES_ESTADIA } from "@/lib/avisoEstadia";
 import { seleccionarCandidatoService } from "@/lib/postulaciones/seleccionarCandidato";
-import { confirmarOfertaPlazaService, declinarOfertaPlazaService } from "@/lib/postulaciones/responderOfertaPlaza";
 
 const fecha = new Date("2026-09-01T12:00:00Z");
 const empresa: Empresa = {
@@ -75,7 +74,7 @@ const empresa: Empresa = {
 const estudiante: EstudianteParaSnapshot = {
     id: 42, usuarioId: 9, universidadId: 1, carreraId: 1,
     nombre: "Diego", apellidoPaterno: "Perez", apellidoMaterno: null, matricula: "1234567890",
-    foto_perfil_url: null, estado: "Quintana Roo", municipio: "Chetumal", tipos_contrato: [],
+    foto_perfil_url: null, estado: "Quintana Roo", municipio: "Chetumal", telefono: null, tipos_contrato: [],
     reubicacion: "NO_DISPONIBLE", bio: "Estudiante de software", estatus_academico: "ACTIVO", periodo_academico: 6,
     habilidades: ["React"], idiomas: [], enlaces: null, cv_url: "data:application/pdf;base64,JVBERg==", perfil_completado_at: fecha,
     perfil_publico: false, compartir_experiencia: true, compartir_proyectos: true,
@@ -250,7 +249,7 @@ describe("protocolo transaccional de postulaciones", () => {
         it.each(["EN_REVISION", "RECHAZADA", "VISTA"] as const)("permite decidir %s con CAS de propietario y proceso abierto", async (nuevoEstatus) => {
             mocks.tx.vacante.findUnique.mockResolvedValue({ ...vacante, estatus, procesoConcluidoAt: null });
 
-            expect(await cambiarEstatusPostulacionAction({ postulacionId: 12, nuevoEstatus, versionEsperada: 1, mensajePublico: "Gracias por participar." })).toEqual({ success: true, message: `Estatus actualizado a ${nuevoEstatus} con éxito.` });
+            expect(await cambiarEstatusPostulacionAction({ postulacionId: 12, nuevoEstatus, versionEsperada: 1, mensajePublico: "Gracias por participar." })).toEqual({ success: true, message: confirmacionDecision(nuevoEstatus) });
             expect(mocks.tx.postulacion.updateMany).toHaveBeenCalledWith({
                 where: {
                     id: 12, vacanteId: 3, version: 1, estatus: "ENVIADA",
@@ -360,7 +359,37 @@ describe("contratos publicos de acciones", () => {
     });
 
     it("revision no devuelve el identificador interno de vacante", async () => {
-        expect(await cambiarEstatusPostulacionAction({ postulacionId: 12, nuevoEstatus: "EN_REVISION", mensajePublico: "Revisamos tu perfil." })).toEqual({ success: true, message: "Estatus actualizado a EN_REVISION con éxito." });
+        expect(await cambiarEstatusPostulacionAction({ postulacionId: 12, nuevoEstatus: "EN_REVISION", mensajePublico: "Revisamos tu perfil." })).toEqual({ success: true, message: "Candidatura actualizada: En Revisión." });
+    });
+
+    it.each(["EN_REVISION", "RECHAZADA"] as const)("RN-POS-11 %s sin mensaje usa el texto predeterminado en el evento, la campana y el correo", async (nuevoEstatus) => {
+        const predeterminado = MENSAJES_PREDETERMINADOS[nuevoEstatus]!;
+        expect(await cambiarEstatusPostulacionAction({ postulacionId: 12, nuevoEstatus, versionEsperada: 1 })).toEqual({ success: true, message: confirmacionDecision(nuevoEstatus) });
+        expect(mocks.tx.postulacionEvento.create).toHaveBeenCalledWith({ data: expect.objectContaining({ mensajePublico: predeterminado }) });
+        // B1: dice de qué vacante y empresa es, también con el texto predeterminado
+        expect(mocks.tx.notificacion.create).toHaveBeenCalledWith({ data: expect.objectContaining({ mensaje: `«Practicas», Empresa de prueba: ${predeterminado}` }) });
+        const correo = mocks.tx.outboxEvento.create.mock.calls[0][0].data;
+        expect(correo.mensaje).toContain(predeterminado);
+        // HZ-54: ningún nombre interno de estado
+        const titulo = mocks.tx.notificacion.create.mock.calls[0][0].data.titulo;
+        expect(`${titulo} ${correo.asunto} ${correo.titulo} ${correo.mensaje}`).not.toMatch(/ENVIADA|VISTA|EN_REVISION|ACEPTADA|RECHAZADA/);
+    });
+
+    it("RN-POS-11 al seleccionar el mensaje es obligatorio: sin él no se llama a la selección", async () => {
+        expect(await cambiarEstatusPostulacionAction({ postulacionId: 12, nuevoEstatus: "ACEPTADA", versionEsperada: 1 })).toEqual({ error: "El mensaje no puede estar vacío." });
+        expect(seleccionarCandidatoService).not.toHaveBeenCalled();
+        expect(mocks.transaction).not.toHaveBeenCalled();
+    });
+
+    it("RN-POS-11 el mensaje escrito por la empresa tiene prioridad sobre el predeterminado", async () => {
+        await cambiarEstatusPostulacionAction({ postulacionId: 12, nuevoEstatus: "RECHAZADA", versionEsperada: 1, mensajePublico: "  Buscamos otro perfil.  " });
+        expect(mocks.tx.notificacion.create).toHaveBeenCalledWith({ data: expect.objectContaining({ mensaje: expect.stringMatching(/: Buscamos otro perfil\.$/) }) });
+    });
+
+    it("un mensaje que no es texto se rechaza con «Mensaje inválido.», sin error interno", async () => {
+        const datos = { postulacionId: 12, nuevoEstatus: "RECHAZADA" as const, versionEsperada: 1, mensajePublico: 42 as unknown as string };
+        expect(await cambiarEstatusPostulacionAction(datos)).toEqual({ error: "Mensaje inválido." });
+        expect(mocks.transaction).not.toHaveBeenCalled();
     });
 
     it("convierte los errores internos en respuestas publicas de solo error", async () => {
@@ -750,13 +779,8 @@ describe("mutaciones de estudiante", () => {
         expect(mocks.transaction).not.toHaveBeenCalled();
     });
 
-    it("conserva delegados de ofertas y revalidacion", async () => {
-        vi.mocked(confirmarOfertaPlazaService).mockResolvedValue({ success: true });
-        vi.mocked(declinarOfertaPlazaService).mockResolvedValue({ success: true });
-        expect(await confirmarOfertaPlazaAction({ asignacionId: 2 })).toEqual({ success: true });
-        expect(await declinarOfertaPlazaAction({ asignacionId: 2, motivoDeclinacion: "Otro empleo" })).toEqual({ success: true });
-        expect(mocks.transaction).not.toHaveBeenCalled();
-        expect(revalidatePath).toHaveBeenCalledWith("/mis-postulaciones");
-        expect(revalidatePath).toHaveBeenCalledWith("/inicio");
+    it("DEC-024 ya no existen las acciones para confirmar o declinar una reserva de plaza", () => {
+        expect(accionesPostulacion).not.toHaveProperty("confirmarOfertaPlazaAction");
+        expect(accionesPostulacion).not.toHaveProperty("declinarOfertaPlazaAction");
     });
 });

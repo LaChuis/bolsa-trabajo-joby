@@ -6,10 +6,11 @@ Requisitos para postular, ventana de gracia, decisión de la empresa, contacto, 
 
 - El camino feliz funciona: el estudiante postula, la empresa abre el expediente, decide, y el
   estudiante ve el resultado.
-- **"Seleccionada" pasa a ser el final dentro de Joby** y significa que la empresa quiere continuar con
-  el estudiante fuera de la app (DEC-024, DEC-030); hoy todavía crea una reserva de 3 días (HZ-33).
-- **La empresa no tiene ningún dato de contacto del estudiante** fuera del chat (HZ-64); al seleccionar
-  verá su correo y un teléfono opcional, sin chat automático (DEC-037).
+- **"Seleccionada" es el final dentro de Joby** y significa que la empresa quiere continuar con el
+  estudiante fuera de la app (DEC-024, DEC-030). Desde KAN-41 no hay reservas, plazas, chat automático ni
+  experiencias que Joby cree o acredite por su cuenta.
+- **Al seleccionar, la empresa ve el correo y el teléfono** (opcional) del estudiante en su expediente
+  (DEC-037, KAN-41).
 - Pasados 5 minutos el estudiante no puede retirarse; se mantiene así (DEC-038).
 - Desde KAN-51, para postular se piden estado y municipio, biografía, una habilidad y un CV en el perfil
   actual; la foto y la experiencia ya no (DEC-039). La barra de avance cuenta la experiencia nueva (HZ-09).
@@ -89,18 +90,27 @@ stateDiagram-v2
 
 - Botones de la empresa: "En Revisión", "Seleccionar" y "Rechazar"
   (`ModalCambiarEstatusCandidato.tsx:22-43`). Solo una empresa `APROBADA` cambia estados.
-- El servidor exige un **mensaje al estudiante** de 1 a 1000 caracteres en todos los cambios; el
-  formulario no lo marca como obligatorio y, si queda vacío, el envío falla (HZ-13).
+- **Mensaje al estudiante** (RN-POS-11, KAN-41): obligatorio al seleccionar (hasta 1000 caracteres); en
+  "En Revisión" y "Rechazar" es opcional y, si la empresa no escribe, Joby envía el texto predeterminado. El
+  modal marca «(obligatorio)» u «(opcional)» y dice qué enviará Joby.
 - `ACEPTADA`, `RECHAZADA` y `CANCELADA` son finales.
-- Cada decisión crea un evento de historial, una notificación en la app y un correo en la cola (HZ-02).
-  Al seleccionar, la notificación y el correo usan un texto fijo y el mensaje solo queda en el historial.
+- Cada decisión crea un evento de historial, una notificación en la app y un correo en la cola. Ningún aviso
+  ni correo muestra el nombre interno de un estado (HZ-54); se usan las etiquetas («En revisión», «No
+  seleccionada»).
+- **Seleccionar** (`seleccionarCandidato.ts`, KAN-41): la postulación queda ACEPTADA, sin reserva ni
+  vencimiento; el aviso y el correo dicen «La empresa quiere continuar contigo y te contactará para los
+  siguientes pasos.» con el mensaje de la empresa (título provisional «Una empresa quiere continuar
+  contigo»). No crea perfiles de comunidad ni invitación de chat. Se puede seleccionar a varios mientras la
+  vacante no se cierre.
 
-### 1.4 Reserva de plaza ⚫ Se retira (DEC-024) — `src/lib/postulaciones/seleccionarCandidato.ts`, `responderOfertaPlaza.ts`
-> Funcionalidad introducida en `9aae903` (2026-09-22). Se documenta tal como existe para referencia;
-> el PM decidió retirarla: "Seleccionada" es el final dentro de Joby y la contratación se coordina
-> fuera de la app. El código se deja de usar, no se borra (DEC-001).
+### 1.4 Reserva de plaza ⚫ Retirada (DEC-024, KAN-41) — `responderOfertaPlaza.ts`, `expirarReservas.ts`
+> Funcionalidad introducida en `9aae903` (2026-09-22). Desde KAN-41 nadie la llama: seleccionar no crea
+> reservas, la vacante no tiene número de plazas, no hay botones para confirmar o declinar, la tarea diaria
+> no vence reservas y la baja no libera plazas. El código de los servicios y las tablas
+> (`AsignacionPlaza`, `Vacante.numPosiciones`) se quedan sin usarse (DEC-001). Se documenta como era, para
+> referencia.
 
-Cómo funciona hoy (verificado 2026-10-20):
+Cómo funcionaba (verificado 2026-10-20):
 - La vacante tiene un número de plazas (1–99, `vacanteForm.ts:40`), que el estudiante ve como "N plazas
   disponibles" (`ModalDetalleVacante.tsx:106`).
 - Una reserva vigente cuenta contra el cupo: si las reservas vigentes más las confirmadas llegan al
@@ -128,8 +138,8 @@ Al pasar a `ACEPTADA`, en una sola transacción (`seleccionarCandidato.ts:47-318
 permite confirmarla (HZ-33).
 
 ### 1.5 Lo que ve el estudiante — `src/app/(dashboard)/mis-postulaciones`
-- Pestañas Todas, En Proceso, Seleccionadas, No seleccionadas y Canceladas; historial de eventos; banner
-  de reserva.
+- Pestañas Todas, En Proceso, Seleccionadas, No seleccionadas y Canceladas; historial de eventos. Desde
+  KAN-41 ya no hay banner de reserva ni botones de «Confirmar Plaza» o «Declinar».
 - Las `RECHAZADA` y `CANCELADA` desaparecen por completo a los 30 días (D-06), solo en web y filtrando
   después de la consulta: los conteos incluyen las ocultas y una página puede salir vacía (HZ-15). La API
   móvil devuelve todo. Decidido (DEC-041): salen de "Todas", pero siguen en su pestaña (RN-POS-14).
@@ -138,13 +148,17 @@ permite confirmarla (HZ-33).
   completos de sus postulaciones (HZ-04, HZ-16).
 
 ### 1.6 Contacto entre la empresa y el estudiante
-- El expediente (`perfil-estudiante-snapshot/[id]/page.tsx`) **no muestra correo ni teléfono**: el
-  estudiante no tiene campo de teléfono, el correo de su cuenta no está en la copia del perfil, y el
-  ícono de sobre muestra la matrícula (`:223-224`). La única excepción es el CV generado en Joby, que
-  incluye el correo (HZ-64).
-- El único canal es el chat: la invitación automática al seleccionar o "Invitar a Conversar" desde el
-  expediente (`ExpedienteDecisionBar.tsx:128-137`), que el estudiante debe aceptar. El chat no tiene
-  moderación ni reportes, y sus documentos se guardan en la base.
+- **Desde KAN-41** (RN-POS-15): del candidato seleccionado, el expediente muestra a la empresa una sección
+  «Contacto» con el correo de su cuenta y su teléfono, o «No registró teléfono». Se leen de la cuenta viva
+  (no van en la copia del perfil) solo si la postulación está ACEPTADA y la cuenta ACTIVA; antes de
+  seleccionar, o con la cuenta dada de baja o desactivada, no aparecen. Junto al sobre ya no aparece la
+  matrícula.
+- El teléfono es un campo opcional del paso 1 de «Editar perfil» («Teléfono de contacto»), con formato
+  abierto: un `+` opcional y de 7 a 15 dígitos, para alumnos de México y de Belice (PM, 2026-11-09). El modal
+  de postular avisa «Si la empresa te selecciona, verá tu correo y tu teléfono».
+- El chat sigue aparte: "Invitar a Conversar" desde el expediente (`ExpedienteDecisionBar.tsx`), que el
+  estudiante debe aceptar. Seleccionar ya no envía invitación. El chat no tiene moderación ni reportes, y
+  sus documentos se guardan en la base.
 
 ### 1.7 Copia del perfil y del CV — `src/lib/postulaciones/snapshot.ts`, `postulaciones.ts:105-168`
 - `perfil_snapshot` (JSON): identidad (nombre, matrícula, carrera, ubicación), biografía, habilidades,
@@ -200,7 +214,7 @@ Decisión: 🟢 Aprobada (DEC-073; regla "D09" de `ANALISIS_FLUJO_POSTULACION_CH
 Excepción: una postulación CANCELADA dentro de su ventana de gracia se puede reactivar (DEC-038, RN-POS-04).
 
 ### RN-POS-08 · "Seleccionada" (ACEPTADA) es el estado final dentro de Joby: la empresa quiere continuar con el estudiante
-Decisión: 🟢 Aprobada (DEC-024, DEC-030, DEC-033) · Código: ❌ Hoy crea una reserva que el estudiante debe confirmar, avisa "¡Felicidades! Has sido seleccionado/a" y crea una experiencia laboral (HZ-61)
+Decisión: 🟢 Aprobada (DEC-024, DEC-030, DEC-033) · Código: ✅ Cumple (KAN-41: sin reserva, aviso y correo con el texto de Joby y el mensaje de la empresa, sin experiencia laboral automática)
 - **Dado** una postulación en proceso
 - **Cuando** la empresa la selecciona escribiendo su mensaje al estudiante (obligatorio)
 - **Entonces** queda ACEPTADA ("Seleccionada") sin reserva, confirmación ni vencimiento
@@ -219,7 +233,7 @@ Decisión: 🟢 Aprobada (DEC-024, DEC-030, DEC-033) · Código: ❌ Hoy crea un
 - **Entonces** la vacante se cierra y los pendientes pasan a RECHAZADA ("No seleccionada") con aviso, en el momento
 
 ### RN-POS-09 · Ambos lados ven el mismo estado final de la postulación
-Decisión: 🟢 Aprobada (DEC-073) · Código: ❌ No cumple (la empresa no ve reservas declinadas o vencidas, HZ-33; se resuelve al retirar las plazas, DEC-024)
+Decisión: 🟢 Aprobada (DEC-073) · Código: ✅ Cumple (KAN-41: sin reservas, los dos lados ven el mismo estado; HZ-33 resuelto)
 
 ### RN-POS-10 · Toda postulación termina con una respuesta para el estudiante
 Decisión: 🟢 Aprobada (empresa: DEC-019, DEC-023, DEC-026 · vacante cerrada o vencida: DEC-031, DEC-033 · retirada por la escuela: DEC-046) · Código: 🟠 Parcial (la vacante vencida ya se resuelve a los 30 días, KAN-28, y "Cerrar vacante" responde al momento, KAN-50; faltan empresa no aprobada, KAN-37, y el retiro por la escuela, KAN-46; HZ-27)
@@ -227,7 +241,7 @@ Ningún evento (pausa, vencimiento, cierre, retiro por la escuela, suspensión d
 postulación "en proceso" sin plazo.
 
 ### RN-POS-11 · El mensaje al estudiante es obligatorio al seleccionar y opcional en "En revisión" y al rechazar
-Decisión: 🟢 Aprobada (DEC-030, DEC-040) · Código: 🟠 El servidor lo exige en todos los cambios; el formulario no lo indica (HZ-13)
+Decisión: 🟢 Aprobada (DEC-030, DEC-040) · Código: ✅ Cumple (KAN-41: `textosDecision.ts`, en el servidor y en el modal)
 - Si la empresa no escribe en "En revisión", Joby envía "La empresa está revisando tu postulación".
 - Si no escribe al rechazar, Joby envía "Gracias por tu interés. En esta ocasión la empresa decidió
   continuar con otros candidatos".
@@ -237,7 +251,7 @@ Decisión: 🟢 Aprobada (DEC-030, DEC-040) · Código: 🟠 El servidor lo exig
 Decisión: 🟢 Aprobada (DEC-073) · Código: ❌ No cumple (HZ-04)
 
 ### RN-POS-13 · Seleccionar a un candidato no depende del chat ni de la comunidad
-Decisión: 🟢 Aprobada (DEC-037; el chat sigue aparte como hoy y se define después, DEC-058) · Código: ❌ No cumple (HZ-23)
+Decisión: 🟢 Aprobada (DEC-037; el chat sigue aparte como hoy y se define después, DEC-058) · Código: ✅ Cumple (KAN-41)
 Seleccionar no crea invitaciones de chat ni perfiles de comunidad; una falla de esas funciones no
 revierte la selección.
 
@@ -247,11 +261,12 @@ Decisión: 🟢 Aprobada (DEC-041, modifica D-06) · Código: 🟠 Hoy desaparec
 - El filtro se aplica en la consulta, así los conteos y "Cargar más" coinciden.
 
 ### RN-POS-15 · Al seleccionar, la empresa ve el correo y el teléfono del estudiante
-Decisión: 🟢 Aprobada (DEC-037) · Código: ⬜ No existe (HZ-64)
+Decisión: 🟢 Aprobada (DEC-037) · Código: ✅ Cumple (KAN-41: `Estudiante.telefono`, `contactoSeleccionado.ts`, expediente y modal de postular; solo empresa aprobada hasta el ticket 12. Salvedad: el CV que genera Joby lleva el correo, HZ-103 ❓)
 - **Dado** un candidato seleccionado
 - **Entonces** su expediente muestra a la empresa el correo de su cuenta y, si lo registró, su teléfono
 - Antes de seleccionar no los ve.
-- El teléfono es un campo opcional nuevo del perfil del estudiante.
+- El teléfono es un campo opcional nuevo del perfil del estudiante: en el paso 1 de «Editar perfil», con formato
+  abierto (un `+` opcional y de 7 a 15 dígitos; México y Belice, PM 2026-11-09).
 - El modal de postular avisa: "Si la empresa te selecciona, verá tu correo y tu teléfono".
 - Si la cuenta del estudiante está dada de baja o desactivada, la empresa deja de verlos (DEC-037,
   DEC-069).

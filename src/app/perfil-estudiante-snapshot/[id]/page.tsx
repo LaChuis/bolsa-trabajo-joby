@@ -18,7 +18,8 @@ import {
     MapPin,
     GraduationCap,
     ExternalLink,
-    UserX
+    UserX,
+    Phone
 } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
@@ -26,6 +27,8 @@ import { encodeId, decodeId } from "@/lib/utils/hash";
 import ExpedienteDecisionBar from "@/components/empresa/ExpedienteDecisionBar";
 import { formatearFechaGuardada, formatearInstante } from "@/lib/fechasChetumal";
 import { esCandidaturaVisibleParaEmpresa } from "@/lib/reglasPostulacion";
+import { puedeVerContacto, SIN_TELEFONO } from "@/lib/postulaciones/contactoSeleccionado";
+import { ETIQUETA_ESTATUS_POSTULACION } from "@/lib/vacanteEstatus";
 import {
     AVISO_CUENTA_NO_DISPONIBLE, ESTUDIANTE_DADO_DE_BAJA, SELECT_VISIBILIDAD_EMPRESA, SELECT_VISIBILIDAD_ESTUDIANTE, USUARIO_NO_DISPONIBLE,
     empresaVisible, estudianteVisible,
@@ -68,6 +71,7 @@ export default async function PerfilSnapshotPage({ params }: { params: Promise<{
         select: {
             id: true,
             vacanteId: true,
+            estudianteId: true,
             estatus: true,
             version: true,
             createdAt: true,
@@ -109,6 +113,20 @@ export default async function PerfilSnapshotPage({ params }: { params: Promise<{
     const experienciasAMostrar = snapV2?.experiencias ?? [];
     const proyectosAMostrar = snapV2?.proyectos ?? [];
     const educacionAMostrar = snapV2?.educacion_extra ?? [];
+
+    // RN-POS-15 (DEC-037): del seleccionado, la empresa ve el correo de la cuenta y el teléfono, leídos de la cuenta
+    // viva (no van en la copia). Antes de seleccionar, o con la cuenta dada de baja o desactivada, no.
+    const contacto = postulacion.estudianteId !== null && puedeVerContacto({
+        esEmpresaDuena: empresa !== null,
+        empresaAprobada: empresa?.estatus_verificacion === EstatusEmpresa.APROBADA,
+        estatus: postulacion.estatus,
+        estadoCuenta: postulacion.estudiante?.usuario?.estadoCuenta,
+    })
+        ? await prisma.estudiante.findUnique({
+            where: { id: postulacion.estudianteId },
+            select: { telefono: true, usuario: { select: { correo: true } } },
+        })
+        : null;
 
     const showExperiencias = experienciasAMostrar && experienciasAMostrar.length > 0;
     const showProyectos = proyectosAMostrar && proyectosAMostrar.length > 0;
@@ -186,6 +204,32 @@ export default async function PerfilSnapshotPage({ params }: { params: Promise<{
                 </div>
                 )}
 
+                {contacto && (
+                    <section aria-label="Contacto del seleccionado" className="bg-emerald-50/60 rounded-[24px] p-6 border border-emerald-200/80 shadow-sm space-y-3">
+                        <h3 className="text-xs font-black text-emerald-900 uppercase tracking-wider">Contacto</h3>
+                        <p className="text-[11px] font-semibold text-emerald-800/80">
+                            Seleccionaste a este candidato: contáctalo para seguir el proceso fuera de Joby.
+                        </p>
+                        <div className="flex flex-col sm:flex-row sm:flex-wrap gap-3 text-sm font-semibold text-slate-700">
+                            <a href={`mailto:${contacto.usuario.correo}`} className="flex items-center gap-1.5 hover:text-emerald-700 break-all">
+                                <Mail className="w-4 h-4 text-emerald-600 shrink-0" />
+                                {contacto.usuario.correo}
+                            </a>
+                            {contacto.telefono ? (
+                                <a href={`tel:${contacto.telefono.replace(/[^\d+]/g, "")}`} className="flex items-center gap-1.5 hover:text-emerald-700">
+                                    <Phone className="w-4 h-4 text-emerald-600 shrink-0" />
+                                    {contacto.telefono}
+                                </a>
+                            ) : (
+                                <span className="flex items-center gap-1.5 text-slate-400">
+                                    <Phone className="w-4 h-4 shrink-0" />
+                                    {SIN_TELEFONO}
+                                </span>
+                            )}
+                        </div>
+                    </section>
+                )}
+
                 {/* Detalles de la postulación (Vacante, estatus y fecha de envío) */}
                 <div className="bg-white rounded-[24px] p-6 border border-slate-200/80 shadow-sm grid grid-cols-1 md:grid-cols-3 gap-6">
                     <div className="space-y-1">
@@ -204,7 +248,7 @@ export default async function PerfilSnapshotPage({ params }: { params: Promise<{
                                 postulacion.estatus === "ACEPTADA" ? "bg-emerald-50 text-emerald-600 border-emerald-100" :
                                 "bg-slate-50 text-slate-400 border-slate-200"
                             )}>
-                                {postulacion.estatus === "ACEPTADA" ? "SELECCIONADA" : postulacion.estatus}
+                                {ETIQUETA_ESTATUS_POSTULACION[postulacion.estatus]}
                             </span>
                         </div>
                     </div>
@@ -249,10 +293,6 @@ export default async function PerfilSnapshotPage({ params }: { params: Promise<{
                             <span className="flex items-center gap-1.5">
                                 <MapPin className="w-4 h-4 text-slate-400" />
                                 {identidad.municipio ? `${identidad.municipio}, ${identidad.estado}` : "Ubicación"}
-                            </span>
-                            <span className="flex items-center gap-1.5">
-                                <Mail className="w-4 h-4 text-slate-400" />
-                                {identidad.matricula}
                             </span>
                         </div>
 

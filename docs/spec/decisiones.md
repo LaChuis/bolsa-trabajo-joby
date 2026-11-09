@@ -311,7 +311,7 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 - **Reglas afectadas:** RN-EMP-19, RN-EMP-04, RN-EMP-07, RN-EMP-09, RN-POS-10.
 
 ### DEC-024 · Se retira el sistema de plazas: "Seleccionada" es el final dentro de Joby
-- **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Vigente (documentada; implementación pendiente)
+- **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Vigente (implementada en KAN-41, 2026-11-09)
 - **Pregunta:** P-POS-01
 - **Decisión:** se retira la reserva de plazas (RESERVADA → CONFIRMADA / DECLINADA / VENCIDA, 3 días
   para confirmar). Cuando la empresa acepta a un candidato, la postulación queda **ACEPTADA
@@ -325,8 +325,9 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
   móvil no lo soporta y agrega estados, vencimientos y tareas automáticas al núcleo.
 - **Ajusta:** DEC-009 y DEC-011 ("si tenía plaza, se libera" → "si estaba seleccionado, se avisa a la
   empresa"); elimina el conflicto de reservas en la suspensión (DEC-026).
-- **Implementación:** por ahora solo se documenta. El refactor está pausado (DEC-001): el código se deja
-  de usar, no se borra. No hay usuarios en producción (2026-10-20), así que no hay datos que migrar.
+- **Implementación (KAN-41):** seleccionar ya no crea reservas, la vacante ya no tiene número de plazas y nadie
+  llama a confirmar, declinar, vencer reservas ni liberar plazas. El refactor está pausado (DEC-001): el código
+  se deja de usar, no se borra. No hay usuarios en producción (2026-10-20), así que no hay datos que migrar.
   La funcionalidad retirada queda descrita en `04-postulacion.md` §1.4.
 - **Origen:** introducida en el commit `9aae903` (2026-09-22) junto con el chat consentido.
 - **Alternativas descartadas:** mantener las plazas mostrándolas a ambos lados.
@@ -576,6 +577,9 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
   matrícula (HZ-64). Indeed comparte el teléfono del CV y un correo intermedio al postular; aquí se
   comparte solo al seleccionar. El teléfono cubre el caso de egresados cuyo correo UT se desactive
   (pendiente con Vinculación).
+- **Precisión (PM, 2026-11-09):** el teléfono va en el paso 1 de «Editar perfil», en una sección «Contacto».
+  El formato es abierto porque hay alumnos de Belice: un `+` opcional y de 7 a 15 dígitos, con espacios,
+  guiones o paréntesis. El título del aviso de selección en la campana es provisional.
 - **Alternativas descartadas:** solo correo; mantener la invitación de chat automática (el estudiante
   debe aceptarla, el chat no tiene moderación y su falla revierte la selección).
 - **Reglas afectadas:** RN-POS-13, RN-POS-15. Corrige HZ-23 y HZ-64.

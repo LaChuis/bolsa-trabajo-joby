@@ -201,21 +201,18 @@ beforeEach(() => {
 });
 
 describe("Phase2 vacantes", () => {
-    it("preserva capacidad omitida y cuenta ocupacion real despues del bloqueo", async () => {
-        expect((await editarVacanteAction(5, datos)).success).toBe(true);
+    it("DEC-025 editar bloquea en orden y no cuenta plazas ni escribe su número", async () => {
+        expect((await editarVacanteAction(5, { ...datos, numPosiciones: 1 })).success).toBe(true);
         expect(mocks.actualizarVacante).toHaveBeenCalledWith({ where: {
             id: 5, empresaId: 19, updatedAt: fecha, estatus: "ABIERTA", procesoConcluidoAt: null,
-        }, data: expect.objectContaining({ numPosiciones: 4 }) });
-        expect(mocks.ocupacion).toHaveBeenCalledWith({ where: { vacanteId: 5,
-            OR: [{ estatus: "CONFIRMADA" }, { estatus: "RESERVADA", expiraAt: { gt: expect.any(Date) } }] } });
+        }, data: expect.not.objectContaining({ numPosiciones: expect.anything() }) });
+        expect(mocks.ocupacion).not.toHaveBeenCalled();
         expect(mocks.raw.mock.calls.map(([sql]) => sql.join("?"))).toEqual([
             'SELECT id FROM "Empresa" WHERE id = ? FOR UPDATE',
             'SELECT id FROM "Vacante" WHERE id = ? AND "empresaId" = ? FOR UPDATE',
         ]);
-        expect(mocks.ocupacion.mock.invocationCallOrder[0]).toBeGreaterThan(mocks.raw.mock.invocationCallOrder[1]);
     });
-    it("rechaza capacidad menor que ocupacion y contrato con postulaciones", async () => {
-        expect((await editarVacanteAction(5, { ...datos, numPosiciones: 1 })).success).toBe(false);
+    it("rechaza cambiar el contrato con postulaciones", async () => {
         mocks.postulaciones.mockResolvedValue(1);
         expect((await editarVacanteAction(5, { ...datos, tipo_contrato: "MEDIO_TIEMPO" })).success).toBe(false);
         expect(mocks.actualizarVacante).not.toHaveBeenCalled();
@@ -284,9 +281,9 @@ describe("Phase2 vacantes", () => {
         });
         expect(mocks.actualizarVacante).not.toHaveBeenCalled();
     });
-    it("crear conserva default 1 y exige aprobacion fresca", async () => {
-        expect((await crearVacanteAction(datos)).success).toBe(true);
-        expect(mocks.crearVacante).toHaveBeenCalledWith({ data: expect.objectContaining({ numPosiciones: 1 }) });
+    it("DEC-025 crear no pide plazas y exige aprobacion fresca", async () => {
+        expect((await crearVacanteAction({ ...datos, numPosiciones: 7 })).success).toBe(true);
+        expect(mocks.crearVacante.mock.calls[0][0].data).not.toHaveProperty("numPosiciones");
         mocks.empresa.mockResolvedValue({ ...empresa, estatus_verificacion: "SUSPENDIDA" });
         expect((await crearVacanteAction(datos)).success).toBe(false);
         expect(mocks.crearVacante).toHaveBeenCalledTimes(1);
@@ -445,7 +442,7 @@ describe("RN-VAC-09 con postulantes, las condiciones de la vacante no cambian (D
 
         expect((await editarVacanteAction(5, { ...datos, ...cambios })).success).toBe(true);
         const { data } = mocks.actualizarVacante.mock.calls[0][0];
-        expect(data).toEqual({ ...cambios, fecha_limite: instanteDeFechaGuardada(enDias(1)), numPosiciones: 4 });
+        expect(data).toEqual({ ...cambios, fecha_limite: instanteDeFechaGuardada(enDias(1)) });
     });
 
     it("RN-VAC-09 un horario guardado en otro formato no impide editar el título", async () => {

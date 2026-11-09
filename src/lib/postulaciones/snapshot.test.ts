@@ -15,7 +15,7 @@ function estudianteFixture(): EstudianteParaSnapshot {
     return {
         id: 3, usuarioId: 7, universidadId: 1, carreraId: 2,
         nombre: "Ana", apellidoPaterno: "Perez", apellidoMaterno: null,
-        matricula: "20260003", foto_perfil_url: null, estado: null, municipio: "",
+        matricula: "20260003", foto_perfil_url: null, estado: null, municipio: "", telefono: "983 123 4567",
         tipos_contrato: [], reubicacion: "NO_DISPONIBLE", bio: "",
         estatus_academico: "ACTIVO", periodo_academico: null,
         habilidades: [], idiomas: [], enlaces: null, cv_url: null,
@@ -53,6 +53,10 @@ function vacanteFixture(): VacanteParaSnapshot {
 }
 
 describe("snapshots persistidos", () => {
+    it("RN-POS-15 la copia del perfil no guarda el teléfono (la empresa lo lee de la cuenta solo al seleccionar)", () => {
+        expect(JSON.stringify(construirSnapshotPerfil(estudianteFixture()))).not.toContain("983 123 4567");
+    });
+
     it("mantiene null, cadenas y listas vacias sin inventar datos", () => {
         const snapshot = construirSnapshotPerfil(estudianteFixture());
         const persistible: Prisma.InputJsonValue = snapshot;

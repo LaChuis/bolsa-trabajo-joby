@@ -1,14 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
-    outbox: vi.fn(), reservas: vi.fn(), cierre: vi.fn(), trabajos: vi.fn(),
+    outbox: vi.fn(), cierre: vi.fn(), trabajos: vi.fn(),
 }));
 vi.mock("@/lib/prisma", () => ({ prisma: { trabajoCierre: { findMany: mocks.trabajos } } }));
 vi.mock("@/lib/notificaciones/outboxProcessor", () => ({ procesarOutboxEventos: mocks.outbox }));
-vi.mock("@/lib/postulaciones/expirarReservas", () => ({ expirarReservasVencidas: mocks.reservas }));
 vi.mock("@/lib/trabajos/procesarCierreVacante", () => ({ procesarLoteCierreVacante: mocks.cierre }));
 
-import { procesarCierresPorLotes, reintentarCorreos, vencerReservas } from "./colas";
+import { procesarCierresPorLotes, reintentarCorreos } from "./colas";
 
 const hoy = "2026-11-03";
 const sinLimite = { agotado: () => false };
@@ -48,19 +47,6 @@ describe("RN-NOT-09 correos de la cola", () => {
         expect(await reintentarCorreos({ hoy, presupuesto: sinLimite })).toEqual({
             procesados: 100, fallidos: 0, omitidos: 0, diferidos: 0, incompleto: true, error: "No se pudo procesar la cola.",
         });
-    });
-});
-
-describe("RN-NOT-09 reservas vencidas", () => {
-    it("RN-NOT-09 vence todas en lotes de 100 y para cuando un lote no avanza", async () => {
-        mocks.reservas
-            .mockResolvedValueOnce({ expiradas: 99, omitidas: 0, errores: 1 })
-            .mockResolvedValueOnce({ expiradas: 0, omitidas: 0, errores: 100 });
-
-        expect(await vencerReservas({ hoy, presupuesto: sinLimite })).toEqual({
-            procesados: 99, fallidos: 101, omitidos: 0, incompleto: false,
-        });
-        expect(mocks.reservas.mock.calls).toEqual([[100], [100]]);
     });
 });
 

@@ -210,12 +210,13 @@ describe.skipIf(!runtime.url)("baja del estudiante y borrado a los 15 días en P
         expect((await estatus("rechazada")).estatus).toBe("RECHAZADA");
         expect(await db().postulacion.count({ where: { estudianteId: ids.estudiante } })).toBe(6);
 
-        // La plaza reservada se libera; la declinada queda como historial
-        expect(await db().asignacionPlaza.findUnique({ where: { postulacionId: ids.seleccionada } })).toBeNull();
+        // DEC-024 (KAN-41): ya no hay plazas que liberar; las asignaciones antiguas se quedan como historial
+        expect((await db().asignacionPlaza.findUniqueOrThrow({ where: { postulacionId: ids.seleccionada } })).estatus).toBe("RESERVADA");
         expect((await db().asignacionPlaza.findUniqueOrThrow({ where: { postulacionId: ids.declinada } })).estatus).toBe("DECLINADA");
-        // Un solo aviso a la empresa, en su campana y sin el nombre; ninguno por la que ya había declinado
+        // Un aviso a la empresa por cada selección, en su campana y sin el nombre. Sin plazas, ya no se mira si
+        // una asignación antigua estaba declinada
         const avisos = await db().notificacion.findMany({ where: { usuarioId: ids.empresaUsuario } });
-        expect(avisos.map((a) => a.titulo)).toEqual(["Plaza liberada"]);
+        expect(avisos.map((a) => a.titulo)).toEqual(["Una persona seleccionada ya no está disponible", "Una persona seleccionada ya no está disponible"]);
         expect(avisos[0].mensaje).toContain("ya no está disponible en Joby");
         expect(avisos[0].mensaje).not.toContain("Ana");
         // RN-NOT-03: a la empresa no le llega correo por esto

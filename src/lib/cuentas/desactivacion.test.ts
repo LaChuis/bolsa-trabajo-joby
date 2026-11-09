@@ -174,14 +174,11 @@ describe("desactivar a un estudiante (RN-CTA-11, DEC-024)", () => {
         expect(mocks.tx.$executeRaw.mock.calls[0].slice(1)).toEqual([8]);
     });
 
-    it("RN-CTA-11 si ya había declinado o dejado vencer su plaza, la empresa no recibe otro aviso", async () => {
-        mocks.tx.postulacion.findMany.mockResolvedValue([
-            { ...post(103, "ACEPTADA"), asignacionPlaza: { estatus: "DECLINADA" } },
-            { ...post(104, "ACEPTADA"), asignacionPlaza: { estatus: "VENCIDA" } },
-        ]);
+    it("DEC-024 (KAN-41) ya no lee plazas: avisa a la empresa por cada selección", async () => {
+        mocks.tx.postulacion.findMany.mockResolvedValue([post(103, "ACEPTADA"), post(104, "ACEPTADA")]);
         await desactivarCuenta(ADMIN, 7, "Motivo");
-        expect(mocks.tx.notificacion.create).not.toHaveBeenCalled();
-        expect(mocks.tx.outboxEvento.create.mock.calls.map(([arg]) => arg.data.tipo)).not.toContain("AVISO_EMPRESA");
+        expect(mocks.tx.postulacion.findMany.mock.calls[0][0].include).not.toHaveProperty("asignacionPlaza");
+        expect(mocks.tx.notificacion.create).toHaveBeenCalledTimes(2);
     });
 
     it("RN-CTA-11 al desactivar una baja solicitada no se repite el aviso del seleccionado, que ya se dio con la baja", async () => {

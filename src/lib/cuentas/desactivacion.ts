@@ -85,8 +85,6 @@ type CierreProcesosEstudiante = {
     avisoSeleccionPorCorreo: boolean;
     /** Si la empresa ya supo de la baja de esta cuenta (se desactiva una baja solicitada), no se repite. */
     avisarSeleccion?: boolean;
-    /** Postulaciones cuya empresa ya recibió otro aviso en esta misma operación (la plaza liberada). */
-    sinAvisoSeleccion?: ReadonlySet<number>;
 };
 
 /**
@@ -101,15 +99,11 @@ export async function cerrarProcesosEstudiante(tx: Prisma.TransactionClient, opc
         orderBy: { id: "asc" },
         include: {
             vacante: { select: { id: true, titulo: true, empresa: { select: { usuarioId: true, usuario: { select: { correo: true } } } } } },
-            asignacionPlaza: { select: { estatus: true } },
         },
     });
     for (const post of postulaciones) {
         if (post.estatus === EstatusPostulacion.ACEPTADA) {
-            if (opciones.avisarSeleccion === false || opciones.sinAvisoSeleccion?.has(post.id)) continue;
-            // Ya había declinado o dejado vencer la oferta: la empresa ya lo sabe
-            const estatusPlaza = post.asignacionPlaza?.estatus;
-            if (estatusPlaza === "DECLINADA" || estatusPlaza === "VENCIDA") continue;
+            if (opciones.avisarSeleccion === false) continue;
             // DEC-024: la selección se conserva; la empresa sabe que esa persona ya no está disponible
             const mensaje = `La persona que seleccionaste para «${post.vacante.titulo}» ya no está disponible en Joby.`;
             await tx.notificacion.create({ data: {

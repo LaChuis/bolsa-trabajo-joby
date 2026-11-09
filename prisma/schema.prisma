@@ -199,6 +199,8 @@ model Estudiante {
   foto_perfil_url String?
   estado          String?                   @default("Quintana Roo")
   municipio       String?                   @default("Othón P. Blanco")
+  // RN-POS-15 (DEC-037, KAN-41): opcional; la empresa lo ve solo si selecciona al estudiante
+  telefono        String?                   @db.VarChar(25)
   tipos_contrato  TipoContrato[]
   // Logística
   reubicacion     DisponibilidadReubicacion @default(NO_DISPONIBLE)

@@ -1,6 +1,6 @@
 import { hoyEnChetumal, type FechaCalendario } from "@/lib/fechasChetumal";
 import { cerrarPostulacionesSinRespuesta, enviarRecordatoriosSinRespuesta } from "./candidatosSinRespuesta";
-import { procesarCierresPorLotes, reintentarCorreos, vencerReservas } from "./colas";
+import { procesarCierresPorLotes, reintentarCorreos } from "./colas";
 import { borrarContadoresDeIntentosVencidos } from "./contadoresVencidos";
 import { borrarCuentasProgramadas } from "./cuentasProgramadas";
 import { crearPresupuesto, resultadoVacio, type ContextoTrabajo, type ResultadoTrabajo } from "./lotes";
@@ -17,7 +17,7 @@ type Trabajo = (contexto: ContextoTrabajo) => Promise<ResultadoTrabajo>;
 /**
  * RN-NOT-09. El orden importa: primero se borra lo que ya no debe recibir avisos, luego se vence y se
  * cierra, y al final (`correos`) sale lo que encolaron los trabajos anteriores. KAN-34, KAN-37, KAN-38
- * y KAN-43 agregan aquí sus trabajos.
+ * y KAN-43 agregan aquí sus trabajos. KAN-41 quitó `reservasVencidas`: ya no hay reservas de plaza (DEC-024).
  */
 const TRABAJOS: ReadonlyArray<readonly [string, Trabajo]> = [
     ["contadoresVencidos", borrarContadoresDeIntentosVencidos],
@@ -25,7 +25,6 @@ const TRABAJOS: ReadonlyArray<readonly [string, Trabajo]> = [
     ["cuentasProgramadas", borrarCuentasProgramadas],
     ["vacantesVencidas", vencerVacantes],
     ["cierresPorLotes", procesarCierresPorLotes],
-    ["reservasVencidas", vencerReservas],
     ["recordatoriosSinRespuesta", enviarRecordatoriosSinRespuesta],
     ["cierresSinRespuesta", cerrarPostulacionesSinRespuesta],
 ];

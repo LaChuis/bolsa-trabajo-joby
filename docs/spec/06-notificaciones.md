@@ -53,16 +53,15 @@ Los avisos nunca se borran, salvo al borrar al usuario.
 | Registro / reenvío de código | Quien se registra | — | Directo ✅ |
 | Recuperar contraseña | Usuario | — | Directo ✅ |
 | Cambio de contraseña, nombre o carrera; baja; reactivación | Estudiante | — | Directo ✅ |
-| Estudiante se da de baja con plaza | Empresa | Sí, sin campana | Cola ❌ |
+| Estudiante seleccionado se da de baja | Empresa | ✅ «Una persona seleccionada ya no está disponible» (KAN-34) | — (RN-NOT-03) |
 | Empresa envía a revisión | Admins | ⬜ | ⬜ |
 | Admin aprueba, rechaza, pide cambios, suspende, reactiva | Empresa | ⬜ (rechazo, cambios, suspensión y reactivación quedan en su historial; aprobar no) | Cola ❌ |
 | Estudiante postula | Empresa | **Solo al procesar la cola** ❌ | Cola ❌ |
 | Empresa abre el expediente | Estudiante | ⬜ (solo cambia el estado) | ⬜ |
-| Empresa pone en revisión, selecciona o rechaza | Estudiante | ✅ | Cola ❌ (sin mensaje, muestra el estado interno, p. ej. "EN_REVISION") |
-| Estudiante confirma o declina la plaza | Empresa | Sí, sin campana | Cola ❌ |
-| Reserva vence | Empresa | Solo con el cron | Cola ❌ |
+| Empresa pone en revisión, selecciona o rechaza | Estudiante | ✅ Con el mensaje de la empresa o, en revisión y rechazo, el predeterminado (KAN-41) | Cola, sin nombres internos de estados (KAN-41). Al seleccionar: «Una empresa quiere continuar contigo» (provisional) con «La empresa quiere continuar contigo y te contactará para los siguientes pasos.» y el mensaje de la empresa |
+| ~~Estudiante confirma o declina la plaza~~ · ~~Reserva vence~~ | — | ⚫ Retirado (DEC-024, KAN-41) | — |
 | Empresa cierra la vacante ("Cerrar vacante") | Estudiantes pendientes, también en su gracia | ✅ Al momento (KAN-50) | Cola: sale con la tarea diaria hasta el ticket 4 |
-| Cupo cubierto | Estudiantes no seleccionados | Con la tarea diaria | Cola |
+| Cupo cubierto | Estudiantes no seleccionados | ⚫ Retirado (KAN-41); solo los trabajos encolados antes | Cola |
 | Vacante pausada o vencida | Postulantes | ⬜ | ⬜ |
 | Empresa suspendida o devuelta a correcciones | Sus postulantes | ⬜ | ⬜ |
 | Mensaje de chat | Otro participante | Solo aviso en tiempo real | Directo, **uno por mensaje** si no lo leyó en el último minuto (`chat/mensajes.ts:203-249`, HZ-70) |
@@ -86,10 +85,10 @@ corrida) y a `/api/cron/cleanup-users` (el primer error cortaba el lote), que nu
 | 2 | `cuentasProgramadas` | Borra las cuentas cuyo último día para reactivar ya pasó: la baja programada cae antes de hoy (DEC-010, DEC-081). Lo que se conserva queda sin autor (DEC-080, KAN-34) |
 | 3 | `vacantesVencidas` | `Vacante` ABIERTA o PAUSADA con fecha límite anterior a hoy → VENCIDA (RN-VAC-04) |
 | 4 | `cierresPorLotes` | Termina cada `TrabajoCierre` pendiente (cupo cubierto y empresa desactivada); "Cerrar vacante" ya no encola nada (KAN-50) |
-| 5 | `reservasVencidas` | `AsignacionPlaza` reservada y vencida → VENCIDA (se retira con KAN-41) |
-| 6 | `recordatoriosSinRespuesta` | Encola el correo a la empresa los días 15 y 27 después de la fecha límite (RN-VAC-07) |
-| 7 | `cierresSinRespuesta` | El día 30, `Postulacion` pendiente → RECHAZADA con mensaje de Joby, aviso y correo (RN-VAC-07) |
-| 8 | `correos` | Envía la cola `OutboxEvento` con `sendEmail`, incluido lo que encolaron los trabajos anteriores |
+| — | ~~`reservasVencidas`~~ | Se quitó con KAN-41: ya no hay reservas de plaza (DEC-024) |
+| 5 | `recordatoriosSinRespuesta` | Encola el correo a la empresa los días 15 y 27 después de la fecha límite (RN-VAC-07) |
+| 6 | `cierresSinRespuesta` | El día 30, `Postulacion` pendiente → RECHAZADA con mensaje de Joby, aviso y correo (RN-VAC-07) |
+| 7 | `correos` | Envía la cola `OutboxEvento` con `sendEmail`, incluido lo que encolaron los trabajos anteriores |
 
 - Cada trabajo procesa todo lo pendiente por lotes de 100; si un elemento falla, lo anota en los logs y
   sigue; si un trabajo falla, los demás corren igual. Puede correr dos veces seguidas sin duplicar nada.
@@ -168,7 +167,8 @@ Decisión: 🟢 Aprobada (DEC-052, DEC-061, DEC-067) · Código: 🟠 Parcial (l
   cuya fecha sea igual o posterior a la de inicio más N días (DEC-061, RN-GEN-04).
 - **Implementado (KAN-28):** `/api/cron/diaria` y `vercel.json`, con la purga de registros sin
   verificar, el borrado de cuentas dadas de baja, las vacantes vencidas con recordatorios y cierre, los
-  cierres por lotes, las reservas vencidas y el envío y reintento de la cola (tabla de la sección 1.4).
+  cierres por lotes y el envío y reintento de la cola (tabla de la sección 1.4). Las reservas vencidas se
+  quitaron con KAN-41.
 - **Falta:** el cierre de procesos de empresas
   suspendidas (KAN-37), el borrado de CSF nunca enviadas (KAN-38) y el resumen diario a las empresas
   (KAN-43). Cada uno se agrega a la lista de `src/lib/tareaDiaria/ejecutarTareaDiaria.ts`.

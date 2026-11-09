@@ -22,6 +22,7 @@ export default async function Paso1Page() {
         reubicacion: usuario.estudiante.reubicacion || "NO_DISPONIBLE",
         tipos_contrato: usuario.estudiante.tipos_contrato || ["ESTADIA"],
         bio: usuario.estudiante.bio || "",
+        telefono: usuario.estudiante.telefono || "",
     };
 
     return (

@@ -19,7 +19,6 @@ export const seleccionVacanteEmpresa = {
     idiomas_req: true,
     sueldo_min: true,
     sueldo_max: true,
-    numPosiciones: true,
     estatus: true,
     fecha_limite: true,
     cerrada_en: true,

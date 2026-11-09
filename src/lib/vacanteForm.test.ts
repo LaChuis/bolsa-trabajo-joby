@@ -71,7 +71,6 @@ describe("vacanteFormSchema", () => {
     municipio: "Chetumal",
     sueldo_min: "10000",
     sueldo_max: "15000",
-    numPosiciones: 1,
     fecha_limite: "2026-06-20",
   };
 
@@ -83,8 +82,8 @@ describe("vacanteFormSchema", () => {
     expect(vacanteFormSchema.safeParse({ ...base, titulo: "abc" }).success).toBe(false);
   });
 
-  it.each([undefined, 0, -1, 1.5, 100])("rechaza una capacidad invalida: %s", (numPosiciones) => {
-    expect(vacanteFormSchema.safeParse({ ...base, numPosiciones }).success).toBe(false);
+  it("DEC-025 la vacante ya no tiene número de plazas", () => {
+    expect(Object.keys(vacanteFormSchema.shape)).not.toContain("numPosiciones");
   });
 
   it("rechaza una fecha de cierre en el pasado", () => {

@@ -18,7 +18,7 @@ const vacante: VacanteItemConPostulaciones = {
     id: 10, empresaId: 2, titulo: "Desarrollador de software", descripcion: "Desarrollo de aplicaciones web para la empresa.",
     tipo_contrato: "TIEMPO_COMPLETO", modalidad: "PRESENCIAL", estado: "Quintana Roo", municipio: "Othón P. Blanco",
     horario: "09:00 - 17:00", habilidades_req: ["React"], idiomas_req: [], sueldo_min: 10000, sueldo_max: 15000,
-    estatus: "ABIERTA", fecha_limite: instanteDeFechaGuardada(fechaLimite), cerrada_en: null, numPosiciones: 1,
+    estatus: "ABIERTA", fecha_limite: instanteDeFechaGuardada(fechaLimite), cerrada_en: null,
     procesoConcluidoAt: null, causaConclusion: null, createdAt: new Date("2026-10-01T12:00:00Z"), postulantes: 0, eliminable: false,
 };
 
@@ -91,6 +91,12 @@ describe("FormularioVacante", () => {
         }
         fireEvent.change(screen.getByLabelText("Sueldo mín."), { target: { value: "12000" } });
         expect(await guardar()).toMatchObject({ sueldo_min: 12000, horario: "09:00 - 17:00" });
+    });
+
+    it("DEC-025 el formulario ya no pide plazas", () => {
+        renderizar(null);
+        expect(screen.queryByText(/Plazas \/ Cupos/)).not.toBeInTheDocument();
+        expect(screen.queryByLabelText(/Plazas/)).not.toBeInTheDocument();
     });
 
     it.each([["al crear", null], ["al editar", vacante]] as const)("RN-VAC-11 %s el calendario va de mañana a 90 días y lo dice", (_caso, vacanteAEditar) => {

@@ -29,7 +29,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-10 | 🟡 Medio | 0 | CTA | El servidor no valida los datos del registro | — | KAN-32 ✅ |
 | HZ-11 | 🟡 Medio | 0 | CTA | Login y reactivación sin límite de intentos; se puede saber qué correos existen | ✅ DEC-007, DEC-075 | KAN-52 ✅, KAN-33 ✅ |
 | HZ-12 | 🟡 Medio | 0 | VAC | El vencimiento de vacantes es perezoso y hay desfase de zona horaria | ✅ DEC-061, DEC-031 | KAN-27 ✅ |
-| HZ-13 | 🟡 Medio | 0 | POS | El servidor exige mensaje al decidir; el formulario no | ✅ DEC-030, DEC-040 | KAN-41 |
+| HZ-13 | 🟡 Medio | 0 | POS | El servidor exige mensaje al decidir; el formulario no | ✅ DEC-030, DEC-040 | KAN-41 ✅ |
 | HZ-14 | 🟡 Medio | 0 | CTA | Bucle de redirecciones con la cookie de registro pendiente | — | KAN-32 ✅ |
 | HZ-15 | 🟡 Medio | 0 | POS | La paginación de "Mis postulaciones" deja pestañas vacías | ✅ DEC-041 | KAN-42 |
 | HZ-16 | 🟡 Medio | 0 | POS | El CV se copia completo en cada postulación y viaja al navegador | ✅ DEC-042 | KAN-42 |
@@ -39,7 +39,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-20 | ⚪ Bajo | 0 | CTA | La contraseña queda en `sessionStorage` durante el registro | — | KAN-32 ✅ |
 | HZ-21 | ⚪ Bajo | 0 | CTA | Configuración valida la matrícula pero no la guarda | ✅ DEC-013 (solo la escuela la corrige) | KAN-35 ✅ |
 | HZ-22 | 🟠 Alto | 2 | GEN | El panel del estudiante depende de comunidad y chat | DEC-058 (se define después) | — |
-| HZ-23 | 🟠 Alto | 2 | POS | Aceptar a un candidato crea perfiles de comunidad y una invitación de chat | ✅ DEC-037 | KAN-41 |
+| HZ-23 | 🟠 Alto | 2 | POS | Aceptar a un candidato crea perfiles de comunidad y una invitación de chat | ✅ DEC-037 | KAN-41 ✅ |
 | HZ-24 | 🟡 Medio | 2 | GEN | El chat en tiempo real no funciona entre instancias de Vercel | DEC-058 (se define después) | — |
 | HZ-25 | 🟡 Medio | 0 | GEN | App móvil no lista para producción y API duplicada expuesta | ✅ DEC-058 (sigue activa) · DEC-064 | KAN-49 |
 | HZ-26 | 🟡 Medio | 2 | ADM | Acciones de moderación sin efecto | ✅ DEC-049 (se documenta y se resuelve después) · DEC-058 | — |
@@ -49,7 +49,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-30 | 🟠 Alto | 3-4 | EMP | Perfil público de empresa visible en cualquier estado | ✅ DEC-027 | KAN-39 |
 | HZ-31 | 🟠 Alto | 3-4 | CTA | La baja del estudiante borra sus postulaciones | ✅ DEC-009 | KAN-34 ✅ |
 | HZ-32 | 🟠 Alto | 3-4 | CTA/ADM | No hay desactivación de cuentas ni corte de sesiones | ✅ DEC-007, DEC-011 · pantalla: DEC-045 | KAN-45 ✅ |
-| HZ-33 | 🟠 Alto | 3-4 | POS | La reserva de plaza es opaca para ambos lados | ✅ DEC-024 (se retira) | KAN-41 |
+| HZ-33 | 🟠 Alto | 3-4 | POS | La reserva de plaza es opaca para ambos lados | ✅ DEC-024 (se retira) | KAN-41 ✅ |
 | HZ-34 | 🟡 Medio | 3-4 | ADM | El admin no puede suspender ni rechazar desde REQUIERE_CAMBIOS o SIN_ENVIAR | ✅ DEC-047 | KAN-36 |
 | HZ-35 | 🟡 Medio | 3-4 | EMP | Revisión de CSF frágil y sin aviso | ✅ DEC-016, DEC-020, DEC-022 | KAN-36 |
 | HZ-36 | 🟡 Medio | 3-4 | ADM | Auditoría administrativa incompleta | ✅ DEC-021, DEC-050 | KAN-47 |
@@ -70,17 +70,17 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-51 | ⚪ Bajo | 3-4 | EMP | La ubicación cuenta como capturada por valores por defecto | ✅ DEC-028 | KAN-36 |
 | HZ-52 | 🟡 Medio | 3-4 | EMP/CTA | Nadie puede cambiar el nombre comercial ni el correo de una cuenta | ✅ DEC-018, DEC-045 | KAN-38 |
 | HZ-53 | 🟡 Medio | 3-4 | EMP | La CSF no se borra si nunca se envía, su revisión se sobrescribe y no se registra quién la descarga | ✅ DEC-021, DEC-050 | KAN-38 |
-| HZ-54 | ⚪ Bajo | 3-4 | EMP/ADM | Textos de pantalla que contradicen el comportamiento | ✅ DEC-023, DEC-026, DEC-040, DEC-044 | KAN-36, KAN-37, KAN-51 ✅ ("Acerca de"), KAN-41 |
+| HZ-54 | ⚪ Bajo | 3-4 | EMP/ADM | Textos de pantalla que contradicen el comportamiento | ✅ DEC-023, DEC-026, DEC-040, DEC-044 | KAN-36, KAN-37, KAN-51 ✅ ("Acerca de"), KAN-41 ✅ (correos y avisos) |
 | HZ-55 | ⚪ Bajo | 0 | ADM | El modal "Pedir nuevos cambios" no se cierra al confirmar | — | KAN-36 |
 | HZ-56 | ⚪ Bajo | 0 | GEN | `/test-slide` es una página pública en producción | ✅ DEC-058 (`/test-slide` se retira) | KAN-30 ✅ |
 | HZ-57 | ⚪ Bajo | 0 | ADM | Las acciones del admin refrescan una ruta que no existe | — | KAN-47 |
 | HZ-58 | 🟡 Medio | 0 | POS | La lista de candidatos manda el CV completo de cada postulante al navegador | ✅ DEC-042 | KAN-42 |
-| HZ-59 | 🟡 Medio | 2 | GEN | Las estadías se acreditan solas aunque la empresa esté suspendida | DEC-058 (se define después) · DEC-026 | KAN-41 |
+| HZ-59 | 🟡 Medio | 2 | GEN | Las estadías se acreditan solas aunque la empresa esté suspendida | DEC-058 (se define después) · DEC-026 | KAN-41 🟠 |
 | HZ-60 | ⚪ Bajo | 2 | GEN | Una empresa no aprobada puede comentar y dar "me gusta" en comunidad | DEC-058 (se define después) · DEC-026, DEC-064 | KAN-37 |
-| HZ-61 | 🟡 Medio | 2 | POS | Seleccionar a un candidato le crea una experiencia laboral "actual" en su perfil | ✅ DEC-030 · DEC-065 (se elimina la creación automática) | KAN-41 |
+| HZ-61 | 🟡 Medio | 2 | POS | Seleccionar a un candidato le crea una experiencia laboral "actual" en su perfil | ✅ DEC-030 · DEC-065 (se elimina la creación automática) | KAN-41 ✅ |
 | HZ-62 | 🟡 Medio | 3-4 | VAC/POS | El estudiante ve la vacante actual, no las condiciones con las que postuló | ✅ DEC-034 | KAN-42 |
 | HZ-63 | 🟠 Alto | 0 | GEN | El perfil público de la empresa muestra nombre y foto de estudiantes sin respetar su visibilidad en Internet | — | KAN-39 |
-| HZ-64 | 🟠 Alto | 3-4 | POS | La empresa no tiene ningún dato de contacto del estudiante fuera del chat | ✅ DEC-037 | KAN-41 |
+| HZ-64 | 🟠 Alto | 3-4 | POS | La empresa no tiene ningún dato de contacto del estudiante fuera del chat | ✅ DEC-037 | KAN-41 ✅ |
 | HZ-65 | 🟠 Alto | 0 | CTA | El borrado definitivo de un estudiante con chat o invitaciones fallaría (duplicado de HZ-37) | DEC-080 | KAN-28 🟠, KAN-34 ✅ |
 | HZ-66 | ⚪ Bajo | 0 | POS | Con una postulación cancelada, la vacante muestra "Solicitud Enviada con Éxito" | ✅ DEC-038 | KAN-54 ✅ |
 | HZ-67 | ⚪ Bajo | 0 | POS | "Mensaje de la empresa" muestra textos del sistema y del estudiante | ✅ DEC-031 | KAN-42 |
@@ -95,7 +95,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-76 | 🟡 Medio | 0 | GEN | El enlace del perfil público se podría falsificar | — | KAN-39 |
 | HZ-77 | 🟠 Alto | 3-4 | GEN | CV con IA sin límite de uso, sin control de rol y con borrado de datos del perfil | DEC-060 (pendiente al trabajarlo) | KAN-48 |
 | HZ-78 | 🟡 Medio | 2 | GEN | El reloj no funciona y sus APIs públicas permiten probar códigos | ✅ DEC-058 (se congela) | KAN-30 🟠 |
-| HZ-79 | 🟡 Medio | 2 | GEN | Insignias y tarjetas de logro que no reflejan una acreditación real | DEC-058 (se define después) · DEC-065 (sin acreditación automática) | KAN-41 |
+| HZ-79 | 🟡 Medio | 2 | GEN | Insignias y tarjetas de logro que no reflejan una acreditación real | DEC-058 (se define después) · DEC-065 (sin acreditación automática) | KAN-41 🟠 |
 | HZ-80 | ⚪ Bajo | 2 | GEN | Detalles del chat: descarga rota, invitación sin aviso y texto de monitoreo falso | DEC-058 (se define después) | — |
 | HZ-81 | 🟡 Medio | 0 | GEN | El generador de CV guarda cualquier archivo como CV | — | KAN-42 |
 | HZ-82 | ⚪ Bajo | 0 | GEN | La portada muestra cifras fijas o que incluyen cuentas sin verificar | — (D-07) | KAN-39 |
@@ -106,7 +106,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-87 | 🟡 Medio | 0 | NOT | Sin `RESEND_API_KEY`, `npm run build` falla y la tarea diaria no corre | — | KAN-29 |
 | HZ-88 | ⚪ Bajo | 0 | VAC | Al editar una vacante, el formulario no deja acortar la fecha límite y el servidor sí | ✅ PM 2026-11-09 | KAN-40 ✅ |
 | HZ-89 | 🟡 Medio | 0 | CTA | El aviso de baja dice "tienes hasta el X", pero la cuenta se borra en la madrugada del día X | DEC-081 | KAN-34 ✅ |
-| HZ-90 | ⚪ Bajo | 0 | POS | El mensaje de reserva de plaza muestra solo la fecha, aunque vence a una hora exacta | DEC-024 | KAN-41 |
+| HZ-90 | ⚪ Bajo | 0 | POS | El mensaje de reserva de plaza muestra solo la fecha, aunque vence a una hora exacta | DEC-024 | KAN-41 ✅ |
 | HZ-91 | ⚪ Bajo | 2 | GEN | La acreditación de experiencias compara fechas de calendario con instantes | DEC-058 (se define después) | — |
 | HZ-92 | ⚪ Bajo | 0 | GEN | Las APIs JSON devuelven `fecha_limite` como instante a las 00:00Z | — | KAN-49 |
 | HZ-93 | 🟡 Medio | 0 | CTA | Cualquiera puede agotar los reenvíos del código de un registro pendiente sabiendo su correo | — | KAN-52 ✅ |
@@ -119,6 +119,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-100 | 🟡 Medio | 0 | CTA | Al volver al paso 2 del registro, «Continuar» crea la cuenta sin mostrar el paso 3 | — | KAN-54 ✅ |
 | HZ-101 | 🟡 Medio | 0 | POS | En una vacante de estadía, el modal para postularse no cabe en la pantalla y no se desplaza | — | KAN-54 ✅ |
 | HZ-102 | ⚪ Bajo | 0 | CTA | El panel del estudiante falla una vez si su perfil llega al 100 % sin marcarse | — | KAN-51 ✅ |
+| HZ-103 | ⚪ Bajo | 3-4 | POS | El CV que genera Joby lleva el correo del estudiante, así que la empresa lo ve antes de seleccionarlo | ❓ PM | — |
 
 ---
 
@@ -278,6 +279,8 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
   `undefined` si está vacío.
 - **Impacto:** la empresa ve un error al rechazar sin escribir mensaje.
 - **Ticket:** `[HZ-13] Alinear formulario y servidor sobre el mensaje al candidato` (regla: DEC-030, DEC-040)
+- **Resuelto (KAN-41):** el mensaje solo es obligatorio al seleccionar; en «En revisión» y «Rechazar» es opcional
+  y Joby envía el texto predeterminado (RN-POS-11). El modal marca «(obligatorio)» u «(opcional)».
 
 ### HZ-14 · Bucle de redirecciones con la cookie de registro pendiente
 - **Severidad:** 🟡 Medio · **Verificado en código**
@@ -637,6 +640,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 - **Evidencia:** `src/lib/postulaciones/seleccionarCandidato.ts:214` dice "reservada hasta el 5 nov 2026";
   "Mis postulaciones" sí muestra la hora.
 - **Nota:** KAN-41 deja de usar las reservas (DEC-024); si se quitan, este hallazgo desaparece con ellas.
+- **Resuelto (KAN-41):** las reservas se dejaron de usar, así que el mensaje ya no existe.
 
 ### HZ-91 · La acreditación de experiencias compara fechas de calendario con instantes
 - **Severidad:** ⚪ Bajo · **Verificado en código** (2026-11-03, KAN-27)
@@ -775,6 +779,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 - **Evidencia:** `src/lib/postulaciones/seleccionarCandidato.ts:254-298` (perfil público de la empresa
   con `mostrarEnInternet: true`, sin su consentimiento).
 - **Ticket:** `[HZ-23] Aceptar un candidato sin depender de chat ni comunidad`
+- **Resuelto (KAN-41):** seleccionar ya no crea perfiles de comunidad ni invitación de chat (RN-POS-13).
 
 ### HZ-24 · El chat en tiempo real no funciona entre instancias de Vercel
 - **Severidad:** 🟡 Medio · **Verificado en código**
@@ -802,6 +807,8 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
   recordatorios tampoco lo revisan (`:226-290`).
 - **Decisión:** DEC-026 (empresa suspendida) y DEC-058 (experiencias se definen después).
 - **Ticket:** `[HZ-59] Detener recordatorios y acreditación automática con la empresa suspendida`
+- **Resuelto en parte (KAN-41):** ya no hay acreditación automática (DEC-065). Los recordatorios con la empresa
+  suspendida se definen con las experiencias (DEC-058).
 
 ### HZ-60 · Una empresa no aprobada puede comentar y dar "me gusta" en comunidad
 - **Severidad:** ⚪ Bajo · **Verificado**
@@ -823,6 +830,8 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 - **Decisión:** DEC-065 (2026-10-28): se elimina la creación automática de experiencias y la
   acreditación automática; la experiencia la crea el estudiante.
 - **Ticket:** `[HZ-61] Dejar de crear experiencias laborales al seleccionar candidatos`
+- **Resuelto (KAN-41):** abrir «Acreditaciones» o «Mi Perfil» ya no crea experiencias ni las acredita; la
+  experiencia la crea el estudiante y pide la confirmación.
 
 ### HZ-69 · Controles de comunidad que no hacen lo que dicen
 - **Severidad:** ⚪ Bajo · **Verificado en código**
@@ -881,6 +890,9 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
     borrar esa cuenta fallaría (como HZ-65).
 - **Decisión:** DEC-058 (se define después). La creación automática de experiencias al abrir `/perfil`
   y la acreditación automática se eliminan (DEC-065).
+- **Resuelto en parte (KAN-41):** abrir `/perfil` ya no crea estadías ni las acredita, y ya no hay acreditación
+  automática. Lo demás (editar una acreditada, publicar tarjetas sin acreditación, `Restrict`) sigue
+  pendiente (DEC-058).
 
 ### HZ-80 · Detalles del chat: descarga rota, invitación sin aviso y texto de monitoreo falso
 - **Severidad:** ⚪ Bajo · **Verificado en código**
@@ -970,6 +982,8 @@ cuando el PM lo pida (DEC-077).
   la tabla de candidatos no lee `AsignacionPlaza`; la declinación se registra como evento
   `RECHAZADA` con estado `ACEPTADA` (`responderOfertaPlaza.ts:89-94`); la API móvil no permite
   responder.
+- **Resuelto (KAN-41):** ya no hay reservas de plaza: «Seleccionada» es el final y los dos lados ven el mismo
+  estado (RN-POS-09).
 
 ### HZ-34 · El admin no puede suspender ni rechazar desde REQUIERE_CAMBIOS o SIN_ENVIAR
 - **Severidad:** 🟡 Medio · **Verificado**
@@ -1125,6 +1139,9 @@ cuando el PM lo pida (DEC-077).
     nombre interno del estado (`src/actions/postulaciones.ts:690-692`). DEC-040 define los textos
     predeterminados.
 - **Ticket:** ajustar los textos al implementar DEC-023, DEC-026 y DEC-044.
+- **Resuelto en parte (KAN-41):** ningún aviso ni correo de una decisión muestra el nombre interno de un estado;
+  el modal de decisión, el expediente y la tabla de candidatos usan las etiquetas. Los demás textos son de
+  KAN-36 y KAN-37.
 
 ### HZ-62 · El estudiante ve la vacante actual, no las condiciones con las que postuló
 - **Severidad:** 🟡 Medio · **Verificado**
@@ -1150,6 +1167,9 @@ cuando el PM lo pida (DEC-077).
 - **Impacto:** "Seleccionada" significa continuar fuera de Joby (DEC-030), pero sin chat la empresa no
   tiene cómo contactar al estudiante.
 - **Decisión:** DEC-037: al seleccionar, la empresa ve el correo y un teléfono opcional.
+- **Resuelto (KAN-41):** `Estudiante.telefono` opcional (paso 1 del perfil, formato abierto); del seleccionado,
+  el expediente muestra el correo de la cuenta y el teléfono, y ya no muestra la matrícula junto al sobre
+  (RN-POS-15).
 
 ### HZ-72 · La empresa y el admin no tienen campana
 - **Severidad:** 🟡 Medio · **Verificado en código**
@@ -1187,3 +1207,15 @@ cuando el PM lo pida (DEC-077).
     (`cv-upload/route.ts:299`, `cv-assistant/route.ts:182`). Si solo existe `GEMINI_API_KEY`, esa clave
     se manda a MiniMax (`cv-upload/route.ts:102`).
 - **Decisión:** DEC-060: interruptor para apagarlo; límite y correcciones al trabajarlo.
+
+### HZ-103 · El CV que genera Joby lleva el correo del estudiante, así que la empresa lo ve antes de seleccionarlo
+- **Severidad:** ⚪ Bajo · **Verificado en código** (2026-11-09, revisión de KAN-41)
+- **Evidencia:** el generador pone el correo de la cuenta en el PDF (`src/actions/cvGenerator.ts:87`) y, al
+  postular con ese CV, se copia en la postulación (`cv_url_snapshot`, `src/actions/postulaciones.ts:173`).
+  La empresa lo lee en el expediente aunque no haya seleccionado al estudiante.
+- **Impacto:** RN-POS-15 (DEC-037) dice que la empresa ve el correo solo al seleccionar, y el modal de
+  postular avisa «Si la empresa te selecciona, verá tu correo y tu teléfono». Viene de antes de KAN-41; el
+  teléfono no está en el CV.
+- **Pregunta al PM:** ¿se quita el correo del CV que genera Joby, o se acepta porque el estudiante lo eligió
+  al generarlo (como en un CV propio)?
+

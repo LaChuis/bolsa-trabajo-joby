@@ -65,7 +65,6 @@ export default async function MisPostulacionesPage(props: {
             vacante: {
                 include: { empresa: { select: SELECT_EMPRESA_HISTORIAL } }
             },
-            asignacionPlaza: true,
             solicitudesContacto: {
                 where: { estatus: "PENDIENTE" }
             },

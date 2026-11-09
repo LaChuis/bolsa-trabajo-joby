@@ -133,7 +133,7 @@ solicitudes. Desde KAN-45 cierra todas las sesiones abiertas (RN-CTA-17).
 ### 1.7 Baja y ciclo de vida
 | Quién | Qué existe hoy |
 |---|---|
-| Estudiante | Puede **suspender** su cuenta con su contraseña (`suspenderCuentaEstudiante`): cancela sus postulaciones en proceso sin borrarlas, libera sus plazas, avisa a las empresas en su campana y programa el borrado definitivo a 15 días. Puede reactivar antes (KAN-34, RN-CTA-12) |
+| Estudiante | Puede **suspender** su cuenta con su contraseña (`suspenderCuentaEstudiante`): cancela sus postulaciones en proceso sin borrarlas, avisa a las empresas en su campana y programa el borrado definitivo a 15 días. Puede reactivar antes (KAN-34, RN-CTA-12) |
 | Empresa | ⬜ No puede darse de baja |
 | Admin | ⬜ No hay baja. Los admins se crean solo con `src/scripts/seed-admin.ts`, que exige `ADMIN_EMAIL` y `ADMIN_PASSWORD`: no hay contraseña por defecto y no la muestra en pantalla (KAN-31) |
 | La escuela sobre otros | Desactiva y reactiva cuentas de estudiantes y empresas desde la sección Estudiantes y la ficha de la empresa (KAN-45, RN-CTA-11). No da de baja a nadie |
@@ -362,11 +362,9 @@ El texto de `/configuracion` y el correo de baja describen este comportamiento.
   con el motivo `BAJA_ESTUDIANTE` (`cerrarProcesosEstudiante`, la misma que usa la desactivación). Las
   invitaciones de chat pendientes de esas postulaciones vencen.
 - Una postulación Seleccionada se conserva y la empresa recibe en su campana «La persona que seleccionaste
-  para «…» ya no está disponible en Joby.», sin correo (RN-NOT-03). Mientras existan las plazas (KAN-41),
-  si tenía la plaza confirmada o la reserva vigente, la plaza se libera como antes (se borra su
-  asignación y, si hace falta, se reabre la vacante) y la empresa recibe en su lugar «Plaza liberada»,
-  también solo en la campana y sin el nombre del estudiante. Si ya había declinado o dejado vencer la
-  oferta, su asignación se queda como historial y la empresa no recibe otro aviso.
+  para «…» ya no está disponible en Joby.», sin correo (RN-NOT-03). Desde KAN-41 no hay plazas que liberar
+  (DEC-024): la baja y la desactivación ya no leen ni borran asignaciones ni reabren vacantes; las
+  asignaciones antiguas se quedan como historial.
 - En «Candidatos», la empresa ve las canceladas por la baja que ya tenía, con «El estudiante se dio de
   baja», y al estudiante como «Usuario no disponible». La que estaba en sus 5 minutos de gracia nunca le
   aparece.

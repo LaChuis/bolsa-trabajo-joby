@@ -88,13 +88,23 @@ describe("obtenerEstadiasYPostulacionesAceptadasAction (RN-GEN-05)", () => {
         expect(estadia.empresa).toMatchObject({ id: 4, nombre_comercial: "Usuario no disponible", logo_url: null, disponible: false });
     });
 
-    it("RN-GEN-05 enmascara también la empresa de una estadía recién creada", async () => {
-        mocks.postulaciones.mockResolvedValue([postulacionAceptada(empresaLeida("DESACTIVADA"))]);
+    it("DEC-065 RN-POS-08 abrir Mi Perfil no crea una experiencia por la postulación seleccionada", async () => {
         mocks.experiencias.mockResolvedValue([]);
-        mocks.crearExperiencia.mockResolvedValue(experienciaDe(empresaLeida("DESACTIVADA")));
+        expect(await obtenerEstadiasYPostulacionesAceptadasAction()).toEqual([]);
+        expect(mocks.crearExperiencia).not.toHaveBeenCalled();
+        // Solo lee: tampoco crea un perfil de comunidad
+        expect(mocks.perfil).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        { caso: "3 recordatorios", cambios: { contadorRecordatorios: 3 } },
+        { caso: "45 días después de terminar", cambios: { fechaFin: new Date(AHORA.getTime() - 46 * 24 * 60 * 60 * 1000), esActual: false } },
+    ])("DEC-065 HZ-59 tras $caso la experiencia no se acredita sola", async ({ cambios }) => {
+        mocks.experiencias.mockResolvedValue([{ ...experienciaDe(empresaLeida()), ...cambios }]);
         const [estadia] = await obtenerEstadiasYPostulacionesAceptadasAction();
-        expect(mocks.crearExperiencia.mock.calls[0][0].include.empresa.select).toMatchObject({ usuario: { select: { estadoCuenta: true } } });
-        expect(estadia.empresa.nombre_comercial).toBe("Usuario no disponible");
+        expect(estadia.estatusConfirmacion).toBe("SOLICITADA_EMPRESA");
+        expect(estadia.esConfirmada).toBe(false);
+        expect(mocks.actualizarExperiencia).not.toHaveBeenCalled();
     });
 });
 
