@@ -576,6 +576,9 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
   matrícula (HZ-64). Indeed comparte el teléfono del CV y un correo intermedio al postular; aquí se
   comparte solo al seleccionar. El teléfono cubre el caso de egresados cuyo correo UT se desactive
   (pendiente con Vinculación).
+- **Precisión (PM, 2026-11-09):** el teléfono va en el paso 1 de «Editar perfil», en una sección «Contacto».
+  El formato es abierto porque hay alumnos de Belice: un `+` opcional y de 7 a 15 dígitos, con espacios,
+  guiones o paréntesis. El título del aviso de selección en la campana es provisional.
 - **Alternativas descartadas:** solo correo; mantener la invitación de chat automática (el estudiante
   debe aceptarla, el chat no tiene moderación y su falla revierte la selección).
 - **Reglas afectadas:** RN-POS-13, RN-POS-15. Corrige HZ-23 y HZ-64.

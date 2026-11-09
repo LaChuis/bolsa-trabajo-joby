@@ -24,8 +24,7 @@ Verificado el 2026-10-20 sobre `develop`.
 ### 1.1 Datos de una vacante — `src/lib/vacanteForm.ts`, `src/actions/vacantes.ts:13-105`
 Título (5–100), descripción (mín. 20, sin máximo), tipo de contrato (`ESTADIA`, `MEDIO_TIEMPO`,
 `TIEMPO_COMPLETO`), modalidad (`PRESENCIAL`, `HIBRIDO`, `REMOTO`), estado y municipio, horario
-(`HH:mm - HH:mm`), al menos una habilidad o un idioma, sueldo mínimo y máximo opcionales, **plazas**
-(1–99, se retiran por DEC-025) y **fecha límite** obligatoria: **de mañana a 90 días** en Chetumal, al crear,
+(`HH:mm - HH:mm`), al menos una habilidad o un idioma, sueldo mínimo y máximo opcionales y **fecha límite** obligatoria: **de mañana a 90 días** en Chetumal, al crear,
 al editar (también para acortarla) y al extender (`vacanteFechaLimite.ts`, KAN-40). El calendario no deja
 elegir fuera del rango y dice «De mañana a 90 días (hasta el …).»; el servidor lo revisa con la misma
 función. Se guarda a las 00:00Z de la fecha elegida y el formulario avisa "Recibe postulaciones hasta el
@@ -50,8 +49,8 @@ para bloquear las condiciones en el formulario (`vacanteEmpresa.ts`, RN-VAC-09).
 | `ABIERTA`/`PAUSADA` → `VENCIDA` | Automático: la tarea diaria cada noche (KAN-28) y al abrir la empresa `/empresa/vacantes` | Terminó el día de la fecha límite, hora de Chetumal (RN-VAC-04) | Ninguno |
 | `VENCIDA`/`ABIERTA`/`PAUSADA` → `ABIERTA` ("Extender convocatoria") | Empresa aprobada | No `CERRADA` ni concluida; fecha de mañana a 90 días | — |
 | → `CERRADA` + concluida ("Cerrar vacante") | Empresa aprobada (`cerrarVacanteAction`; los permisos por estado son del ticket 12) | Que no esté concluida; también una que se cerró con el antiguo "Cerrar recepción" | En la misma transacción, cada postulación Enviada, Vista o En revisión pasa a RECHAZADA, también las que siguen en su gracia, con mensaje, campana y correo en la cola (KAN-50). Sin `TrabajoCierre` |
-| → `CERRADA` + concluida (`CUPO_CUBIERTO`) | Automático | Las plazas confirmadas llegan al total | Crea un `TrabajoCierre`: la tarea diaria pasa los pendientes a RECHAZADA cuando termina su gracia. ⚫ Se retira (DEC-024, DEC-025) |
-| `CERRADA` por cupo → reabierta | Automático | Un estudiante confirmado se da de baja | ⚫ Se retira (DEC-024) |
+| → `CERRADA` + concluida (`CUPO_CUBIERTO`) | Automático | Las plazas confirmadas llegaban al total | ⚫ Retirado (DEC-024, DEC-025, KAN-41): ya no hay plazas. El trabajo de cierre por lotes sigue para la empresa desactivada y para los trabajos de cupo encolados antes |
+| `CERRADA` por cupo → reabierta | Automático | Un estudiante confirmado se daba de baja | ⚫ Retirado (DEC-024, KAN-41) |
 
 - **"Cerrar vacante"** abre una confirmación que explica que es definitivo y que los pendientes, también
   los que se postularon hace menos de 5 minutos, recibirán «No seleccionada» con un aviso y un correo
@@ -105,7 +104,7 @@ para bloquear las condiciones en el formulario (`vacanteEmpresa.ts`, RN-VAC-09).
   que se postularon… cierra esta vacante y publica otra.» (texto provisional), y los envía tal como están
   guardados. El servidor cuenta los postulantes con la Empresa bloqueada (nadie postula ni cancela mientras
   tanto) y rechaza cualquier cambio de condiciones sin escribir; solo guarda título, descripción,
-  requisitos, plazas y fecha. Un horario antiguo en otro formato se compara, no se valida.
+  requisitos y fecha. Un horario antiguo en otro formato se compara, no se valida.
 - Sin postulantes, o con todas canceladas, se edita todo. Como una cancelada no fija las condiciones, la
   empresa puede cambiarlas durante la gracia del estudiante; si lo hace, reactivar esa postulación se rechaza
   («La empresa cambió las condiciones de la vacante después de que cancelaste…», texto provisional) y el
@@ -205,7 +204,7 @@ Decisión: 🟢 Aprobada (DEC-034) · Código: ✅ Cumple (KAN-40: `vacanteCondi
 - Para cambiar condiciones, cierra la vacante y publica otra.
 
 ### RN-VAC-10 · Cuando se cubren todas las plazas, la vacante se cierra sola
-Decisión: ⚫ Retirada (DEC-024, DEC-025) · Código: 🟠 Hoy existe; se deja de usar
+Decisión: ⚫ Retirada (DEC-024, DEC-025) · Código: ⚫ Se dejó de usar (KAN-41: sin campo de plazas ni reservas; `numPosiciones` y `AsignacionPlaza` se quedan en la base sin usarse, DEC-001)
 La vacante ya no tiene número de plazas ni se cierra por cupo; la empresa la cierra con "Cerrar
 vacante".
 
