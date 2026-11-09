@@ -277,7 +277,7 @@ export function SeccionExperiencias({
                         tone="primary"
                         icon={<ShieldCheck className="size-7" />}
                         title="Aún no tienes estadías o prácticas registradas en Joby"
-                        description="Cuando una empresa acepte tu postulación a una estadía en Joby, aparecerá automáticamente en este panel para que la empresa valide tus competencias y emita tu insignia oficial."
+                        description="Registra tu estadía o empleo en tu experiencia y pide a la empresa que la confirme."
                     />
                 ) : (
                     <div className="space-y-4">

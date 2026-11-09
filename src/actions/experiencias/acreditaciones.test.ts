@@ -92,6 +92,8 @@ describe("obtenerEstadiasYPostulacionesAceptadasAction (RN-GEN-05)", () => {
         mocks.experiencias.mockResolvedValue([]);
         expect(await obtenerEstadiasYPostulacionesAceptadasAction()).toEqual([]);
         expect(mocks.crearExperiencia).not.toHaveBeenCalled();
+        // Solo lee: tampoco crea un perfil de comunidad
+        expect(mocks.perfil).not.toHaveBeenCalled();
     });
 
     it.each([

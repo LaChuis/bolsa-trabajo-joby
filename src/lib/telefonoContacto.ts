@@ -31,6 +31,8 @@ export function esTelefonoValido(telefono: string): boolean {
 
 /** Valida y normaliza lo que escribió el estudiante: `null` si lo dejó vacío. */
 export function validarTelefono(texto: unknown): { ok: true; telefono: string | null } | { ok: false; mensaje: string } {
+    // Lo que no es texto (un número, un objeto) se rechaza; no se toma como «vacío»
+    if (texto !== undefined && texto !== null && typeof texto !== "string") return { ok: false, mensaje: MENSAJE_TELEFONO_INVALIDO };
     const telefono = normalizarTelefono(texto);
     if (telefono === null) return { ok: true, telefono: null };
     return esTelefonoValido(telefono) ? { ok: true, telefono } : { ok: false, mensaje: MENSAJE_TELEFONO_INVALIDO };

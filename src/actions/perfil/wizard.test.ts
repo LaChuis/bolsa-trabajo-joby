@@ -31,6 +31,11 @@ describe("guardarPaso1: teléfono de contacto (RN-POS-15)", () => {
         expect(mocks.actualizar).not.toHaveBeenCalled();
     });
 
+    it("un teléfono que no es texto se rechaza y no borra el guardado", async () => {
+        expect(await guardarPaso1({ ...paso1, telefono: 9831234567 as unknown as string })).toEqual({ error: MENSAJE_TELEFONO_INVALIDO });
+        expect(mocks.actualizar).not.toHaveBeenCalled();
+    });
+
     it("si no llega el teléfono, conserva el que había", async () => {
         expect(await guardarPaso1(paso1)).toEqual({ success: true });
         expect(mocks.actualizar.mock.calls[0][0].data).not.toHaveProperty("telefono");

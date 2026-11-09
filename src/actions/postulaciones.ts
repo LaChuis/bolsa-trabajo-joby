@@ -564,11 +564,12 @@ export async function cambiarEstatusPostulacionAction({
 
         // RN-POS-11 (DEC-030, DEC-040): obligatorio al seleccionar; en «En revisión» y al rechazar es opcional y,
         // si la empresa no escribe, Joby envía el texto predeterminado
-        const escrito = (mensajePublico ?? "").trim();
+        const escrito = typeof mensajePublico === "string" ? mensajePublico.trim() : mensajePublico ?? "";
         const predeterminado = MENSAJES_PREDETERMINADOS[nuevoEstatus];
         const validacionMensaje = escrito === "" && predeterminado
             ? { ok: true as const, limpio: predeterminado }
             : validarMensajePostulacion(escrito);
+        // Si no es texto, validarMensajePostulacion responde «Mensaje inválido.»
         if (!validacionMensaje.ok) {
             return { error: validacionMensaje.mensaje };
         }
@@ -674,7 +675,8 @@ export async function cambiarEstatusPostulacionAction({
                 data: {
                     usuarioId: postulacion.estudiante.usuario.id,
                     titulo,
-                    mensaje: validacionMensaje.limpio,
+                    // De qué vacante es, también cuando va el texto predeterminado
+                    mensaje: `«${postulacion.vacante.titulo}», ${empresa.nombre_comercial}: ${validacionMensaje.limpio}`,
                     enlace: "/mis-postulaciones",
                     tipo: "GENERAL",
                 }

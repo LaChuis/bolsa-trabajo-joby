@@ -50,11 +50,6 @@ export async function obtenerEstadiasYPostulacionesAceptadasAction(): Promise<Es
         return [];
     }
 
-    const perfilInfo = await obtenerOCrearPerfilComunidad(usuario);
-    if (!perfilInfo) {
-        return [];
-    }
-
     // 1. Obtener todas las postulaciones ACEPTADAS del estudiante
     const postulacionesAceptadas = await prisma.postulacion.findMany({
         where: {

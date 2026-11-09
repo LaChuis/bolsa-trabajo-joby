@@ -25,13 +25,16 @@ describe("textos de las decisiones (RN-POS-08, RN-POS-11)", () => {
 
 describe("contacto del seleccionado (RN-POS-15)", () => {
     it("RN-POS-15 la empresa dueña lo ve solo con la candidatura seleccionada y la cuenta activa", () => {
-        expect(puedeVerContacto({ esEmpresaDuena: true, estatus: "ACEPTADA", estadoCuenta: EstadoCuenta.ACTIVA })).toBe(true);
+        const base = { esEmpresaDuena: true, empresaAprobada: true, estatus: EstatusPostulacion.ACEPTADA, estadoCuenta: EstadoCuenta.ACTIVA };
+        expect(puedeVerContacto(base)).toBe(true);
         for (const estatus of ["ENVIADA", "VISTA", "EN_REVISION", "RECHAZADA", "CANCELADA"] as const) {
-            expect(puedeVerContacto({ esEmpresaDuena: true, estatus, estadoCuenta: EstadoCuenta.ACTIVA })).toBe(false);
+            expect(puedeVerContacto({ ...base, estatus })).toBe(false);
         }
         for (const estadoCuenta of [EstadoCuenta.DESACTIVADA, EstadoCuenta.BAJA_SOLICITADA, null]) {
-            expect(puedeVerContacto({ esEmpresaDuena: true, estatus: "ACEPTADA", estadoCuenta })).toBe(false);
+            expect(puedeVerContacto({ ...base, estadoCuenta })).toBe(false);
         }
-        expect(puedeVerContacto({ esEmpresaDuena: false, estatus: "ACEPTADA", estadoCuenta: EstadoCuenta.ACTIVA })).toBe(false);
+        expect(puedeVerContacto({ ...base, esEmpresaDuena: false })).toBe(false);
+        // DEC-026: una empresa suspendida (o no aprobada, hasta el ticket 12) tampoco
+        expect(puedeVerContacto({ ...base, empresaAprobada: false })).toBe(false);
     });
 });

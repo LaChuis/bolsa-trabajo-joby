@@ -366,7 +366,8 @@ describe("contratos publicos de acciones", () => {
         const predeterminado = MENSAJES_PREDETERMINADOS[nuevoEstatus]!;
         expect(await cambiarEstatusPostulacionAction({ postulacionId: 12, nuevoEstatus, versionEsperada: 1 })).toEqual({ success: true, message: confirmacionDecision(nuevoEstatus) });
         expect(mocks.tx.postulacionEvento.create).toHaveBeenCalledWith({ data: expect.objectContaining({ mensajePublico: predeterminado }) });
-        expect(mocks.tx.notificacion.create).toHaveBeenCalledWith({ data: expect.objectContaining({ mensaje: predeterminado }) });
+        // B1: dice de qué vacante y empresa es, también con el texto predeterminado
+        expect(mocks.tx.notificacion.create).toHaveBeenCalledWith({ data: expect.objectContaining({ mensaje: `«Practicas», Empresa de prueba: ${predeterminado}` }) });
         const correo = mocks.tx.outboxEvento.create.mock.calls[0][0].data;
         expect(correo.mensaje).toContain(predeterminado);
         // HZ-54: ningún nombre interno de estado
@@ -382,7 +383,13 @@ describe("contratos publicos de acciones", () => {
 
     it("RN-POS-11 el mensaje escrito por la empresa tiene prioridad sobre el predeterminado", async () => {
         await cambiarEstatusPostulacionAction({ postulacionId: 12, nuevoEstatus: "RECHAZADA", versionEsperada: 1, mensajePublico: "  Buscamos otro perfil.  " });
-        expect(mocks.tx.notificacion.create).toHaveBeenCalledWith({ data: expect.objectContaining({ mensaje: "Buscamos otro perfil." }) });
+        expect(mocks.tx.notificacion.create).toHaveBeenCalledWith({ data: expect.objectContaining({ mensaje: expect.stringMatching(/: Buscamos otro perfil\.$/) }) });
+    });
+
+    it("un mensaje que no es texto se rechaza con «Mensaje inválido.», sin error interno", async () => {
+        const datos = { postulacionId: 12, nuevoEstatus: "RECHAZADA" as const, versionEsperada: 1, mensajePublico: 42 as unknown as string };
+        expect(await cambiarEstatusPostulacionAction(datos)).toEqual({ error: "Mensaje inválido." });
+        expect(mocks.transaction).not.toHaveBeenCalled();
     });
 
     it("convierte los errores internos en respuestas publicas de solo error", async () => {

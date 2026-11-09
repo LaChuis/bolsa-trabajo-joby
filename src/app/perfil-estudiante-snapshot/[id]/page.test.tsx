@@ -456,6 +456,14 @@ describe("PerfilSnapshotPage contacto del seleccionado (RN-POS-15)", () => {
         expect(mocks.findEstudiante).not.toHaveBeenCalled();
     });
 
+    it.each([EstatusEmpresa.SUSPENDIDA, EstatusEmpresa.REQUIERE_CAMBIOS])("RN-POS-15 DEC-026 una empresa %s no ve el contacto del que seleccionó", async (estatus) => {
+        cuenta = { ...cuentaFixture(), empresa: { id: 4, usuarioId: 7, estatus_verificacion: estatus } };
+        postulacion.estatus = EstatusPostulacion.ACEPTADA;
+        const html = await htmlSnapshot();
+        expect(mocks.findEstudiante).not.toHaveBeenCalled();
+        expect(html).not.toContain("ana@example.test");
+    });
+
     it("HZ-64 junto al sobre ya no aparece la matrícula", async () => {
         const html = await htmlSnapshot();
         expect(html).toContain("Nombre historico");

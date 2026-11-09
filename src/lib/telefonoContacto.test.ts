@@ -30,5 +30,8 @@ describe("teléfono de contacto (RN-POS-15, DEC-037)", () => {
         expect(validarTelefono("")).toEqual({ ok: true, telefono: null });
         expect(validarTelefono(" +501  612 3456 ")).toEqual({ ok: true, telefono: "+501 612 3456" });
         expect(validarTelefono("12")).toEqual({ ok: false, mensaje: MENSAJE_TELEFONO_INVALIDO });
+        // Lo que no es texto no borra el teléfono: se rechaza
+        expect(validarTelefono(9831234567)).toEqual({ ok: false, mensaje: MENSAJE_TELEFONO_INVALIDO });
+        expect(validarTelefono(undefined)).toEqual({ ok: true, telefono: null });
     });
 });

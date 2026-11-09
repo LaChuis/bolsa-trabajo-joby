@@ -118,6 +118,7 @@ export default async function PerfilSnapshotPage({ params }: { params: Promise<{
     // viva (no van en la copia). Antes de seleccionar, o con la cuenta dada de baja o desactivada, no.
     const contacto = postulacion.estudianteId !== null && puedeVerContacto({
         esEmpresaDuena: empresa !== null,
+        empresaAprobada: empresa?.estatus_verificacion === EstatusEmpresa.APROBADA,
         estatus: postulacion.estatus,
         estadoCuenta: postulacion.estudiante?.usuario?.estadoCuenta,
     })

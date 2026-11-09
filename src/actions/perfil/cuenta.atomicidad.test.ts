@@ -181,6 +181,7 @@ describe("RN-CTA-12 la baja cancela sin borrar (DEC-009)", () => {
         mocks.tx.postulacion.findMany.mockResolvedValue([post(4, "ACEPTADA")]);
         expect(await suspenderCuentaEstudiante({ passwordActual: "password" })).toEqual({ success: true });
         expect(mocks.tx.asignacionPlaza.findMany).not.toHaveBeenCalled();
+        expect(mocks.tx.postulacion.findMany.mock.calls.every(([args]) => !args?.include?.asignacionPlaza)).toBe(true);
         expect(mocks.tx.asignacionPlaza.deleteMany).not.toHaveBeenCalled();
         expect(mocks.tx.vacante.updateMany).not.toHaveBeenCalled();
         expect(mocks.tx.notificacion.create).toHaveBeenCalledOnce();
