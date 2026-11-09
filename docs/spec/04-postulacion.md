@@ -110,7 +110,7 @@ Cómo funciona hoy (verificado 2026-10-20):
   llegan al total (`responderOfertaPlaza.ts:122-130`), y entonces el sistema rechaza al resto.
 - Declinar o dejar vencer la reserva **libera la plaza** y avisa a la empresa; la postulación sigue
   `ACEPTADA` ("Seleccionada").
-- Una vacante con postulaciones no se puede eliminar, solo cerrar (`vacantes.ts:452-466`).
+- Una vacante con postulaciones no se puede eliminar, solo cerrar (`vacanteEliminacion.ts`, RN-VAC-08).
 
 Al pasar a `ACEPTADA`, en una sola transacción (`seleccionarCandidato.ts:47-318`):
 1. Se crea una **reserva** (`RESERVADA`) que vence en **3 días**.

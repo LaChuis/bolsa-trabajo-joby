@@ -490,6 +490,8 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 - **Motivo:** sin máximo, el plazo de 30 días de DEC-031 podría empezar dentro de años; 90 días es un
   cuatrimestre. La empresa puede extenderla otra vez si sigue buscando.
 - **Alternativas descartadas:** 120 días; sin máximo.
+- **Precisión (PM, 2026-11-09):** al editar, la empresa también puede acortar la fecha límite (HZ-88); el
+  rango es el mismo al crear, editar y extender.
 - **Reglas afectadas:** RN-VAC-11.
 
 ### DEC-033 · Dos acciones: "Pausar" y "Cerrar vacante"
@@ -554,6 +556,7 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
   la comunidad UT puede postular (DEC-004), así que llegar desde Google no le sirve a nadie de fuera.
   Hoy no hay `robots`, sitemap ni `noindex`.
 - **Alternativas descartadas:** públicas e indexables (como hoy); solo con cuenta.
+- **Precisión (PM, 2026-11-09):** la cartelera `/tv` también lleva `noindex`.
 - **Reglas afectadas:** RN-VAC-03.
 
 ### DEC-037 · Al seleccionar, la empresa ve el correo y el teléfono del estudiante; no se abre chat

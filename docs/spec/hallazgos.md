@@ -58,7 +58,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-39 | 🟡 Medio | 3-4 | CTA | El retorno a la vacante tras registrarse (D-01) funciona a medias | ✅ DEC-008 | KAN-33 ✅ |
 | HZ-40 | ⚪ Bajo | 3-4 | POS | Los requisitos para postular contradicen D-03 | ✅ DEC-013, DEC-039 | KAN-35 ✅ (INACTIVO), KAN-51 ✅ |
 | HZ-41 | ⚪ Bajo | 3-4 | CTA | El perfil público de un estudiante dado de baja sigue visible | ✅ DEC-009, DEC-069 | KAN-45 ✅ |
-| HZ-42 | ⚪ Bajo | 3-4 | VAC | Editar una vacante no exige empresa aprobada | ✅ DEC-034, DEC-035 | KAN-40 |
+| HZ-42 | ⚪ Bajo | 3-4 | VAC | Editar una vacante no exige empresa aprobada | ✅ DEC-034, DEC-035 | KAN-40 ✅ |
 | HZ-43 | 🟡 Medio | 3-4 | POS | El estudiante no puede retirarse pasados 5 minutos | ✅ DEC-038 (no se corrige) | — |
 | HZ-44 | 🟡 Medio | 3-4 | ADM | La escuela no puede administrar estudiantes ni vacantes | ✅ DEC-045, DEC-046 | KAN-45 ✅ (estudiantes), KAN-46 |
 | HZ-45 | ⚪ Bajo | 0 | GEN | El límite de frecuencia vive en la memoria del servidor y no funciona en Vercel | ✅ DEC-007 | KAN-52 🟠 |
@@ -104,7 +104,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-85 | ⚪ Bajo | 0 | POS | El aviso de estadía solo lo exige el navegador | ✅ DEC-044, DEC-064 | KAN-51 ✅ |
 | HZ-86 | ⚪ Bajo | 0 | EMP | Una prueba de integración de la cola de correos falla siempre | — | — |
 | HZ-87 | 🟡 Medio | 0 | NOT | Sin `RESEND_API_KEY`, `npm run build` falla y la tarea diaria no corre | — | KAN-29 |
-| HZ-88 | ⚪ Bajo | 0 | VAC | Al editar una vacante, el formulario no deja acortar la fecha límite y el servidor sí | — | KAN-40 |
+| HZ-88 | ⚪ Bajo | 0 | VAC | Al editar una vacante, el formulario no deja acortar la fecha límite y el servidor sí | ✅ PM 2026-11-09 | KAN-40 ✅ |
 | HZ-89 | 🟡 Medio | 0 | CTA | El aviso de baja dice "tienes hasta el X", pero la cuenta se borra en la madrugada del día X | DEC-081 | KAN-34 ✅ |
 | HZ-90 | ⚪ Bajo | 0 | POS | El mensaje de reserva de plaza muestra solo la fecha, aunque vence a una hora exacta | DEC-024 | KAN-41 |
 | HZ-91 | ⚪ Bajo | 2 | GEN | La acreditación de experiencias compara fechas de calendario con instantes | DEC-058 (se define después) | — |
@@ -618,6 +618,9 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
   (`src/components/empresa/FormularioVacante.tsx:412-417`), mientras el servidor acepta cualquier fecha
   desde mañana.
 - **Pregunta:** ¿una empresa puede acortar la fecha límite? Va con el límite de 90 días de KAN-40.
+- **Respuesta (PM, 2026-11-09):** sí; al editar, la fecha va de mañana a 90 días, igual que al crear y al
+  extender.
+- **Resuelto (KAN-40):** el calendario y el servidor usan la misma regla (`vacanteFechaLimite.ts`).
 
 ### HZ-89 · El aviso de baja dice "tienes hasta el X", pero la cuenta se borra en la madrugada del día X
 - **Severidad:** 🟡 Medio · **Verificado en código** (2026-11-03, KAN-27)
@@ -1052,6 +1055,8 @@ cuando el PM lo pida (DEC-077).
 - **Severidad:** ⚪ Bajo · **Verificado en código**
 - **Evidencia:** `src/actions/vacantes.ts:205-271`.
 - **Decisión:** DEC-034 y DEC-035 (editar y eliminar exigen empresa aprobada).
+- **Resuelto (KAN-40):** editar y eliminar exigen empresa aprobada en el servidor, y la pantalla no ofrece el
+  lápiz ni "Eliminar Vacante" a una empresa no aprobada.
 
 ### HZ-43 · El estudiante no puede retirarse pasados 5 minutos
 - **Severidad:** 🟡 Medio · **Verificado**
@@ -1132,6 +1137,8 @@ cuando el PM lo pida (DEC-077).
   postulantes permite cambiar sueldo, modalidad y ubicación sin avisar (`src/actions/vacantes.ts:242-263`).
 - **Impacto:** un estudiante que postuló a "$12,000, remoto" ve "$8,000, presencial" sin aviso. La spec
   decía que conservaba las condiciones originales; era incorrecto.
+- **Mitigado (KAN-40):** con postulantes, las condiciones ya no se pueden editar (RN-VAC-09), así que la
+  vacante actual coincide con lo que el estudiante aceptó. Mostrar la copia sigue siendo de KAN-42.
 - **Decisión:** DEC-034 bloquea las condiciones con postulantes.
 
 ### HZ-64 · La empresa no tiene ningún dato de contacto del estudiante fuera del chat

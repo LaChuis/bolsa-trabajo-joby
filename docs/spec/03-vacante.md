@@ -4,17 +4,18 @@ Creación, publicación, pausa, vencimiento, cierre y eliminación de vacantes.
 
 ## Resumen
 
-- Crear vacantes exige empresa `APROBADA` (correcto); editar y eliminar no lo exigen (HZ-42).
+- Desde KAN-40, crear, reactivar, extender, editar, eliminar y cerrar exigen empresa `APROBADA`; pausar no
+  (RN-VAC-01). Los permisos de los demás estados son del ticket 12.
 - Desde KAN-50 la empresa tiene "Pausar" y "Cerrar vacante" (DEC-033). "Cerrar vacante" responde en el
   momento a todos los pendientes, también a los que siguen en su gracia (DEC-067); "Cerrar recepción" se
   retiró.
 - El vencimiento por fecha límite lo registra la tarea diaria cada noche (KAN-28); el catálogo, postular y
-  la tarea deciden con la misma regla en hora de Chetumal (KAN-27). La fecha límite no tiene máximo; se
-  limita a 90 días (DEC-032).
+  la tarea deciden con la misma regla en hora de Chetumal (KAN-27). La fecha límite va de mañana a 90 días,
+  al crear, editar y extender (DEC-032, KAN-40).
 - Los postulantes sin respuesta de una vacante vencida se cierran a los 30 días de la fecha límite, con
   recordatorios a la empresa los días 15 y 27 (DEC-031, KAN-28).
-- El estudiante ve la vacante **actual**, no las condiciones con las que postuló (HZ-62); con
-  postulantes, las condiciones dejan de poder editarse (DEC-034).
+- El estudiante ve la vacante **actual**, no las condiciones con las que postuló (HZ-62); desde KAN-40,
+  con postulantes las condiciones ya no se pueden editar (DEC-034), así que coinciden.
 
 ## 1. Cómo funciona hoy
 
@@ -24,15 +25,18 @@ Verificado el 2026-10-20 sobre `develop`.
 Título (5–100), descripción (mín. 20, sin máximo), tipo de contrato (`ESTADIA`, `MEDIO_TIEMPO`,
 `TIEMPO_COMPLETO`), modalidad (`PRESENCIAL`, `HIBRIDO`, `REMOTO`), estado y municipio, horario
 (`HH:mm - HH:mm`), al menos una habilidad o un idioma, sueldo mínimo y máximo opcionales, **plazas**
-(1–99, se retiran por DEC-025) y **fecha límite** obligatoria: mínimo mañana en Chetumal, **sin máximo**
-(`vacanteForm.ts:41-46`, `vacanteFechaLimite.ts`). Se guarda a las 00:00Z de la fecha elegida y el
-formulario avisa "Recibe postulaciones hasta el …, 23:59 (hora de Chetumal)".
+(1–99, se retiran por DEC-025) y **fecha límite** obligatoria: **de mañana a 90 días** en Chetumal, al crear,
+al editar (también para acortarla) y al extender (`vacanteFechaLimite.ts`, KAN-40). El calendario no deja
+elegir fuera del rango y dice «De mañana a 90 días (hasta el …).»; el servidor lo revisa con la misma
+función. Se guarda a las 00:00Z de la fecha elegida y el formulario avisa "Recibe postulaciones hasta el
+…, 23:59 (hora de Chetumal)".
 
 ### 1.2 Dónde la gestiona la empresa
 Panel de empresa → menú **"Vacantes"** (`/empresa/vacantes`). Pestañas *Activas* (ABIERTA y PAUSADA),
 *Vencidas* y *Cerradas*, sin contadores (`VacantesClient.tsx:40-44`). Cada tarjeta tiene el lápiz
 "Editar vacante" y **"Ver detalles"**, que abre una ventana con los botones de acción
-(`DetalleVacanteModal.tsx`). Las tarjetas no muestran cuántos candidatos esperan respuesta y no hay
+(`DetalleVacanteModal.tsx`). A una empresa no aprobada no se le ofrecen el lápiz, "Extender convocatoria",
+"Reactivar", "Eliminar Vacante" ni "Cerrar vacante"; sí "Pausar" (KAN-40). Las tarjetas no muestran cuántos candidatos esperan respuesta y no hay
 recordatorios (`vacanteEmpresa.ts:28` carga el conteo y no lo usa).
 
 ### 1.3 Estados y transiciones
@@ -43,7 +47,7 @@ recordatorios (`vacanteEmpresa.ts:28` carga el conteo y no lo usa).
 | `ABIERTA` → `PAUSADA` | Empresa (cualquier estado) o admin al suspenderla | — | Ninguno; siguen evaluables |
 | `PAUSADA` → `ABIERTA` | Empresa aprobada | No concluida y fecha vigente | — |
 | `ABIERTA`/`PAUSADA` → `VENCIDA` | Automático: la tarea diaria cada noche (KAN-28) y al abrir la empresa `/empresa/vacantes` | Terminó el día de la fecha límite, hora de Chetumal (RN-VAC-04) | Ninguno |
-| `VENCIDA`/`ABIERTA`/`PAUSADA` → `ABIERTA` ("Extender convocatoria") | Empresa aprobada | No `CERRADA` ni concluida; fecha desde mañana | — |
+| `VENCIDA`/`ABIERTA`/`PAUSADA` → `ABIERTA` ("Extender convocatoria") | Empresa aprobada | No `CERRADA` ni concluida; fecha de mañana a 90 días | — |
 | → `CERRADA` + concluida ("Cerrar vacante") | Empresa aprobada (`cerrarVacanteAction`; los permisos por estado son del ticket 12) | Que no esté concluida; también una que se cerró con el antiguo "Cerrar recepción" | En la misma transacción, cada postulación Enviada, Vista o En revisión pasa a RECHAZADA, también las que siguen en su gracia, con mensaje, campana y correo en la cola (KAN-50). Sin `TrabajoCierre` |
 | → `CERRADA` + concluida (`CUPO_CUBIERTO`) | Automático | Las plazas confirmadas llegan al total | Crea un `TrabajoCierre`: la tarea diaria pasa los pendientes a RECHAZADA cuando termina su gracia. ⚫ Se retira (DEC-024, DEC-025) |
 | `CERRADA` por cupo → reabierta | Automático | Un estudiante confirmado se da de baja | ⚫ Se retira (DEC-024) |
@@ -81,7 +85,9 @@ recordatorios (`vacanteEmpresa.ts:28` carga el conteo y no lo usa).
 - **Postular sin sesión:** abre el inicio de sesión en la misma página y regresa a la vacante. Quien se
   registra va a completar su perfil con un aviso de la vacante y, en cuanto tiene lo necesario, Joby lo
   regresa a ella; la vacante guardada dura 24 horas (RN-CTA-16, KAN-33).
-- **Buscadores:** no hay `robots`, sitemap ni `noindex`; nada impide indexar las vacantes.
+- **Buscadores:** `/vacantes` y la cartelera `/tv` llevan `noindex` (KAN-40; `/tv` por respuesta del PM,
+  2026-11-09). La portada se indexa. El perfil público de la empresa, donde está el detalle de la vacante,
+  todavía no lo lleva (KAN-39). No hay `robots.txt` ni sitemap.
 - `GET /api/vacantes` es pública, entrega hasta 100 por consulta y no tiene límite de peticiones.
 - El catálogo, el inicio, `GET /api/vacantes`, el botón "Postular" y la acción de postular usan la misma
   regla: hasta las 23:59:59 de la fecha límite, hora de Chetumal (RN-VAC-04, KAN-27).
@@ -90,20 +96,26 @@ recordatorios (`vacanteEmpresa.ts:28` carga el conteo y no lo usa).
 - ⚠️ El perfil público muestra nombre, apellido y foto de estudiantes que compartieron su experiencia,
   aunque tengan apagada "Visibilidad Pública en Internet" (HZ-63).
 
-### 1.6 Editar — `vacantes.ts:205-271`, `FormularioVacante.tsx`
-- Solo en `ABIERTA` o `PAUSADA` sin concluir. ⚠️ No exige empresa aprobada (HZ-42).
-- Con postulantes (incluidas las canceladas, `vacantes.ts:242`) solo se bloquea el tipo de contrato;
-  sueldo, modalidad, ubicación, horario, título, descripción, requisitos y fecha se pueden cambiar. El
-  formulario avisa "Vacante con postulaciones activas…" y pide confirmar dos veces
-  (`FormularioVacante.tsx:162-174,456-489`).
-- No avisa a nadie: no crea notificación, correo ni evento.
+### 1.6 Editar — `editarVacanteAction`, `vacanteCondiciones.ts`, `FormularioVacante.tsx`
+- Solo una empresa aprobada y solo en `ABIERTA` o `PAUSADA` sin concluir (KAN-40).
+- **Con postulantes** (todas las postulaciones menos las canceladas) no cambian sueldo, modalidad, estado y
+  municipio, horario ni tipo de contrato. El formulario los muestra bloqueados («Bloqueado: ya hay
+  postulantes.») con el aviso «Esta vacante ya tiene N postulantes. Para respetar las condiciones con las
+  que se postularon… cierra esta vacante y publica otra.» (texto provisional), y los envía tal como están
+  guardados. El servidor cuenta los postulantes con la Empresa bloqueada (nadie postula ni cancela mientras
+  tanto) y rechaza cualquier cambio de condiciones sin escribir; solo guarda título, descripción,
+  requisitos, plazas y fecha. Un horario antiguo en otro formato se compara, no se valida.
+- Sin postulantes, o con todas canceladas, se edita todo.
+- La fecha va de mañana a 90 días; se puede acortar (PM, 2026-11-09).
+- Pide confirmar dos veces y no avisa a nadie: no crea notificación, correo ni evento.
 
-### 1.7 Eliminar — `vacantes.ts:444-488`
-- Solo si nunca tuvo cierre, postulaciones, reservas, trabajos de cierre, publicaciones, chats ni
-  avisos relacionados. Si tiene historial, la única salida es cerrarla. No revisa el estado de la
-  empresa.
-- "Ver detalles" → "Eliminar Vacante" → "¿CONFIRMAS ELIMINAR?" → "SÍ, BORRAR"
-  (`DetalleVacanteModal.tsx:362-397`). ⚠️ El botón aparece aunque haya publicaciones o chats, y falla.
+### 1.7 Eliminar — `eliminarVacanteAction`, `vacanteEliminacion.ts`
+- Solo una empresa aprobada (KAN-40), y solo si la vacante nunca tuvo cierre, postulaciones (aun
+  canceladas), reservas, trabajos de cierre, publicaciones, solicitudes de contacto, chats ni avisos que
+  apunten a ella. Si tiene historial, la única salida es cerrarla.
+- "Ver detalles" → "Eliminar Vacante" → "¿CONFIRMAS ELIMINAR?" → "SÍ, BORRAR". El botón solo aparece cuando
+  de verdad se puede borrar: la página de vacantes calcula `eliminable` con la misma revisión que usa el
+  servidor (`vacantesEliminables`, tres consultas para toda la lista).
 - No existe duplicar, archivar ni ocultar vacantes; el admin no ve ni gestiona vacantes (su contador
   "Vacantes Activas" apunta a `#`, `admin/(dashboard)/page.tsx:70-74`). **Decidido (DEC-046):** la
   escuela ve todas y puede retirar una (RN-VAC-12).
@@ -111,16 +123,19 @@ recordatorios (`vacanteEmpresa.ts:28` carga el conteo y no lo usa).
 ## 2. Reglas
 
 ### RN-VAC-01 · Solo una empresa aprobada crea, reabre, extiende, edita o elimina vacantes
-Decisión: 🟢 Aprobada (DEC-034, DEC-035) · Código: 🟠 Crear, reabrir y extender sí; editar y eliminar no lo exigen (HZ-42)
-Excepción: en correcciones la empresa puede cerrar sus vacantes (DEC-019, DEC-033).
+Decisión: 🟢 Aprobada (DEC-034, DEC-035) · Código: ✅ Cumple (KAN-40: el servidor lo revisa en las cinco acciones y la pantalla no las ofrece a una empresa no aprobada)
+Excepción: en correcciones la empresa puede cerrar sus vacantes (DEC-019, DEC-033). Aún no existe: hasta el
+ticket 12 (KAN-37) solo cierra una empresa aprobada.
+Mensaje (provisional): «Solo las empresas verificadas pueden publicar | reactivar | extender | editar |
+eliminar | cerrar vacantes.»
 
 ### RN-VAC-02 · Una vacante recibe postulaciones solo si está abierta, vigente y su empresa aprobada
-Decisión: 🟢 Aprobada (DEC-073) · Código: 🟠 Parcial (fuera del catálogo se muestran vacantes de empresas no aprobadas, HZ-29, HZ-30)
+Decisión: 🟢 Aprobada (DEC-073) · Código: 🟠 Parcial (postular lo cumple, en la web y en la app, con pruebas desde KAN-40; fuera del catálogo se muestran vacantes de empresas no aprobadas, HZ-29, HZ-30, HZ-47, HZ-50, que resuelve KAN-37)
 
 ### RN-VAC-03 · Las vacantes se ven sin cuenta, pero no se indexan en buscadores; postular exige sesión
-Decisión: 🟢 Aprobada (D-01, DEC-036, DEC-072) · Código: 🟠 Públicas y con sesión para postular; falta `noindex`
+Decisión: 🟢 Aprobada (D-01, DEC-036, DEC-072) · Código: 🟠 Públicas y con sesión para postular; `/vacantes` y `/tv` llevan `noindex` (KAN-40); falta el perfil público de la empresa (KAN-39)
 - El catálogo `/vacantes` y el detalle de la vacante en el perfil público de la empresa se ven sin
-  cuenta y llevan `noindex`.
+  cuenta y llevan `noindex`. La cartelera `/tv` también (PM, 2026-11-09).
 - Todo el perfil público de la empresa y el perfil público del estudiante (`/p`) también llevan
   `noindex`; se comparten por enlace o QR (DEC-072, RN-GEN-03).
 - La portada sí se indexa.
@@ -174,10 +189,10 @@ segunda corrida no lo repite y una extensión de la vacante reinicia los plazos.
 `candidatosSinRespuesta.test.ts`.
 
 ### RN-VAC-08 · Una vacante se elimina solo si no tiene historial
-Decisión: 🟢 Aprobada (DEC-035) · Código: 🟠 La regla se cumple; el botón aparece cuando no se puede y no exige empresa aprobada
+Decisión: 🟢 Aprobada (DEC-035) · Código: ✅ Cumple (KAN-40: el botón usa la misma revisión que el servidor, `vacanteEliminacion.ts`, y exige empresa aprobada)
 
 ### RN-VAC-09 · Con postulantes, las condiciones de la vacante no cambian
-Decisión: 🟢 Aprobada (DEC-034) · Código: ❌ No cumple (solo bloquea el tipo de contrato, HZ-62)
+Decisión: 🟢 Aprobada (DEC-034) · Código: ✅ Cumple (KAN-40: `vacanteCondiciones.ts`, en el formulario y en el servidor)
 - **Dado** una vacante con postulaciones (sin contar las canceladas)
 - **Cuando** la empresa la edita
 - **Entonces** no puede cambiar sueldo, modalidad, estado y municipio, horario ni tipo de contrato
@@ -190,8 +205,9 @@ La vacante ya no tiene número de plazas ni se cierra por cupo; la empresa la ci
 vacante".
 
 ### RN-VAC-11 · La fecha límite va de mañana a 90 días
-Decisión: 🟢 Aprobada (DEC-032) · Código: ❌ No cumple (sin máximo, `vacanteForm.ts:41-46`)
-Aplica al crear, editar y extender.
+Decisión: 🟢 Aprobada (DEC-032) · Código: ✅ Cumple (KAN-40: `vacanteFechaLimite.ts`, en el calendario y en el servidor)
+Aplica al crear, editar y extender. Al editar también se puede acortar (PM, 2026-11-09; HZ-88). Mensaje
+(provisional): «La fecha de cierre debe estar entre mañana y 90 días».
 
 ### RN-VAC-12 · La escuela puede retirar una vacante; queda cerrada y sus pendientes reciben respuesta
 Decisión: 🟢 Aprobada (DEC-046, DEC-067) · Código: ⬜ No existe (HZ-44)
