@@ -108,8 +108,9 @@ mover desde SQL y se descarta: no hay usuarios en producción y esos archivos no
 
 - **El archivo sin uso se borra en la misma transacción** que lo dejó sin uso: al cambiar o borrar el CV del perfil,
   y al editar una postulación con otro CV. Un solo `DELETE … WHERE NOT EXISTS` revisa el perfil y las postulaciones.
-- **Bloqueos.** Cambiar el CV del perfil bloquea la fila del estudiante (`FOR UPDATE`); postular la lee con
-  `FOR SHARE`. Así no se borra el archivo que una postulación en curso está por referenciar.
+- **Bloqueos.** Cambiar el CV del perfil y postular bloquean la fila del estudiante con `FOR UPDATE`, justo
+  después de su cuenta (cuenta → Estudiante → Empresa → Vacante). Así sus escrituras se esperan entre sí y ninguna
+  borra el archivo que otra está por referenciar (la revisión encontró que `FOR SHARE` no bastaba).
 - **Dirección por postulación, no por archivo:** el permiso es el del expediente, que depende de la postulación.
   El perfil tiene su propia dirección para su dueño.
 - **La tarjeta pide solo el último mensaje que muestra:** consulta los eventos con autor EMPRESA o JOBY, sin

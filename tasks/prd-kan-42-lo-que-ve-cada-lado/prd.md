@@ -103,8 +103,8 @@ Los textos son provisionales salvo la etiqueta «Aviso de Joby», que eligió el
   `Postulacion.cv_url_snapshot` después de mover los datos. En producción la aplica el PM (KAN-53).
 - Sin servicio de archivos externo (DEC-042). La lectura y la escritura del CV quedan en un solo módulo para
   poder migrar después.
-- Orden de bloqueos de siempre: cuenta → Empresa → Vacante → Postulación; cambiar el CV del perfil bloquea la fila
-  del estudiante, y postular la lee con un bloqueo compartido.
+- Orden de bloqueos de siempre, con el estudiante después de su cuenta: cuenta → Estudiante → Empresa → Vacante →
+  Postulación. Cambiar el CV del perfil y postular bloquean la fila del estudiante.
 
 ## Out of Scope
 
