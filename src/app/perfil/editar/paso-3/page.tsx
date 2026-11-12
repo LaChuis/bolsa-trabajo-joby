@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import AvisoVacantePendiente from "@/components/perfil/AvisoVacantePendiente";
 import { estaEncendido } from "@/lib/interruptores";
 import FormPaso3 from "./FormPaso3";
+import { URL_CV_PERFIL } from "@/lib/cv/archivoCV";
 
 export default async function Paso3Page() {
     const session = await getSession();
@@ -41,7 +42,7 @@ export default async function Paso3Page() {
             <FormPaso3
                 valoresIniciales={valoresIniciales}
                 isTech={isTech}
-                cvUrl={usuario.estudiante.cv_url}
+                cvUrl={usuario.estudiante.cvArchivoId ? URL_CV_PERFIL : null}
                 cvIaDisponible={estaEncendido("cvIa")}
             />
         </div>

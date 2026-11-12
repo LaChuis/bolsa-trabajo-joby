@@ -19,7 +19,7 @@ const abierta = {
     empresa: { nombre_comercial: "Soluciones del Caribe", estatus_verificacion: "APROBADA", usuario: { estadoCuenta: "ACTIVA" } },
 };
 const vacio = {
-    id: 42, estado: null, municipio: null, bio: null, habilidades: [], foto_perfil_url: null, cv_url: null,
+    id: 42, estado: null, municipio: null, bio: null, habilidades: [], foto_perfil_url: null, cvArchivoId: null,
     perfil_completado_at: null, experiencias: [], proyectos: [],
 };
 

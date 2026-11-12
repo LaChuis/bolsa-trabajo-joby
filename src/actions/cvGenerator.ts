@@ -8,9 +8,11 @@ import fs from "fs";
 import path from "path";
 import { revalidatePath } from "next/cache";
 import { marcarPerfilCompletoSiAplica, revalidateDashboardEstudiante } from "@/lib/syncPerfilEstudiante";
+import { validarPdfSeguro } from "@/lib/fileSecurity";
+import { cambiarCVDelPerfil, dataUrlPdf, MAX_BYTES_CV } from "@/lib/cv/archivoCV";
+import { ErrorProcesoSeleccion } from "@/lib/postulaciones/transaccion";
 import React from 'react';
 
-const UPLOAD_DIR = path.join(process.cwd(), "public", "uploads", "cvs");
 
 function isPerfilVacio(estudiante: any) {
     const hasBio = !!estudiante.bio?.trim();
@@ -149,22 +151,18 @@ export async function generarCVAction() {
             styling
         }) as any);
 
-        const base64String = buffer.toString('base64');
-        const fileUrl = `data:application/pdf;base64,${base64String}`;
-
-        // Actualizar URL en BD
-        await prisma.estudiante.update({
-            where: { id: estudiante.id },
-            data: { cv_url: fileUrl },
-        });
+        // RN-POS-05 (DEC-042): una sola vez en `ArchivoCV`; el anterior se borra si ya nada lo usa
+        await cambiarCVDelPerfil(session.userId, buffer);
 
         revalidatePath("/perfil");
         revalidatePath("/perfil/editar/paso-3");
         await marcarPerfilCompletoSiAplica(estudiante.id);
         revalidateDashboardEstudiante();
 
-        return { success: true, url: fileUrl };
+        // `/api/v1/cv/generar` devuelve esta respuesta tal cual a la app
+        return { success: true, url: dataUrlPdf(buffer) };
     } catch (error) {
+        if (error instanceof ErrorProcesoSeleccion) return { error: error.message };
         console.error("Error al generar CV:", error);
         return { error: "Ocurrió un error al generar el CV automático" };
     }
@@ -421,8 +419,13 @@ export async function saveMagicCVAction(formData: FormData) {
 
         if (!estudiante) return { error: "Estudiante no encontrado" };
 
-        const pdfBlob = formData.get("pdfBlob") as File | null;
+        const pdfBlob = formData.get("pdfBlob");
         if (!pdfBlob) return { error: "No se generó el archivo PDF" };
+        // HZ-81: lo que manda el navegador se revisa igual que la subida normal, antes de guardar nada
+        const validacion = await validarPdfSeguro(pdfBlob instanceof File ? pdfBlob : null, MAX_BYTES_CV);
+        if (!validacion.valido || !validacion.buffer) {
+            return { error: validacion.error || "El archivo generado no es un PDF válido." };
+        }
 
         const updatedDataStr = formData.get("updatedData") as string | null;
         let updatedData = null;
@@ -536,24 +539,18 @@ export async function saveMagicCVAction(formData: FormData) {
             }
         }
 
-        // Limpiar archivo viejo (omitido)
-
-        const buffer = Buffer.from(await pdfBlob.arrayBuffer());
-        const base64String = buffer.toString('base64');
-        const fileUrl = `data:application/pdf;base64,${base64String}`;
-
-        await prisma.estudiante.update({
-            where: { id: estudiante.id },
-            data: { cv_url: fileUrl },
-        });
+        // RN-POS-05 (DEC-042): una sola vez en `ArchivoCV`; el anterior se borra si ya nada lo usa
+        await cambiarCVDelPerfil(session.userId, validacion.buffer);
 
         revalidatePath("/perfil");
         revalidatePath("/perfil/editar/paso-3");
         await marcarPerfilCompletoSiAplica(estudiante.id);
         revalidateDashboardEstudiante();
 
-        return { success: true, url: fileUrl };
+        // Misma forma de respuesta que la subida normal
+        return { success: true, url: dataUrlPdf(validacion.buffer) };
     } catch (e) {
+        if (e instanceof ErrorProcesoSeleccion) return { error: e.message };
         console.error("Error al guardar Magic CV:", e);
         return { error: "Ocurrió un error al guardar tu CV interactivo." };
     }

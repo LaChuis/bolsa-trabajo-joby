@@ -5,6 +5,7 @@ import {
     construirSnapshotVacante,
     leerSnapshotPerfil,
     leerSnapshotVacante,
+    resumenCandidato,
     type EstudianteParaSnapshot,
     type VacanteParaSnapshot,
 } from "./snapshot";
@@ -18,7 +19,7 @@ function estudianteFixture(): EstudianteParaSnapshot {
         matricula: "20260003", foto_perfil_url: null, estado: null, municipio: "", telefono: "983 123 4567",
         tipos_contrato: [], reubicacion: "NO_DISPONIBLE", bio: "",
         estatus_academico: "ACTIVO", periodo_academico: null,
-        habilidades: [], idiomas: [], enlaces: null, cv_url: null,
+        habilidades: [], idiomas: [], enlaces: null, cvArchivoId: null,
         perfil_completado_at: null, perfil_publico: false,
         compartir_experiencia: false, compartir_proyectos: false,
         compartir_habilidades: false, compartir_idiomas: false, compartir_educacion: false,
@@ -196,5 +197,18 @@ describe("snapshots persistidos", () => {
         expect(snapshot).toMatchObject({ titulo: "", empresaNombre: "", empresaLogo: "", municipio: "", estado: null, sueldo_min: 0, sueldo_max: null });
         expect(leerSnapshotVacante({ ...snapshot, sueldo_min: "0" })).toBeNull();
         expect(leerSnapshotVacante(null)).toBeNull();
+    });
+});
+
+describe("resumen de la copia para la lista de candidatos (RN-POS-05)", () => {
+    it("RN-POS-05 de una copia V2 solo toma el nombre, la biografía y las habilidades", () => {
+        const snapshot = construirSnapshotPerfil({ ...estudianteFixture(), bio: "Bio", habilidades: ["React"], idiomas: ["Inglés"] });
+        expect(resumenCandidato(snapshot)).toEqual({ nombre: "Ana Perez", bio: "Bio", habilidades: ["React"] });
+    });
+
+    it("RN-POS-05 una copia V1 no trae nombre; una inválida o vacía queda sin datos", () => {
+        expect(resumenCandidato({ bio: "Bio V1", habilidades: ["SQL"], idiomas: [] })).toEqual({ nombre: null, bio: "Bio V1", habilidades: ["SQL"] });
+        expect(resumenCandidato({ bio: {}, habilidades: [42] })).toEqual({ nombre: null, bio: null, habilidades: [] });
+        expect(resumenCandidato(null)).toEqual({ nombre: null, bio: null, habilidades: [] });
     });
 });

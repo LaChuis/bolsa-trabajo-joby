@@ -20,5 +20,9 @@ export function puedeVerContacto(caso: {
 /** Texto provisional (KAN-41) cuando el seleccionado no registró teléfono. */
 export const SIN_TELEFONO = "No registró teléfono";
 
-/** RN-POS-15: aviso del modal de postular (texto del spec). */
-export const AVISO_CONTACTO_AL_POSTULAR = "Si la empresa te selecciona, verá tu correo y tu teléfono";
+/**
+ * RN-POS-15: aviso del modal de postular. HZ-103 (PM, 2026-11-12): la empresa ve el CV completo desde que el
+ * estudiante postula, con los datos que traiga; Joby no lo modifica. La segunda frase es provisional (KAN-42).
+ */
+export const AVISO_CONTACTO_AL_POSTULAR =
+    "Si la empresa te selecciona, verá tu correo y tu teléfono. Tu CV lo ve desde que te postulas, con los datos que incluya.";

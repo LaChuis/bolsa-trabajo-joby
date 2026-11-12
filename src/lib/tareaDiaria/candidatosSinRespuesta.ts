@@ -1,4 +1,4 @@
-import { EstatusPostulacion, EstatusVacante, Prisma, RolUsuario, type Vacante } from "@prisma/client";
+import { AutorMensaje, EstatusPostulacion, EstatusVacante, Prisma, RolUsuario, type Vacante } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { encodeId } from "@/lib/hash";
 import {
@@ -132,7 +132,7 @@ async function avisarCierreSinRespuesta(tx: Prisma.TransactionClient, datos: {
         postulacionId: post.id, secuencia: post.version + 1, tipo: "RECHAZADA",
         actorRol: RolUsuario.ADMIN, actorId: null,
         estatusAnterior: post.estatus, estatusNuevo: EstatusPostulacion.RECHAZADA,
-        mensajePublico: MENSAJE_CIERRE_SIN_RESPUESTA, createdAt: ahora,
+        mensajePublico: MENSAJE_CIERRE_SIN_RESPUESTA, autorMensaje: AutorMensaje.JOBY, createdAt: ahora,
     } });
     // RN-CTA-19: si la cuenta del estudiante ya se borró, no hay a quién avisar
     if (!estudiante) return;

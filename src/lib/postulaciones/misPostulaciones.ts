@@ -1,0 +1,89 @@
+import { EstatusPostulacion, type Prisma } from "@prisma/client";
+import { SELECT_EMPRESA_HISTORIAL, empresaEnHistorial } from "@/lib/cuentas/empresaEnHistorial";
+import { urlCVPostulacion } from "@/lib/cv/archivoCV";
+import { DIAS_VISIBLES_ESTADO_TERMINAL } from "@/lib/reglasPostulacion";
+import { getFiltroPostulacionDef, type FiltroPostulaciones } from "@/lib/vacanteEstatus";
+import { FILTRO_EVENTO_TARJETA, mensajeParaTarjeta } from "./mensajeTarjeta";
+import { leerSnapshotPerfil } from "./snapshot";
+
+const TERMINADAS = [EstatusPostulacion.RECHAZADA, EstatusPostulacion.CANCELADA];
+
+/**
+ * RN-POS-14 (DEC-041): «Todas» deja fuera las No seleccionadas y Canceladas con más de 30 días de terminadas; cada
+ * pestaña muestra todas las suyas. El filtro va en la consulta, así los conteos y «Cargar más» coinciden con lo que
+ * se ve. La fecha de término es la de cancelación, si no la de resolución y, sin ninguna, la de envío.
+ */
+export function filtroPestanaPostulaciones(
+    estudianteId: number,
+    filtro: FiltroPostulaciones,
+    ahora: Date = new Date(),
+): Prisma.PostulacionWhereInput {
+    const { estatus } = getFiltroPostulacionDef(filtro);
+    if (estatus.length > 0) return { estudianteId, estatus: { in: estatus } };
+    const limite = new Date(ahora.getTime() - DIAS_VISIBLES_ESTADO_TERMINAL * 24 * 60 * 60 * 1000);
+    return {
+        estudianteId,
+        OR: [
+            { estatus: { notIn: TERMINADAS } },
+            { canceladaAt: { gte: limite } },
+            { canceladaAt: null, resueltaAt: { gte: limite } },
+            { canceladaAt: null, resueltaAt: null, createdAt: { gte: limite } },
+        ],
+    };
+}
+
+/**
+ * RN-POS-12 y RN-POS-05: lo único que se lee para cada tarjeta. Sin notas internas, sin datos privados de la empresa,
+ * sin el CV y sin la copia de la vacante (que trae el nombre real de la empresa, RN-GEN-05). La copia del perfil se
+ * lee aquí, pero a la tarjeta solo llega lo que muestra «Ver mi envío».
+ */
+export const SELECT_TARJETA_POSTULACION = {
+    id: true,
+    estatus: true,
+    createdAt: true,
+    editableHasta: true,
+    motivoResolucion: true,
+    vacanteId: true,
+    cvArchivoId: true,
+    perfil_snapshot: true,
+    vacante: {
+        select: {
+            id: true, empresaId: true, titulo: true, estatus: true, descripcion: true, tipo_contrato: true,
+            modalidad: true, horario: true, estado: true, municipio: true, sueldo_min: true, sueldo_max: true,
+            habilidades_req: true, idiomas_req: true, createdAt: true,
+            empresa: { select: SELECT_EMPRESA_HISTORIAL },
+        },
+    },
+    solicitudesContacto: { where: { estatus: "PENDIENTE" }, select: { id: true }, take: 1 },
+    eventos: {
+        where: FILTRO_EVENTO_TARJETA,
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        take: 1,
+        select: { mensajePublico: true, autorMensaje: true },
+    },
+} as const satisfies Prisma.PostulacionSelect;
+
+export type PostulacionLeidaTarjeta = Prisma.PostulacionGetPayload<{ select: typeof SELECT_TARJETA_POSTULACION }>;
+
+/** Lo que recibe la tarjeta (un componente del navegador). */
+export function aTarjetaPostulacion(postulacion: PostulacionLeidaTarjeta) {
+    const { perfil_snapshot, cvArchivoId, solicitudesContacto, eventos, vacante, ...datos } = postulacion;
+    // RN-GEN-05: una empresa que ya no se muestra aparece como «Usuario no disponible», sin logo, y su invitación de
+    // chat ya no se anuncia
+    const { id, nombre_comercial, logo_url, disponible } = empresaEnHistorial(vacante.empresa);
+    const copia = leerSnapshotPerfil(perfil_snapshot);
+    return {
+        ...datos,
+        vacante: { ...vacante, empresa: { id, nombre_comercial, logo_url, disponible } },
+        tieneInvitacionChat: disponible && solicitudesContacto.length > 0,
+        mensaje: mensajeParaTarjeta(eventos[0]),
+        envio: {
+            bio: copia?.bio ?? null,
+            habilidades: copia?.habilidades ?? [],
+            idiomas: copia?.idiomas ?? [],
+            urlCV: cvArchivoId ? urlCVPostulacion(postulacion.id) : null,
+        },
+    };
+}
+
+export type TarjetaPostulacion = ReturnType<typeof aTarjetaPostulacion>;

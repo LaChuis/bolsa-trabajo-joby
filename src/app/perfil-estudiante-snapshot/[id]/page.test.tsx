@@ -19,7 +19,7 @@ vi.mock("@/lib/session", () => ({ getSession: mocks.getSession }));
 vi.mock("@/lib/prisma", () => ({
     prisma: {
         user: { findUnique: mocks.findUsuario },
-        postulacion: { findUnique: mocks.findPostulacion, update: mocks.updatePostulacion },
+        postulacion: { findFirst: mocks.findPostulacion, update: mocks.updatePostulacion },
         // RN-POS-15: solo para el contacto del seleccionado
         estudiante: { findUnique: mocks.findEstudiante },
         postulacionEvento: { create: mocks.crearEvento },
@@ -34,6 +34,9 @@ vi.mock("@/lib/utils/hash", () => ({ decodeId: mocks.decodeId, encodeId: (id: nu
 vi.mock("@/components/empresa/ExpedienteDecisionBar", () => ({ default: mocks.bar }));
 
 import PerfilSnapshotPage from "./page";
+
+/** RN-POS-05: el expediente abre el CV por su dirección, con el id ofuscado de la postulación. */
+const URL_CV = "/api/cv/postulacion/hash-10";
 
 const AHORA = new Date("2026-10-03T12:00:00.000Z");
 type Entidad = { id: number; usuarioId: number };
@@ -86,7 +89,7 @@ function postulacionFixture(): {
         estado: null; municipio: null; horario: null; sueldo_min: null; sueldo_max: null;
         empresaNombre: string; empresaLogo: null;
     };
-    cv_url_snapshot: string;
+    cvArchivoId: number | null;
     vacante: {
         procesoConcluidoAt: Date | null;
         empresa: { estatus_verificacion: EstatusEmpresa; usuario: { estadoCuenta: EstadoCuentaFixture } };
@@ -94,7 +97,7 @@ function postulacionFixture(): {
     estudiante: {
         usuario: { estadoCuenta: EstadoCuentaFixture };
         nombre: string; apellidoPaterno: string; bio: string;
-        habilidades: string[]; idiomas: string[]; cv_url: string;
+        habilidades: string[]; idiomas: string[]; cvArchivoId: number;
         experiencias: Array<{ puesto: string }>; proyectos: Array<{ nombre: string }>;
         educacion_extra: Array<{ titulo: string }>;
     };
@@ -109,7 +112,7 @@ function postulacionFixture(): {
             estado: null, municipio: null, horario: null, sueldo_min: null, sueldo_max: null,
             empresaNombre: "Empresa historica", empresaLogo: null,
         },
-        cv_url_snapshot: "/cv-historico.pdf",
+        cvArchivoId: 55,
         vacante: {
             procesoConcluidoAt: null,
             empresa: { estatus_verificacion: EstatusEmpresa.APROBADA, usuario: { estadoCuenta: "ACTIVA" } },
@@ -117,7 +120,7 @@ function postulacionFixture(): {
         estudiante: {
             usuario: { estadoCuenta: "ACTIVA" },
             nombre: "NOMBRE_ACTUAL", apellidoPaterno: "APELLIDO_ACTUAL", bio: "BIO_ACTUAL",
-            habilidades: ["HABILIDAD_ACTUAL"], idiomas: ["IDIOMA_ACTUAL"], cv_url: "/cv-actual.pdf",
+            habilidades: ["HABILIDAD_ACTUAL"], idiomas: ["IDIOMA_ACTUAL"], cvArchivoId: 66,
             experiencias: [{ puesto: "EXPERIENCIA_ACTUAL" }], proyectos: [{ nombre: "PROYECTO_ACTUAL" }],
             educacion_extra: [{ titulo: "EDUCACION_ACTUAL" }],
         },
@@ -316,7 +319,7 @@ describe("PerfilSnapshotPage autorizacion sensible", () => {
         expect(mocks.findPostulacion).toHaveBeenCalledTimes(2);
         expect(mocks.findPostulacion.mock.calls[0][0].select).toEqual({
             id: true, vacanteId: true, estudianteId: true, estatus: true, version: true, createdAt: true,
-            perfil_snapshot: true, vacante_snapshot: true, cv_url_snapshot: true,
+            perfil_snapshot: true, vacante_snapshot: true, cvArchivoId: true,
             editableHasta: true, canceladaAt: true, motivoResolucion: true,
             estudiante: { select: { usuario: { select: { estadoCuenta: true } } } },
             vacante: { select: {
@@ -332,7 +335,7 @@ describe("PerfilSnapshotPage integridad historica", () => {
         await htmlSnapshot();
         expect(mocks.bar.mock.calls[0][0].puedeDecidir).toBe(true);
         postulacion.vacante.procesoConcluidoAt = AHORA;
-        expect(await htmlSnapshot()).toContain("/cv-historico.pdf");
+        expect(await htmlSnapshot()).toContain(URL_CV);
         expect(mocks.bar.mock.calls[1][0]).toMatchObject({ puedeDecidir: false, registrarPrimeraVista: true });
         expect(mocks.updatePostulacion).not.toHaveBeenCalled();
         expect(mocks.transaction).not.toHaveBeenCalled();
@@ -341,12 +344,12 @@ describe("PerfilSnapshotPage integridad historica", () => {
         const html = await htmlSnapshot();
         expect(html).toContain("Nombre historico");
         expect(html).toContain("Vacante historica");
-        expect(html).toContain("/cv-historico.pdf");
+        expect(html).toContain(URL_CV);
         expect(html).not.toContain("ACTUAL");
         expect(html).not.toContain("Trayectoria Laboral");
         expect(html).not.toContain("Proyectos Destacados");
         expect(html).not.toContain("Habilidades Técnicas");
-        expect(html).not.toContain("/cv-actual.pdf");
+        expect(html).not.toContain("data:application/pdf");
     });
 
     it("muestra solo los campos realmente capturados en V1 y declara los demas no disponibles", async () => {
@@ -366,7 +369,23 @@ describe("PerfilSnapshotPage integridad historica", () => {
         expect(html).toContain("No se muestran datos del perfil actual");
         expect(html).not.toContain("ACTUAL");
         expect(html).not.toContain("Nombre historico");
-        expect(html).toContain("/cv-historico.pdf");
+        expect(html).toContain(URL_CV);
+    });
+});
+
+describe("PerfilSnapshotPage CV por su dirección (RN-POS-05)", () => {
+    it("RN-POS-05 el expediente no incrusta el PDF: la vista previa y la descarga usan la dirección con permiso", async () => {
+        const html = await htmlSnapshot();
+        expect(html).toContain(`href="${URL_CV}"`);
+        expect(html).toContain(`src="${URL_CV}#toolbar=0&amp;navpanes=0"`);
+        expect(html).not.toContain("data:application/pdf");
+    });
+
+    it("RN-POS-05 sin CV en la postulación avisa que no adjuntó uno", async () => {
+        postulacion.cvArchivoId = null;
+        const html = await htmlSnapshot();
+        expect(html).toContain("Sin Currículum en PDF");
+        expect(html).not.toContain(URL_CV);
     });
 });
 
@@ -386,7 +405,7 @@ describe("PerfilSnapshotPage cuentas que ya no se muestran (RN-GEN-05)", () => {
         expect(html).not.toContain("HISTORICA");
         expect(html).not.toContain("Bio historica");
         expect(html).not.toContain("React");
-        expect(html).not.toContain("/cv-historico.pdf");
+        expect(html).not.toContain(URL_CV);
         expect(html).not.toContain("Sin Currículum en PDF");
         expect(mocks.bar).not.toHaveBeenCalled();
     });

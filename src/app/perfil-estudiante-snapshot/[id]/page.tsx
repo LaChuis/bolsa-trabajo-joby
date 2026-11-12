@@ -26,12 +26,15 @@ import { cn } from "@/lib/utils";
 import { encodeId, decodeId } from "@/lib/utils/hash";
 import ExpedienteDecisionBar from "@/components/empresa/ExpedienteDecisionBar";
 import { formatearFechaGuardada, formatearInstante } from "@/lib/fechasChetumal";
-import { esCandidaturaVisibleParaEmpresa } from "@/lib/reglasPostulacion";
+import { urlCVPostulacion } from "@/lib/cv/archivoCV";
+import {
+    estudianteOcultoAlLector, filtroLectorPostulacion, lectorDePostulacion, lectorPuedeVer,
+} from "@/lib/postulaciones/accesoPostulacion";
 import { puedeVerContacto, SIN_TELEFONO } from "@/lib/postulaciones/contactoSeleccionado";
 import { ETIQUETA_ESTATUS_POSTULACION } from "@/lib/vacanteEstatus";
 import {
     AVISO_CUENTA_NO_DISPONIBLE, ESTUDIANTE_DADO_DE_BAJA, SELECT_VISIBILIDAD_EMPRESA, SELECT_VISIBILIDAD_ESTUDIANTE, USUARIO_NO_DISPONIBLE,
-    empresaVisible, estudianteVisible,
+    empresaVisible,
 } from "@/lib/cuentas/visibilidad";
 
 export default async function PerfilSnapshotPage({ params }: { params: Promise<{ id: string }> }) {
@@ -50,24 +53,17 @@ export default async function PerfilSnapshotPage({ params }: { params: Promise<{
         redirect("/verificar-correo");
     }
 
-    const isAdmin = usuarioInfo.rol === RolUsuario.ADMIN && usuarioInfo.admin?.usuarioId === usuarioInfo.id;
-    const empresa = usuarioInfo.rol === RolUsuario.EMPRESA ? usuarioInfo.empresa : null;
-    const estudiante = usuarioInfo.rol === RolUsuario.ESTUDIANTE ? usuarioInfo.estudiante : null;
-
-    if (!isAdmin && !(empresa?.usuarioId === usuarioInfo.id) && !(estudiante?.usuarioId === usuarioInfo.id)) {
-        notFound();
-    }
+    // RN-POS-05: la misma regla que la dirección del CV (`accesoPostulacion`)
+    const lector = lectorDePostulacion(usuarioInfo);
+    if (!lector) notFound();
+    const isAdmin = lector.rol === "ADMIN";
+    const empresa = lector.rol === "EMPRESA" ? usuarioInfo.empresa : null;
+    const estudiante = lector.rol === "ESTUDIANTE" ? usuarioInfo.estudiante : null;
 
     // La consulta filtra propiedad y gracia antes de leer los snapshots sensibles.
-    const postulacion = await prisma.postulacion.findUnique({
-        where: {
-            id: postulacionId,
-            ...(empresa ? {
-                vacante: { empresaId: empresa.id },
-                editableHasta: { lte: new Date() },
-            } : {}),
-            ...(estudiante ? { estudianteId: estudiante.id } : {}),
-        },
+    const ahora = new Date();
+    const postulacion = await prisma.postulacion.findFirst({
+        where: { id: postulacionId, ...filtroLectorPostulacion(lector, ahora) },
         select: {
             id: true,
             vacanteId: true,
@@ -77,7 +73,7 @@ export default async function PerfilSnapshotPage({ params }: { params: Promise<{
             createdAt: true,
             perfil_snapshot: true,
             vacante_snapshot: true,
-            cv_url_snapshot: true,
+            cvArchivoId: true,
             editableHasta: true,
             canceladaAt: true,
             motivoResolucion: true,
@@ -90,7 +86,7 @@ export default async function PerfilSnapshotPage({ params }: { params: Promise<{
     if (!postulacion) notFound();
     // La empresa ve lo mismo que en "Candidatos": sin canceladas, salvo las que se cancelaron por la baja
     // del estudiante después de que la empresa ya las tenía (RN-CTA-12)
-    if (empresa && !esCandidaturaVisibleParaEmpresa(postulacion)) notFound();
+    if (!lectorPuedeVer(lector, postulacion, ahora)) notFound();
 
     const backUrl = isAdmin 
         ? "/admin/vacantes" 
@@ -100,7 +96,7 @@ export default async function PerfilSnapshotPage({ params }: { params: Promise<{
 
     // RN-GEN-05: la empresa no ve el expediente de un estudiante que ya no se muestra (queda la postulación
     // con su estatus) y el estudiante no ve el nombre de una empresa que ya no se muestra.
-    const estudianteOculto = empresa !== null && !estudianteVisible(postulacion.estudiante);
+    const estudianteOculto = estudianteOcultoAlLector(lector, postulacion.estudiante);
     const empresaOculta = estudiante !== null && !empresaVisible(postulacion.vacante.empresa);
     const snap = leerSnapshotPerfil(estudianteOculto ? null : postulacion.perfil_snapshot);
     const snapV2 = snap && "version" in snap ? snap : null;
@@ -127,6 +123,9 @@ export default async function PerfilSnapshotPage({ params }: { params: Promise<{
             select: { telefono: true, usuario: { select: { correo: true } } },
         })
         : null;
+
+    // RN-POS-05 (DEC-042): el PDF se abre por su dirección, que revisa los mismos permisos; no va en la página
+    const urlCV = postulacion.cvArchivoId ? urlCVPostulacion(postulacion.id) : null;
 
     const showExperiencias = experienciasAMostrar && experienciasAMostrar.length > 0;
     const showProyectos = proyectosAMostrar && proyectosAMostrar.length > 0;
@@ -473,7 +472,7 @@ export default async function PerfilSnapshotPage({ params }: { params: Promise<{
                         <ShieldCheck className="w-4 h-4 text-teal-600" />
                         Currículum Adjunto (PDF Inmutable)
                     </h3>
-                    {postulacion.cv_url_snapshot ? (
+                    {urlCV ? (
                         <div className="bg-white rounded-[24px] border border-slate-200 shadow-sm overflow-hidden">
                             <div className="p-4 bg-slate-50 border-b border-slate-200/60 flex flex-col sm:flex-row items-center justify-between gap-4">
                                 <div className="flex items-center gap-3">
@@ -486,7 +485,7 @@ export default async function PerfilSnapshotPage({ params }: { params: Promise<{
                                     </div>
                                 </div>
                                 <a 
-                                    href={postulacion.cv_url_snapshot} 
+                                    href={urlCV}
                                     target="_blank" 
                                     rel="noopener noreferrer"
                                     className="px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl shadow-sm transition-all flex items-center justify-center gap-2 font-black text-xs"
@@ -497,7 +496,7 @@ export default async function PerfilSnapshotPage({ params }: { params: Promise<{
                             </div>
                             <div className="w-full bg-slate-100 flex items-center justify-center">
                                 <iframe 
-                                    src={`${postulacion.cv_url_snapshot}#toolbar=0&navpanes=0`}
+                                    src={`${urlCV}#toolbar=0&navpanes=0`}
                                     className="w-full h-[800px] border-0"
                                     title="Vista previa del CV"
                                 />

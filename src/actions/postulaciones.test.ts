@@ -27,6 +27,7 @@ const mocks = vi.hoisted(() => {
             updateMany: vi.fn<(args: Prisma.OutboxEventoUpdateManyArgs) => Promise<{ count: number }>>(),
         },
         notificacion: { create: vi.fn<(args: Prisma.NotificacionCreateArgs) => Promise<void>>() },
+        archivoCV: { upsert: vi.fn<(args: Prisma.ArchivoCVUpsertArgs) => Promise<{ id: number }>>() },
         $queryRaw: vi.fn<(query: TemplateStringsArray, ...values: unknown[]) => Promise<unknown[]>>(),
         $executeRaw: vi.fn<(query: TemplateStringsArray, ...values: unknown[]) => Promise<number>>(),
     };
@@ -76,7 +77,7 @@ const estudiante: EstudianteParaSnapshot = {
     nombre: "Diego", apellidoPaterno: "Perez", apellidoMaterno: null, matricula: "1234567890",
     foto_perfil_url: null, estado: "Quintana Roo", municipio: "Chetumal", telefono: null, tipos_contrato: [],
     reubicacion: "NO_DISPONIBLE", bio: "Estudiante de software", estatus_academico: "ACTIVO", periodo_academico: 6,
-    habilidades: ["React"], idiomas: [], enlaces: null, cv_url: "data:application/pdf;base64,JVBERg==", perfil_completado_at: fecha,
+    habilidades: ["React"], idiomas: [], enlaces: null, cvArchivoId: 55, perfil_completado_at: fecha,
     perfil_publico: false, compartir_experiencia: true, compartir_proyectos: true,
     compartir_habilidades: true, compartir_idiomas: true, compartir_educacion: true,
     cambio_carrera_usado: false, nombre_modificado_at: null, createdAt: fecha, updatedAt: fecha,
@@ -100,7 +101,7 @@ const vacante: VacanteCompleta = {
 function post(cambios: Partial<Postulacion> = {}): PostCompleta {
     return {
         id: 12, estudianteId: 42, vacanteId: 3, estatus: "ENVIADA", editableHasta: fecha, version: 1,
-        primeraVistaAt: null, resueltaAt: null, canceladaAt: null, cv_url_snapshot: null,
+        primeraVistaAt: null, resueltaAt: null, canceladaAt: null, cvArchivoId: null,
         // La copia de la vacante con la que se postuló (las mismas condiciones que la vacante de prueba)
         perfil_snapshot: null, vacante_snapshot: construirSnapshotVacante(vacante), motivoResolucion: null, createdAt: fecha, updatedAt: fecha,
         ...cambios, vacante, estudiante: { ...estudiante, usuario: { id: 9, correo: cuentaEstudiante.correo } },
@@ -147,7 +148,8 @@ describe("protocolo transaccional de postulaciones", () => {
             'SELECT id FROM "Postulacion" WHERE id = ? FOR UPDATE',
         ]);
         expect(mocks.transaction).toHaveBeenCalledTimes(1);
-        expect(mocks.tx.postulacionEvento.create).toHaveBeenCalledWith({ data: expect.objectContaining({ secuencia: 2, tipo: "VISTA" }) });
+        // HZ-67: «La empresa ha visualizado…» es de Joby, y la tarjeta no lo muestra como mensaje
+        expect(mocks.tx.postulacionEvento.create).toHaveBeenCalledWith({ data: expect.objectContaining({ secuencia: 2, tipo: "VISTA", autorMensaje: "JOBY" }) });
         expect(mocks.tx.postulacion.updateMany).toHaveBeenCalledWith({
             where: expect.objectContaining({ id: 12, vacanteId: 3, version: 1, estatus: "ENVIADA", editableHasta: { lte: expect.any(Date) } }),
             data: expect.objectContaining({ estatus: "VISTA", version: { increment: 1 } }),
@@ -365,7 +367,8 @@ describe("contratos publicos de acciones", () => {
     it.each(["EN_REVISION", "RECHAZADA"] as const)("RN-POS-11 %s sin mensaje usa el texto predeterminado en el evento, la campana y el correo", async (nuevoEstatus) => {
         const predeterminado = MENSAJES_PREDETERMINADOS[nuevoEstatus]!;
         expect(await cambiarEstatusPostulacionAction({ postulacionId: 12, nuevoEstatus, versionEsperada: 1 })).toEqual({ success: true, message: confirmacionDecision(nuevoEstatus) });
-        expect(mocks.tx.postulacionEvento.create).toHaveBeenCalledWith({ data: expect.objectContaining({ mensajePublico: predeterminado }) });
+        // HZ-67: el texto predeterminado lo escribe Joby; el estudiante lo ve como «Aviso de Joby»
+        expect(mocks.tx.postulacionEvento.create).toHaveBeenCalledWith({ data: expect.objectContaining({ mensajePublico: predeterminado, autorMensaje: "JOBY" }) });
         // B1: dice de qué vacante y empresa es, también con el texto predeterminado
         expect(mocks.tx.notificacion.create).toHaveBeenCalledWith({ data: expect.objectContaining({ mensaje: `«Practicas», Empresa de prueba: ${predeterminado}` }) });
         const correo = mocks.tx.outboxEvento.create.mock.calls[0][0].data;
@@ -384,6 +387,8 @@ describe("contratos publicos de acciones", () => {
     it("RN-POS-11 el mensaje escrito por la empresa tiene prioridad sobre el predeterminado", async () => {
         await cambiarEstatusPostulacionAction({ postulacionId: 12, nuevoEstatus: "RECHAZADA", versionEsperada: 1, mensajePublico: "  Buscamos otro perfil.  " });
         expect(mocks.tx.notificacion.create).toHaveBeenCalledWith({ data: expect.objectContaining({ mensaje: expect.stringMatching(/: Buscamos otro perfil\.$/) }) });
+        // HZ-67: lo que escribió la empresa es «Mensaje de la empresa»
+        expect(mocks.tx.postulacionEvento.create).toHaveBeenCalledWith({ data: expect.objectContaining({ mensajePublico: "Buscamos otro perfil.", autorMensaje: "EMPRESA" }) });
     });
 
     it("un mensaje que no es texto se rechaza con «Mensaje inválido.», sin error interno", async () => {
@@ -530,7 +535,7 @@ describe("mutaciones de estudiante", () => {
     });
 
     it("RN-POS-02 aunque ya llegó al 100% una vez, sin CV el aviso dice solo que le falta el CV", async () => {
-        mocks.auth.mockResolvedValue({ ...cuentaEstudiante, estudiante: { ...estudiante, cv_url: null, perfil_completado_at: fecha } });
+        mocks.auth.mockResolvedValue({ ...cuentaEstudiante, estudiante: { ...estudiante, cvArchivoId: null, perfil_completado_at: fecha } });
         expect(await postularVacanteAction(formulario())).toEqual({ error: "Para postular te falta: CV." });
         expect(mocks.vacante).not.toHaveBeenCalled();
     });
@@ -593,6 +598,8 @@ describe("mutaciones de estudiante", () => {
             'SELECT id FROM "User" WHERE id = ? FOR SHARE',
             'SELECT id FROM "Empresa" WHERE id = ? FOR UPDATE',
             'SELECT id FROM "Vacante" WHERE id = ? FOR UPDATE',
+            // RN-POS-05: bloqueo compartido del estudiante, para que no le cambien el CV del perfil a media postulación
+            'SELECT id FROM "Estudiante" WHERE id = ? FOR SHARE',
         ]);
     });
 
@@ -632,17 +639,73 @@ describe("mutaciones de estudiante", () => {
         });
     });
 
+    describe("RN-POS-05 el CV con que se envía es una referencia, no una copia (DEC-042)", () => {
+        function nueva() {
+            usarEstudiante();
+            mocks.post.mockResolvedValue(null);
+            mocks.tx.postulacion.findUnique.mockResolvedValue(null);
+        }
+        function conCVNuevo() {
+            const datos = formulario();
+            datos.set("opcionCV", "nuevo");
+            datos.set("nuevo_cv", new File([new Uint8Array(Buffer.from("%PDF-1.4 solo para esta"))], "cv.pdf", { type: "application/pdf" }));
+            return datos;
+        }
+
+        it("RN-POS-05 con el CV del perfil reutiliza su archivo, sin guardar otro", async () => {
+            nueva();
+            expect(await postularVacanteAction(formulario())).toMatchObject({ success: true });
+            expect(mocks.tx.postulacion.create).toHaveBeenCalledWith({ data: expect.objectContaining({ cvArchivoId: 55 }) });
+            expect(mocks.tx.archivoCV.upsert).not.toHaveBeenCalled();
+        });
+
+        it("RN-POS-05 un CV subido solo para esta vacante se guarda una vez, dentro de la transacción, y se referencia", async () => {
+            nueva();
+            mocks.tx.archivoCV.upsert.mockResolvedValue({ id: 90 });
+            expect(await postularVacanteAction(conCVNuevo())).toMatchObject({ success: true });
+            expect(mocks.tx.archivoCV.upsert).toHaveBeenCalledWith(expect.objectContaining({
+                create: expect.objectContaining({ estudianteId: 42, tamano: Buffer.byteLength("%PDF-1.4 solo para esta") }),
+            }));
+            expect(mocks.tx.postulacion.create).toHaveBeenCalledWith({ data: expect.objectContaining({ cvArchivoId: 90 }) });
+        });
+
+        it("DEC-042 al editar con otro CV, el que deja sin uso se borra; con el mismo, no se toca", async () => {
+            usarEstudiante();
+            const anterior = post({ editableHasta: new Date(Date.now() + 60000), cvArchivoId: 60 });
+            mocks.post.mockResolvedValue(anterior);
+            mocks.tx.postulacion.findUnique.mockResolvedValue(anterior);
+            expect(await postularVacanteAction(formulario())).toMatchObject({ success: true });
+            const borrado = mocks.tx.$executeRaw.mock.calls.find(([sql]) => sql.join("?").includes('DELETE FROM "ArchivoCV"'));
+            expect(borrado?.[1]).toBe(60);
+
+            vi.clearAllMocks();
+            const igual = post({ editableHasta: new Date(Date.now() + 60000), cvArchivoId: 55 });
+            mocks.post.mockResolvedValue(igual);
+            mocks.tx.postulacion.findUnique.mockResolvedValue(igual);
+            expect(await postularVacanteAction(formulario())).toMatchObject({ success: true });
+            expect(mocks.tx.$executeRaw.mock.calls.some(([sql]) => sql.join("?").includes('DELETE FROM "ArchivoCV"'))).toBe(false);
+        });
+    });
+
+    it("HZ-67 el mensaje de la postulación que envía el estudiante queda como suyo", async () => {
+        usarEstudiante();
+        mocks.post.mockResolvedValue(null);
+        mocks.tx.postulacion.findUnique.mockResolvedValue(null);
+        await postularVacanteAction(formulario());
+        expect(mocks.tx.postulacionEvento.create).toHaveBeenCalledWith({ data: expect.objectContaining({ tipo: "CREADA", autorMensaje: "ESTUDIANTE" }) });
+    });
+
     it("editar conserva plazo original y usa snapshots frescos bajo lock", async () => {
         usarEstudiante();
         const editableHasta = new Date(Date.now() + 60000);
         mocks.post.mockResolvedValue(post({ editableHasta }));
         mocks.tx.postulacion.findUnique.mockResolvedValue(post({ editableHasta }));
         mocks.tx.vacante.findUnique.mockResolvedValue({ ...vacante, titulo: "Titulo fresco" });
-        mocks.tx.estudiante.findUnique.mockResolvedValue({ ...estudiante, nombre: "Nombre fresco", cv_url: "cv-fresco" });
+        mocks.tx.estudiante.findUnique.mockResolvedValue({ ...estudiante, nombre: "Nombre fresco", cvArchivoId: 77 });
         expect(await postularVacanteAction(formulario())).toMatchObject({ success: true });
         const llamada = mocks.tx.postulacion.updateMany.mock.calls[0];
         expect(llamada?.[0].data).not.toHaveProperty("editableHasta");
-        expect(llamada?.[0].data).toMatchObject({ cv_url_snapshot: "cv-fresco", vacante_snapshot: { titulo: "Titulo fresco" }, perfil_snapshot: { identidad: { nombre: "Nombre fresco" } } });
+        expect(llamada?.[0].data).toMatchObject({ cvArchivoId: 77, vacante_snapshot: { titulo: "Titulo fresco" }, perfil_snapshot: { identidad: { nombre: "Nombre fresco" } } });
         expect(mocks.tx.outboxEvento.upsert).toHaveBeenCalledWith(expect.objectContaining({ update: expect.objectContaining({ notBefore: editableHasta }) }));
     });
 
@@ -696,7 +759,7 @@ describe("mutaciones de estudiante", () => {
     });
 
     it.each([
-        { cv_url: null },
+        { cvArchivoId: null },
         { bio: null },
     ])("RN-POS-02 vuelve a verificar los requisitos despues del lock: %j", async (cambios) => {
         usarEstudiante();

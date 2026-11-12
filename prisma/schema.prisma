@@ -214,7 +214,8 @@ model Estudiante {
   habilidades           String[] // ["React", "Excel", "Distintivo H"]
   idiomas               String[] // ["Inglés - B2", "Francés - A1"]
   enlaces               Json? // { "linkedin": "...", "github": "..." }
-  cv_url                String?
+  // RN-POS-05 (DEC-042, KAN-42): el CV del perfil es un archivo de `ArchivoCV`, guardado una sola vez
+  cvArchivoId           Int?      @unique
   perfil_completado_at  DateTime? // Hito: llegó al 100% al menos una vez (no se revierte)
   perfil_publico        Boolean   @default(false)
   compartir_experiencia Boolean   @default(true)
@@ -235,6 +236,8 @@ model Estudiante {
   proyectos       Proyecto[]
   educacion_extra EducacionExtra[] // Para TSU, Cursos y Certificados
 
+  cvArchivo               ArchivoCV?              @relation("CVPerfil", fields: [cvArchivoId], references: [id], onDelete: SetNull)
+  archivosCV              ArchivoCV[]             @relation("ArchivosCV")
   magicCVDraft            MagicCVDraft?
   postulaciones           Postulacion[]
   perfilComunidad         PerfilComunidad?
@@ -407,8 +410,8 @@ model Postulacion {
   resueltaAt     DateTime?
   canceladaAt    DateTime?
 
-  // SNAPSHOTS (Inmutables)
-  cv_url_snapshot  String?
+  // SNAPSHOTS (Inmutables). RN-POS-05 (DEC-042, KAN-42): el CV con que se envió es una referencia, no una copia
+  cvArchivoId      Int?
   perfil_snapshot  Json? // { version: 2, identidad: {...}, bio: string, habilidades: string[], ... }
   vacante_snapshot Json? // Condiciones históricas de la vacante al postularse
 
@@ -420,6 +423,7 @@ model Postulacion {
 
   estudiante              Estudiante?             @relation(fields: [estudianteId], references: [id], onDelete: SetNull)
   vacante                 Vacante                 @relation(fields: [vacanteId], references: [id], onDelete: Cascade)
+  cvArchivo               ArchivoCV?              @relation(fields: [cvArchivoId], references: [id], onDelete: SetNull)
   eventos                 PostulacionEvento[]
   asignacionPlaza         AsignacionPlaza?
   solicitudesContacto     SolicitudContacto[]
@@ -429,6 +433,32 @@ model Postulacion {
   @@unique([estudianteId, vacanteId])
   @@index([vacanteId, estatus, createdAt])
   @@index([estudianteId, createdAt])
+  @@index([cvArchivoId])
+}
+
+/// RN-POS-05 (DEC-042, KAN-42): cada archivo de CV se guarda una sola vez. El perfil y las postulaciones lo
+/// referencian; el que ya nada usa se borra (PM, 2026-11-12). Se lee y se escribe solo en `src/lib/cv/archivoCV.ts`.
+model ArchivoCV {
+  id           Int      @id @default(autoincrement())
+  estudianteId Int
+  /// sha256 del contenido: el mismo PDF del mismo estudiante no se guarda dos veces
+  hash         String   @db.Char(64)
+  contenido    Bytes
+  tamano       Int
+  createdAt    DateTime @default(now())
+
+  estudiante    Estudiante    @relation("ArchivosCV", fields: [estudianteId], references: [id], onDelete: Cascade)
+  perfil        Estudiante?   @relation("CVPerfil")
+  postulaciones Postulacion[]
+
+  @@unique([estudianteId, hash])
+}
+
+/// HZ-67 (KAN-42): quién escribió el mensaje de un evento; la tarjeta del estudiante lo usa para la etiqueta.
+enum AutorMensaje {
+  EMPRESA
+  JOBY
+  ESTUDIANTE
 }
 
 model PostulacionEvento {
@@ -441,6 +471,8 @@ model PostulacionEvento {
   estatusAnterior EstatusPostulacion?
   estatusNuevo    EstatusPostulacion
   mensajePublico  String?             @db.Text
+  // HZ-67: quién escribió `mensajePublico` (null si no hay mensaje)
+  autorMensaje    AutorMensaje?
   notaInterna     String?             @db.Text
   createdAt       DateTime            @default(now())
 

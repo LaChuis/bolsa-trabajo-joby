@@ -58,7 +58,7 @@ function candidato(estatus: EstatusPostulacion = EstatusPostulacion.VISTA): Cand
         id: 11, vacanteId: 3, estudianteId: 9, estatus, version: 6,
         editableHasta: new Date(fecha.getTime() - 1), primeraVistaAt: fecha,
         resueltaAt: null, canceladaAt: null, motivoResolucion: null,
-        cv_url_snapshot: null, perfil_snapshot: null, vacante_snapshot: null,
+        cvArchivoId: null, perfil_snapshot: null, vacante_snapshot: null,
         createdAt: fecha, updatedAt: fecha,
         estudiante: { id: 9, nombre: "Ana", apellidoPaterno: "Perez", usuarioId: 20,
             usuario: { id: 20, correo: "ana@example.test" } },

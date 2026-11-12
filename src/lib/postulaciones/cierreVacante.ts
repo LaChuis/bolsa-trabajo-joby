@@ -1,4 +1,4 @@
-import { EstatusPostulacion, Prisma, RolUsuario } from "@prisma/client";
+import { AutorMensaje, EstatusPostulacion, Prisma, RolUsuario } from "@prisma/client";
 import { ErrorProcesoSeleccion } from "@/lib/postulaciones/transaccion";
 
 /**
@@ -113,6 +113,8 @@ function armarEvento(vacante: Pick<VacanteQueSeCierra, "empresa">, post: Candida
         estatusAnterior: post.estatus,
         estatusNuevo: EstatusPostulacion.RECHAZADA,
         mensajePublico: resolucion.mensajePublico,
+        // HZ-67: el texto del cierre es de Joby, aunque lo haya pedido la empresa
+        autorMensaje: AutorMensaje.JOBY,
         createdAt: ahora,
     };
 }

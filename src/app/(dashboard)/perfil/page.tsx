@@ -27,6 +27,7 @@ import { encryptId } from "@/lib/utils/encryption";
 import { calcularProgresoEstudiante } from "@/lib/perfilEstudiante";
 import { estaEncendido } from "@/lib/interruptores";
 import { EMPRESA_VISIBLE } from "@/lib/cuentas/visibilidad";
+import { URL_CV_PERFIL } from "@/lib/cv/archivoCV";
 import AvisoVacantePendiente from "@/components/perfil/AvisoVacantePendiente";
 
 interface ExperienciaResumen {
@@ -408,13 +409,13 @@ export default async function PerfilPage() {
                                     Currículum Principal
                                 </h3>
                             </div>
-                            {estudiante.cv_url && (
+                            {estudiante.cvArchivoId !== null && (
                                 <JobyBadge tone="emerald" size="xs">
                                     Subido
                                 </JobyBadge>
                             )}
                         </div>
-                        <GestionCV cvUrl={estudiante.cv_url} cvIaDisponible={estaEncendido("cvIa")} />
+                        <GestionCV cvUrl={estudiante.cvArchivoId ? URL_CV_PERFIL : null} cvIaDisponible={estaEncendido("cvIa")} />
                     </JobyCard>
 
                     {/* Compartir Perfil */}

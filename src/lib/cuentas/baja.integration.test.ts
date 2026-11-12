@@ -75,7 +75,7 @@ describe.skipIf(!runtime.url)("baja del estudiante y borrado a los 15 días en P
             correo: correo("ana"), password_hash: await bcrypt.hash(CLAVE, 4), rol: "ESTUDIANTE", estadoCuenta: "ACTIVA", verifiedAt: new Date(),
             estudiante: { create: {
                 universidadId, carreraId, nombre: "Ana", apellidoPaterno: "Baja", matricula: "KAN3400001",
-                tipos_contrato: [], habilidades: ["SQL"], idiomas: [], cv_url: "data:application/pdf;base64,QQ==",
+                tipos_contrato: [], habilidades: ["SQL"], idiomas: [],
             } },
         }, include: { estudiante: true } });
         const empresa = await db().user.create({ data: {
@@ -87,6 +87,12 @@ describe.skipIf(!runtime.url)("baja del estudiante y borrado a los 15 días en P
         }, include: { empresa: true } });
         ids.ana = ana.id;
         ids.estudiante = ana.estudiante!.id;
+        // RN-POS-05 (DEC-042): un solo archivo de CV, el del perfil, que referencian sus postulaciones
+        const cv = await db().archivoCV.create({ data: {
+            estudianteId: ids.estudiante, hash: "a".repeat(64), contenido: new Uint8Array(Buffer.from("%PDF-1.4 Ana")), tamano: 12,
+        } });
+        await db().estudiante.update({ where: { id: ids.estudiante }, data: { cvArchivoId: cv.id } });
+        ids.cv = cv.id;
         ids.empresaUsuario = empresa.id;
 
         const vacante = (titulo: string) => db().vacante.create({ data: {
@@ -97,7 +103,7 @@ describe.skipIf(!runtime.url)("baja del estudiante y borrado a los 15 días en P
             const v = await vacante(titulo);
             const p = await db().postulacion.create({ data: {
                 estudianteId: ids.estudiante, vacanteId: v.id, estatus, editableHasta,
-                cv_url_snapshot: "data:application/pdf;base64,QQ==", perfil_snapshot: { version: 2, identidad: { nombre: "Ana" } },
+                cvArchivoId: ids.cv, perfil_snapshot: { version: 2, identidad: { nombre: "Ana" } },
             } });
             ids[titulo] = p.id;
             return { v, p };
@@ -257,8 +263,10 @@ describe.skipIf(!runtime.url)("baja del estudiante y borrado a los 15 días en P
         });
         expect(conservadas).toHaveLength(6);
         for (const p of conservadas) {
-            expect(p).toMatchObject({ estudianteId: null, cv_url_snapshot: null, perfil_snapshot: null });
+            expect(p).toMatchObject({ estudianteId: null, cvArchivoId: null, perfil_snapshot: null });
         }
+        // RN-CTA-19: el archivo del CV se borra con la cuenta
+        expect(await db().archivoCV.count({ where: { id: ids.cv } })).toBe(0);
     });
 
     it("RN-CTA-19 la conversación, los mensajes, su publicación, su comentario y los reportes se conservan sin autor (PM, 2026-11-05)", async () => {

@@ -15,6 +15,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/components/empresa/TablaCandidatosClient", () => ({ default: mocks.tabla }));
 
 import CandidatosVacantePage from "./page";
+import { resumenCandidato } from "@/lib/postulaciones/snapshot";
 
 type PropsTabla = ComponentProps<typeof import("@/components/empresa/TablaCandidatosClient").default>;
 type Cuenta = Pick<User, "id" | "correo" | "rol" | "estadoCuenta" | "deletedAt" | "verifiedAt"> & {
@@ -23,7 +24,8 @@ type Cuenta = Pick<User, "id" | "correo" | "rol" | "estadoCuenta" | "deletedAt" 
     admin: null;
 };
 type Candidato = PropsTabla["candidatos"][number];
-type PostulacionLeida = Omit<Candidato, "disponible" | "dadoDeBaja" | "canceladaPorBaja" | "estudiante"> & {
+type PostulacionLeida = Omit<Candidato, "disponible" | "dadoDeBaja" | "canceladaPorBaja" | "estudiante" | "resumen"> & {
+    perfil_snapshot: unknown;
     editableHasta: Date;
     canceladaAt?: Date | null;
     motivoResolucion?: string | null;
@@ -37,12 +39,15 @@ let vacante: Pick<Vacante, "id" | "empresaId" | "titulo" | "estatus" | "procesoC
 
 /** Lo que la tabla recibe de una postulación de un estudiante que se muestra. */
 function comoCandidato(leida: PostulacionLeida, canceladaPorBaja = false) {
-    const { estudiante, ...resto } = leida;
+    const { estudiante, perfil_snapshot, ...resto } = leida;
     if (!estudiante) throw new Error("Fixture sin estudiante");
     const postulacion = { ...resto };
     delete postulacion.motivoResolucion;
     const { id, nombre, apellidoPaterno, matricula } = estudiante;
-    return { ...postulacion, disponible: true, dadoDeBaja: false, canceladaPorBaja, estudiante: { id, nombre, apellidoPaterno, matricula } };
+    return {
+        ...postulacion, disponible: true, dadoDeBaja: false, canceladaPorBaja, resumen: resumenCandidato(perfil_snapshot),
+        estudiante: { id, nombre, apellidoPaterno, matricula },
+    };
 }
 
 async function htmlPagina() {
@@ -60,7 +65,7 @@ beforeEach(() => {
         createdAt: new Date("2026-01-01T12:00:00Z"), empresa: { usuarioId: 7 },
         postulaciones: [{
             id: 10, estatus: "ENVIADA", version: 7, createdAt: new Date("2026-01-01T12:00:00Z"),
-            editableHasta: new Date("2026-01-01T12:05:00Z"), primeraVistaAt: null, cv_url_snapshot: "/cv.pdf",
+            editableHasta: new Date("2026-01-01T12:05:00Z"), primeraVistaAt: null,
             perfil_snapshot: null,
             estudiante: { id: 3, nombre: "Ana", apellidoPaterno: "Perez", matricula: "123", usuario: { estadoCuenta: "ACTIVA" } },
         }],
@@ -139,6 +144,18 @@ describe("CandidatosVacantePage", () => {
         expect(mocks.tabla.mock.calls[0][0].candidatos).toEqual([comoCandidato(candidato)]);
     });
 
+    it("RN-POS-05 (HZ-58) la tabla no recibe el CV ni la copia completa: solo el nombre, la biografía y las habilidades", async () => {
+        vacante.postulaciones[0].perfil_snapshot = { bio: "Bio historica", habilidades: ["React"], idiomas: ["Inglés"] };
+        await htmlPagina();
+        const select = mocks.vacante.mock.calls[0][0].select.postulaciones.select;
+        expect(Object.keys(select)).not.toContain("cvArchivoId");
+        expect(Object.keys(select)).not.toContain("cvArchivo");
+        const [enviado] = mocks.tabla.mock.calls[0][0].candidatos;
+        expect(enviado).not.toHaveProperty("perfil_snapshot");
+        expect(enviado.resumen).toEqual({ nombre: null, bio: "Bio historica", habilidades: ["React"] });
+        expect(JSON.stringify(enviado)).not.toContain("Inglés");
+    });
+
     it("RN-GEN-05 lee el estado de la cuenta de cada candidato", async () => {
         await htmlPagina();
         const select = mocks.vacante.mock.calls[0][0].select.postulaciones.select;
@@ -157,7 +174,7 @@ describe("CandidatosVacantePage", () => {
         expect(oculto).toEqual({
             id: 10, estatus: "ACEPTADA", version: 7, createdAt: candidato.createdAt, editableHasta: candidato.editableHasta,
             primeraVistaAt: null, disponible: false, dadoDeBaja: false, canceladaPorBaja: false,
-            perfil_snapshot: null, cv_url_snapshot: null, estudiante: null,
+            resumen: null, estudiante: null,
         });
         expect(visible).toEqual(comoCandidato({ ...candidato, id: 11 }));
     });
@@ -178,15 +195,15 @@ describe("CandidatosVacantePage", () => {
         await htmlPagina();
         const candidatos = mocks.tabla.mock.calls[0][0].candidatos;
         expect(candidatos.map((c: Candidato) => c.id)).toEqual([20]);
-        expect(candidatos[0]).toMatchObject({ estatus: "CANCELADA", canceladaPorBaja: true, disponible: false, estudiante: null, cv_url_snapshot: null });
+        expect(candidatos[0]).toMatchObject({ estatus: "CANCELADA", canceladaPorBaja: true, disponible: false, estudiante: null, resumen: null });
     });
 
     it("RN-CTA-12 si la cuenta del estudiante ya se borró, la postulación llega como \"Estudiante dado de baja\", sin datos", async () => {
         const candidato = vacante.postulaciones[0];
-        vacante.postulaciones = [{ ...candidato, estatus: "ACEPTADA", cv_url_snapshot: null, perfil_snapshot: null, estudiante: null }];
+        vacante.postulaciones = [{ ...candidato, estatus: "ACEPTADA", perfil_snapshot: null, estudiante: null }];
         await htmlPagina();
         expect(mocks.tabla.mock.calls[0][0].candidatos[0]).toMatchObject({
-            id: 10, estatus: "ACEPTADA", disponible: false, dadoDeBaja: true, estudiante: null, perfil_snapshot: null, cv_url_snapshot: null,
+            id: 10, estatus: "ACEPTADA", disponible: false, dadoDeBaja: true, estudiante: null, resumen: null,
         });
     });
 });

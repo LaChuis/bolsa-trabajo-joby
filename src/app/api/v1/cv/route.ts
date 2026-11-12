@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { dataUrlPdf } from "@/lib/cv/archivoCV";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/session";
 
@@ -25,7 +26,8 @@ export async function GET(request: Request) {
                 estudiante: {
                     select: {
                         id: true,
-                        cv_url: true,
+                        // RN-POS-05 (DEC-042): el archivo de `ArchivoCV`; la app sigue recibiendo un data URL
+                        cvArchivo: { select: { contenido: true } },
                         bio: true,
                         habilidades: true,
                         idiomas: true,
@@ -43,9 +45,9 @@ export async function GET(request: Request) {
         return NextResponse.json({
             success: true,
             data: {
-                tieneCV: !!est.cv_url,
+                tieneCV: !!est.cvArchivo,
                 // Data URL base64 del PDF (puede ser pesada: ~MBs). La app debe descargarla una vez y cachearla.
-                cv_url: est.cv_url,
+                cv_url: est.cvArchivo ? dataUrlPdf(est.cvArchivo.contenido) : null,
                 perfil: {
                     tieneBio: !!est.bio?.trim(),
                     numHabilidades: est.habilidades?.length ?? 0,

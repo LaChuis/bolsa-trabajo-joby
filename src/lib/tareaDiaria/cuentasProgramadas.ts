@@ -113,9 +113,10 @@ async function borrarCuentaProgramada(candidato: CuentaProgramada, corte: Date):
             actual.updatedAt.getTime() !== candidato.updatedAt.getTime()) return false;
         const postulaciones = await bloquearCascadasCuenta(tx, candidato.id);
         await omitirOutboxCuenta(tx, postulaciones);
+        // Sus archivos de CV se borran en cascada con el estudiante (RN-POS-05); las postulaciones quedan sin CV
         await tx.postulacion.updateMany({
             where: { estudiante: { usuarioId: candidato.id } },
-            data: { cv_url_snapshot: null, perfil_snapshot: Prisma.DbNull },
+            data: { cvArchivoId: null, perfil_snapshot: Prisma.DbNull },
         });
         await conservarSinAutor(tx, candidato.id, actual.correo);
         const resultado = await tx.user.deleteMany({ where: {

@@ -13,7 +13,7 @@ const vacio: EstudianteParaProgreso = {
   bio: null,
   habilidades: [],
   foto_perfil_url: null,
-  cv_url: null,
+  cvArchivoId: null,
   experiencias: [],
   experienciasAcreditadas: [],
   proyectos: [],
@@ -34,7 +34,7 @@ describe("calcularProgresoEstudiante", () => {
       bio: "Estudiante de TI",
       habilidades: ["React"],
       foto_perfil_url: "/uploads/foto.png",
-      cv_url: "/uploads/cv.pdf",
+      cvArchivoId: 55,
       experiencias: [{}],
       experienciasAcreditadas: [],
       proyectos: [],
@@ -83,7 +83,7 @@ describe("calcularProgresoEstudiante (HZ-09)", () => {
   });
 
   it("HZ-09 la barra sigue sugiriendo foto y experiencia: sin ellas no llega al 100%", () => {
-    const basico = { ...vacio, estado: "Quintana Roo", municipio: "Othón P. Blanco", bio: "Hola", habilidades: ["React"], cv_url: "/cv.pdf" };
+    const basico = { ...vacio, estado: "Quintana Roo", municipio: "Othón P. Blanco", bio: "Hola", habilidades: ["React"], cvArchivoId: 55 };
     const r = calcularProgresoEstudiante(basico);
     expect(r.progreso).toBe(75);
     expect(r.faltantesAlerta).toEqual(["Foto de Perfil", "Experiencia o Proyectos"]);
@@ -99,7 +99,7 @@ describe("biografía de solo espacios", () => {
 });
 
 describe("requisitos para postular (RN-POS-02, DEC-039)", () => {
-  const basico = { estado: "Quintana Roo", municipio: "Othón P. Blanco", bio: "Estudiante de TI", habilidades: ["React"], cv_url: "/cv.pdf" };
+  const basico = { estado: "Quintana Roo", municipio: "Othón P. Blanco", bio: "Estudiante de TI", habilidades: ["React"], cvArchivoId: 55 };
 
   it("RN-POS-02 con estado y municipio, biografía, una habilidad y un CV no falta nada, sin foto ni experiencia", () => {
     expect(faltantesParaPostular(basico)).toEqual([]);
@@ -112,19 +112,19 @@ describe("requisitos para postular (RN-POS-02, DEC-039)", () => {
     ["la biografía", { bio: null }, "bio"],
     ["una biografía de solo espacios", { bio: "   " }, "bio"],
     ["las habilidades", { habilidades: [] }, "habilidad"],
-    ["el CV", { cv_url: null }, "cv"],
+    ["el CV", { cvArchivoId: null }, "cv"],
   ])("RN-POS-02 sin %s falta solo ese requisito", (_caso, cambio, clave) => {
     expect(faltantesParaPostular({ ...basico, ...cambio }).map((f) => f.clave)).toEqual([clave]);
   });
 
   it("RN-POS-02 haber llegado al 100% alguna vez ya no basta: sin CV no puede postular", () => {
-    const antes100 = { ...vacio, ...basico, cv_url: null, foto_perfil_url: "/foto.png", experiencias: [{}], perfil_completado_at: new Date() };
+    const antes100 = { ...vacio, ...basico, cvArchivoId: null, foto_perfil_url: "/foto.png", experiencias: [{}], perfil_completado_at: new Date() };
     expect(perfilListoParaPostular(antes100)).toBe(false);
   });
 
   it("RN-POS-02 el aviso enumera solo lo que falta", () => {
-    expect(mensajeFaltaParaPostular(faltantesParaPostular({ ...basico, cv_url: null }))).toBe("Para postular te falta: CV.");
-    expect(mensajeFaltaParaPostular(faltantesParaPostular({ ...basico, bio: null, cv_url: null }))).toBe("Para postular te falta: biografía y CV.");
+    expect(mensajeFaltaParaPostular(faltantesParaPostular({ ...basico, cvArchivoId: null }))).toBe("Para postular te falta: CV.");
+    expect(mensajeFaltaParaPostular(faltantesParaPostular({ ...basico, bio: null, cvArchivoId: null }))).toBe("Para postular te falta: biografía y CV.");
     expect(mensajeFaltaParaPostular(faltantesParaPostular({ ...vacio })))
       .toBe("Para postular te falta: estado y municipio, biografía, al menos una habilidad y CV.");
   });

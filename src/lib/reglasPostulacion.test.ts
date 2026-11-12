@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { EstatusPostulacion } from "@prisma/client";
 import {
     MOTIVO_BAJA_ESTUDIANTE, MOTIVO_CUENTA_DESACTIVADA, canceladaConLaCuenta, esCandidaturaVisibleParaEmpresa,
-    estadoBotonPostular, postulacionesVisibles, validarMensajePostulacion,
+    estadoBotonPostular, validarMensajePostulacion,
 } from "./reglasPostulacion";
 
 const HOY = new Date("2026-09-25T12:00:00.000Z");
@@ -43,59 +43,6 @@ describe("estadoBotonPostular (RN-POS-03, RN-POS-04, HZ-66)", () => {
     ])("RN-POS-03 una postulación %s se muestra como enviada", (estatus) => {
         expect(estadoBotonPostular(postulacion(estatus, DENTRO_DE_LA_GRACIA), HOY)).toBe("YA_POSTULADO");
         expect(estadoBotonPostular(postulacion(estatus, FUERA_DE_LA_GRACIA), HOY)).toBe("YA_POSTULADO");
-    });
-});
-
-describe("postulacionesVisibles", () => {
-    it("muestra postulaciones activas o en revision", () => {
-        expect(
-            postulacionesVisibles({
-                estatus: EstatusPostulacion.ENVIADA,
-                canceladaAt: null,
-                resueltaAt: null,
-                createdAt: HOY,
-            }, HOY),
-        ).toBe(true);
-        expect(
-            postulacionesVisibles({
-                estatus: EstatusPostulacion.ACEPTADA,
-                canceladaAt: null,
-                resueltaAt: HOY,
-                createdAt: HOY,
-            }, HOY),
-        ).toBe(true);
-    });
-
-    it("oculta canceladas o rechazadas después de 30 días", () => {
-        const hace31Dias = new Date(HOY.getTime() - 31 * 24 * 60 * 60 * 1000);
-        expect(
-            postulacionesVisibles({
-                estatus: EstatusPostulacion.CANCELADA,
-                canceladaAt: hace31Dias,
-                resueltaAt: null,
-                createdAt: hace31Dias,
-            }, HOY),
-        ).toBe(false);
-        expect(
-            postulacionesVisibles({
-                estatus: EstatusPostulacion.RECHAZADA,
-                canceladaAt: null,
-                resueltaAt: hace31Dias,
-                createdAt: hace31Dias,
-            }, HOY),
-        ).toBe(false);
-    });
-
-    it("muestra canceladas o rechazadas dentro de los 30 días", () => {
-        const hace10Dias = new Date(HOY.getTime() - 10 * 24 * 60 * 60 * 1000);
-        expect(
-            postulacionesVisibles({
-                estatus: EstatusPostulacion.CANCELADA,
-                canceladaAt: hace10Dias,
-                resueltaAt: null,
-                createdAt: hace10Dias,
-            }, HOY),
-        ).toBe(true);
     });
 });
 

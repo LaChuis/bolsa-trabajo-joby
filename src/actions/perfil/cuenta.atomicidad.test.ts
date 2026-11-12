@@ -294,7 +294,7 @@ describe("RN-NOT-09 tarea diaria: cuentas dadas de baja con candidatos obsoletos
         expect(await correr()).toMatchObject({ procesados: 1 });
         expect(mocks.tx.postulacion.updateMany).toHaveBeenCalledWith({
             where: { estudiante: { usuarioId: 7 } },
-            data: { cv_url_snapshot: null, perfil_snapshot: Prisma.DbNull },
+            data: { cvArchivoId: null, perfil_snapshot: Prisma.DbNull },
         });
         expect(mocks.tx.postulacion.updateMany.mock.invocationCallOrder[0]).toBeLessThan(mocks.tx.user.deleteMany.mock.invocationCallOrder[0]);
     });

@@ -107,20 +107,11 @@ export default function GestionCV({ cvUrl, cvIaDisponible }: GestionCVProps) {
         setShowBuilder(true);
     };
 
+    // RN-POS-05 (DEC-042): el CV se abre por su dirección, que revisa que sea su dueño; no viaja en la página
     const handleViewPDF = (e: React.MouseEvent) => {
         if (!cvUrl) return;
-        if (cvUrl.startsWith("data:application/pdf;base64,")) {
-            e.preventDefault();
-            const base64Data = cvUrl.split(',')[1];
-            const binaryData = atob(base64Data);
-            const array = new Uint8Array(binaryData.length);
-            for (let i = 0; i < binaryData.length; i++) {
-                array[i] = binaryData.charCodeAt(i);
-            }
-            const blob = new Blob([array], { type: 'application/pdf' });
-            const blobUrl = URL.createObjectURL(blob);
-            window.open(blobUrl, '_blank');
-        }
+        e.preventDefault();
+        window.open(cvUrl, "_blank", "noopener,noreferrer");
     };
 
     const isLocked = isPending || isDeleting || showBuilder;

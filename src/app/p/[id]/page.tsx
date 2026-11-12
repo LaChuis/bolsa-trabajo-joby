@@ -22,6 +22,7 @@ import {
     Lock
 } from "lucide-react";
 import { formatearFechaGuardada } from "@/lib/fechasChetumal";
+import { dataUrlPdf } from "@/lib/cv/archivoCV";
 
 interface PublicProfileProps {
     params: Promise<{ id: string }>;
@@ -52,7 +53,10 @@ export default async function PublicProfilePage({ params }: PublicProfileProps) 
                 },
                 educacion_extra: {
                     orderBy: { año: 'desc' }
-                }
+                },
+                // RN-POS-05 (DEC-042): como hasta ahora, el CV va incrustado; KAN-39 lo cambia a su dirección
+                // con el permiso «Compartir mi CV» (DEC-059)
+                cvArchivo: { select: { contenido: true } },
             }
         }),
         getUsuarioAutenticado({ incluirDetalles: false }),
@@ -447,7 +451,7 @@ export default async function PublicProfilePage({ params }: PublicProfileProps) 
                 )}
 
                 {/* Enlace de Descarga de CV en PDF si está cargado */}
-                {estudiante.cv_url && (
+                {estudiante.cvArchivo && (
                     <div className="bg-slate-900 rounded-[24px] p-6 text-white flex flex-col sm:flex-row items-center justify-between gap-6 shadow-xl">
                         <div className="flex items-center gap-4">
                             <div className="p-3 bg-white/10 rounded-xl">
@@ -459,7 +463,7 @@ export default async function PublicProfilePage({ params }: PublicProfileProps) 
                             </div>
                         </div>
                         <a
-                            href={estudiante.cv_url}
+                            href={dataUrlPdf(estudiante.cvArchivo.contenido)}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="px-6 py-3 bg-primary hover:bg-emerald-700 text-white rounded-xl font-black text-xs uppercase tracking-wide transition-all shadow-md shadow-primary/20 hover:shadow-lg flex items-center gap-2"

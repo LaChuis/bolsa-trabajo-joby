@@ -57,7 +57,7 @@ function estudianteFixture(estadoCuenta: EstadoCuenta) {
         tipos_contrato: [],
         habilidades: [],
         idiomas: [],
-        cv_url: null,
+        cvArchivo: null,
         carrera: { nombre: "Software" },
         universidad: { nombre: "UT Chetumal", siglas: "UTCH" },
         experienciasAcreditadas: [],

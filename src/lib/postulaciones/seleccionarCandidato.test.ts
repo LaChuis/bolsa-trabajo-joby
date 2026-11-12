@@ -59,7 +59,7 @@ describe("seleccionarCandidatoService (RN-POS-08, RN-POS-09, RN-POS-13)", () => 
             where: expect.objectContaining({ id: 30, version: 4, estatus: "ENVIADA", editableHasta: { lte: ahora }, vacante: { empresaId: 20, procesoConcluidoAt: null } }),
             data: expect.objectContaining({ estatus: "ACEPTADA", resueltaAt: ahora }),
         });
-        expect(mocks.tx.postulacionEvento.create).toHaveBeenCalledWith({ data: expect.objectContaining({ secuencia: 5, estatusNuevo: "ACEPTADA", mensajePublico: mensaje }) });
+        expect(mocks.tx.postulacionEvento.create).toHaveBeenCalledWith({ data: expect.objectContaining({ secuencia: 5, estatusNuevo: "ACEPTADA", mensajePublico: mensaje, autorMensaje: "EMPRESA" }) });
         // DEC-024: sin plazas ni reservas, y sin tocar la tabla de asignaciones
         expect(mocks.tx.asignacionPlaza.findUnique).not.toHaveBeenCalled();
         expect(mocks.tx.asignacionPlaza.create).not.toHaveBeenCalled();

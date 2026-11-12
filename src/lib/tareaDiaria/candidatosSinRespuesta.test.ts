@@ -208,7 +208,9 @@ describe("RN-VAC-07 cierre a los 30 días de las postulaciones sin respuesta", (
         });
         expect(mocks.tx.postulacionEvento.create).toHaveBeenCalledWith({ data: {
             postulacionId: 11, secuencia: 5, tipo: "RECHAZADA", actorRol: "ADMIN", actorId: null,
-            estatusAnterior: "VISTA", estatusNuevo: "RECHAZADA", mensajePublico: MENSAJE_EXACTO, createdAt: ahora,
+            estatusAnterior: "VISTA", estatusNuevo: "RECHAZADA", mensajePublico: MENSAJE_EXACTO,
+            // HZ-67: el estudiante lo ve como «Aviso de Joby»
+            autorMensaje: "JOBY", createdAt: ahora,
         } });
         expect(mocks.tx.notificacion.create).toHaveBeenCalledWith({ data: {
             usuarioId: 31, tipo: "GENERAL", titulo: 'Convocatoria terminada: "Desarrollador Junior"',

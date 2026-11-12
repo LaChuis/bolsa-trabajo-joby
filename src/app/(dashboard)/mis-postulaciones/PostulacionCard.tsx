@@ -12,6 +12,7 @@ import {
     Loader2,
     RotateCcw,
     AlertCircle,
+    Info,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
@@ -47,9 +48,11 @@ import ModalPostulacion from "@/components/ModalPostulacion";
 import ModalDetalleVacante from "@/components/ModalDetalleVacante";
 import { EstatusPostulacion, type TipoContrato } from "@prisma/client";
 import { formatearInstante } from "@/lib/fechasChetumal";
+import type { TarjetaPostulacion } from "@/lib/postulaciones/misPostulaciones";
 
 interface PostulacionCardProps {
-    postulacion: any;
+    /** RN-POS-12, RN-POS-05: solo lo que la tarjeta muestra; lo arma `aTarjetaPostulacion` en el servidor. */
+    postulacion: TarjetaPostulacion;
     index?: number;
 }
 
@@ -166,7 +169,8 @@ export default function PostulacionCard({ postulacion, index = 0 }: PostulacionC
     const estatusVacante = postulacion.vacante?.estatus as string | undefined;
     const vacanteNoAbierta = estatusVacante && estatusVacante !== "ABIERTA";
 
-    const ultimoEventoConMensaje = postulacion.eventos?.find((e: any) => e.mensajePublico && e.tipo !== "CREADA");
+    // HZ-67: el último mensaje de la empresa o de Joby, con su etiqueta
+    const mensaje = postulacion.mensaje;
 
     return (
         <JobyCard
@@ -230,7 +234,7 @@ export default function PostulacionCard({ postulacion, index = 0 }: PostulacionC
                         </p>
 
                         {/* Aviso de invitación de chat pendiente si existe */}
-                        {postulacion.solicitudesContacto && postulacion.solicitudesContacto.length > 0 && (
+                        {postulacion.tieneInvitacionChat && (
                             <div className="mt-3 p-3 bg-violet-50/80 dark:bg-violet-950/30 border border-violet-100 dark:border-violet-900/60 rounded-2xl flex items-center justify-between gap-3 text-xs text-violet-900 dark:text-violet-200">
                                 <div className="flex items-center gap-2 min-w-0">
                                     <AlertCircle className="w-4 h-4 text-violet-600 dark:text-violet-400 shrink-0" />
@@ -245,13 +249,22 @@ export default function PostulacionCard({ postulacion, index = 0 }: PostulacionC
                             </div>
                         )}
 
-                        {/* Mensaje o feedback de la empresa si existe */}
-                        {ultimoEventoConMensaje && (
-                            <div className="mt-3 p-3 bg-primary/[0.04] dark:bg-primary/[0.06] border border-primary/15 dark:border-primary/20 rounded-2xl flex items-start gap-2.5 text-xs text-foreground">
-                                <AlertCircle className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+                        {/* HZ-67: «Mensaje de la empresa» o «Aviso de Joby», según quién lo escribió */}
+                        {mensaje && (
+                            <div className={cn(
+                                "mt-3 p-3 border rounded-2xl flex items-start gap-2.5 text-xs text-foreground",
+                                mensaje.deJoby
+                                    ? "bg-muted/60 border-border"
+                                    : "bg-primary/[0.04] dark:bg-primary/[0.06] border-primary/15 dark:border-primary/20",
+                            )}>
+                                {mensaje.deJoby
+                                    ? <Info className="w-4 h-4 text-muted-foreground shrink-0 mt-0.5" />
+                                    : <AlertCircle className="w-4 h-4 text-primary shrink-0 mt-0.5" />}
                                 <div>
-                                    <p className="font-black text-[10px] uppercase tracking-wider text-primary">Mensaje de la empresa</p>
-                                    <p className="mt-0.5 leading-relaxed text-foreground/80">{ultimoEventoConMensaje.mensajePublico}</p>
+                                    <p className={cn("font-black text-[10px] uppercase tracking-wider", mensaje.deJoby ? "text-muted-foreground" : "text-primary")}>
+                                        {mensaje.etiqueta}
+                                    </p>
+                                    <p className="mt-0.5 leading-relaxed text-foreground/80">{mensaje.texto}</p>
                                 </div>
                             </div>
                         )}
@@ -389,7 +402,7 @@ export default function PostulacionCard({ postulacion, index = 0 }: PostulacionC
 // (que ya no re-renderiza cada segundo), por lo que solo se re-renderizan cuando
 // el padre los monta/desmonta o sus props cambian de referencia.
 const ModalDetalleSnapshotPortal = memo(function ModalDetalleSnapshotPortal(props: {
-    postulacion: any;
+    postulacion: TarjetaPostulacion;
     onClose: () => void;
 }) {
     if (typeof document === "undefined") return null;
@@ -413,7 +426,7 @@ const ModalPostulacionPortal = memo(function ModalPostulacionPortal(props: {
 });
 
 const ModalDetalleVacantePortal = memo(function ModalDetalleVacantePortal(props: {
-    vacante: any;
+    vacante: TarjetaPostulacion["vacante"];
     onClose: () => void;
 }) {
     if (typeof document === "undefined") return null;

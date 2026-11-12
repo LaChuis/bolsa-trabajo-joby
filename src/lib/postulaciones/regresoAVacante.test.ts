@@ -13,12 +13,12 @@ import { destinoTrasVerificar } from "./regresoAVacante";
 
 const VACANTE = "/perfil-publico-empresa/abc?vacante=xyz";
 const vacio = {
-    estado: null, municipio: null, bio: null, habilidades: [], foto_perfil_url: null, cv_url: null,
+    estado: null, municipio: null, bio: null, habilidades: [], foto_perfil_url: null, cvArchivoId: null,
     perfil_completado_at: null, experiencias: [], proyectos: [],
 };
 const completo = {
     estado: "Quintana Roo", municipio: "Othón P. Blanco", bio: "Hola", habilidades: ["SQL"], foto_perfil_url: "f.jpg",
-    cv_url: "cv.pdf", perfil_completado_at: null, experiencias: [{ id: 1 }], proyectos: [],
+    cvArchivoId: 55, perfil_completado_at: null, experiencias: [{ id: 1 }], proyectos: [],
 };
 
 describe("destino después de verificar (RN-CTA-16, DEC-008)", () => {
@@ -54,7 +54,7 @@ describe("destino después de verificar (RN-CTA-16, DEC-008)", () => {
         mocks.estudiante.mockResolvedValue(completo);
         await destinoTrasVerificar(3);
         expect(mocks.estudiante).toHaveBeenCalledWith({
-            where: { usuarioId: 3 }, select: { estado: true, municipio: true, bio: true, habilidades: true, cv_url: true },
+            where: { usuarioId: 3 }, select: { estado: true, municipio: true, bio: true, habilidades: true, cvArchivoId: true },
         });
     });
 
