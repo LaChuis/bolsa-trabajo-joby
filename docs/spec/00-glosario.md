@@ -66,7 +66,7 @@ desde KAN-50. **CERRADA** significa que la vacante terminó y todos sus candidat
 | Término | Significado actual |
 |---|---|
 | **Ventana de gracia** | 5 minutos después de postular en los que el estudiante puede editar o cancelar, y la empresa todavía no ve la postulación (`editableHasta`). Ratificada (DEC-038). Al cerrar o retirar la vacante, las postulaciones en gracia se resuelven en ese momento (DEC-067) |
-| **Snapshot** | Copia del perfil, CV y condiciones de la vacante en el momento de postular. La empresa ve el snapshot, no el perfil actual. Decidido: cada CV se guarda una sola vez y las postulaciones lo referencian (DEC-042) |
+| **Snapshot** | Copia del perfil, CV y condiciones de la vacante en el momento de postular. La empresa ve el snapshot, no el perfil actual. Decidido: cada CV se guarda una sola vez y las postulaciones lo referencian (DEC-042, desde KAN-42 en `ArchivoCV`) |
 | **Mensaje público** | Texto que la empresa envía al estudiante al cambiar el estado (máx. 1000 caracteres). Obligatorio al seleccionar (DEC-030); opcional en "En revisión" y al rechazar, con texto predeterminado (DEC-040). Los cierres automáticos llevan un mensaje de Joby, no de la empresa (DEC-031, DEC-046) |
 | **Nota interna** | Texto que la empresa guarda solo para sí. ⚠️ Hoy le llega al navegador del estudiante (HZ-04) |
 | **Oculta a 30 días** | Las postulaciones `RECHAZADA` y `CANCELADA` dejan de mostrarse al estudiante 30 días después de resolverse. Decidido (DEC-041): salen de "Todas", pero siguen en sus pestañas "No seleccionadas" y "Canceladas" |
