@@ -139,14 +139,15 @@ export async function postularVacanteAction(formData: FormData) {
         const fueEdicion = await ejecutarTransaccionSeleccion(async (tx) => {
             const actor = await bloquearCuentaActor(tx, { usuarioId: usuario.id, rol: RolUsuario.ESTUDIANTE });
             if (!actor.estudiante) throw new ErrorProcesoSeleccion("No autorizado.");
+            // RN-POS-05: el estudiante, justo después de su cuenta. Sus postulaciones y los cambios de su CV se
+            // esperan entre sí, así ninguna borra el archivo que otra está por referenciar (revisión de KAN-42)
+            await tx.$queryRaw`SELECT id FROM "Estudiante" WHERE id = ${actor.estudiante.id} FOR UPDATE`;
             const vacante = await bloquearVacante(tx, vacanteId);
             if (!vacante || vacante.procesoConcluidoAt !== null || !esVisibleParaEstudiantes(vacante)) {
                 throw new ErrorProcesoSeleccion("Esta convocatoria ya no acepta postulaciones (cerrada, pausada o vencida).");
             }
             // RN-POS-16: otra vez con la vacante bloqueada, por si la empresa la cambió a estadía
             if (esVacanteEstadiaProfesional(vacante) && !aceptaTramitesEstadia) throw new ErrorProcesoSeleccion(AVISO_CONFIRMAR_TRAMITES_ESTADIA);
-            // Bloqueo compartido: cambiar el CV del perfil espera a que esta postulación lo referencie
-            await tx.$queryRaw`SELECT id FROM "Estudiante" WHERE id = ${actor.estudiante.id} FOR SHARE`;
             const estudiante = await tx.estudiante.findUnique({
                 where: { id: actor.estudiante.id },
                 include: { universidad: true, carrera: true, experiencias: true, experienciasAcreditadas: { where: { postulacionId: null } }, proyectos: true, educacion_extra: true },

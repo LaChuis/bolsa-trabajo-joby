@@ -20,7 +20,11 @@ export function urlCVPostulacion(postulacionId: number): string {
 /** Dirección del CV del perfil; solo la abre su dueño. */
 export const URL_CV_PERFIL = "/api/cv/perfil";
 
-/** Guarda el PDF del estudiante, o reutiliza el que ya tiene con el mismo contenido. Devuelve su id. */
+/**
+ * Guarda el PDF del estudiante, o reutiliza el que ya tiene con el mismo contenido. Devuelve su id. Quien llama ya
+ * bloqueó la fila del estudiante (`FOR UPDATE`): así dos escrituras del mismo estudiante no chocan en el `upsert`
+ * ni en `borrarCVSiNadieLoUsa`.
+ */
 export async function guardarArchivoCV(tx: Prisma.TransactionClient, estudianteId: number, contenido: Buffer): Promise<number> {
     const hash = createHash("sha256").update(contenido).digest("hex");
     const archivo = await tx.archivoCV.upsert({

@@ -91,7 +91,7 @@ async function responderOferta(input: ResponderOfertaInput, confirmar: boolean):
                 postulacionId: post.id, secuencia: postActualizada.version,
                 tipo: confirmar ? "ACEPTADA" : "RECHAZADA",
                 actorRol: RolUsuario.ESTUDIANTE, actorId: actor.id,
-                estatusAnterior: post.estatus, estatusNuevo: postActualizada.estatus, mensajePublico: mensaje,
+                estatusAnterior: post.estatus, estatusNuevo: postActualizada.estatus, mensajePublico: mensaje, autorMensaje: "ESTUDIANTE",
             } });
 
             const empresa = post.vacante.empresa;

@@ -38,7 +38,7 @@ export async function expirarReservaEnTransaccion(tx: Prisma.TransactionClient, 
     await tx.postulacionEvento.create({ data: {
         postulacionId: post.id, secuencia: post.version + 1, tipo: "PLAZA_VENCIDA",
         actorRol: actor.rol, actorId: actor.id,
-        estatusAnterior: post.estatus, estatusNuevo: post.estatus, mensajePublico: mensaje,
+        estatusAnterior: post.estatus, estatusNuevo: post.estatus, mensajePublico: mensaje, autorMensaje: "JOBY",
     } });
     const empresa = post.vacante.empresa;
     const titulo = "Oferta vencida - Plaza liberada";

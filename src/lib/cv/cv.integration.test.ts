@@ -205,6 +205,32 @@ describe.skipIf(!runtime.url)("CV guardado una sola vez en PostgreSQL (RN-POS-05
         for (const archivo of await archivosDeAna()) expect(enUso.has(archivo.id)).toBe(true);
     });
 
+    it("RN-POS-05 dos postulaciones a la vez a empresas distintas, con el mismo CV nuevo o con una edición en medio, quedan con un archivo que existe", async () => {
+        const deOtra = async (n: number) => (await db().vacante.create({ data: {
+            empresaId: ids.otraEmpresa, titulo: `${PREFIJO} otra ${n}`, descripcion: "Prueba", tipo_contrato: "TIEMPO_COMPLETO",
+            modalidad: "PRESENCIAL", habilidades_req: [], idiomas_req: [], estatus: "ABIERTA", fecha_limite: new Date(Date.now() + 10 * 86400000),
+        } })).id;
+        await subir("perfil");
+        // El mismo PDF nuevo en dos postulaciones a la vez: un solo archivo, sin error por la llave única
+        const otra1 = await deOtra(1);
+        const [a, b] = await Promise.all([postular(vacantes[0], pdf("el mismo")), postular(otra1, pdf("el mismo"))]);
+        expect(a).toMatchObject({ success: true });
+        expect(b).toMatchObject({ success: true });
+        const [pa, pb] = [await postulacionDe(vacantes[0]), await postulacionDe(otra1)];
+        expect(pa.cvArchivoId).not.toBeNull();
+        expect(pb.cvArchivoId).toBe(pa.cvArchivoId);
+
+        // Una edición deja sin uso el archivo X mientras otra postulación reutiliza X: la segunda no se queda sin CV
+        await postular(vacantes[1], pdf("equis"));
+        const otra2 = await deOtra(2);
+        const [edicion, nueva] = await Promise.all([postular(vacantes[1]), postular(otra2, pdf("equis"))]);
+        expect(edicion).toMatchObject({ success: true });
+        expect(nueva).toMatchObject({ success: true });
+        const { cvArchivoId } = await postulacionDe(otra2);
+        expect(cvArchivoId).not.toBeNull();
+        expect(await db().archivoCV.count({ where: { id: cvArchivoId! } })).toBe(1);
+    });
+
     it("RN-POS-05 la dirección del CV se abre para la empresa de la vacante y no para otra", async () => {
         await subir("para la empresa");
         await postular(vacantes[0]);

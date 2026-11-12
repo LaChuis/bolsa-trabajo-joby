@@ -59,13 +59,16 @@ export default async function MisPostulacionesPage(props: {
     const estudianteId = usuario.estudiante.id;
 
     // RN-POS-14 (DEC-041): el filtro de la pestaña va en la consulta, así la página, los conteos y «Cargar más»
-    // coinciden con lo que se ve. Paginación por cursor: se trae una de más para saber si hay más.
+    // coinciden con lo que se ve. Paginación por cursor: se trae una de más para saber si hay más. El cursor se
+    // excluye por id y no con `skip: 1`: si la tarjeta del cursor ya no cumple el filtro (cambió de estatus o
+    // cumplió 30 días), `skip` se saltaría la siguiente.
     const ahora = new Date();
+    const filtro = filtroPestanaPostulaciones(estudianteId, filtroActivo, ahora);
     const [postulacionesCrudas, conteoPorEstatus, totalTodas] = await Promise.all([
         prisma.postulacion.findMany({
-            where: filtroPestanaPostulaciones(estudianteId, filtroActivo, ahora),
+            where: cursorNum ? { AND: [filtro, { id: { not: cursorNum } }] } : filtro,
             take: POSTULACIONES_POR_PAGINA + 1,
-            ...(cursorNum ? { cursor: { id: cursorNum }, skip: 1 } : {}),
+            ...(cursorNum ? { cursor: { id: cursorNum } } : {}),
             orderBy: [{ createdAt: "desc" }, { id: "desc" }],
             // RN-POS-12, RN-POS-05: solo lo que la tarjeta muestra
             select: SELECT_TARJETA_POSTULACION,

@@ -596,10 +596,10 @@ describe("mutaciones de estudiante", () => {
         expect(mocks.tx.postulacionEvento.create).toHaveBeenCalledWith({ data: expect.objectContaining({ tipo: "CREADA", secuencia: 1 }) });
         expect(mocks.tx.$queryRaw.mock.calls.map(([sql]) => sql.join("?"))).toEqual([
             'SELECT id FROM "User" WHERE id = ? FOR SHARE',
+            // RN-POS-05: el estudiante justo después de su cuenta; sus postulaciones y los cambios de su CV se esperan
+            'SELECT id FROM "Estudiante" WHERE id = ? FOR UPDATE',
             'SELECT id FROM "Empresa" WHERE id = ? FOR UPDATE',
             'SELECT id FROM "Vacante" WHERE id = ? FOR UPDATE',
-            // RN-POS-05: bloqueo compartido del estudiante, para que no le cambien el CV del perfil a media postulación
-            'SELECT id FROM "Estudiante" WHERE id = ? FOR SHARE',
         ]);
     });
 

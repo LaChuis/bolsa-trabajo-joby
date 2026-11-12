@@ -132,8 +132,10 @@ describe("MisPostulacionesPage: pestañas y conteos (RN-POS-14)", () => {
         mocks.tarjeta.mockClear();
         await pagina({ filtro: "CANCELADA", cursor: "81" });
         const consulta = mocks.postulaciones.mock.calls[1][0];
-        expect(consulta).toMatchObject({ cursor: { id: 81 }, skip: 1, take: 21, orderBy: [{ createdAt: "desc" }, { id: "desc" }] });
-        expect(consulta.where).toEqual({ estudianteId: 42, estatus: { in: ["CANCELADA"] } });
+        expect(consulta).toMatchObject({ cursor: { id: 81 }, take: 21, orderBy: [{ createdAt: "desc" }, { id: "desc" }] });
+        // Sin `skip: 1`: si la tarjeta del cursor ya no cumple el filtro, no se salta la siguiente (revisión de KAN-42)
+        expect(consulta).not.toHaveProperty("skip");
+        expect(consulta.where).toEqual({ AND: [{ estudianteId: 42, estatus: { in: ["CANCELADA"] } }, { id: { not: 81 } }] });
     });
 });
 
