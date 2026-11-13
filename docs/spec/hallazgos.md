@@ -20,7 +20,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-01 | 🔴 Crítico | 0 | CTA/EMP | Las empresas no pueden registrarse con su correo | ✅ DEC-005 | KAN-32 ✅ |
 | HZ-02 | 🔴 Crítico | 0 | NOT | Ningún cron está programado | ✅ DEC-052 | KAN-28 ✅, KAN-53 (producción), KAN-29 |
 | HZ-03 | 🔴 Crítico | 0 | GEN | Las migraciones no reflejan la base de datos | — | KAN-26 ✅, KAN-53 (producción) |
-| HZ-04 | 🟠 Alto | 0 | POS | El estudiante recibe notas internas y datos privados de la empresa | — | KAN-42 |
+| HZ-04 | 🟠 Alto | 0 | POS | El estudiante recibe notas internas y datos privados de la empresa | — | KAN-42 ✅ |
 | HZ-05 | 🟠 Alto | 0 | CTA | Secretos con valor de respaldo en el código | — | KAN-31 ✅ |
 | HZ-06 | 🟠 Alto | 0 | CTA | El código de verificación no limita intentos | ✅ DEC-007 | KAN-52 ✅ |
 | HZ-07 | 🟠 Alto | 0 | CTA | Un tercero puede sobrescribir o borrar un registro pendiente | ✅ DEC-074 (se conserva liberar la matrícula o el RFC de un registro vencido) | KAN-32 ✅ |
@@ -31,8 +31,8 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-12 | 🟡 Medio | 0 | VAC | El vencimiento de vacantes es perezoso y hay desfase de zona horaria | ✅ DEC-061, DEC-031 | KAN-27 ✅ |
 | HZ-13 | 🟡 Medio | 0 | POS | El servidor exige mensaje al decidir; el formulario no | ✅ DEC-030, DEC-040 | KAN-41 ✅ |
 | HZ-14 | 🟡 Medio | 0 | CTA | Bucle de redirecciones con la cookie de registro pendiente | — | KAN-32 ✅ |
-| HZ-15 | 🟡 Medio | 0 | POS | La paginación de "Mis postulaciones" deja pestañas vacías | ✅ DEC-041 | KAN-42 |
-| HZ-16 | 🟡 Medio | 0 | POS | El CV se copia completo en cada postulación y viaja al navegador | ✅ DEC-042 | KAN-42 |
+| HZ-15 | 🟡 Medio | 0 | POS | La paginación de "Mis postulaciones" deja pestañas vacías | ✅ DEC-041 | KAN-42 ✅ |
+| HZ-16 | 🟡 Medio | 0 | POS | El CV se copia completo en cada postulación y viaja al navegador | ✅ DEC-042 | KAN-42 ✅ |
 | HZ-17 | ⚪ Bajo | 0 | GEN | Rutas de prueba públicas y archivos sin uso versionados | ✅ DEC-058 (`/tv` se queda; `/test-slide` se retira) | KAN-30 ✅ |
 | HZ-18 | ⚪ Bajo | 0 | ADM | Detalles del panel admin (ruta inexistente, pestaña inválida, sin paginación) | ✅ DEC-046 (tarjeta de vacantes) | KAN-47 |
 | HZ-19 | ⚪ Bajo | 0 | ADM | Permisos de superadmin incompletos y contraseña por defecto del admin | ✅ DEC-048 | KAN-31 ✅, KAN-53 (contraseña en producción), KAN-47 |
@@ -74,16 +74,16 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-55 | ⚪ Bajo | 0 | ADM | El modal "Pedir nuevos cambios" no se cierra al confirmar | — | KAN-36 |
 | HZ-56 | ⚪ Bajo | 0 | GEN | `/test-slide` es una página pública en producción | ✅ DEC-058 (`/test-slide` se retira) | KAN-30 ✅ |
 | HZ-57 | ⚪ Bajo | 0 | ADM | Las acciones del admin refrescan una ruta que no existe | — | KAN-47 |
-| HZ-58 | 🟡 Medio | 0 | POS | La lista de candidatos manda el CV completo de cada postulante al navegador | ✅ DEC-042 | KAN-42 |
+| HZ-58 | 🟡 Medio | 0 | POS | La lista de candidatos manda el CV completo de cada postulante al navegador | ✅ DEC-042 | KAN-42 ✅ |
 | HZ-59 | 🟡 Medio | 2 | GEN | Las estadías se acreditan solas aunque la empresa esté suspendida | DEC-058 (se define después) · DEC-026 | KAN-41 🟠 |
 | HZ-60 | ⚪ Bajo | 2 | GEN | Una empresa no aprobada puede comentar y dar "me gusta" en comunidad | DEC-058 (se define después) · DEC-026, DEC-064 | KAN-37 |
 | HZ-61 | 🟡 Medio | 2 | POS | Seleccionar a un candidato le crea una experiencia laboral "actual" en su perfil | ✅ DEC-030 · DEC-065 (se elimina la creación automática) | KAN-41 ✅ |
-| HZ-62 | 🟡 Medio | 3-4 | VAC/POS | El estudiante ve la vacante actual, no las condiciones con las que postuló | ✅ DEC-034 | KAN-42 |
+| HZ-62 | 🟡 Medio | 3-4 | VAC/POS | El estudiante ve la vacante actual, no las condiciones con las que postuló | ✅ DEC-034 | KAN-42 ✅ |
 | HZ-63 | 🟠 Alto | 0 | GEN | El perfil público de la empresa muestra nombre y foto de estudiantes sin respetar su visibilidad en Internet | — | KAN-39 |
 | HZ-64 | 🟠 Alto | 3-4 | POS | La empresa no tiene ningún dato de contacto del estudiante fuera del chat | ✅ DEC-037 | KAN-41 ✅ |
 | HZ-65 | 🟠 Alto | 0 | CTA | El borrado definitivo de un estudiante con chat o invitaciones fallaría (duplicado de HZ-37) | DEC-080 | KAN-28 🟠, KAN-34 ✅ |
 | HZ-66 | ⚪ Bajo | 0 | POS | Con una postulación cancelada, la vacante muestra "Solicitud Enviada con Éxito" | ✅ DEC-038 | KAN-54 ✅ |
-| HZ-67 | ⚪ Bajo | 0 | POS | "Mensaje de la empresa" muestra textos del sistema y del estudiante | ✅ DEC-031 | KAN-42 |
+| HZ-67 | ⚪ Bajo | 0 | POS | "Mensaje de la empresa" muestra textos del sistema y del estudiante | ✅ DEC-031 | KAN-42 ✅ |
 | HZ-68 | 🟠 Alto | 0 | ADM/NOT | Las consultas del Centro de ayuda no le llegan a nadie | ✅ DEC-056 · límite de envíos pendiente (DEC-066) | KAN-44 |
 | HZ-69 | ⚪ Bajo | 2 | GEN | Controles de comunidad que no hacen lo que dicen | DEC-049 · DEC-058 (se define después) | — |
 | HZ-70 | 🟠 Alto | 2 | NOT | Cada mensaje de chat manda un correo, sin límite | P-GEN-05 (chat por definir) · DEC-066 (ZeptoMail) | — |
@@ -97,7 +97,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-78 | 🟡 Medio | 2 | GEN | El reloj no funciona y sus APIs públicas permiten probar códigos | ✅ DEC-058 (se congela) | KAN-30 🟠 |
 | HZ-79 | 🟡 Medio | 2 | GEN | Insignias y tarjetas de logro que no reflejan una acreditación real | DEC-058 (se define después) · DEC-065 (sin acreditación automática) | KAN-41 🟠 |
 | HZ-80 | ⚪ Bajo | 2 | GEN | Detalles del chat: descarga rota, invitación sin aviso y texto de monitoreo falso | DEC-058 (se define después) | — |
-| HZ-81 | 🟡 Medio | 0 | GEN | El generador de CV guarda cualquier archivo como CV | — | KAN-42 |
+| HZ-81 | 🟡 Medio | 0 | GEN | El generador de CV guarda cualquier archivo como CV | — | KAN-42 ✅ |
 | HZ-82 | ⚪ Bajo | 0 | GEN | La portada muestra cifras fijas o que incluyen cuentas sin verificar | — (D-07) | KAN-39 |
 | HZ-83 | ⚪ Bajo | 2 | GEN | El catálogo de frases de testimonios podría estar vacío | DEC-058 (se define después) | — |
 | HZ-84 | 🟡 Medio | 0 | CTA | El login acepta cualquier valor de `tipo` y deja entrar a cualquier rol | — | KAN-52 ✅ |
@@ -119,7 +119,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-100 | 🟡 Medio | 0 | CTA | Al volver al paso 2 del registro, «Continuar» crea la cuenta sin mostrar el paso 3 | — | KAN-54 ✅ |
 | HZ-101 | 🟡 Medio | 0 | POS | En una vacante de estadía, el modal para postularse no cabe en la pantalla y no se desplaza | — | KAN-54 ✅ |
 | HZ-102 | ⚪ Bajo | 0 | CTA | El panel del estudiante falla una vez si su perfil llega al 100 % sin marcarse | — | KAN-51 ✅ |
-| HZ-103 | ⚪ Bajo | 3-4 | POS | El CV que genera Joby lleva el correo del estudiante, así que la empresa lo ve antes de seleccionarlo | ❓ PM | — |
+| HZ-103 | ⚪ Bajo | 3-4 | POS | El CV que genera Joby lleva el correo del estudiante, así que la empresa lo ve antes de seleccionarlo | ✅ DEC-037 (precisión 2026-11-12) | KAN-42 ✅ |
 
 ---
 
@@ -183,6 +183,10 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 - **Impacto:** el navegador del estudiante recibe RFC, teléfono, motivo de suspensión de la empresa y
   las notas que la empresa escribió "solo para ella".
 - **Ticket:** `[HZ-04] Mis postulaciones envía al cliente solo los campos necesarios`
+- **Resuelto (KAN-42):** «Mis postulaciones» lee solo lo que muestra cada tarjeta
+  (`SELECT_TARJETA_POSTULACION`, `aTarjetaPostulacion`): sin notas internas, sin datos privados de la empresa,
+  sin el CV ni la copia completa del perfil. Del historial llega solo el último mensaje de la empresa o de
+  Joby.
 
 ### HZ-05 · Secretos con valor de respaldo en el código
 - **Severidad:** 🟠 Alto · **Verificado** (❓ confirmar las variables en Vercel)
@@ -294,6 +298,8 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 - **Severidad:** 🟡 Medio · **Verificado en código**
 - **Evidencia:** `mis-postulaciones/page.tsx:56-108` toma 21 registros y filtra después en memoria.
 - **Ticket:** `[HZ-15] Filtrar y paginar Mis postulaciones en la consulta`
+- **Resuelto (KAN-42):** el filtro de cada pestaña va en la consulta (`filtroPestanaPostulaciones`); «Todas»
+  deja fuera las terminadas hace más de 30 días y su conteo usa el mismo filtro.
 
 ### HZ-16 · El CV se copia completo en cada postulación y viaja al navegador
 - **Severidad:** 🟡 Medio · **Sospecha de impacto** (no medido)
@@ -301,6 +307,9 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
   cliente en la tabla de candidatos y en "Mis postulaciones".
 - **Ticket:** `[HZ-16] Servir el CV de la postulación por enlace, no incrustado` (DEC-042)
 - **Relacionado:** HZ-58 (lista de candidatos), que es el mismo efecto del lado de la empresa.
+- **Resuelto (KAN-42):** cada PDF es una fila de `ArchivoCV` (una vez por estudiante y contenido) y la
+  postulación lo referencia; se abre por `/api/cv/postulacion/[id]`. La migración `kan42_cv_una_sola_vez`
+  movió los CV y quitó `cv_url_snapshot`.
 
 ### HZ-17 · Rutas de prueba públicas y archivos sin uso
 - **Severidad:** ⚪ Bajo · **Verificado**
@@ -450,6 +459,8 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
   la empresa, de HZ-04.
 - **Ticket:** `[HZ-58] La lista de candidatos solo envía los campos que muestra`
 - **Relacionado:** HZ-16 (copia del CV en cada postulación).
+- **Resuelto (KAN-42):** a la tabla llega un resumen de la copia (nombre, biografía y habilidades); el CV se
+  abre en el expediente por su dirección.
 
 ### HZ-63 · El perfil público de la empresa muestra nombre y foto de estudiantes sin respetar su visibilidad en Internet
 - **Severidad:** 🟠 Alto · **Verificado**
@@ -501,6 +512,8 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
   además se registra con actor EMPRESA (`procesarCierreVacante.ts:152-164`).
 - **Decisión:** DEC-031 (los cierres los firma Joby, no la empresa).
 - **Ticket:** `[HZ-67] Distinguir los mensajes de la empresa, de Joby y del estudiante`
+- **Resuelto (KAN-42):** `PostulacionEvento.autorMensaje` guarda quién escribió cada mensaje; la tarjeta usa
+  «Mensaje de la empresa» o «Aviso de Joby» y no muestra lo del estudiante ni el «Vista» (DEC-083).
 
 ### HZ-68 · Las consultas del Centro de ayuda no le llegan a nadie
 - **Severidad:** 🟠 Alto · **Verificado en código**
@@ -561,6 +574,8 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
   (`src/actions/cv.ts:25`). Acepta hasta 6 MB (`next.config.ts:15`). Ese archivo lo ven las empresas y
   el perfil público.
 - **Ticket:** `[HZ-81] Validar el archivo que guarda el generador de CV`
+- **Resuelto (KAN-42):** `saveMagicCVAction` revisa el archivo con `validarPdfSeguro` antes de escribir nada;
+  si no es un PDF válido, responde con error.
 
 ### HZ-82 · La portada muestra cifras fijas o que incluyen cuentas sin verificar
 - **Severidad:** ⚪ Bajo · **Verificado**
@@ -1155,8 +1170,10 @@ cuando el PM lo pida (DEC-077).
 - **Impacto:** un estudiante que postuló a "$12,000, remoto" ve "$8,000, presencial" sin aviso. La spec
   decía que conservaba las condiciones originales; era incorrecto.
 - **Mitigado (KAN-40):** con postulantes, las condiciones ya no se pueden editar (RN-VAC-09), así que la
-  vacante actual coincide con lo que el estudiante aceptó. Mostrar la copia sigue siendo de KAN-42.
+  vacante actual coincide con lo que el estudiante aceptó.
 - **Decisión:** DEC-034 bloquea las condiciones con postulantes.
+- **Resuelto (KAN-42):** «Detalles» sigue con la vacante actual, que desde KAN-40 conserva las condiciones con
+  que el estudiante postuló (DEC-034).
 
 ### HZ-64 · La empresa no tiene ningún dato de contacto del estudiante fuera del chat
 - **Severidad:** 🟠 Alto · **Verificado**
@@ -1218,4 +1235,6 @@ cuando el PM lo pida (DEC-077).
   teléfono no está en el CV.
 - **Pregunta al PM:** ¿se quita el correo del CV que genera Joby, o se acepta porque el estudiante lo eligió
   al generarlo (como en un CV propio)?
-
+- **Resuelto (PM, 2026-11-12; KAN-42):** se acepta: la empresa ve el CV completo desde que el estudiante
+  postula, con los datos que traiga, y Joby no lo modifica (precisión de DEC-037). El modal de postular ya no
+  promete otra cosa: «Tu CV lo ve desde que te postulas, con los datos que incluya.»

@@ -9,7 +9,8 @@ import { condicionesCambiadas, MENSAJE_CONDICIONES_CAMBIARON_AL_REACTIVAR } from
 import { faltantesParaPostular, mensajeFaltaParaPostular } from "@/lib/perfilEstudiante";
 import { AVISO_CONFIRMAR_TRAMITES_ESTADIA, CAMPO_ACEPTA_TRAMITES_ESTADIA, esVacanteEstadiaProfesional } from "@/lib/avisoEstadia";
 import { construirSnapshotPerfil, construirSnapshotVacante } from "@/lib/postulaciones/snapshot";
-import { EstatusPostulacion, RolUsuario } from "@prisma/client";
+import { AutorMensaje, EstatusPostulacion, RolUsuario } from "@prisma/client";
+import { borrarCVSiNadieLoUsa, guardarArchivoCV } from "@/lib/cv/archivoCV";
 import { encodeId } from "@/lib/utils/hash";
 import { seleccionarCandidatoService } from "@/lib/postulaciones/seleccionarCandidato";
 import { transicionesPostulacionPermitidas } from "@/lib/transicionesPostulacion";
@@ -106,14 +107,14 @@ export async function postularVacanteAction(formData: FormData) {
             }
         }
 
-        // Manejo del CV Snapshot
-        let cvSnapshotPath: string | null = null;
+        // RN-POS-05 (DEC-042): el CV con que se envía queda como referencia a `ArchivoCV`. El del perfil se
+        // reutiliza; uno subido solo para esta postulación se guarda una vez, dentro de la transacción.
+        let cvNuevo: Buffer | null = null;
 
         if (opcionCV === "perfil") {
-            if (!estudiante.cv_url) {
+            if (!estudiante.cvArchivoId) {
                 return { error: "No tienes un CV registrado en tu perfil. Por favor sube uno nuevo." };
             }
-            cvSnapshotPath = estudiante.cv_url;
         } else {
             const nuevoCV = formData.get("nuevo_cv");
             if (!nuevoCV || typeof nuevoCV === "string" || nuevoCV.size === 0) {
@@ -132,13 +133,15 @@ export async function postularVacanteAction(formData: FormData) {
                 return { error: "El archivo proporcionado no es un PDF válido." };
             }
 
-            const base64Data = buffer.toString("base64");
-            cvSnapshotPath = `data:application/pdf;base64,${base64Data}`;
+            cvNuevo = buffer;
         }
 
         const fueEdicion = await ejecutarTransaccionSeleccion(async (tx) => {
             const actor = await bloquearCuentaActor(tx, { usuarioId: usuario.id, rol: RolUsuario.ESTUDIANTE });
             if (!actor.estudiante) throw new ErrorProcesoSeleccion("No autorizado.");
+            // RN-POS-05: el estudiante, justo después de su cuenta. Sus postulaciones y los cambios de su CV se
+            // esperan entre sí, así ninguna borra el archivo que otra está por referenciar (revisión de KAN-42)
+            await tx.$queryRaw`SELECT id FROM "Estudiante" WHERE id = ${actor.estudiante.id} FOR UPDATE`;
             const vacante = await bloquearVacante(tx, vacanteId);
             if (!vacante || vacante.procesoConcluidoAt !== null || !esVisibleParaEstudiantes(vacante)) {
                 throw new ErrorProcesoSeleccion("Esta convocatoria ya no acepta postulaciones (cerrada, pausada o vencida).");
@@ -153,7 +156,7 @@ export async function postularVacanteAction(formData: FormData) {
             // RN-POS-02: otra vez, con la cuenta bloqueada, por si borró su CV mientras tanto
             const faltantesAhora = faltantesParaPostular(estudiante);
             if (faltantesAhora.length > 0) throw new ErrorProcesoSeleccion(mensajeFaltaParaPostular(faltantesAhora));
-            if (opcionCV === "perfil" && !estudiante.cv_url) throw new ErrorProcesoSeleccion("No tienes un CV registrado en tu perfil. Por favor sube uno nuevo.");
+            if (opcionCV === "perfil" && !estudiante.cvArchivoId) throw new ErrorProcesoSeleccion("No tienes un CV registrado en tu perfil. Por favor sube uno nuevo.");
             const existente = await tx.postulacion.findUnique({
                 where: { estudianteId_vacanteId: { estudianteId: estudiante.id, vacanteId } },
             });
@@ -169,8 +172,9 @@ export async function postularVacanteAction(formData: FormData) {
                 throw new ErrorProcesoSeleccion("La postulación cambió mientras la editabas. Recarga la página.");
             }
             const editableHasta = postulacion?.editableHasta ?? new Date(ahora.getTime() + CINCO_MINUTOS_MS);
+            const cvArchivoId = cvNuevo ? await guardarArchivoCV(tx, estudiante.id, cvNuevo) : estudiante.cvArchivoId;
             const snapshots = {
-                cv_url_snapshot: opcionCV === "perfil" ? estudiante.cv_url : cvSnapshotPath,
+                cvArchivoId,
                 perfil_snapshot: construirSnapshotPerfil(estudiante),
                 vacante_snapshot: construirSnapshotVacante(vacante),
             };
@@ -182,6 +186,8 @@ export async function postularVacanteAction(formData: FormData) {
                 });
                 if (actualizacion.count !== 1) throw new ErrorProcesoSeleccion("La postulación cambió mientras la editabas. Recarga la página.");
                 post = { id: postulacion.id, version: postulacion.version + 1 };
+                // Opción A del PM: el CV que la edición deja sin uso se borra
+                if (postulacion.cvArchivoId !== cvArchivoId) await borrarCVSiNadieLoUsa(tx, postulacion.cvArchivoId);
             } else {
                 post = await tx.postulacion.create({ data: {
                     estudianteId: actor.estudiante.id,
@@ -206,6 +212,7 @@ export async function postularVacanteAction(formData: FormData) {
                     mensajePublico: postulacion
                         ? "Postulación actualizada por el estudiante durante el período de gracia."
                         : "Postulación enviada por el estudiante.",
+                    autorMensaje: AutorMensaje.ESTUDIANTE,
                 }
             });
 
@@ -322,6 +329,7 @@ export async function cancelarPostulacionAction(postulacionId: number): Promise<
                     estatusAnterior: EstatusPostulacion.ENVIADA,
                     estatusNuevo: EstatusPostulacion.CANCELADA,
                     mensajePublico: "Postulación cancelada por el estudiante durante el período de gracia.",
+                    autorMensaje: AutorMensaje.ESTUDIANTE,
                 }
             });
 
@@ -421,6 +429,7 @@ export async function reactivarPostulacionAction(postulacionId: number): Promise
                     estatusAnterior: EstatusPostulacion.CANCELADA,
                     estatusNuevo: EstatusPostulacion.ENVIADA,
                     mensajePublico: "Postulación reactivada por el estudiante.",
+                    autorMensaje: AutorMensaje.ESTUDIANTE,
                 }
             });
 
@@ -520,6 +529,7 @@ export async function marcarPostulacionVistaAction(
                     estatusAnterior: EstatusPostulacion.ENVIADA,
                     estatusNuevo: EstatusPostulacion.VISTA,
                     mensajePublico: "La empresa ha visualizado el expediente del candidato.",
+                    autorMensaje: AutorMensaje.JOBY,
                 }
             });
             return { success: true, estatusActual: EstatusPostulacion.VISTA, versionActual, vacanteId: vacante.id };
@@ -566,7 +576,8 @@ export async function cambiarEstatusPostulacionAction({
         // si la empresa no escribe, Joby envía el texto predeterminado
         const escrito = typeof mensajePublico === "string" ? mensajePublico.trim() : mensajePublico ?? "";
         const predeterminado = MENSAJES_PREDETERMINADOS[nuevoEstatus];
-        const validacionMensaje = escrito === "" && predeterminado
+        const usaPredeterminado = escrito === "" && !!predeterminado;
+        const validacionMensaje = usaPredeterminado && predeterminado
             ? { ok: true as const, limpio: predeterminado }
             : validarMensajePostulacion(escrito);
         // Si no es texto, validarMensajePostulacion responde «Mensaje inválido.»
@@ -664,6 +675,8 @@ export async function cambiarEstatusPostulacionAction({
                     estatusAnterior: postulacion.estatus,
                     estatusNuevo: nuevoEstatus,
                     mensajePublico: validacionMensaje.limpio,
+                    // HZ-67: el texto predeterminado lo escribe Joby, no la empresa (PM, 2026-11-12)
+                    autorMensaje: usaPredeterminado ? AutorMensaje.JOBY : AutorMensaje.EMPRESA,
                     notaInterna: notaInternaVal ?? null,
                 }
             });

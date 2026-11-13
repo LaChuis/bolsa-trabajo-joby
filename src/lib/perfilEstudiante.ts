@@ -8,7 +8,7 @@ export type EstudianteParaProgreso = {
     bio: string | null;
     habilidades: string[];
     foto_perfil_url: string | null;
-    cv_url: string | null;
+    cvArchivoId: number | null;
     /** Modelo anterior; ya no se edita, pero sigue contando. */
     experiencias: unknown[];
     /** HZ-09: las experiencias que el estudiante agrega en `/perfil` (`ExperienciaEstudiante`). */
@@ -59,7 +59,7 @@ export function calcularProgresoEstudiante(estudiante: EstudianteParaProgreso): 
         faltantesAlerta.push(LABELS.foto.sinPct);
     }
 
-    if (estudiante.cv_url) {
+    if (estudiante.cvArchivoId) {
         progreso += 15;
     } else {
         faltantes.push(LABELS.cv.conPct);
@@ -82,7 +82,7 @@ export type EstudianteParaPostular = {
     municipio: string | null;
     bio: string | null;
     habilidades: string[];
-    cv_url: string | null;
+    cvArchivoId: number | null;
 };
 
 type RequisitoParaPostular = {
@@ -104,12 +104,12 @@ export const REQUISITOS_PARA_POSTULAR: readonly RequisitoParaPostular[] = [
     { clave: "ubicacion", etiqueta: "Estado y municipio", enFrase: "estado y municipio", cumple: (e) => Boolean(e.estado && e.municipio) },
     { clave: "bio", etiqueta: "Biografía", enFrase: "biografía", cumple: (e) => Boolean(e.bio?.trim()) },
     { clave: "habilidad", etiqueta: "Al menos una habilidad", enFrase: "al menos una habilidad", cumple: (e) => (e.habilidades?.length ?? 0) > 0 },
-    { clave: "cv", etiqueta: "CV", enFrase: "CV", cumple: (e) => Boolean(e.cv_url) },
+    { clave: "cv", etiqueta: "CV", enFrase: "CV", cumple: (e) => Boolean(e.cvArchivoId) },
 ];
 
 /** Los campos que piden los requisitos, para un `select` de Prisma. */
 export const SELECT_REQUISITOS_PARA_POSTULAR = {
-    estado: true, municipio: true, bio: true, habilidades: true, cv_url: true,
+    estado: true, municipio: true, bio: true, habilidades: true, cvArchivoId: true,
 } as const;
 
 /** RN-POS-02: los requisitos que le faltan, en el orden de la lista. */

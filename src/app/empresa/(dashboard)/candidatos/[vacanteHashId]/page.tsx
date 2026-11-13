@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { MOTIVO_BAJA_ESTUDIANTE, esCandidaturaVisibleParaEmpresa } from "@/lib/reglasPostulacion";
 import { SELECT_VISIBILIDAD_ESTUDIANTE, estudianteVisible } from "@/lib/cuentas/visibilidad";
 import { decodeId } from "@/lib/utils/hash";
+import { resumenCandidato } from "@/lib/postulaciones/snapshot";
 import { notFound, redirect } from "next/navigation";
 import { ChevronLeft, Calendar } from "lucide-react";
 import Link from "next/link";
@@ -41,7 +42,7 @@ export default async function CandidatosVacantePage({ params }: { params: Promis
                     canceladaAt: true,
                     motivoResolucion: true,
                     primeraVistaAt: true,
-                    cv_url_snapshot: true,
+                    // Solo en el servidor: a la tabla llega su resumen (RN-POS-05)
                     perfil_snapshot: true,
                     estudiante: {
                         select: { id: true, nombre: true, apellidoPaterno: true, matricula: true, ...SELECT_VISIBILIDAD_ESTUDIANTE },
@@ -64,8 +65,9 @@ export default async function CandidatosVacantePage({ params }: { params: Promis
 
     // RN-GEN-05: la postulación de un estudiante que ya no se muestra queda con su estatus, pero sin
     // nombre, matrícula, expediente ni CV ("Usuario no disponible"). RN-CTA-12: si su cuenta ya se borró,
-    // llega sin estudiante ("Estudiante dado de baja").
-    const candidatos = postulacionesVisibles.map(({ estudiante, motivoResolucion, ...postulacion }) => {
+    // llega sin estudiante ("Estudiante dado de baja"). RN-POS-05 (HZ-58): de la copia solo viaja lo que la
+    // tabla muestra; el CV se abre en el expediente.
+    const candidatos = postulacionesVisibles.map(({ estudiante, motivoResolucion, perfil_snapshot, ...postulacion }) => {
         const porBaja = postulacion.estatus === "CANCELADA" && motivoResolucion === MOTIVO_BAJA_ESTUDIANTE;
         return estudiante && estudianteVisible(estudiante)
             ? {
@@ -73,6 +75,7 @@ export default async function CandidatosVacantePage({ params }: { params: Promis
                 disponible: true,
                 dadoDeBaja: false,
                 canceladaPorBaja: porBaja,
+                resumen: resumenCandidato(perfil_snapshot),
                 estudiante: {
                     id: estudiante.id, nombre: estudiante.nombre,
                     apellidoPaterno: estudiante.apellidoPaterno, matricula: estudiante.matricula,
@@ -83,8 +86,7 @@ export default async function CandidatosVacantePage({ params }: { params: Promis
                 disponible: false,
                 dadoDeBaja: !estudiante,
                 canceladaPorBaja: porBaja,
-                perfil_snapshot: null,
-                cv_url_snapshot: null,
+                resumen: null,
                 estudiante: null,
             };
     });

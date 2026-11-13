@@ -55,6 +55,7 @@ describe("ModalPostulacion (HZ-101)", () => {
 describe("ModalPostulacion: datos de contacto (RN-POS-15)", () => {
     it("RN-POS-15 avisa que, si la empresa lo selecciona, verá su correo y su teléfono", () => {
         render(<ModalPostulacion {...props} tipoContrato="TIEMPO_COMPLETO" />);
-        expect(screen.getByText("Si la empresa te selecciona, verá tu correo y tu teléfono")).toBeInTheDocument();
+        // HZ-103: no promete que el CV llegue sin datos de contacto
+        expect(screen.getByText("Si la empresa te selecciona, verá tu correo y tu teléfono. Tu CV lo ve desde que te postulas, con los datos que incluya.")).toBeInTheDocument();
     });
 });

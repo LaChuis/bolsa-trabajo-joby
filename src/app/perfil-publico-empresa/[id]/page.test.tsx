@@ -189,7 +189,7 @@ describe("/perfil-publico-empresa/[id]", () => {
                 id: USUARIO_ESTUDIANTE_ID,
                 rol: RolUsuario.ESTUDIANTE,
                 estudiante: {
-                    id: ESTUDIANTE_ID, cv_url: "/cv.pdf", estado: "Quintana Roo", municipio: "Othón P. Blanco",
+                    id: ESTUDIANTE_ID, cvArchivoId: 55, estado: "Quintana Roo", municipio: "Othón P. Blanco",
                     bio: "Estudiante", habilidades: ["React"], foto_perfil_url: null,
                 },
             });
@@ -232,7 +232,7 @@ describe("/perfil-publico-empresa/[id]", () => {
         it("RN-POS-02 pasa al botón solo lo que falta, para el aviso «Perfil Incompleto»", async () => {
             mocks.findUsuario.mockResolvedValue({
                 id: USUARIO_ESTUDIANTE_ID, rol: RolUsuario.ESTUDIANTE,
-                estudiante: { id: ESTUDIANTE_ID, cv_url: null, estado: "Quintana Roo", municipio: "Othón P. Blanco", bio: null, habilidades: ["React"], perfil_completado_at: new Date() },
+                estudiante: { id: ESTUDIANTE_ID, cvArchivoId: null, estado: "Quintana Roo", municipio: "Othón P. Blanco", bio: null, habilidades: ["React"], perfil_completado_at: new Date() },
             });
             mocks.findPostulacion.mockResolvedValue(null);
 

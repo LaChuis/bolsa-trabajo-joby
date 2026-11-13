@@ -78,6 +78,8 @@ describe("responderPendientesAlCerrar (RN-VAC-06, RN-POS-10, DEC-067)", () => {
         expect(filas(mocks.eventos)[0]).toMatchObject({
             postulacionId: 11, tipo: "RECHAZADA", actorRol: "EMPRESA", actorId: 30, estatusNuevo: "RECHAZADA", createdAt: ahora,
             mensajePublico: "Convocatoria concluida: La empresa dio por concluido el proceso de selección. Tu candidatura no fue seleccionada.",
+            // HZ-67: el texto del cierre es de Joby, aunque lo pida la empresa
+            autorMensaje: "JOBY",
         });
         expect(filas(mocks.notificaciones)).toEqual([expect.objectContaining({
             usuarioId: 211, titulo: "Proceso de selección concluido por la empresa", enlace: "/mis-postulaciones",

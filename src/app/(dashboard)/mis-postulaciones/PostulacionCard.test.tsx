@@ -15,15 +15,22 @@ vi.mock("@/components/ModalDetalleSnapshot", () => ({ default: () => null }));
 vi.mock("@/components/ModalDetalleVacante", () => ({ default: () => null }));
 
 import PostulacionCard from "./PostulacionCard";
+import type { TarjetaPostulacion } from "@/lib/postulaciones/misPostulaciones";
 
-function postulacion(tipo_contrato: string) {
+function postulacion(tipo_contrato: string, extra: Partial<TarjetaPostulacion> = {}): TarjetaPostulacion {
     const ahora = Date.now();
     return {
         id: 5, vacanteId: 3, estatus: "ENVIADA", motivoResolucion: null,
         createdAt: new Date(ahora - 60_000), editableHasta: new Date(ahora + 4 * 60_000),
-        asignacionPlaza: null, solicitudesContacto: [], eventos: [],
-        vacante: { id: 3, titulo: "Estadía en soporte", tipo_contrato, estatus: "ABIERTA", empresa: { nombre_comercial: "Empresa Uno", logo_url: null } },
-    };
+        vacante: {
+            id: 3, empresaId: 4, titulo: "Estadía en soporte", estatus: "ABIERTA", descripcion: "", tipo_contrato,
+            modalidad: "PRESENCIAL", horario: null, estado: null, municipio: null, sueldo_min: null, sueldo_max: null,
+            habilidades_req: [], idiomas_req: [], createdAt: new Date(ahora - 86_400_000),
+            empresa: { id: 4, nombre_comercial: "Empresa Uno", logo_url: null, disponible: true },
+        },
+        tieneInvitacionChat: false, mensaje: null, envio: { bio: null, habilidades: [], idiomas: [], urlCV: null },
+        ...extra,
+    } as TarjetaPostulacion;
 }
 
 describe("PostulacionCard: editar dentro de la gracia (RN-POS-16, HZ-85)", () => {
@@ -40,15 +47,36 @@ describe("PostulacionCard: editar dentro de la gracia (RN-POS-16, HZ-85)", () =>
 });
 
 describe("PostulacionCard: Seleccionada es el final (RN-POS-08, RN-POS-09)", () => {
-    it("RN-POS-08 una postulación seleccionada no muestra reserva, ni Confirmar Plaza ni Declinar, aunque quede una asignación antigua", () => {
-        const seleccionada = {
-            ...postulacion("TIEMPO_COMPLETO"), estatus: "ACEPTADA", editableHasta: new Date(Date.now() - 60_000),
-            asignacionPlaza: { id: 1, version: 1, estatus: "RESERVADA", expiraAt: new Date(Date.now() + 86_400_000) },
-        };
+    it("RN-POS-08 una postulación seleccionada no muestra reserva, ni Confirmar Plaza ni Declinar", () => {
+        const seleccionada = postulacion("TIEMPO_COMPLETO", { estatus: "ACEPTADA", editableHasta: new Date(Date.now() - 60_000) });
         render(<PostulacionCard postulacion={seleccionada} />);
         expect(screen.getByText("Seleccionada")).toBeInTheDocument();
         for (const texto of [/oferta de plaza/i, /Confirmar Plaza/, /Declinar/, /Plaza Confirmada/, /Reserva Vencida/]) {
             expect(screen.queryByText(texto)).not.toBeInTheDocument();
         }
+    });
+});
+
+describe("PostulacionCard: quién escribió el mensaje (HZ-67)", () => {
+    const decidida = (mensaje: TarjetaPostulacion["mensaje"]) =>
+        postulacion("TIEMPO_COMPLETO", { estatus: "RECHAZADA", editableHasta: new Date(Date.now() - 60_000), mensaje });
+
+    it("HZ-67 lo que escribió la empresa va como «Mensaje de la empresa»", () => {
+        render(<PostulacionCard postulacion={decidida({ texto: "Buscamos inglés avanzado", etiqueta: "Mensaje de la empresa", deJoby: false })} />);
+        expect(screen.getByText("Mensaje de la empresa")).toBeInTheDocument();
+        expect(screen.getByText("Buscamos inglés avanzado")).toBeInTheDocument();
+        expect(screen.queryByText("Aviso de Joby")).not.toBeInTheDocument();
+    });
+
+    it("HZ-67 un texto automático va como «Aviso de Joby», no como mensaje de la empresa", () => {
+        render(<PostulacionCard postulacion={decidida({ texto: "La convocatoria terminó sin una respuesta de la empresa. Te invitamos a seguir postulando", etiqueta: "Aviso de Joby", deJoby: true })} />);
+        expect(screen.getByText("Aviso de Joby")).toBeInTheDocument();
+        expect(screen.queryByText("Mensaje de la empresa")).not.toBeInTheDocument();
+    });
+
+    it("HZ-67 sin mensaje de la empresa ni de Joby no hay recuadro", () => {
+        render(<PostulacionCard postulacion={decidida(null)} />);
+        expect(screen.queryByText("Mensaje de la empresa")).not.toBeInTheDocument();
+        expect(screen.queryByText("Aviso de Joby")).not.toBeInTheDocument();
     });
 });

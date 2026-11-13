@@ -221,8 +221,13 @@ suite("Phase2/Phase3 PostgreSQL real: locks, CAS, worker and outbox", () => {
                     matricula: `${runtime.runKey}_${users.length}`, habilidades: ["TypeScript"], idiomas: [], tipos_contrato: ["ESTADIA"],
                     // RN-POS-02: lo básico para postular (estado y municipio, biografía, una habilidad y CV)
                     estado: "Quintana Roo", municipio: "Othón P. Blanco", bio: "Artificial test student",
-                    perfil_completado_at: new Date(), cv_url: "https://example.test/artificial.pdf" } },
+                    perfil_completado_at: new Date() } },
             }, include: { estudiante: true } });
+            // RN-POS-05 (DEC-042): el CV del perfil es un archivo de ArchivoCV
+            const cv = await prisma.archivoCV.create({ data: {
+                estudianteId: student.estudiante!.id, hash: "0".repeat(64), contenido: new Uint8Array(Buffer.from("%PDF-1.4 artificial")), tamano: 19,
+            } });
+            await prisma.estudiante.update({ where: { id: student.estudiante!.id }, data: { cvArchivoId: cv.id } });
             users.push(student.id);
             students.push(student);
             posts.push(await prisma.postulacion.create({ data: { estudianteId: student.estudiante!.id, vacanteId: vacancy.id, editableHasta: new Date(Date.now() - 60000) } }));

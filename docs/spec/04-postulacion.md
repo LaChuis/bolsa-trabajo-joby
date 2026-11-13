@@ -140,12 +140,14 @@ permite confirmarla (HZ-33).
 ### 1.5 Lo que ve el estudiante — `src/app/(dashboard)/mis-postulaciones`
 - Pestañas Todas, En Proceso, Seleccionadas, No seleccionadas y Canceladas; historial de eventos. Desde
   KAN-41 ya no hay banner de reserva ni botones de «Confirmar Plaza» o «Declinar».
-- Las `RECHAZADA` y `CANCELADA` desaparecen por completo a los 30 días (D-06), solo en web y filtrando
-  después de la consulta: los conteos incluyen las ocultas y una página puede salir vacía (HZ-15). La API
-  móvil devuelve todo. Decidido (DEC-041): salen de "Todas", pero siguen en su pestaña (RN-POS-14).
-- La tarjeta "Mensaje de la empresa" también muestra textos del sistema y del propio estudiante (HZ-67).
-- ⚠️ Recibe en el navegador la nota interna de la empresa, datos privados de la empresa y los CVs
-  completos de sus postulaciones (HZ-04, HZ-16).
+- **Desde KAN-42** (RN-POS-14): «Todas» deja fuera las `RECHAZADA` y `CANCELADA` con más de 30 días de
+  terminadas, que siguen en sus pestañas. El filtro va en la consulta (`misPostulaciones.ts`), así los conteos
+  y «Cargar más postulaciones» coinciden con lo que se ve. La API móvil sigue devolviendo todo.
+- **Desde KAN-42** (HZ-67): la tarjeta dice quién escribió el mensaje: «Mensaje de la empresa» o «Aviso de Joby»
+  (DEC-083). Lo que hizo el propio estudiante y el «Vista» no se muestran como mensaje.
+- **Desde KAN-42** (RN-POS-12, RN-POS-05): a cada tarjeta llega solo lo que muestra. Sin notas internas, sin
+  datos privados de la empresa, sin el CV y sin la copia completa del perfil. «Ver mi envío» abre el CV por su
+  dirección.
 
 ### 1.6 Contacto entre la empresa y el estudiante
 - **Desde KAN-41** (RN-POS-15): del candidato seleccionado, el expediente muestra a la empresa una sección
@@ -155,19 +157,26 @@ permite confirmarla (HZ-33).
   matrícula.
 - El teléfono es un campo opcional del paso 1 de «Editar perfil» («Teléfono de contacto»), con formato
   abierto: un `+` opcional y de 7 a 15 dígitos, para alumnos de México y de Belice (PM, 2026-11-09). El modal
-  de postular avisa «Si la empresa te selecciona, verá tu correo y tu teléfono».
+  de postular avisa «Si la empresa te selecciona, verá tu correo y tu teléfono. Tu CV lo ve desde que te
+  postulas, con los datos que incluya.» (la segunda frase, desde KAN-42; HZ-103).
+- La empresa ve el CV completo desde que el estudiante postula, con los datos que traiga; Joby no lo
+  modifica, tampoco el que genera, que lleva el correo de la cuenta (HZ-103, PM 2026-11-12).
 - El chat sigue aparte: "Invitar a Conversar" desde el expediente (`ExpedienteDecisionBar.tsx`), que el
   estudiante debe aceptar. Seleccionar ya no envía invitación. El chat no tiene moderación ni reportes, y
   sus documentos se guardan en la base.
 
-### 1.7 Copia del perfil y del CV — `src/lib/postulaciones/snapshot.ts`, `postulaciones.ts:105-168`
+### 1.7 Copia del perfil y del CV — `src/lib/postulaciones/snapshot.ts`, `src/lib/cv/archivoCV.ts`
 - `perfil_snapshot` (JSON): identidad (nombre, matrícula, carrera, ubicación), biografía, habilidades,
   idiomas, experiencia, proyectos, educación y enlaces.
-- `cv_url_snapshot`: el PDF completo en base64 (hasta 5 MB, un tercio más al codificarlo) **dentro de
-  la base**, copiado en cada postulación (HZ-16). No hay servicio de archivos.
-- `vacante_snapshot`: condiciones de la vacante; ninguna pantalla lo muestra (HZ-62).
-- La lista de candidatos y "Mis postulaciones" envían esos PDF al navegador aunque no los muestren
-  (HZ-58, HZ-16).
+- **Desde KAN-42** (DEC-042): cada PDF de CV es una fila de `ArchivoCV`, una vez por estudiante y contenido
+  (sha256). `Estudiante.cvArchivoId` es el CV del perfil y `Postulacion.cvArchivoId`, el que se envió. El
+  archivo que ya nada usa se borra en la misma operación que lo dejó sin uso (PM, 2026-11-12). Sigue en la
+  base; no hay servicio de archivos.
+- El PDF se abre por `/api/cv/postulacion/[id]` (la empresa de la vacante con las reglas del expediente, el
+  estudiante o un admin; para los demás, «no encontrado») y `/api/cv/perfil` (su dueño). La regla es la de
+  `accesoPostulacion.ts`, la misma del expediente. El perfil público `/p` lo incrusta como antes, hasta KAN-39.
+- `vacante_snapshot`: condiciones de la vacante; ninguna pantalla lo muestra. Desde KAN-40 las condiciones no
+  cambian con postulantes, así que «Detalles» muestra lo que el estudiante aceptó (HZ-62).
 
 ## 2. Reglas
 
@@ -197,8 +206,9 @@ Decisión: 🟢 Aprobada (DEC-038) · Código: ✅ Cumple (desde KAN-54 el botó
 Durante ese tiempo la empresa no la ve. Después no puede retirarse.
 
 ### RN-POS-05 · La empresa ve la postulación tal como se envió (copia del perfil y del CV)
-Decisión: 🟢 Aprobada (D-06, DEC-042) · Código: 🟠 La copia existe, pero el PDF se duplica en cada postulación y viaja al navegador (HZ-16, HZ-58)
+Decisión: 🟢 Aprobada (D-06, DEC-042) · Código: ✅ Cumple (KAN-42: `ArchivoCV`, `/api/cv/postulacion/[id]`, listas sin el PDF ni la copia completa)
 - Cada archivo de CV se guarda una sola vez en la base y las postulaciones lo referencian.
+- El archivo que ya nada usa, ni el perfil ni ninguna postulación, se borra (PM, 2026-11-12).
 - Las listas no envían el CV; se abre por una dirección que revisa permisos (empresa de esa postulación,
   el estudiante o un admin).
 
@@ -248,7 +258,7 @@ Decisión: 🟢 Aprobada (DEC-030, DEC-040) · Código: ✅ Cumple (KAN-41: `tex
 - Máximo 1000 caracteres. El formulario marca cuándo es obligatorio.
 
 ### RN-POS-12 · El estudiante nunca ve las notas internas ni datos privados de la empresa
-Decisión: 🟢 Aprobada (DEC-073) · Código: ❌ No cumple (HZ-04)
+Decisión: 🟢 Aprobada (DEC-073) · Código: ✅ Cumple (KAN-42: «Mis postulaciones» lee solo lo que muestra cada tarjeta, `misPostulaciones.ts`; HZ-04)
 
 ### RN-POS-13 · Seleccionar a un candidato no depende del chat ni de la comunidad
 Decisión: 🟢 Aprobada (DEC-037; el chat sigue aparte como hoy y se define después, DEC-058) · Código: ✅ Cumple (KAN-41)
@@ -256,20 +266,23 @@ Seleccionar no crea invitaciones de chat ni perfiles de comunidad; una falla de 
 revierte la selección.
 
 ### RN-POS-14 · Las postulaciones terminadas salen de "Todas" a los 30 días, pero siguen en su pestaña
-Decisión: 🟢 Aprobada (DEC-041, modifica D-06) · Código: 🟠 Hoy desaparecen por completo, solo en web, y los conteos no coinciden (HZ-15)
+Decisión: 🟢 Aprobada (DEC-041, modifica D-06) · Código: ✅ Cumple en web (KAN-42: filtro en la consulta, `filtroPestanaPostulaciones`; HZ-15). La API móvil devuelve todas
 - "No seleccionadas" y "Canceladas" con más de 30 días no aparecen en "Todas", pero sí en sus pestañas.
 - El filtro se aplica en la consulta, así los conteos y "Cargar más" coinciden.
 
 ### RN-POS-15 · Al seleccionar, la empresa ve el correo y el teléfono del estudiante
-Decisión: 🟢 Aprobada (DEC-037) · Código: ✅ Cumple (KAN-41: `Estudiante.telefono`, `contactoSeleccionado.ts`, expediente y modal de postular; solo empresa aprobada hasta el ticket 12. Salvedad: el CV que genera Joby lleva el correo, HZ-103 ❓)
+Decisión: 🟢 Aprobada (DEC-037) · Código: ✅ Cumple (KAN-41: `Estudiante.telefono`, `contactoSeleccionado.ts`, expediente y modal de postular; solo empresa aprobada hasta el ticket 12. KAN-42: aviso del modal por HZ-103)
 - **Dado** un candidato seleccionado
 - **Entonces** su expediente muestra a la empresa el correo de su cuenta y, si lo registró, su teléfono
 - Antes de seleccionar no los ve.
 - El teléfono es un campo opcional nuevo del perfil del estudiante: en el paso 1 de «Editar perfil», con formato
   abierto (un `+` opcional y de 7 a 15 dígitos; México y Belice, PM 2026-11-09).
-- El modal de postular avisa: "Si la empresa te selecciona, verá tu correo y tu teléfono".
+- El modal de postular avisa: "Si la empresa te selecciona, verá tu correo y tu teléfono". Desde KAN-42 agrega
+  «Tu CV lo ve desde que te postulas, con los datos que incluya.» (provisional).
 - Si la cuenta del estudiante está dada de baja o desactivada, la empresa deja de verlos (DEC-037,
   DEC-069).
+- El CV no cambia esta regla: la empresa lo ve completo desde que el estudiante postula, con los datos que
+  traiga, y Joby no lo modifica, tampoco el que genera (HZ-103, precisión de DEC-037 del 2026-11-12).
 
 ### RN-POS-16 · En vacantes de estadía se avisa de los trámites en Vinculación antes de postular (D-03)
 Decisión: 🟢 Aprobada (DEC-044) · Código: ✅ Cumple (KAN-51: lo revisan la acción y la app, el modal de edición lo muestra y «Acerca de» ya no contradice D-03)

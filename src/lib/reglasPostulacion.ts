@@ -1,22 +1,7 @@
 import { EstatusPostulacion } from "@prisma/client";
 
+/** RN-POS-14 (DEC-041): días que una postulación terminada sigue en «Todas»; el filtro está en `misPostulaciones.ts`. */
 export const DIAS_VISIBLES_ESTADO_TERMINAL = 30;
-
-const DIAS_DESDE_CREACION = (fecha: Date, ahora: Date) =>
-    (ahora.getTime() - fecha.getTime()) / (1000 * 60 * 60 * 24);
-
-export const postulacionesVisibles = (postulacion: {
-    estatus: EstatusPostulacion;
-    canceladaAt: Date | null;
-    resueltaAt: Date | null;
-    createdAt: Date;
-}, ahora: Date = new Date()): boolean => {
-    if (postulacion.estatus !== EstatusPostulacion.CANCELADA && postulacion.estatus !== EstatusPostulacion.RECHAZADA) {
-        return true;
-    }
-    const fechaCierre = postulacion.canceladaAt ?? postulacion.resueltaAt ?? postulacion.createdAt;
-    return DIAS_DESDE_CREACION(fechaCierre, ahora) <= DIAS_VISIBLES_ESTADO_TERMINAL;
-};
 
 /** RN-CTA-12 (DEC-009): motivo de las postulaciones que se cancelaron porque el estudiante se dio de baja. */
 export const MOTIVO_BAJA_ESTUDIANTE = "BAJA_ESTUDIANTE";

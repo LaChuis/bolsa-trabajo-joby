@@ -27,7 +27,7 @@ describe("GestionCV con el interruptor del CV con IA", () => {
     });
 
     it("RN-GEN-02 con CV y con la IA apagada oculta Importar datos desde CV y deja el Magic Resume", () => {
-        render(<GestionCV cvUrl="/uploads/cv.pdf" cvIaDisponible={false} />);
+        render(<GestionCV cvUrl="/api/cv/perfil" cvIaDisponible={false} />);
 
         expect(screen.queryByRole("button", { name: /Importar datos desde CV/ })).not.toBeInTheDocument();
         expect(screen.getByRole("button", { name: /Generar Magic Resume/ })).toBeInTheDocument();
@@ -51,7 +51,7 @@ describe("GestionCV con el interruptor del CV con IA", () => {
         expect(screen.getByText("Modal de importar")).toBeInTheDocument();
         unmount();
 
-        render(<GestionCV cvUrl="/uploads/cv.pdf" cvIaDisponible />);
+        render(<GestionCV cvUrl="/api/cv/perfil" cvIaDisponible />);
         expect(screen.getByRole("button", { name: /Importar datos desde CV/ })).toBeInTheDocument();
     });
 
@@ -62,5 +62,16 @@ describe("GestionCV con el interruptor del CV con IA", () => {
         await user.click(screen.getByRole("button", { name: /Generar Magic Resume con mis datos/ }));
 
         expect(screen.getByText("Builder con asistente")).toBeInTheDocument();
+    });
+});
+
+describe("GestionCV abre el CV por su dirección (RN-POS-05)", () => {
+    it("RN-POS-05 Ver PDF abre la dirección del CV del perfil en otra pestaña", async () => {
+        const abrir = vi.spyOn(window, "open").mockReturnValue(null);
+        const user = userEvent.setup();
+        render(<GestionCV cvUrl="/api/cv/perfil" cvIaDisponible={false} />);
+        await user.click(screen.getByRole("button", { name: /Ver PDF/ }));
+        expect(abrir).toHaveBeenCalledWith("/api/cv/perfil", "_blank", "noopener,noreferrer");
+        abrir.mockRestore();
     });
 });

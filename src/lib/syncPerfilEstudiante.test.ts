@@ -15,7 +15,7 @@ import { marcarPerfilCompletoSiAplica, obtenerEstudianteYSincronizarHito } from 
 // Perfil al 100 % con la experiencia agregada en /perfil (HZ-09) y sin la fecha de «perfil completado»
 const alCien = {
     id: 42, estado: "Quintana Roo", municipio: "Othón P. Blanco", bio: "Hola", habilidades: ["React"],
-    foto_perfil_url: "/foto.png", cv_url: "/cv.pdf", perfil_completado_at: null,
+    foto_perfil_url: "/foto.png", cvArchivoId: 55, perfil_completado_at: null,
     experiencias: [], experienciasAcreditadas: [{ id: 1 }], proyectos: [],
 };
 

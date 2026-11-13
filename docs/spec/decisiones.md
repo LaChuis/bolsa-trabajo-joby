@@ -561,7 +561,7 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 - **Reglas afectadas:** RN-VAC-03.
 
 ### DEC-037 · Al seleccionar, la empresa ve el correo y el teléfono del estudiante; no se abre chat
-- **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Vigente (precisada por DEC-069)
+- **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Vigente (precisada por DEC-069 y el 2026-11-12)
 - **Pregunta:** P-POS-07
 - **Decisión:**
   - Al seleccionar a un candidato, su expediente muestra a la empresa el correo de la cuenta del
@@ -582,6 +582,11 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
   guiones o paréntesis. El título del aviso de selección en la campana es provisional.
 - **Alternativas descartadas:** solo correo; mantener la invitación de chat automática (el estudiante
   debe aceptarla, el chat no tiene moderación y su falla revierte la selección).
+- **Precisión (PM, 2026-11-12, HZ-103):** la empresa ve el CV completo desde que el estudiante postula, con los
+  datos que traiga, como en LinkedIn, Indeed u OCC. Joby no modifica el CV, tampoco el que genera, que lleva el
+  correo de la cuenta. Lo que espera a la selección es el contacto que agrega Joby: el correo de la cuenta y el
+  teléfono del perfil. El modal de postular lo dice: «Si la empresa te selecciona, verá tu correo y tu teléfono.
+  Tu CV lo ve desde que te postulas, con los datos que incluya.» (la segunda frase, provisional, KAN-42).
 - **Reglas afectadas:** RN-POS-13, RN-POS-15. Corrige HZ-23 y HZ-64.
 - **Detalle (2026-10-21):** al borrarse la cuenta (DEC-010), la copia de la postulación tampoco
   conserva el correo ni el teléfono, igual que el nombre y el CV (DEC-009). Con la cuenta dada de baja o
@@ -643,7 +648,7 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 - **Reglas afectadas:** RN-POS-14. Corrige HZ-15.
 
 ### DEC-042 · Se mantiene la copia del perfil y del CV; cada CV se guarda una sola vez
-- **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Vigente (precisada por DEC-059)
+- **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Vigente (precisada por DEC-059 y el 2026-11-12); implementada en KAN-42
 - **Pregunta:** P-POS-08
 - **Decisión:**
   - Cada postulación conserva la copia del perfil y del CV con que se envió (D-06); la empresa ve eso
@@ -658,6 +663,11 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
   30 días; el plan gratuito de Neon (que sugiere la configuración del repo, sin confirmar en
   producción) da de 0.5 a 1 GB, y hoy un estudiante que postula a 10 vacantes guarda su CV 10 veces.
 - **Alternativas descartadas:** servicio de archivos; como hoy; sin copia (perfil actual).
+- **Precisión (PM, 2026-11-12, KAN-42):**
+  - El CV del perfil también es un archivo; el mismo PDF del mismo estudiante se guarda una vez.
+  - El archivo que ya nada usa, ni el perfil ni ninguna postulación, se borra en la misma operación que lo dejó
+    sin uso (opción A): al cambiar o quitar el CV del perfil, o al editar la postulación con otro CV. Nadie podía
+    abrirlo y ocupa espacio. Nunca se quita la referencia de una postulación.
 - **Reglas afectadas:** RN-POS-05. Corrige HZ-16 y HZ-58.
 
 ### DEC-043 · No hay límite de postulaciones por estudiante
@@ -1319,6 +1329,24 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 - **Alternativas descartadas:** un aviso que muestra la matrícula para confirmarla (es fácil aceptarlo
   sin leer); que egresar sea definitivo.
 - **Reglas afectadas:** RN-CTA-20, RN-CTA-21.
+
+### DEC-083 · La tarjeta del estudiante separa el «Mensaje de la empresa» del «Aviso de Joby»
+- **Fecha:** 2026-11-12 · **Decidió:** PM · **Estado:** Vigente
+- **Pregunta:** — (fila 17 de «Detalles por definir», KAN-42; HZ-67)
+- **Decisión:**
+  - «Mensaje de la empresa» solo cuando la empresa escribió el mensaje.
+  - Los textos automáticos llevan «Aviso de Joby»: los cierres, el vencimiento a los 30 días y el texto
+    predeterminado cuando la empresa decide sin escribir (RN-POS-11).
+  - Lo que hizo el propio estudiante (enviar, editar, cancelar, reactivar) y el «Vista» no se muestran como
+    mensaje: ya lo dice el estado de la tarjeta.
+  - El historial guarda quién escribió cada mensaje (`PostulacionEvento.autorMensaje`).
+- **Motivo:** es el patrón de LinkedIn, Indeed y Handshake: el estado lo pone la plataforma y los mensajes de una
+  persona llevan su autor. Si el predeterminado dijera «de la empresa», el estudiante creería que alguien le
+  escribió personalmente; el cierre a los 30 días se contradecía («Mensaje de la empresa» encima de «terminó sin
+  una respuesta de la empresa»).
+- **Alternativas descartadas:** el predeterminado como «Mensaje de la empresa»; distinguir comparando los textos
+  (cambian y algunos llevan el título de la vacante).
+- **Reglas afectadas:** RN-POS-11, RN-POS-12. Completa DEC-031 (el cierre lo firma Joby) y corrige HZ-67.
 
 ## Acuerdos heredados por ratificar
 

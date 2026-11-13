@@ -27,7 +27,7 @@ describe("página del paso 3 con el interruptor del CV con IA", () => {
         getSessionMock.mockResolvedValue({ userId: 7 });
         prismaMock.user.findUnique.mockResolvedValue({
             id: 7,
-            estudiante: { enlaces: null, cv_url: null, carrera: { nombre: "Contaduría" } },
+            estudiante: { enlaces: null, cvArchivoId: null, carrera: { nombre: "Contaduría" } },
         });
     });
 

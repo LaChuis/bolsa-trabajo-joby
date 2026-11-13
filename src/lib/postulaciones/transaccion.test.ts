@@ -56,7 +56,7 @@ const vacante: NonNullable<Awaited<ReturnType<typeof bloquearVacante>>> = {
 const postulacion: Postulacion = {
     id: 30, vacanteId: 10, estudianteId: 40, estatus: "ACEPTADA", editableHasta: ahora,
     version: 1, primeraVistaAt: ahora, resueltaAt: ahora, canceladaAt: null,
-    cv_url_snapshot: null, perfil_snapshot: null, vacante_snapshot: null,
+    cvArchivoId: null, perfil_snapshot: null, vacante_snapshot: null,
     motivoResolucion: null, createdAt: ahora, updatedAt: ahora,
 };
 const asignacion: AsignacionPlaza = {

@@ -240,7 +240,7 @@ export default async function EmpresaPublicPage({ params, searchParams }: Params
         }
 
         if (usuarioInfo?.estudiante) {
-            tieneCVPerfil = !!usuarioInfo.estudiante.cv_url;
+            tieneCVPerfil = !!usuarioInfo.estudiante.cvArchivoId;
             // RN-POS-02: lo básico del perfil actual; el aviso «Perfil Incompleto» enumera lo que falta
             faltantesPerfil = faltantesParaPostular(usuarioInfo.estudiante).map((f) => f.etiqueta);
             esPerfilCompleto = faltantesPerfil.length === 0;

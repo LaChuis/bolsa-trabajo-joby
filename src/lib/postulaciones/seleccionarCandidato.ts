@@ -1,5 +1,5 @@
 import { getUsuarioAutenticado } from "@/lib/auth/requireUser";
-import { EstatusPostulacion, RolUsuario } from "@prisma/client";
+import { AutorMensaje, EstatusPostulacion, RolUsuario } from "@prisma/client";
 import { bloquearCuentaActor, bloquearPostulacion, ejecutarTransaccionSeleccion, ErrorProcesoSeleccion } from "./transaccion";
 import { AVISO_CUENTA_NO_DISPONIBLE } from "@/lib/cuentas/visibilidad";
 import { validarMensajePostulacion } from "@/lib/reglasPostulacion";
@@ -162,6 +162,7 @@ export async function seleccionarCandidatoService(
                     estatusAnterior: postulacion.estatus,
                     estatusNuevo: EstatusPostulacion.ACEPTADA,
                     mensajePublico: mensaje.limpio,
+                    autorMensaje: AutorMensaje.EMPRESA,
                     notaInterna: input.notaInterna || null
                 }
             });

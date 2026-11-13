@@ -9,8 +9,7 @@ import ModalCambiarEstatusCandidato from "./ModalCambiarEstatusCandidato";
 import { useRouter } from "next/navigation";
 import { EstatusPostulacion } from "@prisma/client";
 import { ETIQUETA_ESTATUS_POSTULACION } from "@/lib/vacanteEstatus";
-import type { Prisma } from "@prisma/client";
-import { leerSnapshotPerfil } from "@/lib/postulaciones/snapshot";
+import type { ResumenCandidato } from "@/lib/postulaciones/snapshot";
 import { formatearInstante } from "@/lib/fechasChetumal";
 import { ESTUDIANTE_DADO_DE_BAJA, USUARIO_NO_DISPONIBLE } from "@/lib/cuentas/visibilidad";
 
@@ -20,8 +19,8 @@ interface CandidatoItem {
     version: number;
     createdAt: Date | string;
     primeraVistaAt: Date | string | null;
-    cv_url_snapshot: string | null;
-    perfil_snapshot: Prisma.JsonValue;
+    /** RN-POS-05 (HZ-58): solo lo que la tabla muestra de la copia; ni el CV ni la copia completa. */
+    resumen: ResumenCandidato | null;
     /** RN-GEN-05: false si la cuenta del estudiante ya no se muestra; llega sin expediente. */
     disponible: boolean;
     /** RN-CTA-12: la cuenta del estudiante ya se borró; la postulación se conserva sin datos personales. */
@@ -48,9 +47,7 @@ interface TablaCandidatosClientProps {
 function nombreCandidato(c: CandidatoItem): string {
     if (c.dadoDeBaja) return ESTUDIANTE_DADO_DE_BAJA;
     if (!c.disponible) return USUARIO_NO_DISPONIBLE;
-    const snap = leerSnapshotPerfil(c.perfil_snapshot);
-    const identidad = snap && "version" in snap ? snap.identidad : null;
-    return identidad ? `${identidad.nombre} ${identidad.apellidoPaterno}` : "Candidato";
+    return c.resumen?.nombre ?? "Candidato";
 }
 
 export default function TablaCandidatosClient({
@@ -144,10 +141,9 @@ export default function TablaCandidatosClient({
                             </thead>
                             <tbody className="divide-y divide-slate-100 text-xs">
                                 {candidatosFiltrados.map((c) => {
-                                    const snap = leerSnapshotPerfil(c.perfil_snapshot);
                                     const nombreCompleto = nombreCandidato(c);
-                                    const habilidades = snap?.habilidades ?? [];
-                                    const bio = snap?.bio || "Sin biografía capturada.";
+                                    const habilidades = c.resumen?.habilidades ?? [];
+                                    const bio = c.resumen?.bio || "Sin biografía capturada.";
 
                                     return (
                                         <tr key={c.id} className="hover:bg-slate-50/50 transition-colors">
