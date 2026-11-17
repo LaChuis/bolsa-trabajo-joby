@@ -39,12 +39,13 @@ retirarVacanteAction(vacanteId, motivo)
   sesión → motivo (1 a 500 caracteres)
   transacción (Read Committed, reintentos):
     cuenta del admin FOR SHARE + permiso admin.vacantes.retirar
-    └─ Empresa FOR UPDATE → Vacante FOR UPDATE (bloquearVacante)
-       ├─ ya concluida → error «Esta vacante ya está concluida…»
-       ├─ vacante: CERRADA, procesoConcluidoAt, causaConclusion RETIRADA_ESCUELA, cerrada_en
-       ├─ responderPendientesAlCerrar → Postulaciones FOR UPDATE, RECHAZADA + evento + campana + correo
-       ├─ BitacoraAdmin VACANTE_RETIRADA (admin, motivo, antes/después)
-       └─ correo a la empresa con el motivo, y su aviso guardado para la campana (KAN-43)
+    └─ cuenta de la empresa FOR SHARE (antes que su Empresa, como la desactivación y la baja)
+       └─ Empresa FOR UPDATE → Vacante FOR UPDATE (bloquearVacante)
+          ├─ ya concluida → error «Esta vacante ya está concluida…»
+          ├─ vacante: CERRADA, procesoConcluidoAt, causaConclusion RETIRADA_ESCUELA, cerrada_en
+          ├─ responderPendientesAlCerrar → Postulaciones FOR UPDATE, RECHAZADA + evento + campana + correo
+          ├─ BitacoraAdmin VACANTE_RETIRADA (admin, motivo, antes/después)
+          └─ correo a la empresa con el motivo, y su aviso guardado para la campana (KAN-43)
 ```
 
 ## Implementation Design

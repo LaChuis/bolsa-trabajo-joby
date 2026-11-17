@@ -123,9 +123,8 @@ para bloquear las condiciones en el formulario (`vacanteEmpresa.ts`, RN-VAC-09).
 - "Ver detalles" → "Eliminar Vacante" → "¿CONFIRMAS ELIMINAR?" → "SÍ, BORRAR". El botón solo aparece cuando
   de verdad se puede borrar: la página de vacantes calcula `eliminable` con la misma revisión que usa el
   servidor (`vacantesEliminables`, tres consultas para toda la lista).
-- No existe duplicar, archivar ni ocultar vacantes; el admin no ve ni gestiona vacantes (su contador
-  "Vacantes Activas" apunta a `#`, `admin/(dashboard)/page.tsx:70-74`). **Decidido (DEC-046):** la
-  escuela ve todas y puede retirar una (RN-VAC-12).
+- No existe duplicar, archivar ni ocultar vacantes. Desde KAN-46 la escuela ve todas en `/admin/vacantes` y
+  puede retirar una (RN-VAC-12, DEC-046).
 
 ## 2. Reglas
 

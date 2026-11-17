@@ -79,7 +79,8 @@ Los textos son provisionales salvo el mensaje al estudiante, que es el del spec.
 
 - **Sin cambio de base.** La causa del cierre va en `Vacante.causaConclusion` (texto). Quién, cuándo y el motivo
   van en `BitacoraAdmin`, que ya admite vacantes como objetivo; de ahí lee la empresa el motivo.
-- Orden de bloqueos de siempre: cuenta del admin → Empresa → Vacante → Postulación.
+- Orden de bloqueos: cuenta del admin → cuenta de la empresa → Empresa → Vacante → Postulación. La cuenta de la
+  empresa va antes que su Empresa, como en la desactivación y la baja (revisión).
 - Las acciones nuevas van en archivos aparte de `adminEmpresas.ts` y `RevisionWizardClient.tsx` (KAN-36, KAN-37 y
   KAN-47 los tocan).
 

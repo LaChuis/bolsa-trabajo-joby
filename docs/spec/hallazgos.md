@@ -120,6 +120,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-101 | 🟡 Medio | 0 | POS | En una vacante de estadía, el modal para postularse no cabe en la pantalla y no se desplaza | — | KAN-54 ✅ |
 | HZ-102 | ⚪ Bajo | 0 | CTA | El panel del estudiante falla una vez si su perfil llega al 100 % sin marcarse | — | KAN-51 ✅ |
 | HZ-103 | ⚪ Bajo | 3-4 | POS | El CV que genera Joby lleva el correo del estudiante, así que la empresa lo ve antes de seleccionarlo | ✅ DEC-037 (precisión 2026-11-12) | KAN-42 ✅ |
+| HZ-104 | 🟡 Medio | 0 | GEN | Un interbloqueo en una escritura de Prisma no se reintenta, y cerrar una vacante puede cruzarse con la baja o la desactivación de un candidato | — | — |
 
 ---
 
@@ -949,6 +950,8 @@ cuando el PM lo pida (DEC-077).
 - **Resuelto en parte (2026-11-05, KAN-50):** "Cerrar vacante" reemplaza a "Cerrar recepción" y a
   "Concluir selección" y responde en la misma transacción a todos los pendientes, también a los que siguen en
   su gracia (DEC-067). Faltan las empresas no aprobadas (KAN-37) y el retiro por la escuela (KAN-46).
+- **Resuelto en parte (2026-11-17, KAN-46):** el retiro por la escuela responde al momento con el mismo cierre
+  (RN-VAC-12). Faltan las empresas no aprobadas (KAN-37).
 
 ### HZ-28 · Empresa suspendida o rechazada sigue viendo CVs y escribiendo por chat
 - **Severidad:** 🟠 Alto · **Verificado**
@@ -1239,3 +1242,24 @@ cuando el PM lo pida (DEC-077).
 - **Resuelto (PM, 2026-11-12; KAN-42):** se acepta: la empresa ve el CV completo desde que el estudiante
   postula, con los datos que traiga, y Joby no lo modifica (precisión de DEC-037). El modal de postular ya no
   promete otra cosa: «Tu CV lo ve desde que te postulas, con los datos que incluya.»
+
+### HZ-104 · Un interbloqueo en una escritura de Prisma no se reintenta, y cerrar una vacante puede cruzarse con la baja o la desactivación de un candidato
+- **Severidad:** 🟡 Medio · **Verificado** (2026-11-17, revisión de KAN-46). El interbloqueo en un `create` se
+  reprodujo contra PostgreSQL; el cruce con la baja es por lectura de código.
+- **Evidencia:**
+  - `ejecutarTransaccionSeleccion` (`src/lib/postulaciones/transaccion.ts:16-19`) reintenta P2034, y P2010 con
+    40P01 o 40001. Un 40P01 dentro de un `create` de Prisma llega como `PrismaClientUnknownRequestError`, sin
+    código, así que no se reintenta y el usuario ve un error genérico. Afecta a todas las transacciones que lo
+    usan.
+  - El cierre compartido (`responderPendientesAlCerrar`, `src/lib/postulaciones/cierreVacante.ts`) bloquea
+    Empresa → Vacante → Postulación y después crea las notificaciones de los estudiantes. Esas inserciones toman
+    la cuenta de cada uno (`FOR KEY SHARE`, por la llave foránea). La baja y la desactivación de un estudiante
+    toman su cuenta `FOR UPDATE` y después las empresas de sus postulaciones (`bloquearCuentaCascada`,
+    `bloquearCascadasCuenta`).
+- **Impacto:** si se usa «Cerrar vacante» o «Retirar vacante» justo cuando un candidato pide su baja o la
+  escuela lo desactiva, PostgreSQL aborta una de las dos transacciones tras ~1 s y no se reintenta. Nada queda
+  a medias, porque todo va en una transacción, pero la acción falla y hay que repetirla.
+- **Relacionado:** el retiro por la escuela ya toma la cuenta de la empresa antes que su Empresa (KAN-46), con
+  una prueba contra PostgreSQL.
+- **Sugerencia:** reconocer 40P01 y 40001 también en `PrismaClientUnknownRequestError`, o bloquear las cuentas
+  de los estudiantes antes que la Empresa.

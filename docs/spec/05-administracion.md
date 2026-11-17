@@ -41,7 +41,7 @@ Qué puede controlar Vinculación desde el panel de administración y qué le fa
 | Empresas Activas | APROBADA | su pestaña |
 | Cuentas Suspendidas | SUSPENDIDA | su pestaña |
 | Cuentas Rechazadas | RECHAZADA | su pestaña |
-| Vacantes Activas | Vacantes ABIERTA (`:20`) | **`#`** (`:74`). Cuenta distinto de lo que ve el estudiante, que además exige empresa aprobada y fecha vigente (`src/app/vacantes/page.tsx:67-73`) |
+| Vacantes Activas | Lo que ve el estudiante en el catálogo (`filtroVacanteVisibleParaEstudiantes`, KAN-46) | `/admin/vacantes?estado=CATALOGO`, con el mismo filtro (KAN-46) |
 
 No hay tarjeta de empresas SIN_ENVIAR.
 
