@@ -24,13 +24,12 @@ export type FiltrosVacantesAdmin = { empresaId?: number; estado?: EstadoFiltroAd
 
 /** Lee los filtros y la página de la URL; lo que no es válido se ignora. */
 export function leerFiltrosVacantesAdmin(sp: { empresa?: string; estado?: string; page?: string } | undefined) {
-    const empresaId = Number(sp?.empresa);
-    const estado = OPCIONES_ESTADO_ADMIN.find((opcion) => opcion.valor === sp?.estado)?.valor;
-    return {
-        empresaId: Number.isInteger(empresaId) && empresaId > 0 ? empresaId : undefined,
-        estado,
-        pagina: Math.max(1, Math.floor(Number(sp?.page ?? "1")) || 1),
+    const entero = (valor: string | undefined) => {
+        const numero = Number.parseInt(valor ?? "", 10);
+        return Number.isSafeInteger(numero) && numero > 0 ? numero : undefined;
     };
+    const estado = OPCIONES_ESTADO_ADMIN.find((opcion) => opcion.valor === sp?.estado)?.valor;
+    return { empresaId: entero(sp?.empresa), estado, pagina: entero(sp?.page) ?? 1 };
 }
 
 export function filtroVacantesAdmin({ empresaId, estado }: FiltrosVacantesAdmin, ahora: Date = new Date()): Prisma.VacanteWhereInput {

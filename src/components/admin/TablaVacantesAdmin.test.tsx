@@ -18,7 +18,7 @@ function fila(id: number, cambios: Partial<FilaVacanteAdmin> = {}): FilaVacanteA
 
 describe("TablaVacantesAdmin (RN-ADM-06, RN-VAC-12)", () => {
     it("RN-VAC-12 «Retirar» solo aparece en las vacantes sin concluir; la retirada dice por qué", () => {
-        const html = renderToStaticMarkup(<TablaVacantesAdmin vacio="Nada" vacantes={[
+        const html = renderToStaticMarkup(<TablaVacantesAdmin vacio="Nada" puedeRetirar vacantes={[
             fila(1),
             fila(2, { estatus: EstatusVacante.CERRADA, etiquetaEstatus: "Cerrada", retirable: false, retiro: { motivo: "Oferta engañosa" } }),
         ]} />);
@@ -28,8 +28,12 @@ describe("TablaVacantesAdmin (RN-ADM-06, RN-VAC-12)", () => {
         expect(html).toContain('href="/admin/empresas/4"');
     });
 
+    it("RN-ADM-06 sin el permiso de retirar no muestra el botón", () => {
+        expect(renderToStaticMarkup(<TablaVacantesAdmin vacio="Nada" puedeRetirar={false} vacantes={[fila(1)]} />)).not.toContain("data-retirar");
+    });
+
     it("en la ficha de la empresa no repite la columna de la empresa; sin vacantes muestra el texto vacío", () => {
-        expect(renderToStaticMarkup(<TablaVacantesAdmin vacio="Nada" mostrarEmpresa={false} vacantes={[fila(1)]} />)).not.toContain("/admin/empresas/4");
-        expect(renderToStaticMarkup(<TablaVacantesAdmin vacio="Sin vacantes aquí" vacantes={[]} />)).toContain("Sin vacantes aquí");
+        expect(renderToStaticMarkup(<TablaVacantesAdmin vacio="Nada" puedeRetirar mostrarEmpresa={false} vacantes={[fila(1)]} />)).not.toContain("/admin/empresas/4");
+        expect(renderToStaticMarkup(<TablaVacantesAdmin vacio="Sin vacantes aquí" puedeRetirar vacantes={[]} />)).toContain("Sin vacantes aquí");
     });
 });

@@ -58,8 +58,10 @@ async function avisarEmpresa(tx: Prisma.TransactionClient, vacante: VacanteBloqu
 }
 
 /**
- * Retira la vacante. Orden de bloqueos de siempre: cuenta del admin → Empresa → Vacante → Postulación.
- * Devuelve cuántos candidatos recibieron «No seleccionada».
+ * Retira la vacante. Orden de bloqueos: cuenta del admin → cuenta de la empresa → Empresa → Vacante →
+ * Postulación. La cuenta de la empresa va antes que su Empresa, como en la desactivación y la baja
+ * (`bloquearCuentaCascada`): el aviso a la empresa apunta a su cuenta, y tomarla al final cruzaría bloqueos con
+ * ellas (revisión de KAN-46). Devuelve cuántos candidatos recibieron «No seleccionada».
  */
 export async function retirarVacante(adminUsuarioId: number, vacanteId: number, motivo: unknown): Promise<{ respondidas: number }> {
     const motivoLimpio = validarMotivoRetiro(motivo);
@@ -68,6 +70,9 @@ export async function retirarVacante(adminUsuarioId: number, vacanteId: number, 
         if (!usuario.admin || !puedeAcceder({ rol: usuario.rol, esSuperAdmin: usuario.admin.esSuperAdmin }, "admin.vacantes.retirar")) {
             throw new ErrorProcesoSeleccion("No tienes permisos para esta acción administrativa.");
         }
+        const ruta = await tx.vacante.findUnique({ where: { id: vacanteId }, select: { empresa: { select: { usuarioId: true } } } });
+        if (!ruta) throw new ErrorProcesoSeleccion("Vacante no encontrada.");
+        await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${ruta.empresa.usuarioId} FOR SHARE`;
         const vacante = await bloquearVacante(tx, vacanteId);
         if (!vacante) throw new ErrorProcesoSeleccion("Vacante no encontrada.");
         if (vacante.procesoConcluidoAt !== null) throw new ErrorProcesoSeleccion(AVISO_VACANTE_YA_CONCLUIDA);

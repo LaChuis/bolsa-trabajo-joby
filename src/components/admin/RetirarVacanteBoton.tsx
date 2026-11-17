@@ -47,6 +47,8 @@ export default function RetirarVacanteBoton({ vacanteId, titulo, empresa, pendie
             const res = await retirarVacanteAction(vacanteId, motivo)
             if ("error" in res) {
                 toast.error(res.error)
+                // Si otro admin o la empresa ya la cerró, la lista se pone al día y el botón desaparece
+                router.refresh()
                 return
             }
             toast.success(res.message)

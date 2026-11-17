@@ -12,8 +12,7 @@ export const MAX_CARACTERES_MOTIVO_RETIRO = 500;
 /** RN-VAC-12: lo que ven los candidatos de una vacante retirada; no dice por qué. */
 export const MENSAJE_VACANTE_RETIRADA = "La vacante ya no está disponible. Te invitamos a seguir postulando.";
 
-export const AVISO_VACANTE_YA_CONCLUIDA =
-    "Esta vacante ya está cerrada y todos sus candidatos tienen respuesta: no se puede retirar.";
+export const AVISO_VACANTE_YA_CONCLUIDA = "Esta vacante ya está concluida y no se puede retirar.";
 
 /** El aviso a la empresa, por correo y para su campana, con el motivo que escribió la escuela. */
 export function avisoRetiroEmpresa(titulo: string, motivo: string) {

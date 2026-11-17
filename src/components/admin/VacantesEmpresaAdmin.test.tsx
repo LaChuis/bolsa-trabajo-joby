@@ -10,7 +10,7 @@ vi.mock("./TablaVacantesAdmin", () => ({ default: mocks.tabla }));
 import VacantesEmpresaAdmin from "./VacantesEmpresaAdmin";
 
 async function html(empresaId = 4) {
-    return renderToStaticMarkup(await VacantesEmpresaAdmin({ empresaId }));
+    return renderToStaticMarkup(await VacantesEmpresaAdmin({ empresaId, puedeRetirar: true }));
 }
 
 beforeEach(() => {
@@ -24,7 +24,7 @@ describe("VacantesEmpresaAdmin (RN-ADM-06)", () => {
     it("RN-ADM-06 la ficha muestra las vacantes de esa empresa, sin la columna de empresa", async () => {
         await html();
         expect(mocks.vacantes.mock.calls[0][0]).toMatchObject({ where: { empresaId: 4 }, take: 20 });
-        expect(mocks.tabla.mock.calls[0][0]).toMatchObject({ mostrarEmpresa: false, vacantes: [] });
+        expect(mocks.tabla.mock.calls[0][0]).toMatchObject({ mostrarEmpresa: false, puedeRetirar: true, vacantes: [] });
     });
 
     it("con más de las que caben, enlaza a la lista filtrada por la empresa", async () => {

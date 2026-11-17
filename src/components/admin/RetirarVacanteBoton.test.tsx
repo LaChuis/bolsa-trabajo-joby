@@ -57,14 +57,17 @@ describe("RetirarVacanteBoton (RN-VAC-12, RN-ADM-06)", () => {
         expect(mocks.refresh).toHaveBeenCalled();
     });
 
-    it("si el servidor lo rechaza, muestra el error y no cierra", async () => {
-        mocks.retirar.mockResolvedValue({ error: "Esta vacante ya está cerrada y todos sus candidatos tienen respuesta: no se puede retirar." });
+    it("si el servidor lo rechaza, muestra el error, no cierra y pone la lista al día (revisión de KAN-46)", async () => {
+        mocks.retirar.mockResolvedValue({ error: "Esta vacante ya está concluida y no se puede retirar." });
         render(<RetirarVacanteBoton {...props} />);
         abrir();
         fireEvent.change(screen.getByLabelText(/Motivo/), { target: { value: "Oferta engañosa" } });
         fireEvent.click(screen.getByRole("button", { name: "Sí, retirar" }));
         await waitFor(() => expect(mocks.error).toHaveBeenCalled());
         expect(screen.getByRole("button", { name: "Sí, retirar" })).toBeInTheDocument();
-        expect(mocks.refresh).not.toHaveBeenCalled();
+        expect(mocks.error).toHaveBeenCalledWith("Esta vacante ya está concluida y no se puede retirar.");
+        // Si otro admin o la empresa ya la cerró, la fila deja de ofrecer «Retirar»
+        expect(mocks.refresh).toHaveBeenCalled();
+        expect(mocks.exito).not.toHaveBeenCalled();
     });
 });

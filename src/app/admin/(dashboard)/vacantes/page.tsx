@@ -1,6 +1,7 @@
 import Link from "next/link"
 import { prisma } from "@/lib/prisma"
 import { exigirPermisoAdmin } from "@/lib/auth/exigirPermisoAdmin"
+import { puedeAcceder } from "@/lib/permisosAdmin"
 import { idsRetiradas, motivosDeRetiro } from "@/lib/vacanteRetiro"
 import {
     OPCIONES_ESTADO_ADMIN, ORDEN_VACANTES_ADMIN, SELECT_FILA_VACANTE_ADMIN, aFilaVacanteAdmin, filtroVacantesAdmin,
@@ -14,11 +15,11 @@ const TAMANO_PAGINA = 20
 
 /** RN-ADM-06 (DEC-046): la escuela ve las vacantes de todas las empresas, las filtra y puede retirar una. */
 export default async function VacantesAdminPage(props: { searchParams?: Promise<{ empresa?: string; estado?: string; page?: string }> }) {
-    await exigirPermisoAdmin("admin.vacantes.ver")
+    const adminUsuarioId = await exigirPermisoAdmin("admin.vacantes.ver")
     const { empresaId, estado, pagina } = leerFiltrosVacantesAdmin(await props.searchParams)
     const where = filtroVacantesAdmin({ empresaId, estado })
 
-    const [filas, total, empresas] = await Promise.all([
+    const [filas, total, empresas, perfilAdmin] = await Promise.all([
         prisma.vacante.findMany({
             where,
             orderBy: ORDEN_VACANTES_ADMIN,
@@ -33,7 +34,10 @@ export default async function VacantesAdminPage(props: { searchParams?: Promise<
             orderBy: [{ nombre_comercial: "asc" }, { id: "asc" }],
             select: { id: true, nombre_comercial: true },
         }),
+        prisma.admin.findUnique({ where: { usuarioId: adminUsuarioId }, select: { esSuperAdmin: true } }),
     ])
+    // El botón «Retirar» solo para quien tiene el permiso; la acción lo revisa de nuevo
+    const puedeRetirar = puedeAcceder({ rol: "ADMIN", esSuperAdmin: perfilAdmin?.esSuperAdmin }, "admin.vacantes.retirar")
     const motivos = await motivosDeRetiro(prisma, idsRetiradas(filas))
     const vacantes = filas.map((fila) => aFilaVacanteAdmin(fila, motivos))
 
@@ -69,7 +73,7 @@ export default async function VacantesAdminPage(props: { searchParams?: Promise<
                 )}
             </form>
 
-            <TablaVacantesAdmin vacantes={vacantes} vacio="No hay vacantes con estos filtros." />
+            <TablaVacantesAdmin vacantes={vacantes} puedeRetirar={puedeRetirar} vacio="No hay vacantes con estos filtros." />
 
             <nav className="flex items-center justify-between mt-4 text-sm text-gray-600">
                 <span>{paginas > 1 ? `Página ${pagina} de ${paginas} · ` : ""}{total === 1 ? "1 vacante" : `${total} vacantes`}</span>

@@ -3,13 +3,17 @@ import { EstatusVacante, type Prisma } from "@prisma/client";
 
 const mocks = vi.hoisted(() => ({
     orden: [] as string[],
-    cuenta: vi.fn(), vacante: vi.fn(), responder: vi.fn(),
+    cuenta: vi.fn(), vacante: vi.fn(), responder: vi.fn(), ruta: vi.fn(), bloqueo: vi.fn(),
     actualizar: vi.fn(), bitacora: vi.fn(), notificacion: vi.fn(), bandeja: vi.fn(), usuario: vi.fn(), correo: vi.fn(),
     registros: vi.fn(),
 }));
 
 const tx = {
-    vacante: { updateMany: (args: unknown) => { mocks.orden.push("vacante.updateMany"); return mocks.actualizar(args); } },
+    vacante: {
+        findUnique: mocks.ruta,
+        updateMany: (args: unknown) => { mocks.orden.push("vacante.updateMany"); return mocks.actualizar(args); },
+    },
+    $queryRaw: (sql: TemplateStringsArray, ...valores: unknown[]) => { mocks.orden.push(`raw:${sql.join("?").trim()}:${valores.join(",")}`); return mocks.bloqueo(); },
     bitacoraAdmin: { create: (args: unknown) => { mocks.orden.push("bitacora"); return mocks.bitacora(args); } },
     notificacion: { create: mocks.notificacion },
     $executeRaw: mocks.bandeja,
@@ -47,6 +51,8 @@ beforeEach(() => {
     mocks.orden.length = 0;
     mocks.cuenta.mockResolvedValue(admin);
     mocks.vacante.mockResolvedValue(vacanteAbierta);
+    mocks.ruta.mockResolvedValue({ empresa: { usuarioId: 40 } });
+    mocks.bloqueo.mockResolvedValue([]);
     mocks.actualizar.mockResolvedValue({ count: 1 });
     mocks.responder.mockResolvedValue(3);
     mocks.bitacora.mockResolvedValue({ id: 900 });
@@ -74,8 +80,9 @@ describe("retirarVacante (RN-VAC-12, RN-ADM-06)", () => {
     });
 
     it("una vacante que no existe da error", async () => {
-        mocks.vacante.mockResolvedValue(null);
+        mocks.ruta.mockResolvedValue(null);
         await expect(retirarVacante(7, 3, "Oferta engañosa")).rejects.toBeInstanceOf(ErrorProcesoSeleccion);
+        expect(mocks.vacante).not.toHaveBeenCalled();
     });
 
     it.each([EstatusVacante.ABIERTA, EstatusVacante.PAUSADA, EstatusVacante.VENCIDA, EstatusVacante.CERRADA])(
@@ -86,9 +93,12 @@ describe("retirarVacante (RN-VAC-12, RN-ADM-06)", () => {
         },
     );
 
-    it("RN-VAC-12 bloquea en el orden de siempre y cierra la vacante antes de responder a los candidatos", async () => {
+    it("RN-VAC-12 bloquea la cuenta de la empresa antes que su Empresa, y cierra la vacante antes de responder", async () => {
         await retirarVacante(7, 3, "  Oferta engañosa  ");
-        expect(mocks.orden).toEqual(["cuenta", "vacante", "vacante.updateMany", "responder", "bitacora"]);
+        // Como la desactivación y la baja (bloquearCuentaCascada): cuenta → Empresa (revisión de KAN-46)
+        expect(mocks.orden).toEqual([
+            "cuenta", 'raw:SELECT id FROM "User" WHERE id = ? FOR SHARE:40', "vacante", "vacante.updateMany", "responder", "bitacora",
+        ]);
         expect(mocks.cuenta).toHaveBeenCalledWith(tx, { usuarioId: 7, rol: "ADMIN", exigirVerificado: false });
         const { where, data } = mocks.actualizar.mock.calls[0][0];
         expect(where).toEqual({ id: 3, updatedAt: actualizada, procesoConcluidoAt: null });

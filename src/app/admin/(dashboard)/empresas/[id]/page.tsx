@@ -7,10 +7,11 @@ import EstadoCuentaAdmin from "@/components/admin/EstadoCuentaAdmin"
 import VacantesEmpresaAdmin from "@/components/admin/VacantesEmpresaAdmin"
 import { formatearInstante } from "@/lib/fechasChetumal"
 import { exigirPermisoAdmin } from "@/lib/auth/exigirPermisoAdmin"
+import { puedeAcceder } from "@/lib/permisosAdmin"
 
 export default async function RevisionEmpresaPage(props: { params: Promise<{ id: string }> }) {
     // La página revisa el permiso por su cuenta: el layout no basta en una navegación parcial
-    await exigirPermisoAdmin("admin.empresas.revisar")
+    const adminUsuarioId = await exigirPermisoAdmin("admin.empresas.revisar")
     const params = await props.params;
     const empresaId = parseInt(params.id);
 
@@ -38,6 +39,12 @@ export default async function RevisionEmpresaPage(props: { params: Promise<{ id:
     });
 
     if (!empresa) return notFound();
+
+    // RN-ADM-06: la sección de vacantes y su botón, solo con sus permisos (el servidor los revisa de nuevo)
+    const perfilAdmin = await prisma.admin.findUnique({ where: { usuarioId: adminUsuarioId }, select: { esSuperAdmin: true } })
+    const permisos = { rol: "ADMIN" as const, esSuperAdmin: perfilAdmin?.esSuperAdmin }
+    const puedeVerVacantes = puedeAcceder(permisos, "admin.vacantes.ver")
+    const puedeRetirarVacantes = puedeAcceder(permisos, "admin.vacantes.retirar")
 
     // Parse links safely
     let enlacesParsed = {};
@@ -111,7 +118,7 @@ export default async function RevisionEmpresaPage(props: { params: Promise<{ id:
             />
 
             {/* RN-ADM-06 (DEC-046): sus vacantes, con «Retirar» */}
-            <VacantesEmpresaAdmin empresaId={empresa.id} />
+            {puedeVerVacantes && <VacantesEmpresaAdmin empresaId={empresa.id} puedeRetirar={puedeRetirarVacantes} />}
         </div>
     )
 }

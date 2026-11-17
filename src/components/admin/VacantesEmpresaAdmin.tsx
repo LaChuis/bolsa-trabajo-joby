@@ -10,7 +10,7 @@ const MAXIMO_EN_FICHA = 20
  * RN-ADM-06 (DEC-046): las vacantes de una empresa en su ficha del panel, con la misma acción de retirar. Va
  * aparte de `RevisionWizardClient.tsx`, que también tocan los tickets de la fila de empresa.
  */
-export default async function VacantesEmpresaAdmin({ empresaId }: { empresaId: number }) {
+export default async function VacantesEmpresaAdmin({ empresaId, puedeRetirar }: { empresaId: number; puedeRetirar: boolean }) {
     const where = { empresaId }
     const [filas, total] = await Promise.all([
         prisma.vacante.findMany({ where, orderBy: ORDEN_VACANTES_ADMIN, take: MAXIMO_EN_FICHA, select: SELECT_FILA_VACANTE_ADMIN }),
@@ -29,7 +29,7 @@ export default async function VacantesEmpresaAdmin({ empresaId }: { empresaId: n
                     </Link>
                 )}
             </div>
-            <TablaVacantesAdmin vacantes={vacantes} mostrarEmpresa={false} vacio="Esta empresa no ha publicado vacantes." />
+            <TablaVacantesAdmin vacantes={vacantes} mostrarEmpresa={false} puedeRetirar={puedeRetirar} vacio="Esta empresa no ha publicado vacantes." />
         </section>
     )
 }

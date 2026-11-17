@@ -8,10 +8,12 @@ interface TablaVacantesAdminProps {
     /** En la ficha de una empresa no hace falta la columna de la empresa. */
     mostrarEmpresa?: boolean
     vacio: string
+    /** Solo quien tiene `admin.vacantes.retirar` ve el botón; el servidor lo revisa de nuevo. */
+    puedeRetirar: boolean
 }
 
 /** RN-ADM-06: la tabla de vacantes del panel, con «Retirar» mientras la vacante no esté concluida (RN-VAC-12). */
-export default function TablaVacantesAdmin({ vacantes, mostrarEmpresa = true, vacio }: TablaVacantesAdminProps) {
+export default function TablaVacantesAdmin({ vacantes, mostrarEmpresa = true, vacio, puedeRetirar }: TablaVacantesAdminProps) {
     const columnas = mostrarEmpresa ? 6 : 5
     return (
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-x-auto">
@@ -53,7 +55,7 @@ export default function TablaVacantesAdmin({ vacantes, mostrarEmpresa = true, va
                             <td className="px-4 py-3 text-gray-700">{v.pendientes}</td>
                             <td className="px-4 py-3 text-gray-600">{v.fechaLimite ?? "Sin fecha"}</td>
                             <td className="px-4 py-3 text-right">
-                                {v.retirable && (
+                                {puedeRetirar && v.retirable && (
                                     <RetirarVacanteBoton vacanteId={v.id} titulo={v.titulo} empresa={v.empresa.nombre} pendientes={v.pendientes} />
                                 )}
                             </td>

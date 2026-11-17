@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { EstatusVacante } from "@prisma/client";
 
 const mocks = vi.hoisted(() => ({
-    permiso: vi.fn(), vacantes: vi.fn(), conteo: vi.fn(), empresas: vi.fn(), bitacora: vi.fn(), tabla: vi.fn(),
+    permiso: vi.fn(), vacantes: vi.fn(), conteo: vi.fn(), empresas: vi.fn(), bitacora: vi.fn(), tabla: vi.fn(), admin: vi.fn(),
 }));
 vi.mock("@/lib/auth/exigirPermisoAdmin", () => ({ exigirPermisoAdmin: mocks.permiso }));
 vi.mock("@/lib/prisma", () => ({
@@ -11,6 +11,7 @@ vi.mock("@/lib/prisma", () => ({
         vacante: { findMany: mocks.vacantes, count: mocks.conteo },
         empresa: { findMany: mocks.empresas },
         bitacoraAdmin: { findMany: mocks.bitacora },
+        admin: { findUnique: mocks.admin },
     },
 }));
 vi.mock("@/components/admin/TablaVacantesAdmin", () => ({ default: mocks.tabla }));
@@ -36,6 +37,8 @@ beforeEach(() => {
     mocks.empresas.mockResolvedValue([{ id: 4, nombre_comercial: "Empresa Uno" }]);
     mocks.bitacora.mockResolvedValue([]);
     mocks.tabla.mockReturnValue(null);
+    mocks.permiso.mockResolvedValue(9);
+    mocks.admin.mockResolvedValue({ esSuperAdmin: false });
 });
 
 describe("VacantesAdminPage (RN-ADM-06)", () => {
@@ -71,6 +74,17 @@ describe("VacantesAdminPage (RN-ADM-06)", () => {
             [1, false, { motivo: "Oferta engañosa" }],
             [2, true, null],
         ]);
+    });
+
+    it("RN-ADM-06 el botón «Retirar» depende del permiso del admin", async () => {
+        await pagina();
+        expect(mocks.admin).toHaveBeenCalledWith({ where: { usuarioId: 9 }, select: { esSuperAdmin: true } });
+        expect(mocks.tabla.mock.calls[0][0].puedeRetirar).toBe(true);
+    });
+
+    it("una página inválida o enorme vuelve a la primera", async () => {
+        await pagina({ page: "1e400" });
+        expect(mocks.vacantes.mock.calls[0][0].skip).toBe(0);
     });
 
     it("el filtro de empresas ofrece las que tienen vacantes", async () => {

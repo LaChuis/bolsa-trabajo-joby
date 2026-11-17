@@ -29,6 +29,7 @@ describe("leerFiltrosVacantesAdmin", () => {
 
     it("ignora lo que no es válido", () => {
         expect(leerFiltrosVacantesAdmin({ empresa: "abc", estado: "BORRADA", page: "-2" })).toEqual({ empresaId: undefined, estado: undefined, pagina: 1 });
+        expect(leerFiltrosVacantesAdmin({ empresa: "99999999999999999999", page: "Infinity" })).toEqual({ empresaId: undefined, estado: undefined, pagina: 1 });
         expect(leerFiltrosVacantesAdmin(undefined)).toEqual({ empresaId: undefined, estado: undefined, pagina: 1 });
     });
 });
