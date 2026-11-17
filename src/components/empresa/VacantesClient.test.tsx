@@ -33,7 +33,7 @@ const vacante: VacanteEmpresaDTO = {
     horario: null, habilidades_req: ["React"], idiomas_req: [], sueldo_min: null, sueldo_max: null,
     estatus: EstatusVacante.ABIERTA, fecha_limite: new Date("2099-06-20T12:00:00Z"),
     cerrada_en: null, procesoConcluidoAt: null, causaConclusion: null,
-    createdAt: new Date("2026-01-01T12:00:00Z"), postulantes: 0, eliminable: true,
+    createdAt: new Date("2026-01-01T12:00:00Z"), postulantes: 0, eliminable: true, retiro: null,
 };
 const props: Props = {
     vacantes: [vacante], totalVacantes: 1, estatusEmpresa: EstatusEmpresa.APROBADA, filtroTab: "activas",

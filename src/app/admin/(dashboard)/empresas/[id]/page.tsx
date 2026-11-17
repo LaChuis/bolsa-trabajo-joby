@@ -4,6 +4,7 @@ import Link from "next/link"
 import { ChevronLeft } from "lucide-react"
 import RevisionWizardClient from "./RevisionWizardClient"
 import EstadoCuentaAdmin from "@/components/admin/EstadoCuentaAdmin"
+import VacantesEmpresaAdmin from "@/components/admin/VacantesEmpresaAdmin"
 import { formatearInstante } from "@/lib/fechasChetumal"
 import { exigirPermisoAdmin } from "@/lib/auth/exigirPermisoAdmin"
 
@@ -108,6 +109,9 @@ export default async function RevisionEmpresaPage(props: { params: Promise<{ id:
                     revisadaAt: documentoFiscal?.revisadaAt?.toISOString() || null,
                 }}
             />
+
+            {/* RN-ADM-06 (DEC-046): sus vacantes, con «Retirar» */}
+            <VacantesEmpresaAdmin empresaId={empresa.id} />
         </div>
     )
 }

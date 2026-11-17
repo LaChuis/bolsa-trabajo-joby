@@ -8,10 +8,11 @@ const mocks = vi.hoisted(() => ({
     conteo: vi.fn(),
     after: vi.fn(),
     cliente: vi.fn(),
+    bitacora: vi.fn(),
 }));
 vi.mock("@/lib/auth/requireUser", () => ({ getUsuarioAutenticado: mocks.usuario }));
 vi.mock("@/lib/prisma", () => ({
-    prisma: { vacante: { findMany: mocks.vacantes, count: mocks.conteo } },
+    prisma: { vacante: { findMany: mocks.vacantes, count: mocks.conteo }, bitacoraAdmin: { findMany: mocks.bitacora } },
 }));
 vi.mock("next/navigation", () => ({
     redirect: (ruta: string): never => {
@@ -70,6 +71,21 @@ describe("VacantesPage", () => {
             orderBy: { createdAt: "desc" },
         });
         expect(mocks.cliente.mock.calls[0][0].filtroTab).toBe(tab);
+    });
+
+    it("RN-VAC-12 una vacante que retiró la escuela llega con su motivo; las demás, sin retiro", async () => {
+        // Sin aprobar no se revisa si se pueden eliminar: la prueba solo mira el retiro
+        mocks.usuario.mockResolvedValue({ ...cuenta, empresa: { ...cuenta.empresa, estatus_verificacion: EstatusEmpresa.SUSPENDIDA } });
+        const base = { estatus: EstatusVacante.CERRADA, createdAt: new Date(), procesoConcluidoAt: new Date(), _count: { postulaciones: 0 } };
+        mocks.vacantes.mockResolvedValue([
+            { ...base, id: 1, causaConclusion: "RETIRADA_ESCUELA" },
+            { ...base, id: 2, causaConclusion: "CANCELADA_EMPRESA" },
+        ]);
+        mocks.bitacora.mockResolvedValue([{ objetivoId: 1, motivo: "Pedía un pago a los candidatos" }]);
+        await htmlPagina("cerradas");
+        expect(mocks.bitacora.mock.calls[0][0].where).toMatchObject({ objetivoTipo: "VACANTE", objetivoId: { in: [1] } });
+        const retiros = mocks.cliente.mock.calls[0][0].vacantes.map((v: { id: number; retiro: unknown }) => [v.id, v.retiro]);
+        expect(retiros).toEqual(expect.arrayContaining([[1, { motivo: "Pedía un pago a los candidatos" }], [2, null]]));
     });
 
     it("ignora un tab invalido y programa la sincronizacion fuera del render", async () => {

@@ -17,6 +17,16 @@ describe("permisosAdmin", () => {
         expect(puedeAcceder(admin, "admin.moderacion.ver")).toBe(true);
     });
 
+    it("RN-ADM-06 cualquier admin ve las vacantes y puede retirar una (DEC-046)", () => {
+        for (const esSuperAdmin of [false, true]) {
+            const admin = { rol: RolUsuario.ADMIN, esSuperAdmin };
+            expect(puedeAcceder(admin, "admin.vacantes.ver")).toBe(true);
+            expect(puedeAcceder(admin, "admin.vacantes.retirar")).toBe(true);
+        }
+        expect(puedeAcceder({ rol: RolUsuario.EMPRESA }, "admin.vacantes.retirar")).toBe(false);
+        expect(esAccionReservadaSuperAdmin("admin.vacantes.retirar")).toBe(false);
+    });
+
     it("restringe configuración al SUPERADMIN", () => {
         const admin = { rol: RolUsuario.ADMIN, esSuperAdmin: false };
         expect(puedeAcceder(admin, "admin.configuracion.ver")).toBe(false);

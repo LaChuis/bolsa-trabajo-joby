@@ -1,10 +1,14 @@
 import { AutorMensaje, EstatusPostulacion, Prisma, RolUsuario } from "@prisma/client";
 import { ErrorProcesoSeleccion } from "@/lib/postulaciones/transaccion";
+import { CAUSA_RETIRO_ESCUELA, MENSAJE_VACANTE_RETIRADA } from "@/lib/vacanteRetiroTextos";
+
+/** Causa de conclusión de una vacante que retiró la escuela (RN-VAC-12, DEC-046, KAN-46). */
+export { CAUSA_RETIRO_ESCUELA, MENSAJE_VACANTE_RETIRADA };
 
 /**
  * Responder a los candidatos pendientes cuando una vacante termina. Lo comparten:
- * - «Cerrar vacante» (RN-VAC-06, DEC-033, DEC-067): responde a todos en la misma transacción, también a
- *   los que siguen en sus 5 minutos de gracia;
+ * - «Cerrar vacante» (RN-VAC-06, DEC-033, DEC-067) y el retiro por la escuela (RN-VAC-12, DEC-046):
+ *   responden a todos en la misma transacción, también a los que siguen en sus 5 minutos de gracia;
  * - el trabajo de cierre por lotes (`procesarLoteCierreVacante`): cupo cubierto y empresa desactivada, que
  *   esperan a que termine la gracia (RN-CTA-11).
  */
@@ -13,6 +17,8 @@ import { ErrorProcesoSeleccion } from "@/lib/postulaciones/transaccion";
 export const CAUSA_CIERRE_EMPRESA = "CANCELADA_EMPRESA";
 /** Causa de conclusión de las vacantes de una empresa que la escuela desactivó (RN-CTA-11, KAN-45). */
 export const CAUSA_EMPRESA_DESACTIVADA = "EMPRESA_DESACTIVADA";
+/** Las causas en las que la vacante la cierra la escuela, no la empresa: el evento lo firma un admin. */
+const CAUSAS_DE_LA_ESCUELA = [CAUSA_EMPRESA_DESACTIVADA, CAUSA_RETIRO_ESCUELA];
 
 /**
  * RN-CTA-11: mensaje neutro para los candidatos de una empresa desactivada; no dice por qué (PM,
@@ -38,10 +44,21 @@ type VacanteQueSeCierra = { id: number; titulo: string; causaConclusion: string 
 
 /**
  * Los textos y el motivo que recibe cada candidato, según por qué terminó la vacante. Una causa que no
- * conoce es un error: no se responde con los textos de otra (por ejemplo, el retiro por la escuela del
- * ticket 21 necesita los suyos).
+ * conoce es un error: no se responde con los textos de otra.
  */
 export function armarResolucionCierre(vacante: VacanteQueSeCierra): ResolucionCierre {
+    if (vacante.causaConclusion === CAUSA_RETIRO_ESCUELA) {
+        // Textos provisionales salvo el mensaje (fila 21 de «Detalles por definir»)
+        return {
+            motivo: CAUSA_RETIRO_ESCUELA,
+            prefijoOutbox: "rechazo-retiro-escuela",
+            mensajePublico: MENSAJE_VACANTE_RETIRADA,
+            titulo: "La vacante ya no está disponible",
+            notificacion: `La vacante "${vacante.titulo}" ya no está disponible y tu postulación no continuará. Te invitamos a seguir postulando.`,
+            asunto: `Actualización: ${vacante.titulo}`,
+            correo: `La vacante "${vacante.titulo}" ya no está disponible y tu postulación no continuará.\n\nTe invitamos a seguir postulando a otras vacantes en la Bolsa de Trabajo Joby.`,
+        };
+    }
     if (vacante.causaConclusion === CAUSA_EMPRESA_DESACTIVADA) {
         return {
             motivo: CAUSA_EMPRESA_DESACTIVADA,
@@ -101,9 +118,12 @@ const DATOS_RESPUESTA = (resolucion: ResolucionCierre, ahora: Date) => ({
     version: { increment: 1 },
 });
 
-/** El evento RECHAZADA con el mensaje que ve el estudiante. Una empresa desactivada no decide: lo firma la escuela. */
+/**
+ * El evento RECHAZADA con el mensaje que ve el estudiante. Una empresa desactivada o una vacante retirada no
+ * las decide la empresa: lo firma la escuela.
+ */
 function armarEvento(vacante: Pick<VacanteQueSeCierra, "empresa">, post: CandidaturaQueSeCierra, resolucion: ResolucionCierre, ahora: Date, nuevaVersion: number) {
-    const loCierraLaEscuela = resolucion.motivo === CAUSA_EMPRESA_DESACTIVADA;
+    const loCierraLaEscuela = CAUSAS_DE_LA_ESCUELA.includes(resolucion.motivo);
     return {
         postulacionId: post.id,
         secuencia: nuevaVersion,
