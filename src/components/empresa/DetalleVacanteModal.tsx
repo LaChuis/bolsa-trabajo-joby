@@ -201,10 +201,17 @@ export default function DetalleVacanteModal({
                             : "Esta vacante ya no recibe postulaciones."}
                     </p>
                 )}
-                {concluida && (
+                {concluida && !vacante.retiro && (
                     <p className="text-xs text-slate-600 font-medium">
                         Vacante cerrada: ya no recibe postulaciones ni se puede reabrir.
                     </p>
+                )}
+                {/* RN-VAC-12 (DEC-046): la retiró la escuela; la empresa ve el motivo. Texto provisional (fila 21) */}
+                {vacante.retiro && (
+                    <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">
+                        <p className="font-semibold">La escuela retiró esta vacante: ya no recibe postulaciones ni se puede reabrir.</p>
+                        {vacante.retiro.motivo && <p className="mt-1">Motivo: {vacante.retiro.motivo}</p>}
+                    </div>
                 )}
                 <div>
                     <h2 className="text-lg font-bold text-violet-900 flex items-center gap-2">

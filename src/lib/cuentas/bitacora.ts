@@ -14,6 +14,7 @@ import { Prisma } from "@prisma/client";
 export const ACTOR_ADMIN = "ADMIN";
 export const ACTOR_SISTEMA = "SISTEMA";
 export const OBJETIVO_ESTUDIANTE = "ESTUDIANTE";
+export const OBJETIVO_VACANTE = "VACANTE";
 
 /** Vacía los datos de antes y después de la bitácora sobre un estudiante cuya cuenta se borra. */
 export async function anonimizarBitacoraDeEstudiante(tx: Prisma.TransactionClient, estudianteId: number) {

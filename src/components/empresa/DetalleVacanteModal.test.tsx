@@ -45,6 +45,7 @@ const vacante: VacanteItemConPostulaciones = {
     createdAt: new Date("2026-10-01T12:00:00Z"),
     postulantes: 0,
     eliminable: true,
+    retiro: null,
 };
 const callbacks = { onClose: mocks.onClose, onUpdate: mocks.onUpdate, onExtender: mocks.onExtender,
     puedeCerrarVacante: true, puedeGestionarVacante: true };
@@ -80,6 +81,25 @@ describe("DetalleVacanteModal", () => {
         expect(mocks.cerrar).not.toHaveBeenCalled();
         expect(mocks.eliminar).not.toHaveBeenCalled();
         expect(mocks.onExtender).not.toHaveBeenCalled();
+    });
+
+    it("RN-VAC-12 una vacante que retiró la escuela lo dice con el motivo y no se puede gestionar", () => {
+        render(<DetalleVacanteModal vacante={{
+            ...vacante, estatus: "CERRADA", procesoConcluidoAt: new Date(), causaConclusion: "RETIRADA_ESCUELA", eliminable: false,
+            retiro: { motivo: "La oferta pedía un pago a los candidatos." },
+        }} {...callbacks} />);
+        expect(screen.getByText(/La escuela retiró esta vacante/)).toBeInTheDocument();
+        expect(screen.getByText("Motivo: La oferta pedía un pago a los candidatos.")).toBeInTheDocument();
+        expect(screen.queryByText("Vacante cerrada: ya no recibe postulaciones ni se puede reabrir.")).not.toBeInTheDocument();
+        for (const name of ["Pausar", "Reactivar", "Extender convocatoria", "Eliminar Vacante", "Cerrar vacante"]) {
+            expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
+        }
+    });
+
+    it("una vacante cerrada por la empresa no menciona a la escuela", () => {
+        render(<DetalleVacanteModal vacante={{ ...vacante, estatus: "CERRADA", procesoConcluidoAt: new Date(), causaConclusion: "CANCELADA_EMPRESA", eliminable: false }} {...callbacks} />);
+        expect(screen.getByText("Vacante cerrada: ya no recibe postulaciones ni se puede reabrir.")).toBeInTheDocument();
+        expect(screen.queryByText(/La escuela retiró/)).not.toBeInTheDocument();
     });
 
     it.each([

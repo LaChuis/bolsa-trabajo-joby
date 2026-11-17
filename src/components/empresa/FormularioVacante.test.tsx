@@ -19,7 +19,7 @@ const vacante: VacanteItemConPostulaciones = {
     tipo_contrato: "TIEMPO_COMPLETO", modalidad: "PRESENCIAL", estado: "Quintana Roo", municipio: "Othón P. Blanco",
     horario: "09:00 - 17:00", habilidades_req: ["React"], idiomas_req: [], sueldo_min: 10000, sueldo_max: 15000,
     estatus: "ABIERTA", fecha_limite: instanteDeFechaGuardada(fechaLimite), cerrada_en: null,
-    procesoConcluidoAt: null, causaConclusion: null, createdAt: new Date("2026-10-01T12:00:00Z"), postulantes: 0, eliminable: false,
+    procesoConcluidoAt: null, causaConclusion: null, createdAt: new Date("2026-10-01T12:00:00Z"), postulantes: 0, eliminable: false, retiro: null,
 };
 
 function renderizar(vacanteAEditar: VacanteItemConPostulaciones | null) {

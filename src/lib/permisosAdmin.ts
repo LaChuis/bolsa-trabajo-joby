@@ -15,6 +15,8 @@ export type AccionAdministrativa =
     | "admin.estudiantes.matricula.corregir"
     | "admin.cuentas.desactivar"
     | "admin.cuentas.reactivar"
+    | "admin.vacantes.ver"
+    | "admin.vacantes.retirar"
     | "admin.configuracion.ver"
     | "admin.configuracion.editar"
     | "admin.configuracion.admin.crear"
@@ -42,6 +44,9 @@ const PERMISOS_ADMIN: AccionAdministrativa[] = [
     "admin.estudiantes.matricula.corregir",
     "admin.cuentas.desactivar",
     "admin.cuentas.reactivar",
+    // DEC-046: la escuela ve todas las vacantes y retira una con un motivo (RN-ADM-06, RN-VAC-12)
+    "admin.vacantes.ver",
+    "admin.vacantes.retirar",
 ];
 
 const PERMISOS_SUPERADMIN: AccionAdministrativa[] = [

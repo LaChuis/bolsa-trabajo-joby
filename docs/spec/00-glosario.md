@@ -45,7 +45,7 @@ Donde el significado no está claro se marca ❓.
 | `PAUSADA` | No recibe postulaciones nuevas; las existentes se pueden seguir evaluando |
 | `VENCIDA` | Terminó el día de su fecha límite, hora de Chetumal (RN-VAC-04). La marca la tarea diaria la noche siguiente (KAN-28) y también la empresa al abrir su panel. A los 30 días se cierran sus pendientes (DEC-031) |
 | `CERRADA` | Hoy tiene dos sentidos: "recepción cerrada" (las existentes siguen evaluables) o concluida. **Decidido (DEC-033):** solo "Cerrar vacante": terminó y todos sus candidatos tienen respuesta. También queda CERRADA cuando la escuela la retira (DEC-046) |
-| **Proceso concluido** | `procesoConcluidoAt` con fecha: la selección terminó. Causa: `CANCELADA_EMPRESA` (la empresa usó "Cerrar vacante", DEC-033) o `CUPO_CUBIERTO` (se llenaron las plazas; se retira, DEC-024). Se agrega la causa "retirada por la escuela" (DEC-046) |
+| **Proceso concluido** | `procesoConcluidoAt` con fecha: la selección terminó. Causa: `CANCELADA_EMPRESA` (la empresa usó "Cerrar vacante", DEC-033), `RETIRADA_ESCUELA` (la retiró la escuela, DEC-046, KAN-46), `EMPRESA_DESACTIVADA` (la escuela desactivó a la empresa, KAN-45) o `CUPO_CUBIERTO` (se llenaron las plazas; se retira, DEC-024) |
 | **Plazas** (`numPosiciones`) | Cuántas personas buscaba la vacante (1–99). ⚫ Se dejó de usar (DEC-025, KAN-41): la columna se queda sin usarse |
 | **Fecha límite** | Último día para postularse. Mínimo: mañana; máximo: 90 días (DEC-032) |
 

@@ -728,6 +728,12 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
   bloquear la vacante hasta que la empresa la corrija y la escuela la revise de nuevo.
 - **Requiere:** guardar que la vacante la retiró la escuela y su motivo, para mostrárselo a la empresa
   e impedir que la reabra.
+- **Precisión (PM, 2026-11-17, KAN-46):** se retira cualquier vacante que todavía no esté concluida: Abierta,
+  Pausada o Vencida, y también una que se cerró con el antiguo «Cerrar recepción» y dejó candidatos sin
+  respuesta. Es la misma regla de «Cerrar vacante» (DEC-033). Una vacante concluida ya tiene a todos sus
+  candidatos respondidos y no se retira.
+- **Implementada (KAN-46):** la causa del cierre es `RETIRADA_ESCUELA`; quién, cuándo y el motivo quedan en la
+  bitácora (`BitacoraAdmin`, DEC-050), de donde lo lee la empresa. Sin cambio de base.
 - **Reglas afectadas:** RN-ADM-06, RN-VAC-12, RN-POS-10. Corrige HZ-44 (parte de vacantes).
 
 ### DEC-047 · El admin rechaza solo en revisión y suspende a empresas aprobadas o en correcciones

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { EstatusPostulacion, type Prisma } from "@prisma/client";
-import { CAUSA_CIERRE_EMPRESA, armarResolucionCierre, responderPendientesAlCerrar } from "./cierreVacante";
+import { AutorMensaje, RolUsuario } from "@prisma/client";
+import { CAUSA_CIERRE_EMPRESA, CAUSA_RETIRO_ESCUELA, armarResolucionCierre, responderPendientesAlCerrar } from "./cierreVacante";
 
 const ahora = new Date("2026-11-05T18:00:00Z");
 const vacante = { id: 3, titulo: "Prácticas", causaConclusion: CAUSA_CIERRE_EMPRESA, empresa: { usuarioId: 30, nombre_comercial: "Empresa Uno" } };
@@ -154,6 +155,31 @@ describe("responderPendientesAlCerrar (RN-VAC-06, RN-POS-10, DEC-067)", () => {
 
 describe("armarResolucionCierre", () => {
     it("una causa sin textos propios es un error, no se responde con los de otra", () => {
-        expect(() => armarResolucionCierre({ ...vacante, causaConclusion: "RETIRADA_ESCUELA" })).toThrow("RETIRADA_ESCUELA");
+        expect(() => armarResolucionCierre({ ...vacante, causaConclusion: "OTRA_CAUSA" })).toThrow("OTRA_CAUSA");
+    });
+
+    it("RN-VAC-12 el retiro por la escuela usa el mensaje del spec y no menciona a la empresa ni el motivo", () => {
+        const resolucion = armarResolucionCierre({ ...vacante, causaConclusion: CAUSA_RETIRO_ESCUELA });
+        expect(resolucion.motivo).toBe(CAUSA_RETIRO_ESCUELA);
+        expect(resolucion.mensajePublico).toBe("La vacante ya no está disponible. Te invitamos a seguir postulando.");
+        for (const texto of [resolucion.notificacion, resolucion.correo, resolucion.titulo, resolucion.asunto]) {
+            expect(texto).not.toContain("Empresa Uno");
+        }
+        expect(resolucion.notificacion).toContain("Prácticas");
+    });
+});
+
+describe("responderPendientesAlCerrar con el retiro por la escuela (RN-VAC-12)", () => {
+    it("RN-VAC-12 el evento lo firma la escuela y su mensaje es de Joby (DEC-083)", async () => {
+        mocks.ids.mockResolvedValue([{ id: 1 }]);
+        mocks.candidaturas.mockResolvedValue([candidatura(1)]);
+        await responderPendientesAlCerrar(tx, { ...vacante, causaConclusion: CAUSA_RETIRO_ESCUELA }, ahora);
+        const [evento] = filas<{ actorRol: RolUsuario; actorId: number | null; autorMensaje: AutorMensaje; mensajePublico: string }>(mocks.eventos);
+        expect(evento).toMatchObject({
+            actorRol: RolUsuario.ADMIN, actorId: null, autorMensaje: AutorMensaje.JOBY,
+            mensajePublico: "La vacante ya no está disponible. Te invitamos a seguir postulando.",
+        });
+        const [correo] = filas<{ claveDeduplicacion: string }>(mocks.correos);
+        expect(correo.claveDeduplicacion).toBe("rechazo-retiro-escuela:1:2");
     });
 });

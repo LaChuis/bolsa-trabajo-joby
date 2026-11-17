@@ -5,6 +5,7 @@ import { after } from "next/server";
 import { EstatusVacante } from "@prisma/client";
 import { aVacanteEmpresaDTO, seleccionVacanteEmpresa } from "@/lib/vacanteEmpresa";
 import { vacantesEliminables } from "@/lib/vacanteEliminacion";
+import { idsRetiradas, motivosDeRetiro } from "@/lib/vacanteRetiro";
 import { ordenarVacantesPorEstatus } from "@/lib/vacanteEstatus";
 import { sincronizarVacantesVencidas } from "@/lib/vacanteEstatus.server";
 import VacantesClient, { type FiltroVacantes } from "@/components/empresa/VacantesClient";
@@ -56,7 +57,9 @@ export default async function VacantesPage({
     const eliminables = empresa.estatus_verificacion === "APROBADA"
         ? await vacantesEliminables(prisma, filas)
         : new Set<number>();
-    const vacantes = filas.map((fila) => aVacanteEmpresaDTO(fila, eliminables));
+    // RN-VAC-12: el motivo de las que retiró la escuela, en una sola consulta
+    const motivosRetiro = await motivosDeRetiro(prisma, idsRetiradas(filas));
+    const vacantes = filas.map((fila) => aVacanteEmpresaDTO(fila, eliminables, motivosRetiro));
 
     return (
         <VacantesClient

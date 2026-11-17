@@ -14,6 +14,8 @@ Creación, publicación, pausa, vencimiento, cierre y eliminación de vacantes.
   al crear, editar y extender (DEC-032, KAN-40).
 - Los postulantes sin respuesta de una vacante vencida se cierran a los 30 días de la fecha límite, con
   recordatorios a la empresa los días 15 y 27 (DEC-031, KAN-28).
+- Desde KAN-46 la escuela puede retirar una vacante que todavía no esté concluida: queda cerrada y sus
+  pendientes reciben respuesta en ese momento (RN-VAC-12, DEC-046).
 - El estudiante ve la vacante **actual**, no las condiciones con las que postuló (HZ-62); desde KAN-40,
   con postulantes las condiciones ya no se pueden editar (DEC-034), así que coinciden.
 
@@ -51,6 +53,7 @@ para bloquear las condiciones en el formulario (`vacanteEmpresa.ts`, RN-VAC-09).
 | → `CERRADA` + concluida ("Cerrar vacante") | Empresa aprobada (`cerrarVacanteAction`; los permisos por estado son del ticket 12) | Que no esté concluida; también una que se cerró con el antiguo "Cerrar recepción" | En la misma transacción, cada postulación Enviada, Vista o En revisión pasa a RECHAZADA, también las que siguen en su gracia, con mensaje, campana y correo en la cola (KAN-50). Sin `TrabajoCierre` |
 | → `CERRADA` + concluida (`CUPO_CUBIERTO`) | Automático | Las plazas confirmadas llegaban al total | ⚫ Retirado (DEC-024, DEC-025, KAN-41): ya no hay plazas. El trabajo de cierre por lotes sigue para la empresa desactivada y para los trabajos de cupo encolados antes |
 | `CERRADA` por cupo → reabierta | Automático | Un estudiante confirmado se daba de baja | ⚫ Retirado (DEC-024, KAN-41) |
+| → `CERRADA` + concluida (`RETIRADA_ESCUELA`, "Retirar vacante") | Admin (`retirarVacanteAction`, RN-VAC-12) | Que no esté concluida (PM, 2026-11-17) | Lo mismo que "Cerrar vacante", con el mensaje «La vacante ya no está disponible. Te invitamos a seguir postulando.»; la empresa recibe el motivo (KAN-46) |
 
 - **"Cerrar vacante"** abre una confirmación que explica que es definitivo y que los pendientes, también
   los que se postularon hace menos de 5 minutos, recibirán «No seleccionada» con un aviso y un correo
@@ -120,9 +123,8 @@ para bloquear las condiciones en el formulario (`vacanteEmpresa.ts`, RN-VAC-09).
 - "Ver detalles" → "Eliminar Vacante" → "¿CONFIRMAS ELIMINAR?" → "SÍ, BORRAR". El botón solo aparece cuando
   de verdad se puede borrar: la página de vacantes calcula `eliminable` con la misma revisión que usa el
   servidor (`vacantesEliminables`, tres consultas para toda la lista).
-- No existe duplicar, archivar ni ocultar vacantes; el admin no ve ni gestiona vacantes (su contador
-  "Vacantes Activas" apunta a `#`, `admin/(dashboard)/page.tsx:70-74`). **Decidido (DEC-046):** la
-  escuela ve todas y puede retirar una (RN-VAC-12).
+- No existe duplicar, archivar ni ocultar vacantes. Desde KAN-46 la escuela ve todas en `/admin/vacantes` y
+  puede retirar una (RN-VAC-12, DEC-046).
 
 ## 2. Reglas
 
@@ -214,7 +216,7 @@ Aplica al crear, editar y extender. Al editar también se puede acortar (PM, 202
 (provisional): «La fecha de cierre debe estar entre mañana y 90 días».
 
 ### RN-VAC-12 · La escuela puede retirar una vacante; queda cerrada y sus pendientes reciben respuesta
-Decisión: 🟢 Aprobada (DEC-046, DEC-067) · Código: ⬜ No existe (HZ-44)
+Decisión: 🟢 Aprobada (DEC-046, DEC-067) · Código: ✅ Cumple (KAN-46: `vacanteRetiro.ts`, con el cierre de `cierreVacante.ts`)
 - **Dado** una vacante con postulaciones ENVIADA, VISTA o EN_REVISION
 - **Cuando** un admin la retira con un motivo
 - **Entonces** la vacante queda CERRADA y esas postulaciones pasan a RECHAZADA en la misma operación,
@@ -224,6 +226,12 @@ Decisión: 🟢 Aprobada (DEC-046, DEC-067) · Código: ⬜ No existe (HZ-44)
 - **Y** la empresa recibe aviso con el motivo y no puede reabrirla
 - Las postulaciones que siguen en su ventana de gracia también pasan a RECHAZADA en ese momento, como
   en RN-VAC-06 (DEC-067).
+- Se retira una vacante que todavía no está concluida: Abierta, Pausada, Vencida o cerrada con el antiguo
+  «Cerrar recepción» (PM, 2026-11-17).
+- La causa del cierre es `RETIRADA_ESCUELA`. El evento lo firma la escuela y su mensaje se muestra como «Aviso
+  de Joby» (DEC-083). El estudiante no ve el motivo.
+- La empresa recibe el motivo por correo y lo ve en el detalle de la vacante. Su aviso en la campana queda
+  guardado hasta que KAN-43 agregue la campana de la empresa.
 - La vista del admin: RN-ADM-06.
 
 ## 3. Preguntas abiertas de este dominio

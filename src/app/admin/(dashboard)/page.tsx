@@ -1,6 +1,8 @@
 import { prisma } from "@/lib/prisma";
 import { Users, Building2, Briefcase, FileWarning, Ban } from "lucide-react";
 import Link from "next/link";
+import { filtroVacanteVisibleParaEstudiantes } from "@/lib/vacanteEstatus";
+import { ESTADO_CATALOGO } from "@/lib/vacantesAdmin";
 
 export default async function AdminDashboardPage() {
     // Consultas concurrentes para métricas
@@ -17,7 +19,8 @@ export default async function AdminDashboardPage() {
         prisma.empresa.count({ where: { estatus_verificacion: "APROBADA" } }),
         prisma.empresa.count({ where: { estatus_verificacion: "SUSPENDIDA" } }),
         prisma.empresa.count({ where: { estatus_verificacion: "RECHAZADA" } }),
-        prisma.vacante.count({ where: { estatus: "ABIERTA" } })
+        // RN-ADM-06 (DEC-046): cuenta lo mismo que ve el estudiante en el catálogo
+        prisma.vacante.count({ where: filtroVacanteVisibleParaEstudiantes() })
     ]);
 
     const stats = [
@@ -69,9 +72,9 @@ export default async function AdminDashboardPage() {
         {
             title: "Vacantes Activas",
             value: vacantesActivas,
-            description: "Ofertas de empleo hoy",
+            description: "Las que ven hoy los estudiantes en el catálogo",
             icon: Briefcase,
-            href: "#", // Futuro módulo de vacantes general
+            href: `/admin/vacantes?estado=${ESTADO_CATALOGO}`,
             color: "text-primary",
             bg: "bg-primary/10"
         }
