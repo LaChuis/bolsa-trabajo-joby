@@ -60,7 +60,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-41 | ⚪ Bajo | 3-4 | CTA | El perfil público de un estudiante dado de baja sigue visible | ✅ DEC-009, DEC-069 | KAN-45 ✅ |
 | HZ-42 | ⚪ Bajo | 3-4 | VAC | Editar una vacante no exige empresa aprobada | ✅ DEC-034, DEC-035 | KAN-40 ✅ |
 | HZ-43 | 🟡 Medio | 3-4 | POS | El estudiante no puede retirarse pasados 5 minutos | ✅ DEC-038 (no se corrige) | — |
-| HZ-44 | 🟡 Medio | 3-4 | ADM | La escuela no puede administrar estudiantes ni vacantes | ✅ DEC-045, DEC-046 | KAN-45 ✅ (estudiantes), KAN-46 |
+| HZ-44 | 🟡 Medio | 3-4 | ADM | La escuela no puede administrar estudiantes ni vacantes | ✅ DEC-045, DEC-046 | KAN-45 ✅ (estudiantes), KAN-46 ✅ (vacantes) |
 | HZ-45 | ⚪ Bajo | 0 | GEN | El límite de frecuencia vive en la memoria del servidor y no funciona en Vercel | ✅ DEC-007 | KAN-52 🟠 |
 | HZ-46 | 🟠 Alto | 0 | EMP | El perfil público dice "Empresa Verificada" en cualquier estado | ✅ DEC-027 | KAN-39 |
 | HZ-47 | 🟡 Medio | 0 | EMP/VAC | La vacante de un enlace o QR se muestra en cualquier estado con "Postular" | ✅ DEC-027 | KAN-37 |
@@ -1100,6 +1100,7 @@ cuando el PM lo pida (DEC-077).
 - **Decisión:** DEC-045 (sección de Estudiantes y ficha de la empresa) y DEC-046 (lista de vacantes y
   "Retirar vacante").
 - **Resuelto en la parte de estudiantes (2026-11-05, KAN-45):** sección Estudiantes con búsqueda y ficha (`/admin/estudiantes`). Corregir la matrícula es de KAN-35, y las vacantes, de KAN-46.
+- **Resuelto en la parte de vacantes (2026-11-17, KAN-46):** lista `/admin/vacantes` con filtro por empresa y estado, sección «Vacantes» en la ficha de la empresa y «Retirar vacante» con motivo (RN-ADM-06, RN-VAC-12). La tarjeta «Vacantes Activas» cuenta lo mismo que el catálogo y lleva a la lista.
 
 ### HZ-49 · Las direcciones públicas se pueden recorrer
 - **Severidad:** 🟡 Medio · **Verificado**

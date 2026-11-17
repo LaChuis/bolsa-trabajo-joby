@@ -75,7 +75,7 @@ No hay tarjeta de empresas SIN_ENVIAR.
 | Corregir matrícula | ✅ Desde la ficha del estudiante, con motivo y registro en la bitácora (KAN-35, RN-CTA-20) | DEC-045 |
 | Desactivar o reactivar cuentas | ❌ Nada escribe `User.activo` | DEC-045 (DEC-011) |
 | Cambiar correo o nombre comercial de una empresa | ❌ | DEC-045 (DEC-018) |
-| Ver todas las vacantes o retirar una | ❌ Solo suspender a la empresa completa pausa sus vacantes | DEC-046 |
+| Ver todas las vacantes o retirar una | ✅ `/admin/vacantes` y la ficha de la empresa, con «Retirar» (KAN-46) | DEC-046 |
 | Ver o cerrar postulaciones | ❌ | No se necesita (DEC-045) |
 | Crear o desactivar admins | ❌ Solo por script | DEC-048 |
 | Enterarse de que una empresa envió su solicitud | ❌ Solo el contador del Dashboard | DEC-055 |
@@ -180,7 +180,7 @@ Desde la ficha del estudiante (RN-ADM-09) y la ficha de la empresa.
   `src/lib/permisosAdmin.ts`). Los permisos del superadmin son de KAN-47.
 
 ### RN-ADM-06 · La escuela ve todas las vacantes y puede retirar una
-Decisión: 🟢 Aprobada (DEC-046, DEC-067) · Código: ⬜ No existe (HZ-44)
+Decisión: 🟢 Aprobada (DEC-046, DEC-067) · Código: ✅ Cumple (KAN-46: `/admin/vacantes`, `VacantesEmpresaAdmin.tsx`, `vacanteRetiro.ts`)
 - **Dado** un admin en la lista de vacantes (con filtro por empresa y estado) o en la ficha de una empresa
 - **Cuando** retira una vacante con un motivo
 - **Entonces** la vacante queda CERRADA y la empresa no puede reabrirla
@@ -190,7 +190,11 @@ Decisión: 🟢 Aprobada (DEC-046, DEC-067) · Código: ⬜ No existe (HZ-44)
   (DEC-067)
 - **Y** la empresa recibe aviso con el motivo
 - La tarjeta "Vacantes Activas" del Dashboard lleva a esa lista y cuenta lo mismo que ve el estudiante
-  (DEC-046).
+  (DEC-046). Usa la misma función del catálogo (`filtroVacanteVisibleParaEstudiantes`) y abre la lista con el
+  filtro «Visibles en el catálogo», que usa esa misma función.
+- Se retira lo que todavía no está concluido: Abierta, Pausada, Vencida o cerrada con el antiguo «Cerrar
+  recepción» (PM, 2026-11-17). Puede retirar cualquier admin, no solo el superadmin.
+- Quién, cuándo y el motivo quedan en la bitácora (RN-ADM-07); su pantalla es de KAN-47.
 - Las vacantes se siguen publicando sin revisión previa de la escuela (DEC-046).
 - Regla de la vacante: RN-VAC-12.
 
