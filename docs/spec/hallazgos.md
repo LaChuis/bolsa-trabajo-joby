@@ -121,6 +121,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-102 | ⚪ Bajo | 0 | CTA | El panel del estudiante falla una vez si su perfil llega al 100 % sin marcarse | — | KAN-51 ✅ |
 | HZ-103 | ⚪ Bajo | 3-4 | POS | El CV que genera Joby lleva el correo del estudiante, así que la empresa lo ve antes de seleccionarlo | ✅ DEC-037 (precisión 2026-11-12) | KAN-42 ✅ |
 | HZ-104 | 🟡 Medio | 0 | GEN | Un interbloqueo en una escritura de Prisma no se reintenta, y cerrar una vacante puede cruzarse con la baja o la desactivación de un candidato | — | — |
+| HZ-105 | ⚪ Bajo | latente | EMP/ADM | Si algún día se borra una empresa, su bitácora y su cola conservarían los correos y nombres de sus responsables | — | — |
 
 ---
 
@@ -1271,3 +1272,22 @@ cuando el PM lo pida (DEC-077).
   una prueba contra PostgreSQL.
 - **Sugerencia:** reconocer 40P01 y 40001 también en `PrismaClientUnknownRequestError`, o bloquear las cuentas
   de los estudiantes antes que la Empresa.
+- **Más detalles (2026-11-18, revisión de KAN-38):** la cola de correos (`src/lib/notificaciones/outboxProcessor.ts`)
+  bloquea Empresa → Vacante → Postulación y después crea la notificación de la empresa, que toma su cuenta
+  (`FOR KEY SHARE`). El cambio de correo de una empresa toma su cuenta `FOR UPDATE` y después su Empresa, como
+  la desactivación. Si coinciden, PostgreSQL aborta una (verificado con dos sesiones de psql). La cola usa
+  `$transaction` sin reintento, así que gasta uno de sus cuatro intentos y lo vuelve a intentar más tarde.
+
+### HZ-105 · Si algún día se borra una empresa, su bitácora y su cola conservarían los correos y nombres de sus responsables
+- **Severidad:** ⚪ Bajo · **Verificado por lectura** (2026-11-18, revisión de KAN-38). Latente: hoy no pasa.
+- **Evidencia:**
+  - El cambio de correo guarda en la bitácora el correo, el nombre y el cargo de la persona anterior y de la
+    nueva (`src/lib/empresas/cambioCorreo.ts`, `aplicarCambioCorreo`).
+  - `anonimizarBitacoraDeEstudiante` (`src/lib/cuentas/bitacora.ts`) solo vacía los registros de estudiantes.
+  - El borrado de cuentas (`src/lib/tareaDiaria/cuentasProgramadas.ts`) borra la cola solo por el correo actual;
+    los avisos al correo anterior se quedan.
+- **Impacto:** DEC-050 dice que la bitácora se conserva sin datos personales cuando se borra la cuenta. Hoy no
+  aplica: la empresa no se da de baja sola (RN-CTA-13) y la purga de registros sin verificar no alcanza a una
+  cuenta que cambió de correo.
+- **Sugerencia:** cuando exista la baja o el borrado de empresas, vaciar `antes` y `despues` de la bitácora con
+  objetivo EMPRESA y borrar la cola por los correos que aparecen en ella.

@@ -159,13 +159,14 @@ la contraseña. Exige un renglón vigente o recién vencido.
    - **el renglón:** `FOR UPDATE`; debe tener el mismo `codigoHash` y seguir vigente, si no «El código ya se usó o
      venció»;
    - `aplicarCambioCorreo(tx, { usuario, empresa, correoNuevo, contacto, actor: EMPRESA })`.
-5. Fuera de la transacción: `createSession(usuarioId, sesionVersion)`. La sesión actual sigue abierta y las demás
-   no.
+5. Fuera de la transacción: `enviarEnlaceCrearContrasena(correoNuevo, …)`. La contraseña ya se reemplazó con una
+   al azar y la sesión actual también quedó cerrada (PM, 2026-11-18, tras la revisión); la pantalla lleva a
+   iniciar sesión.
 
 **`aplicarCambioCorreo(tx, …)`** (compartida con el admin):
 
-- `user.update`: `correo`, `sesionVersion` + 1 y, si es el admin, un `password_hash` nuevo al azar. Un P2002
-  responde «Ese correo ya está en uso en Joby.».
+- `user.update`: `correo`, `sesionVersion` + 1 y un `password_hash` nuevo al azar, calculado fuera de la
+  transacción (los dos caminos). Un P2002 responde «Ese correo ya está en uso en Joby.».
 - `empresa.update`: nombre, apellidos y cargo (`toTitleCase`), `contactoAutorizado = true`,
   `contactoAutorizadoAt = ahora`.
 - `outboxEvento.updateMany`: las filas `PENDIENTE` del correo anterior pasan al correo nuevo.

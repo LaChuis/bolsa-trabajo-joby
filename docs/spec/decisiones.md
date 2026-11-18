@@ -250,6 +250,10 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
   - cuando lo cambia el admin: escribe el correo nuevo, los datos del responsable y un motivo, y marca que
     confirmó con la empresa por otro medio (eso cuenta como la declaración). Se cierran las sesiones, la
     contraseña anterior deja de servir y al correo nuevo le llega un enlace para crear su contraseña.
+- **Precisión (PM, 2026-11-18, revisión de KAN-38):** también cuando la empresa hace el cambio, la contraseña
+  anterior deja de servir, se cierran todas las sesiones (también la de quien confirmó) y al correo nuevo le
+  llega el enlace para crear la contraseña. Si no, la persona que se va podía hacer el cambio con el código que
+  le dicta la nueva y seguir entrando con su contraseña.
 - **Implementada (KAN-38):** los correos pendientes pasan al correo nuevo y el enlace de recuperación del
   anterior se borra. El historial vive en la bitácora (DEC-050) y la ficha de la empresa lo muestra.
 - **Alternativas descartadas:** solo el admin; solo la empresa; nadie (hoy).

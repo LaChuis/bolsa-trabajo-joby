@@ -301,13 +301,19 @@ Decisión: 🟢 Aprobada (DEC-018; pantalla del admin: DEC-045) · Código: ✅ 
   - el admin escribe el correo nuevo, los datos del responsable y un motivo, y marca que confirmó con la
     empresa por otro medio. La contraseña anterior deja de servir y al correo nuevo le llega un enlace para
     crear la suya (el de recuperación: un solo uso, 15 minutos).
+- **Precisión (PM, 2026-11-18, revisión de KAN-38):** también cuando la empresa hace el cambio, la contraseña
+  anterior deja de servir, se cierran todas las sesiones (también la de quien confirmó) y al correo nuevo le
+  llega el enlace para crear la contraseña. Así la persona que se va no conserva el acceso aunque haya sido ella
+  quien hizo el cambio.
 - **Cómo quedó (KAN-38):**
-  - la empresa lo hace en «Cuenta» (`/empresa/cuenta`); la sesión actual sigue abierta y las demás se cierran
-    (`sesionVersion`);
+  - la empresa lo hace en «Cuenta» (`/empresa/cuenta`); al confirmar, la pantalla lleva a iniciar sesión y se
+    entra con la contraseña que se crea con el enlace (`sesionVersion` sube y `password_hash` se reemplaza);
   - los correos pendientes de la cola pasan al correo nuevo y el enlace de recuperación del anterior se borra;
     el aviso al correo anterior va por la cola y no dice el correo nuevo;
-  - solo una cuenta activa cambia de correo; el código se guarda cifrado (`CambioCorreoPendiente`) y la tarea
-    diaria borra los cambios sin confirmar a las 48 horas;
+  - solo una cuenta activa cambia de correo; del código solo se guarda su huella, un HMAC
+    (`CambioCorreoPendiente`), y la tarea diaria borra los cambios sin confirmar a las 48 horas;
+  - un correo de la cola que se estaba enviando cuando cambió el correo no sale al anterior: se queda para la
+    siguiente corrida, ya con el correo nuevo;
   - el historial vive en la bitácora (`EMPRESA_CORREO_CAMBIADO`, `EMPRESA_NOMBRE_COMERCIAL_CAMBIADO`).
 - **Evidencia:** `src/lib/empresas/cambioCorreo.ts`, `src/lib/empresas/nombreComercial.ts`,
   `src/actions/cuentaEmpresa.ts` y `src/actions/adminCuentaEmpresa.ts`; pantallas `CambioCorreoEmpresa.tsx` y

@@ -49,7 +49,8 @@ revisiones y descargas de la CSF.
   nuevo. Al confirmar:
   - la persona nueva declara que está autorizada y escribe su nombre y su cargo;
   - el correo cambia y se avisa al correo anterior;
-  - se cierran las demás sesiones;
+  - la contraseña anterior deja de servir, se cierran todas las sesiones y al correo nuevo le llega el enlace
+    para crear la contraseña (PM, 2026-11-18, tras la revisión);
   - los correos pendientes de la cola pasan al correo nuevo;
   - el enlace de recuperación del correo anterior se cancela.
 - **Cambio de correo y de nombre comercial por el admin (DEC-045),** desde la ficha de la empresa, con un motivo.
@@ -102,7 +103,8 @@ revisiones y descargas de la CSF.
 - **Empresa, en «Cuenta»:**
   - escribe el correo nuevo y su contraseña, y pulsa «Enviar código»;
   - después escribe el código, revisa su nombre, apellidos y cargo, marca la declaración y confirma;
-  - ve que el correo cambió; las demás sesiones se cierran y la actual sigue abierta.
+  - ve que el correo cambió y la pantalla lo lleva a iniciar sesión: entra con la contraseña que crea con el
+    enlace que llegó al correo nuevo.
 - **Admin, en la ficha:**
   - **«Cambiar correo»** abre un diálogo con:
     - el correo nuevo;
