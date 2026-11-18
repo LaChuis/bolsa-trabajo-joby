@@ -40,11 +40,17 @@ export default function CuentaEmpresaAdmin(props: CuentaEmpresaAdminProps) {
     const [cambioCorreo, setCambioCorreo] = useState({ correoNuevo: "", ...contacto, motivo: "", confirmado: false })
     const [cambioNombre, setCambioNombre] = useState({ nombreComercial, motivo: "" })
 
+    // Cada vez que se abre, el diálogo empieza con los datos de hoy (ya refrescados tras un cambio), sin motivo y
+    // sin la confirmación con la empresa marcada
+    function abrir(cual: "correo" | "nombre") {
+        setCambioCorreo({ correoNuevo: "", ...contacto, motivo: "", confirmado: false })
+        setCambioNombre({ nombreComercial, motivo: "" })
+        setDialogo(cual)
+    }
+
     function cerrar() {
         if (pendiente) return
         setDialogo(null)
-        setCambioCorreo({ correoNuevo: "", ...contacto, motivo: "", confirmado: false })
-        setCambioNombre({ nombreComercial, motivo: "" })
     }
 
     function enviar(accion: () => Promise<{ success: true; message: string } | { error: string }>) {
@@ -86,13 +92,13 @@ export default function CuentaEmpresaAdmin(props: CuentaEmpresaAdminProps) {
             {(puedeCambiarCorreo || puedeCambiarNombre) && (
                 <div className="mt-5 flex flex-wrap gap-3">
                     {puedeCambiarCorreo && (
-                        <Button variant="outline" size="sm" disabled={!cuentaActiva} onClick={() => setDialogo("correo")}
+                        <Button variant="outline" size="sm" disabled={!cuentaActiva} onClick={() => abrir("correo")}
                             title={cuentaActiva ? undefined : "Solo se puede cambiar el correo de una cuenta activa."}>
                             <Mail className="mr-1.5 h-4 w-4" /> Cambiar correo
                         </Button>
                     )}
                     {puedeCambiarNombre && (
-                        <Button variant="outline" size="sm" onClick={() => setDialogo("nombre")}>
+                        <Button variant="outline" size="sm" onClick={() => abrir("nombre")}>
                             <PenLine className="mr-1.5 h-4 w-4" /> Cambiar nombre comercial
                         </Button>
                     )}

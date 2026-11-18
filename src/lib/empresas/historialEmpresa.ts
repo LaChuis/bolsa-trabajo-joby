@@ -11,7 +11,8 @@ import {
 const ACCIONES_HISTORIAL = [
     ACCION_CORREO_CAMBIADO, ACCION_NOMBRE_COMERCIAL_CAMBIADO, ACCION_CSF_REVISADA, ACCION_CSF_DESCARGADA, ACCION_CSF_BORRADA_SIN_ENVIAR,
 ];
-export const LIMITE_HISTORIAL_EMPRESA = 50;
+// Las descargas de la CSF también cuentan; con 100 caben varios ciclos de revisión sin esconder los cambios
+export const LIMITE_HISTORIAL_EMPRESA = 100;
 
 export type RegistroHistorialEmpresa = {
     id: number;

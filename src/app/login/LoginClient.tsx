@@ -30,6 +30,10 @@ import { loginAction, reactivarCuentaAction } from "@/actions/auth"
 import { toast } from "sonner"
 import { AVISO_INICIA_SESION_PARA_VERIFICAR } from "@/lib/registro/registroPendiente"
 import { destinoInterno } from "@/lib/rutaInterna"
+import {
+  AVISO_LOGIN_CORREO_CAMBIADO, AVISO_LOGIN_CORREO_CAMBIADO_SIN_ENLACE, TEXTO_LOGIN_CORREO_CAMBIADO,
+  TEXTO_LOGIN_CORREO_CAMBIADO_SIN_ENLACE,
+} from "@/lib/empresas/avisosCambioCorreo"
 
 function LoginContent({ avisoSesion }: { avisoSesion?: string | null }) {
   const searchParams = useSearchParams()
@@ -47,14 +51,21 @@ function LoginContent({ avisoSesion }: { avisoSesion?: string | null }) {
 
   // HZ-93: la pantalla del código pide iniciar sesión a quien llega sin acceso al registro
   const aviso = searchParams.get("aviso")
+  // RN-EMP-16: la empresa acaba de cambiar su correo; su sesión se cerró a propósito
+  const correoCambiado = aviso === AVISO_LOGIN_CORREO_CAMBIADO || aviso === AVISO_LOGIN_CORREO_CAMBIADO_SIN_ENLACE
   useEffect(() => {
     if (aviso === "verificar") toast.info(AVISO_INICIA_SESION_PARA_VERIFICAR, { id: "aviso_verificar" })
+    if (aviso === AVISO_LOGIN_CORREO_CAMBIADO) toast.success(TEXTO_LOGIN_CORREO_CAMBIADO, { id: "aviso_correo", duration: 15000 })
+    if (aviso === AVISO_LOGIN_CORREO_CAMBIADO_SIN_ENLACE) {
+      toast.warning(TEXTO_LOGIN_CORREO_CAMBIADO_SIN_ENLACE, { id: "aviso_correo", duration: 15000 })
+    }
   }, [aviso])
 
-  // RN-CTA-10/RN-CTA-17: la sesión de este navegador se cortó (cuenta desactivada o contraseña cambiada)
+  // RN-CTA-10/RN-CTA-17: la sesión de este navegador se cortó (cuenta desactivada o contraseña cambiada). Tras un
+  // cambio de correo ya lo explica el aviso de arriba.
   useEffect(() => {
-    if (avisoSesion) toast.warning(avisoSesion, { id: "aviso_sesion", duration: 10000 })
-  }, [avisoSesion])
+    if (avisoSesion && !correoCambiado) toast.warning(avisoSesion, { id: "aviso_sesion", duration: 10000 })
+  }, [avisoSesion, correoCambiado])
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()

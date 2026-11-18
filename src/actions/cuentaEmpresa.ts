@@ -3,16 +3,15 @@
 import { revalidatePath } from "next/cache"
 import { RolUsuario } from "@prisma/client"
 import { getUsuarioAutenticado } from "@/lib/auth/requireUser"
-import { createSession } from "@/lib/session"
 import { logger } from "@/lib/logger"
 import {
     cancelarCambioCorreo, confirmarCambioCorreo, reenviarCodigoCambio, solicitarCambioCorreo,
 } from "@/lib/empresas/cambioCorreo"
 
 // RN-EMP-16 (DEC-018): la empresa cambia el correo de su cuenta desde «Cuenta». La regla vive en
-// `src/lib/empresas/cambioCorreo.ts`; aquí van la sesión, la cookie y la revalidación.
+// `src/lib/empresas/cambioCorreo.ts`; aquí van la sesión y la revalidación.
 
-type Resultado = { success: true; message: string } | { error: string; tiempoRestante?: number }
+type Resultado = { success: true; message: string; enlaceEnviado?: boolean } | { error: string; tiempoRestante?: number }
 
 const NO_AUTORIZADO = { error: "No autorizado" } as const
 const ERROR_INESPERADO = "No se pudo completar el cambio. Intenta de nuevo."
@@ -73,10 +72,16 @@ export async function confirmarCambioCorreoAction(datos: unknown): Promise<Resul
         if (!usuario) return NO_AUTORIZADO
         const resultado = await confirmarCambioCorreo(usuario.id, datos)
         if (!resultado.ok) return { error: resultado.error }
-        // Las demás sesiones se cerraron; esta sigue abierta con la versión nueva (RN-CTA-17)
-        await createSession(usuario.id, resultado.sesionVersion)
+        // Se cerraron todas las sesiones, también esta (PM, 2026-11-18): se entra con la contraseña que se crea
+        // con el enlace. Textos provisionales (fila 13 de «Detalles por definir»)
         revalidatePath("/empresa", "layout")
-        return { success: true, message: `Listo: tu cuenta ahora usa ${resultado.correoNuevo}. Avisamos al correo anterior.` }
+        return {
+            success: true,
+            enlaceEnviado: resultado.enlaceEnviado,
+            message: resultado.enlaceEnviado
+                ? `Listo: tu cuenta ahora usa ${resultado.correoNuevo}. Te enviamos ahí un enlace para crear tu contraseña.`
+                : `Listo: tu cuenta ahora usa ${resultado.correoNuevo}, pero no se pudo enviar el enlace. Usa «¿Olvidaste tu contraseña?» con tu correo nuevo.`,
+        }
     } catch (error) {
         registrarFallo("confirmar el cambio de correo", error)
         return { error: ERROR_INESPERADO }

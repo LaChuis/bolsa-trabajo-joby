@@ -36,9 +36,12 @@ export async function procesarOutboxEventos(limite = 25) {
 
     for (const ev of eventos) {
         let lease = ev.bloqueadoHasta;
-        // Todo cambio exige el token vigente y no vencido, incluso despues del envio.
+        // Todo cambio exige el token vigente y no vencido, incluso despues del envio. Tambien el mismo
+        // destinatario: si la empresa cambio su correo mientras tanto (RN-EMP-16), no se envia al anterior;
+        // el evento queda para la siguiente corrida, ya con el correo nuevo.
         const propiedad = () => ({
-            id: ev.id, estado: "PENDIENTE", bloqueadoHasta: { equals: lease, gt: new Date() },
+            id: ev.id, estado: "PENDIENTE", destinatarioEmail: ev.destinatarioEmail,
+            bloqueadoHasta: { equals: lease, gt: new Date() },
         });
         try {
             const preparado = await prisma.$transaction(async (tx) => {

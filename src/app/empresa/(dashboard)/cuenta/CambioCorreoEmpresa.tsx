@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PasswordInput } from "@/components/ui/password-input";
+import { AVISO_LOGIN_CORREO_CAMBIADO, AVISO_LOGIN_CORREO_CAMBIADO_SIN_ENLACE } from "@/lib/empresas/avisosCambioCorreo";
 
 type Contacto = { nombre: string; apellidoPaterno: string; apellidoMaterno: string; cargo: string };
 
@@ -31,7 +32,8 @@ export default function CambioCorreoEmpresa({ correoActual, contacto, enCurso }:
     const [solicitud, setSolicitud] = useState({ correoNuevo: "", password: "" });
     const [datos, setDatos] = useState({ codigo: "", ...contacto, autorizado: false });
 
-    const ejecutar = (accion: () => Promise<{ success: true; message: string } | { error: string }>, alTerminar?: () => void) => {
+    type Resultado = { success: true; message: string; enlaceEnviado?: boolean } | { error: string };
+    const ejecutar = (accion: () => Promise<Resultado>, alTerminar?: (resultado: { enlaceEnviado?: boolean }) => boolean | void) => {
         setError(null);
         iniciar(async () => {
             const resultado = await accion();
@@ -39,8 +41,9 @@ export default function CambioCorreoEmpresa({ correoActual, contacto, enCurso }:
                 setError(resultado.error);
                 return;
             }
+            // `true`: ya navegó a otra pantalla, que da su propio aviso
+            if (alTerminar?.(resultado) === true) return;
             toast.success(resultado.message);
-            alTerminar?.();
             router.refresh();
         });
     };
@@ -48,9 +51,11 @@ export default function CambioCorreoEmpresa({ correoActual, contacto, enCurso }:
     if (enCurso) {
         const confirmar = (event: React.FormEvent) => {
             event.preventDefault();
-            ejecutar(() => confirmarCambioCorreoAction(datos), () => {
-                setAbierto(false);
-                setDatos({ codigo: "", ...contacto, autorizado: false });
+            // Se cerraron todas las sesiones, también esta: se entra con la contraseña que se crea con el enlace
+            ejecutar(() => confirmarCambioCorreoAction(datos), ({ enlaceEnviado }) => {
+                const aviso = enlaceEnviado ? AVISO_LOGIN_CORREO_CAMBIADO : AVISO_LOGIN_CORREO_CAMBIADO_SIN_ENLACE;
+                router.push(`/login?tipo=empresa&aviso=${aviso}`);
+                return true;
             });
         };
         return (
@@ -100,7 +105,10 @@ export default function CambioCorreoEmpresa({ correoActual, contacto, enCurso }:
                     </label>
                 </fieldset>
 
-                <p className="text-xs text-gray-500">Al confirmar, se cierran las sesiones abiertas en otros dispositivos y avisamos a {correoActual}.</p>
+                <p className="text-xs text-gray-500">
+                    Al confirmar, se cierran todas las sesiones de la cuenta, también esta, y la contraseña actual deja de servir.
+                    Te enviaremos a {enCurso.correoNuevo} un enlace para crear la nueva y avisaremos a {correoActual}.
+                </p>
                 {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
 
                 <div className="flex flex-wrap gap-3">

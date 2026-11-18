@@ -58,7 +58,7 @@ describe("EmpresaInicioPage", () => {
         if (estatus === "PENDIENTE") expect(screen.getByRole("link", { name: /Editar Perfil/ })).toBeInTheDocument();
         if (estatus === "APROBADA") {
             expect(screen.getByRole("link", { name: "Editar perfil" })).toHaveAttribute("href", "/empresa/perfil-empresa/editar/paso-3");
-            expect(screen.getByText(/tu empresa sigue verificada/)).toBeInTheDocument();
+            expect(screen.getByText(/sin volver a revisión\. Para los datos legales, comunícate con Vinculación/)).toBeInTheDocument();
             expect(screen.queryByText(/solicita a la administraci/)).not.toBeInTheDocument();
         }
         expect(getUsuarioAutenticado).toHaveBeenCalledWith({

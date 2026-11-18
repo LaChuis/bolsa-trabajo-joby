@@ -1,4 +1,4 @@
-import { RolUsuario } from "@prisma/client";
+import { EstadoCuenta, RolUsuario } from "@prisma/client";
 import { z } from "zod";
 import { ErrorProcesoSeleccion, bloquearCuentaActor, ejecutarTransaccionSeleccion } from "@/lib/postulaciones/transaccion";
 import { ACTOR_ADMIN, OBJETIVO_EMPRESA } from "@/lib/cuentas/bitacora";
@@ -41,7 +41,7 @@ export async function cambiarNombreComercial(adminUsuarioId: number, empresaId: 
         await tx.$queryRaw`SELECT id FROM "Empresa" WHERE id = ${empresaId} FOR UPDATE`;
         const empresa = await tx.empresa.findUnique({
             where: { id: empresaId },
-            select: { id: true, nombre_comercial: true, updatedAt: true, usuario: { select: { correo: true } } },
+            select: { id: true, nombre_comercial: true, updatedAt: true, usuario: { select: { correo: true, estadoCuenta: true } } },
         });
         if (!empresa) throw new ErrorProcesoSeleccion("Empresa no encontrada.");
         if (empresa.nombre_comercial === nombreComercial) throw new ErrorProcesoSeleccion("Es el mismo nombre comercial que ya tiene.");
@@ -59,8 +59,9 @@ export async function cambiarNombreComercial(adminUsuarioId: number, empresaId: 
                 antes: { nombreComercial: empresa.nombre_comercial }, despues: { nombreComercial },
             },
         });
-        // RN-NOT-03: los cambios de su cuenta le llegan por correo, desde la cola
-        await tx.outboxEvento.create({
+        // RN-NOT-03: los cambios de su cuenta le llegan por correo, desde la cola. Una cuenta desactivada no
+        // recibe avisos (la desactivación omite los que tenía pendientes)
+        if (empresa.usuario.estadoCuenta === EstadoCuenta.ACTIVA) await tx.outboxEvento.create({
             data: {
                 ...avisoNombreComercial(empresa.nombre_comercial, nombreComercial, motivo),
                 tipo: "ESTATUS_EMPRESA", postulacionId: null, destinatarioEmail: empresa.usuario.correo, tipoColor: "INFO",

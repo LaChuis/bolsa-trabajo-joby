@@ -21,7 +21,7 @@ const tx = {
     bandejaEstado: { upsert: mocks.revision },
 };
 type Mutation = {
-    where: { id: number | { in: number[] }; estado: string; bloqueadoHasta?: { equals: Date; gt: Date } };
+    where: { id: number | { in: number[] }; estado: string; destinatarioEmail?: string; bloqueadoHasta?: { equals: Date; gt: Date } };
     data: Partial<OutboxEvento>;
 };
 let rows: OutboxEvento[];
@@ -59,6 +59,7 @@ beforeEach(() => {
         for (const row of rows) {
             const match = typeof where.id === "number" ? row.id === where.id : where.id.in.includes(row.id);
             if (!match || row.estado !== where.estado) continue;
+            if (where.destinatarioEmail !== undefined && row.destinatarioEmail !== where.destinatarioEmail) continue;
             if (where.bloqueadoHasta && (!row.bloqueadoHasta ||
                 row.bloqueadoHasta.getTime() !== where.bloqueadoHasta.equals.getTime() ||
                 row.bloqueadoHasta <= where.bloqueadoHasta.gt)) continue;
@@ -277,6 +278,17 @@ describe("procesarOutboxEventos", () => {
         expect(rows[0]).toMatchObject({ estado: "ENVIADO", ultimoError: null });
         expect(mocks.send).toHaveBeenCalledTimes(2);
         expect(mocks.send.mock.calls[0][0].idempotencyKey).toBe(mocks.send.mock.calls[1][0].idempotencyKey);
+    });
+
+    it("RN-EMP-16 si la empresa cambió su correo antes del envío, no sale al correo anterior", async () => {
+        const update = mocks.update.getMockImplementation();
+        mocks.update.mockImplementation(async (mutation: Mutation) => {
+            if (mocks.update.mock.calls.length === 3) rows[0].destinatarioEmail = "nuevo@example.test";
+            return update?.(mutation);
+        });
+        expect((await procesarOutboxEventos()).omitidos).toBe(1);
+        expect(mocks.send).not.toHaveBeenCalled();
+        expect(rows[0]).toMatchObject({ estado: "PENDIENTE", destinatarioEmail: "nuevo@example.test", intentos: 0 });
     });
 
     it("skips sending when ownership is lost immediately before network I/O", async () => {

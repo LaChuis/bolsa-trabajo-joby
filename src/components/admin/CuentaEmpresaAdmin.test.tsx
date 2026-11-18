@@ -40,6 +40,13 @@ describe("CuentaEmpresaAdmin (RN-EMP-16, DEC-045)", () => {
         }));
         expect(mocks.exito).toHaveBeenCalled();
         expect(mocks.refresh).toHaveBeenCalled();
+
+        // Al reabrirlo empieza vacío: la confirmación con la empresa se marca de nuevo
+        await waitFor(() => expect(screen.queryByLabelText("Correo nuevo")).not.toBeInTheDocument());
+        fireEvent.click(screen.getByRole("button", { name: /Cambiar correo/ }));
+        expect(screen.getByLabelText("Correo nuevo")).toHaveValue("");
+        expect(screen.getByLabelText("Motivo (obligatorio)")).toHaveValue("");
+        expect(screen.getByRole("checkbox")).not.toBeChecked();
     });
 
     it("RN-EMP-16 el nombre comercial pide un nombre distinto y un motivo", async () => {
@@ -53,6 +60,23 @@ describe("CuentaEmpresaAdmin (RN-EMP-16, DEC-045)", () => {
         fireEvent.click(confirmar);
         await waitFor(() => expect(mocks.error).toHaveBeenCalledWith("La empresa cambió. Recarga la página e intenta de nuevo."));
         expect(mocks.nombre).toHaveBeenCalledWith(19, { nombreComercial: "Empresa Dos", motivo: "Cambió de marca" });
+    });
+
+    it("RN-EMP-16 al reabrir tras un cambio, el diálogo trae el nombre comercial de hoy, no el anterior", async () => {
+        mocks.nombre.mockResolvedValue({ success: true, message: "Nombre comercial cambiado." });
+        const { rerender } = render(<CuentaEmpresaAdmin {...props} />);
+        fireEvent.click(screen.getByRole("button", { name: /Cambiar nombre comercial/ }));
+        fireEvent.change(screen.getByLabelText("Nombre comercial"), { target: { value: "Empresa Dos" } });
+        fireEvent.change(screen.getByLabelText(/Motivo/), { target: { value: "Cambió de marca" } });
+        fireEvent.click(screen.getByRole("button", { name: "Cambiar nombre" }));
+        await waitFor(() => expect(mocks.refresh).toHaveBeenCalled());
+
+        // La página se refresca con el nombre nuevo
+        rerender(<CuentaEmpresaAdmin {...props} nombreComercial="Empresa Dos" />);
+        await waitFor(() => expect(screen.queryByLabelText("Nombre comercial")).not.toBeInTheDocument());
+        fireEvent.click(screen.getByRole("button", { name: /Cambiar nombre comercial/ }));
+        expect(screen.getByLabelText("Nombre comercial")).toHaveValue("Empresa Dos");
+        expect(screen.getByLabelText(/Motivo/)).toHaveValue("");
     });
 
     it("RN-EMP-16 sin permisos no hay botones; con la cuenta desactivada no se cambia el correo", () => {

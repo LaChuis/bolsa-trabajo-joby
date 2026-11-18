@@ -31,9 +31,11 @@ export { HORAS_CAMBIO_CORREO_VENCIDO, MAX_CARACTERES_MOTIVO_CAMBIO };
  *   (RN-CTA-04, DEC-078). Al confirmar, la persona nueva escribe su nombre y su cargo y declara que está
  *   autorizada.
  * - Si la empresa perdió el acceso, el admin lo cambia desde la ficha, con un motivo y tras confirmar con la
- *   empresa por otro medio. La contraseña anterior deja de servir y al correo nuevo le llega un enlace para
- *   crear la suya.
- * - En los dos casos se cierran las sesiones, los correos pendientes de la cola pasan al correo nuevo, se
+ *   empresa por otro medio.
+ * - En los dos casos la contraseña anterior deja de servir y al correo nuevo le llega un enlace para crear la
+ *   suya (PM, 2026-11-18: así la persona que se va no conserva el acceso aunque haya hecho el cambio). Se
+ *   cierran todas las sesiones, también la de quien confirmó, los correos pendientes de la cola pasan al
+ *   correo nuevo, se
  *   cancela el enlace de recuperación del anterior, se avisa al correo anterior y queda en la bitácora.
  * Textos provisionales: fila 13 de «Detalles por definir».
  */
@@ -103,11 +105,14 @@ export function avisoCorreoAnterior(nombreComercial: string, fecha: Date, porEsc
     };
 }
 
-export function correoCrearContrasena(nombre: string, nombreComercial: string) {
+export function correoCrearContrasena(nombre: string, nombreComercial: string, porEscuela: boolean) {
+    const origen = porEscuela
+        ? `La UT Chetumal registró este correo como el acceso de la cuenta de la empresa «${nombreComercial}» en Joby.`
+        : `Confirmaste este correo como el acceso de la cuenta de la empresa «${nombreComercial}» en Joby.`;
     return {
         subject: "Crea tu contraseña de Joby",
         title: "Ya puedes entrar a la cuenta de tu empresa",
-        message: `Hola ${nombre},\n\nLa UT Chetumal registró este correo como el acceso de la cuenta de la empresa «${nombreComercial}» en Joby. Para entrar, crea tu contraseña con el botón de abajo.\n\nEl enlace sirve una sola vez y vence en ${VIGENCIA_ENLACE_MINUTOS} minutos. Si venció, pide otro en «¿Olvidaste tu contraseña?», en la pantalla para iniciar sesión.`,
+        message: `Hola ${nombre},\n\n${origen} Para entrar, crea tu contraseña con el botón de abajo.\n\nEl enlace sirve una sola vez y vence en ${VIGENCIA_ENLACE_MINUTOS} minutos. Si venció, pide otro en «¿Olvidaste tu contraseña?», en la pantalla para iniciar sesión.`,
     };
 }
 
@@ -280,7 +285,12 @@ export async function cambioCorreoEnCurso(usuarioId: number, ahora = new Date())
 
 type ActorCambio =
     | { tipo: typeof ACTOR_EMPRESA }
-    | { tipo: typeof ACTOR_ADMIN; adminId: number; motivo: string; passwordHash: string };
+    | { tipo: typeof ACTOR_ADMIN; adminId: number; motivo: string };
+
+/** Una contraseña al azar que nadie conoce: la anterior deja de servir y la nueva se crea con el enlace. */
+function contrasenaInutilizable(): Promise<string> {
+    return bcrypt.hash(generateSecureToken(), 10);
+}
 
 function contactoDe(empresa: Pick<Empresa, "nombre" | "apellidoPaterno" | "apellidoMaterno" | "cargo_contacto">) {
     return {
@@ -299,6 +309,8 @@ export async function aplicarCambioCorreo(tx: Prisma.TransactionClient, cambio: 
     correoNuevo: string;
     contacto: ContactoResponsable;
     actor: ActorCambio;
+    /** Calculada fuera de la transacción: bcrypt tarda y no debe alargar los bloqueos. */
+    passwordHash: string;
     ahora: Date;
 }): Promise<{ sesionVersion: number; registroId: number }> {
     const { usuario, empresa, correoNuevo, actor, ahora } = cambio;
@@ -315,8 +327,7 @@ export async function aplicarCambioCorreo(tx: Prisma.TransactionClient, cambio: 
         await tx.user.update({
             where: { id: usuario.id },
             data: {
-                correo: correoNuevo, sesionVersion,
-                ...(actor.tipo === ACTOR_ADMIN ? { password_hash: actor.passwordHash } : {}),
+                correo: correoNuevo, sesionVersion, password_hash: cambio.passwordHash,
             },
         });
     } catch (error) {
@@ -363,7 +374,7 @@ export async function aplicarCambioCorreo(tx: Prisma.TransactionClient, cambio: 
 }
 
 export type ResultadoConfirmacion =
-    | { ok: true; correoNuevo: string; sesionVersion: number }
+    | { ok: true; correoNuevo: string; enlaceEnviado: boolean }
     | { ok: false; error: string; vencido?: boolean; agotado?: boolean; incorrecto?: boolean };
 
 /** Paso 2: el código, los datos de la persona responsable y su declaración. */
@@ -392,6 +403,7 @@ export async function confirmarCambioCorreo(usuarioId: number, entrada: unknown,
             : { ok: false, agotado: true, error: CODIGO_AGOTADO };
     }
 
+    const passwordHash = await contrasenaInutilizable();
     try {
         const resultado = await ejecutarTransaccionSeleccion(async (tx) => {
             await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${usuarioId} FOR UPDATE`;
@@ -411,12 +423,13 @@ export async function confirmarCambioCorreo(usuarioId: number, entrada: unknown,
                 throw new ErrorProcesoSeleccion(AVISO_CODIGO_USADO);
             }
             if (vigente.correoNuevo === usuario.correo) throw new ErrorProcesoSeleccion(AVISO_MISMO_CORREO);
-            const cambio = await aplicarCambioCorreo(tx, {
-                usuario, empresa, correoNuevo: vigente.correoNuevo, contacto, actor: { tipo: ACTOR_EMPRESA }, ahora,
+            await aplicarCambioCorreo(tx, {
+                usuario, empresa, correoNuevo: vigente.correoNuevo, contacto, actor: { tipo: ACTOR_EMPRESA }, passwordHash, ahora,
             });
-            return { correoNuevo: vigente.correoNuevo, sesionVersion: cambio.sesionVersion };
+            return { correoNuevo: vigente.correoNuevo, nombreComercial: empresa.nombre_comercial };
         });
-        return { ok: true, ...resultado };
+        const enlaceEnviado = await enviarEnlaceCrearContrasena(resultado.correoNuevo, toTitleCase(contacto.nombre), resultado.nombreComercial, false);
+        return { ok: true, correoNuevo: resultado.correoNuevo, enlaceEnviado };
     } catch (error) {
         if (error instanceof ErrorProcesoSeleccion) return { ok: false, error: error.message };
         throw error;
@@ -427,7 +440,7 @@ export async function confirmarCambioCorreo(usuarioId: number, entrada: unknown,
  * El enlace para crear la contraseña, al momento y fuera de la cola: lleva un secreto. Reutiliza el enlace de
  * recuperación (un solo uso, 15 minutos, RN-CTA-14). Devuelve si salió.
  */
-export async function enviarEnlaceCrearContrasena(correo: string, nombre: string, nombreComercial: string): Promise<boolean> {
+export async function enviarEnlaceCrearContrasena(correo: string, nombre: string, nombreComercial: string, porEscuela: boolean): Promise<boolean> {
     try {
         const token = generateSecureToken();
         const datos = { tokenHash: hashToken(token), expiresAt: new Date(Date.now() + VIGENCIA_ENLACE_MINUTOS * 60_000) };
@@ -438,7 +451,7 @@ export async function enviarEnlaceCrearContrasena(correo: string, nombre: string
         });
         const envio = await sendEmail({
             to: correo,
-            ...correoCrearContrasena(nombre, nombreComercial),
+            ...correoCrearContrasena(nombre, nombreComercial, porEscuela),
             buttonText: "Crear mi contraseña",
             buttonUrl: `${urlDeLaApp()}/recuperar-contrasena/confirmar?token=${token}`,
             type: "INFO",
@@ -458,7 +471,7 @@ export async function cambiarCorreoPorAdmin(adminUsuarioId: number, empresaId: n
     const { correoNuevo, motivo, nombre, apellidoPaterno, apellidoMaterno, cargo } = datos.data;
     const contacto = { nombre, apellidoPaterno, apellidoMaterno, cargo };
     // La contraseña anterior deja de servir; la nueva la crea la persona con el enlace
-    const passwordHash = await bcrypt.hash(generateSecureToken(), 10);
+    const passwordHash = await contrasenaInutilizable();
 
     const { nombreComercial } = await ejecutarTransaccionSeleccion(async (tx) => {
         const admin = await bloquearCuentaActor(tx, { usuarioId: adminUsuarioId, rol: RolUsuario.ADMIN, exigirVerificado: false });
@@ -484,11 +497,11 @@ export async function cambiarCorreoPorAdmin(adminUsuarioId: number, empresaId: n
         const empresa = await tx.empresa.findUniqueOrThrow({ where: { id: empresaId } });
         await aplicarCambioCorreo(tx, {
             usuario, empresa, correoNuevo, contacto,
-            actor: { tipo: ACTOR_ADMIN, adminId: admin.admin.id, motivo, passwordHash }, ahora,
+            actor: { tipo: ACTOR_ADMIN, adminId: admin.admin.id, motivo }, passwordHash, ahora,
         });
         return { nombreComercial: empresa.nombre_comercial };
     });
 
-    const enlaceEnviado = await enviarEnlaceCrearContrasena(correoNuevo, toTitleCase(contacto.nombre), nombreComercial);
+    const enlaceEnviado = await enviarEnlaceCrearContrasena(correoNuevo, toTitleCase(contacto.nombre), nombreComercial, true);
     return { correoNuevo, enlaceEnviado };
 }

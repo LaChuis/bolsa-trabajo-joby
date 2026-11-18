@@ -18,7 +18,7 @@ describe("historialEmpresa (RN-EMP-12, RN-EMP-16)", () => {
                 accion: { in: ["EMPRESA_CORREO_CAMBIADO", "EMPRESA_NOMBRE_COMERCIAL_CAMBIADO", "CSF_REVISADA", "CSF_DESCARGADA", "CSF_BORRADA_SIN_ENVIAR"] },
             },
             orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-            take: 50,
+            take: 100,
         });
     });
 

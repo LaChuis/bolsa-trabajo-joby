@@ -128,10 +128,14 @@ describe.skipIf(!runtime.url)("cuenta de la empresa en PostgreSQL (RN-EMP-16, RN
             .toEqual({ ok: false, incorrecto: true, error: "El código no es correcto. Te quedan 4 intentos." });
         expect((await db().user.findUniqueOrThrow({ where: { id: cuenta.id } })).correo).toBe(anterior);
 
-        expect(await confirmarCambioCorreo(cuenta.id, { ...CONTACTO_NUEVO, codigo })).toEqual({ ok: true, correoNuevo: nuevo, sesionVersion: 3 });
+        expect(await confirmarCambioCorreo(cuenta.id, { ...CONTACTO_NUEVO, codigo })).toEqual({ ok: true, correoNuevo: nuevo, enlaceEnviado: true });
 
         const usuario = await db().user.findUniqueOrThrow({ where: { id: cuenta.id }, include: { empresa: true } });
-        expect(usuario).toMatchObject({ correo: nuevo, sesionVersion: 3, password_hash: hashContrasena });
+        expect(usuario).toMatchObject({ correo: nuevo, sesionVersion: 3 });
+        // PM, 2026-11-18: la contraseña anterior deja de servir; la nueva se crea con el enlace del correo nuevo
+        expect(await bcrypt.compare(PASSWORD, usuario.password_hash)).toBe(false);
+        expect(await db().passwordResetToken.findUnique({ where: { email: nuevo } })).not.toBeNull();
+        expect(correos.enviados.find((c) => c.to === nuevo && c.buttonUrl)?.buttonUrl).toMatch(/\/recuperar-contrasena\/confirmar\?token=/);
         expect(usuario.empresa).toMatchObject({ nombre: "Luis", apellidoPaterno: "Gómez", apellidoMaterno: null, cargo_contacto: "Gerente De Talento", contactoAutorizado: true });
         expect(await db().cambioCorreoPendiente.findUnique({ where: { usuarioId: cuenta.id } })).toBeNull();
         expect(await db().passwordResetToken.findUnique({ where: { email: anterior } })).toBeNull();

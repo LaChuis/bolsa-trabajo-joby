@@ -28,7 +28,7 @@ beforeEach(() => {
     vi.clearAllMocks();
     mocks.orden.length = 0;
     mocks.admin.mockResolvedValue({ id: 2, rol: "ADMIN", admin: { id: 20, esSuperAdmin: false } });
-    mocks.empresa.mockResolvedValue({ id: 19, nombre_comercial: "Empresa Uno", updatedAt: ACTUALIZADA, usuario: { correo: "rh@empresa.test" } });
+    mocks.empresa.mockResolvedValue({ id: 19, nombre_comercial: "Empresa Uno", updatedAt: ACTUALIZADA, usuario: { correo: "rh@empresa.test", estadoCuenta: "ACTIVA" } });
     mocks.actualizar.mockResolvedValue({ count: 1 });
     mocks.bitacora.mockResolvedValue({ id: 77 });
 });
@@ -62,6 +62,13 @@ describe("cambiarNombreComercial (RN-EMP-16, DEC-045)", () => {
         expect(aviso).toMatchObject({ destinatarioEmail: "rh@empresa.test", claveDeduplicacion: "nombre-comercial:77" });
         expect(aviso.mensaje).toContain("de «Empresa Uno» a «Empresa Dos»");
         expect(aviso.mensaje).toContain("Motivo: «Cambió de marca»");
+    });
+
+    it("RN-EMP-16 a una cuenta desactivada se le cambia el nombre, pero no se le encola el aviso", async () => {
+        mocks.empresa.mockResolvedValue({ id: 19, nombre_comercial: "Empresa Uno", updatedAt: ACTUALIZADA, usuario: { correo: "rh@empresa.test", estadoCuenta: "DESACTIVADA" } });
+        expect(await cambiarNombreComercial(2, 19, { nombreComercial: "Empresa Dos", motivo: "m" }, AHORA)).toEqual({ nombreComercial: "Empresa Dos" });
+        expect(mocks.bitacora).toHaveBeenCalledOnce();
+        expect(mocks.correo).not.toHaveBeenCalled();
     });
 
     it("rechaza el mismo nombre y un cambio simultáneo", async () => {

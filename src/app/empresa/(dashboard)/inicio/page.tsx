@@ -89,13 +89,14 @@ export default async function EmpresaInicioPage() {
                                 <li key={i}>{falta}</li>
                             ))}
                         </ul>
-                        {/* RN-EMP-11: la aprobada los completa sin volver a revisión. Texto provisional (fila 13) */}
+                        {/* RN-EMP-11: la aprobada completa su perfil público sin volver a revisión; los datos legales,
+                            con Vinculación (DEC-017). Texto provisional (fila 13) */}
                         <p className="text-sm text-amber-800/80 mt-4">
-                            Puedes completarlos en{" "}
+                            La descripción, el logo y las fotos los completas en{" "}
                             <Link href="/empresa/perfil-empresa/editar/paso-3" className="font-semibold text-amber-900 underline">
                                 Editar perfil
                             </Link>
-                            ; tu empresa sigue verificada.
+                            , sin volver a revisión. Para los datos legales, comunícate con Vinculación de la UT Chetumal.
                         </p>
                     </div>
                 </div>

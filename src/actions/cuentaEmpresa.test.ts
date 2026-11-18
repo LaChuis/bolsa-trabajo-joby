@@ -1,12 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
-    usuario: vi.fn(), sesion: vi.fn(), revalidar: vi.fn(), error: vi.fn(),
+    usuario: vi.fn(), revalidar: vi.fn(), error: vi.fn(),
     solicitar: vi.fn(), reenviar: vi.fn(), cancelar: vi.fn(), confirmar: vi.fn(),
 }));
 
 vi.mock("@/lib/auth/requireUser", () => ({ getUsuarioAutenticado: mocks.usuario }));
-vi.mock("@/lib/session", () => ({ createSession: mocks.sesion }));
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidar }));
 vi.mock("@/lib/logger", () => ({ logger: { error: mocks.error } }));
 vi.mock("@/lib/empresas/cambioCorreo", () => ({
@@ -44,18 +43,20 @@ describe("acciones de «Cuenta» de la empresa (RN-EMP-16)", () => {
         expect(await solicitarCambioCorreoAction({})).toEqual({ error: "Debes esperar 40 segundos antes de pedir otro código.", tiempoRestante: 40 });
     });
 
-    it("RN-EMP-16 al confirmar, la sesión actual sigue abierta con la versión nueva", async () => {
-        mocks.confirmar.mockResolvedValue({ ok: true, correoNuevo: "nuevo@empresa.test", sesionVersion: 4 });
+    it("RN-EMP-16 al confirmar dice a dónde llegó el enlace para crear la contraseña", async () => {
+        mocks.confirmar.mockResolvedValue({ ok: true, correoNuevo: "nuevo@empresa.test", enlaceEnviado: true });
         expect(await confirmarCambioCorreoAction({ codigo: "123456" }))
-            .toEqual({ success: true, message: "Listo: tu cuenta ahora usa nuevo@empresa.test. Avisamos al correo anterior." });
-        expect(mocks.sesion).toHaveBeenCalledWith(7, 4);
+            .toEqual({ success: true, enlaceEnviado: true, message: "Listo: tu cuenta ahora usa nuevo@empresa.test. Te enviamos ahí un enlace para crear tu contraseña." });
         expect(mocks.revalidar).toHaveBeenCalledWith("/empresa", "layout");
+
+        mocks.confirmar.mockResolvedValue({ ok: true, correoNuevo: "nuevo@empresa.test", enlaceEnviado: false });
+        expect(await confirmarCambioCorreoAction({ codigo: "123456" }))
+            .toMatchObject({ success: true, message: expect.stringContaining("Usa «¿Olvidaste tu contraseña?» con tu correo nuevo") });
     });
 
-    it("un código equivocado no toca la sesión", async () => {
+    it("un código equivocado devuelve el error tal cual", async () => {
         mocks.confirmar.mockResolvedValue({ ok: false, error: "El código no es correcto. Te quedan 3 intentos." });
         expect(await confirmarCambioCorreoAction({})).toEqual({ error: "El código no es correcto. Te quedan 3 intentos." });
-        expect(mocks.sesion).not.toHaveBeenCalled();
     });
 
     it("un fallo inesperado se registra y responde un texto neutro", async () => {

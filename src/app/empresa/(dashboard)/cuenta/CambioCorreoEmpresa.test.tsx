@@ -4,14 +4,14 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
-    solicitar: vi.fn(), reenviar: vi.fn(), cancelar: vi.fn(), confirmar: vi.fn(), refresh: vi.fn(), exito: vi.fn(),
+    solicitar: vi.fn(), reenviar: vi.fn(), cancelar: vi.fn(), confirmar: vi.fn(), refresh: vi.fn(), push: vi.fn(), exito: vi.fn(),
 }));
 
 vi.mock("@/actions/cuentaEmpresa", () => ({
     solicitarCambioCorreoAction: mocks.solicitar, reenviarCodigoCambioAction: mocks.reenviar,
     cancelarCambioCorreoAction: mocks.cancelar, confirmarCambioCorreoAction: mocks.confirmar,
 }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: mocks.refresh }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: mocks.refresh, push: mocks.push }) }));
 vi.mock("sonner", () => ({ toast: { success: mocks.exito, error: vi.fn() } }));
 
 import CambioCorreoEmpresa from "./CambioCorreoEmpresa";
@@ -49,12 +49,13 @@ describe("CambioCorreoEmpresa (RN-EMP-16)", () => {
     });
 
     it("RN-EMP-16 paso 2: el código, los datos del responsable (ya llenos) y la declaración", async () => {
-        mocks.confirmar.mockResolvedValue({ success: true, message: "Listo: tu cuenta ahora usa nuevo@empresa.test. Avisamos al correo anterior." });
+        mocks.confirmar.mockResolvedValue({ success: true, enlaceEnviado: true, message: "Listo: tu cuenta ahora usa nuevo@empresa.test. Te enviamos ahí un enlace para crear tu contraseña." });
         render(<CambioCorreoEmpresa correoActual="anterior@empresa.test" contacto={contacto} enCurso={enCurso} />);
         expect(screen.getByText("nuevo@empresa.test")).toBeInTheDocument();
         expect(screen.getByLabelText("Nombre(s)")).toHaveValue("Ana");
         expect(screen.getByLabelText("Cargo")).toHaveValue("Reclutadora");
-        expect(screen.getByText(/se cierran las sesiones abiertas en otros dispositivos y avisamos a anterior@empresa.test/)).toBeInTheDocument();
+        expect(screen.getByText(/se cierran todas las sesiones de la cuenta, también esta, y la contraseña actual deja de servir/)).toBeInTheDocument();
+        expect(screen.getByText(/Te enviaremos a nuevo@empresa.test un enlace para crear la nueva y avisaremos a anterior@empresa.test/)).toBeInTheDocument();
 
         const confirmar = screen.getByRole("button", { name: "Confirmar cambio" });
         fireEvent.change(screen.getByLabelText("Código de 6 dígitos"), { target: { value: "12a3456" } });
@@ -67,7 +68,9 @@ describe("CambioCorreoEmpresa (RN-EMP-16)", () => {
         await waitFor(() => expect(mocks.confirmar).toHaveBeenCalledWith({
             codigo: "123456", nombre: "Luis", apellidoPaterno: "Pérez", apellidoMaterno: "", cargo: "Reclutadora", autorizado: true,
         }));
-        expect(mocks.exito).toHaveBeenCalledWith("Listo: tu cuenta ahora usa nuevo@empresa.test. Avisamos al correo anterior.");
+        // Se cerró también esta sesión: lleva a iniciar sesión, que explica cómo entrar
+        await waitFor(() => expect(mocks.push).toHaveBeenCalledWith("/login?tipo=empresa&aviso=correo-cambiado"));
+        expect(mocks.refresh).not.toHaveBeenCalled();
     });
 
     it("RN-CTA-04 avisa si el código venció y deja reenviar o cancelar", async () => {
@@ -76,7 +79,8 @@ describe("CambioCorreoEmpresa (RN-EMP-16)", () => {
         render(<CambioCorreoEmpresa correoActual="anterior@empresa.test" contacto={contacto} enCurso={{ ...enCurso, vencido: true }} />);
         expect(screen.getByText("El código venció. Pide uno nuevo.")).toBeInTheDocument();
         fireEvent.click(screen.getByRole("button", { name: "Reenviar código" }));
-        await waitFor(() => expect(mocks.reenviar).toHaveBeenCalledOnce());
+        await waitFor(() => expect(mocks.exito).toHaveBeenCalledWith("Te enviamos un código nuevo a nuevo@empresa.test."));
+        await waitFor(() => expect(screen.getByRole("button", { name: "Cancelar" })).toBeEnabled());
         fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
         await waitFor(() => expect(mocks.cancelar).toHaveBeenCalledOnce());
     });

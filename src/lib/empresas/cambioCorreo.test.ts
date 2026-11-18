@@ -287,7 +287,7 @@ describe("confirmarCambioCorreo (RN-EMP-16, DEC-018)", () => {
     it("RN-EMP-16 con el código correcto cambia el correo, cierra las sesiones, redirige la cola y avisa al anterior", async () => {
         mocks.pendienteActualizar.mockResolvedValue({ count: 1 });
         expect(await confirmarCambioCorreo(7, CONFIRMACION, AHORA))
-            .toEqual({ ok: true, correoNuevo: "nuevo@empresa.test", sesionVersion: 4 });
+            .toEqual({ ok: true, correoNuevo: "nuevo@empresa.test", enlaceEnviado: true });
 
         // La cuenta, luego la Empresa, luego el renglón: el orden de la desactivación
         expect(mocks.orden.filter((paso) => paso.startsWith("raw:"))).toEqual([
@@ -295,7 +295,10 @@ describe("confirmarCambioCorreo (RN-EMP-16, DEC-018)", () => {
             'raw:SELECT id FROM "Empresa" WHERE id = ? FOR UPDATE:19',
             'raw:SELECT "usuarioId" FROM "CambioCorreoPendiente" WHERE "usuarioId" = ? FOR UPDATE:7',
         ]);
-        expect(mocks.usuarioUpdate).toHaveBeenCalledWith({ where: { id: 7 }, data: { correo: "nuevo@empresa.test", sesionVersion: 4 } });
+        // PM, 2026-11-18: la contraseña anterior deja de servir, aunque el cambio lo haga la persona que se va
+        const actualizacion = mocks.usuarioUpdate.mock.calls[0][0];
+        expect(actualizacion).toMatchObject({ where: { id: 7 }, data: { correo: "nuevo@empresa.test", sesionVersion: 4 } });
+        expect(await bcrypt.compare(PASSWORD, actualizacion.data.password_hash)).toBe(false);
         expect(mocks.empresaUpdate).toHaveBeenCalledWith({
             where: { id: 19 },
             data: {
@@ -319,6 +322,13 @@ describe("confirmarCambioCorreo (RN-EMP-16, DEC-018)", () => {
         expect(aviso).toMatchObject({ destinatarioEmail: "anterior@empresa.test", claveDeduplicacion: "correo-cambiado:501", estado: "PENDIENTE" });
         expect(aviso.mensaje).toContain("Se cambió el correo de acceso de la cuenta de «Empresa Uno»");
         expect(aviso.mensaje).not.toContain("nuevo@empresa.test");
+
+        // El enlace para crear la contraseña va al correo nuevo, al momento
+        expect(mocks.tokenUpsert).toHaveBeenCalledWith(expect.objectContaining({ where: { email: "nuevo@empresa.test" } }));
+        const enlace = mocks.correo.mock.calls.at(-1)?.[0];
+        expect(enlace).toMatchObject({ to: "nuevo@empresa.test", subject: "Crea tu contraseña de Joby" });
+        expect(enlace.message).toContain("Hola Luis,\n\nConfirmaste este correo como el acceso de la cuenta de la empresa «Empresa Uno»");
+        expect(enlace.buttonUrl).toMatch(/\/recuperar-contrasena\/confirmar\?token=[0-9a-f]{64}$/);
     });
 
     it("RN-EMP-16 si otro código o una confirmación ganaron, no cambia nada", async () => {
@@ -383,7 +393,7 @@ describe("cambiarCorreoPorAdmin (RN-EMP-16, DEC-045)", () => {
         const enlace = mocks.correo.mock.calls[0][0];
         expect(enlace).toMatchObject({ to: "rh@empresa.test", subject: "Crea tu contraseña de Joby", buttonText: "Crear mi contraseña" });
         expect(enlace.buttonUrl).toMatch(/\/recuperar-contrasena\/confirmar\?token=[0-9a-f]{64}$/);
-        expect(enlace.message).toContain("Hola Marta,");
+        expect(enlace.message).toContain("Hola Marta,\n\nLa UT Chetumal registró este correo");
     });
 
     it("si el enlace no sale, el cambio queda y se avisa", async () => {
