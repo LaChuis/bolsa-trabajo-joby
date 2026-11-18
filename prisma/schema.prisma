@@ -158,11 +158,13 @@ model User {
   empresa    Empresa?
   admin      Admin?
 
-  subscription    Subscription?
-  aiUsageLogs     AIUsageLog[]
-  deviceLinkCodes DeviceLinkCode[]
-  notificaciones  Notificacion[]
-  bandejaEstado   BandejaEstado?
+  subscription          Subscription?
+  aiUsageLogs           AIUsageLog[]
+  deviceLinkCodes       DeviceLinkCode[]
+  notificaciones        Notificacion[]
+  bandejaEstado         BandejaEstado?
+  // RN-EMP-16: cambio de correo que pidió la empresa y aún no confirma
+  cambioCorreoPendiente CambioCorreoPendiente?
 
   // Comunidad y Moderación (Fase 1)
   publicacionesCreadas Publicacion[] @relation("UsuarioActorPublicacion")
@@ -682,6 +684,28 @@ model PasswordResetToken {
   tokenHash String   @unique
   expiresAt DateTime
   createdAt DateTime @default(now())
+}
+
+// -----------------------------------------------------------------------------
+// CAMBIO DE CORREO DE LA EMPRESA
+// -----------------------------------------------------------------------------
+// RN-EMP-16 (DEC-018): cambio de correo pedido por la empresa. Un renglón por cuenta: guarda la escalera de
+// reenvíos (RN-CTA-04, DEC-078) aunque se cancele o cambie el correo nuevo. Se borra al confirmar, o en la tarea
+// diaria cuando pasaron más de 48 horas del último envío.
+model CambioCorreoPendiente {
+  usuarioId        Int      @id
+  correoNuevo      String
+  // HMAC del código con una clave derivada de SESSION_SECRET; el código nunca se guarda
+  codigoHash       String
+  expiraAt         DateTime
+  intentosFallidos Int      @default(0)
+  reenvios         Int      @default(0)
+  ultimoEnvioAt    DateTime
+  createdAt        DateTime @default(now())
+
+  usuario User @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@index([ultimoEnvioAt])
 }
 
 // -----------------------------------------------------------------------------

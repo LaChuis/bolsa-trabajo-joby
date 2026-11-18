@@ -89,8 +89,13 @@ export default async function EmpresaInicioPage() {
                                 <li key={i}>{falta}</li>
                             ))}
                         </ul>
+                        {/* RN-EMP-11: la aprobada los completa sin volver a revisión. Texto provisional (fila 13) */}
                         <p className="text-sm text-amber-800/80 mt-4">
-                            Para actualizar estos datos, solicita a la administración una nueva revisión de tu perfil.
+                            Puedes completarlos en{" "}
+                            <Link href="/empresa/perfil-empresa/editar/paso-3" className="font-semibold text-amber-900 underline">
+                                Editar perfil
+                            </Link>
+                            ; tu empresa sigue verificada.
                         </p>
                     </div>
                 </div>

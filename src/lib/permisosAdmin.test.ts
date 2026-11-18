@@ -27,6 +27,16 @@ describe("permisosAdmin", () => {
         expect(esAccionReservadaSuperAdmin("admin.vacantes.retirar")).toBe(false);
     });
 
+    it("RN-EMP-16 cualquier admin cambia el correo y el nombre comercial de una empresa (DEC-045)", () => {
+        for (const esSuperAdmin of [false, true]) {
+            const admin = { rol: RolUsuario.ADMIN, esSuperAdmin };
+            expect(puedeAcceder(admin, "admin.empresas.correo.cambiar")).toBe(true);
+            expect(puedeAcceder(admin, "admin.empresas.nombre.cambiar")).toBe(true);
+        }
+        expect(puedeAcceder({ rol: RolUsuario.EMPRESA }, "admin.empresas.correo.cambiar")).toBe(false);
+        expect(puedeAcceder({ rol: RolUsuario.EMPRESA }, "admin.empresas.nombre.cambiar")).toBe(false);
+    });
+
     it("restringe configuración al SUPERADMIN", () => {
         const admin = { rol: RolUsuario.ADMIN, esSuperAdmin: false };
         expect(puedeAcceder(admin, "admin.configuracion.ver")).toBe(false);

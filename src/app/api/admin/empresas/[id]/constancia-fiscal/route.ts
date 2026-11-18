@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/session";
 import { puedeAcceder } from "@/lib/permisosAdmin";
+import { ACTOR_ADMIN, OBJETIVO_EMPRESA } from "@/lib/cuentas/bitacora";
+import { ACCION_CSF_DESCARGADA } from "@/lib/empresas/accionesBitacora";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +18,7 @@ export async function GET(
 
     const usuario = await prisma.user.findUnique({
         where: { id: session.userId },
-        select: { rol: true, admin: { select: { esSuperAdmin: true } } },
+        select: { rol: true, admin: { select: { id: true, esSuperAdmin: true } } },
     });
     if (!usuario || usuario.rol !== "ADMIN" || !usuario.admin) {
         return NextResponse.json({ error: "No autorizado" }, { status: 403 });
@@ -46,6 +48,20 @@ export async function GET(
         documento.empresa.estatus_verificacion !== "PENDIENTE"
     ) {
         return NextResponse.json({ error: "La constancia no está disponible" }, { status: 404 });
+    }
+
+    // RN-EMP-12 (DEC-021, DEC-050): cada descarga queda registrada antes de entregar el archivo; sin el registro,
+    // no se entrega
+    try {
+        await prisma.bitacoraAdmin.create({
+            data: {
+                actorTipo: ACTOR_ADMIN, adminId: usuario.admin.id, accion: ACCION_CSF_DESCARGADA,
+                objetivoTipo: OBJETIVO_EMPRESA, objetivoId: empresaId,
+            },
+        });
+    } catch (error) {
+        console.error("No se pudo registrar la descarga de la constancia fiscal:", error);
+        return NextResponse.json({ error: "No se pudo registrar la descarga. Intenta de nuevo." }, { status: 500 });
     }
 
     const pdf = new Uint8Array(Buffer.from(documento.archivoBase64, "base64"));

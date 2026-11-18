@@ -27,5 +27,19 @@ export const ESTADOS_EDITABLES_POR_EMPRESA: EstatusEmpresa[] = [
     "PENDIENTE",
 ];
 
+/** Datos de verificación (razón social, RFC, ubicación, contacto y CSF): solo antes de aprobarse o en correcciones. */
 export const empresaEditable = (estatus: EstatusEmpresa): boolean =>
     ESTADOS_EDITABLES_POR_EMPRESA.includes(estatus);
+
+/**
+ * RN-EMP-11 (DEC-017): la empresa aprobada también edita su perfil público (descripción, logo, banner, fotos,
+ * sitio web, redes y teléfono) sin volver a revisión.
+ */
+export const empresaEditaPerfilPublico = (estatus: EstatusEmpresa): boolean =>
+    empresaEditable(estatus) || estatus === "APROBADA";
+
+/**
+ * DEC-017, DEC-070: la aprobada reemplaza, pero no quita, el logo, la descripción y su última foto. Antes de
+ * aprobarse puede quitarlos; para aprobarla se exigen (DEC-015, DEC-028).
+ */
+export const exigePerfilPublicoCompleto = (estatus: EstatusEmpresa): boolean => estatus === "APROBADA";

@@ -7,6 +7,8 @@ import { puedeAcceder, type AccionAdministrativa } from "@/lib/permisosAdmin"
 import type { Empresa, Prisma } from "@prisma/client"
 import { bloquearCuentaActor, ejecutarTransaccionSeleccion, ErrorProcesoSeleccion } from "@/lib/postulaciones/transaccion"
 import { esTransicionValida } from "@/lib/transicionesEmpresa"
+import { ACTOR_ADMIN, OBJETIVO_EMPRESA } from "@/lib/cuentas/bitacora"
+import { ACCION_CSF_REVISADA } from "@/lib/empresas/accionesBitacora"
 
 type AdminConPermiso = {
     id: number;
@@ -139,17 +141,25 @@ export async function revisarConstanciaFiscal(empresaId: number, coincide: boole
                 throw new ErrorProcesoSeleccion("Solo puedes revisar la constancia de un expediente enviado.");
             }
 
+            const resultadoRevision = coincide ? "VALIDADA" : "CORRECCION_REQUERIDA";
             const resultado = await tx.documentoVerificacionEmpresa.updateMany({
                 // El documento no tiene updatedAt; fecha de subida + resultado identifican la revision.
                 where: { empresaId, archivoSubidoAt: documento.archivoSubidoAt, resultado: documento.resultado },
                 data: {
                     archivoBase64: null,
-                    resultado: coincide ? "VALIDADA" : "CORRECCION_REQUERIDA",
+                    resultado: resultadoRevision,
                     revisadaAt: new Date(),
                     revisadaPorId: admin.id,
                 },
             });
             if (resultado.count !== 1) throw new ErrorProcesoSeleccion("La constancia cambió. Recarga la página.");
+            // RN-EMP-12 (DEC-021): cada revisión queda en un historial que no se sobrescribe; el archivo no se guarda
+            await tx.bitacoraAdmin.create({
+                data: {
+                    actorTipo: ACTOR_ADMIN, adminId: admin.id, accion: ACCION_CSF_REVISADA, objetivoTipo: OBJETIVO_EMPRESA,
+                    objetivoId: empresaId, despues: { resultado: resultadoRevision },
+                },
+            });
         });
 
         revalidatePath(`/admin/empresas/${empresaId}`);
