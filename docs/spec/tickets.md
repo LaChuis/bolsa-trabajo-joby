@@ -14,11 +14,11 @@ hallazgos (DEC-077). Se crearon en Jira (proyecto **KAN**) el 2026-10-30, de KAN
   es KAN-53 y el 29, KAN-54.
   No indican orden: el orden está en el [reparto](#reparto-por-sección).
 - **Sin fechas:** no hay fecha límite ni plan obligatorio (DEC-077).
-- **Estado (2026-11-15):** en `develop` están el 1 (MR !15), el 2 (!20), el 3 (!17), el 5 (!16), el 6 (!18),
+- **Estado (2026-11-18):** en `develop` están el 1 (MR !15), el 2 (!20), el 3 (!17), el 5 (!16), el 6 (!18),
   el 7 (!21), el 27 (!22 y !23), el 20 (!25, !26 y !27), el 8 (!29), el 9 (!30), el 10 (!31), el 29 (!33),
-  el 26 (!34), el 25 (!35), el 15 (!36), el 16 (!37) y el 17 (!38).
+  el 26 (!34), el 25 (!35), el 15 (!36), el 16 (!37), el 17 (!38) y el 21 (!39).
   Están marcados con ✅ en su fila y como Finalizado en Jira. Sus pasos en producción van en el 28 (KAN-53);
-  el 29, el 26, el 25 y el 15 no cambiaron la base ni agregan pasos; el 16 agrega la migración
+  el 29, el 26, el 25, el 15 y el 21 no cambiaron la base ni agregan pasos; el 16 agrega la migración
   `kan41_telefono_estudiante` y el 17, `kan42_cv_una_sola_vez`.
 
 ## Cómo se escribe un ticket
@@ -83,7 +83,7 @@ En Jira cada ticket es un ticket normal (Historia o Tarea), sin subtareas. KAN t
 | Base y arquitectura (PM) | 1 ✅, 2 ✅ | 4, 5 ✅, 3 ✅, 28 (producción) | 18, 19 y, al final, 23 |
 | Cuentas | 6 ✅, 7 ✅ | 27 ✅, 20 ✅, 8 ✅, 9 ✅, 10 ✅, 29 ✅ | 24 |
 | Empresa | 13, 11 | 12 | 14, 22 |
-| Vacante y postulación | 25 ✅, 26 ✅ | 15 ✅, 16 ✅, 17 ✅ | 21 |
+| Vacante y postulación | 25 ✅, 26 ✅ | 15 ✅, 16 ✅, 17 ✅ | 21 ✅ |
 
 Si son tres personas, la fila de vacante y postulación la toma quien termine primero su primer bloque.
 
@@ -129,7 +129,7 @@ Si son tres personas, la fila de vacante y postulación la toma quien termine pr
 | 15 | [Vacante] Crear, editar y eliminar vacantes con sus límites | RN-VAC-01, RN-VAC-02, RN-VAC-03, RN-VAC-08, RN-VAC-09, RN-VAC-11 | HZ-42, HZ-88 | ✅ En `develop` (MR !36, 2026-11-09): fecha de mañana a 90 días, condiciones fijas con postulantes, solo empresa aprobada y «Eliminar» solo cuando se puede; `noindex` en `/vacantes` y `/tv`. Sin cambios en la base; textos provisionales en Detalles por definir. Los permisos de los demás estados de la empresa son del 12 | KAN-40 |
 | 16 | [Postulación] Seleccionar a un candidato: sin reservas, sin chat y sin experiencias automáticas | RN-POS-08, RN-POS-09, RN-POS-11, RN-POS-13, RN-POS-15, RN-VAC-10 (retirada: su código se deja de usar, DEC-024) · DEC-024, DEC-037, DEC-065 | HZ-13, HZ-23, HZ-33, HZ-59, HZ-61, HZ-64, HZ-79, HZ-54 (correo con "EN_REVISION"), HZ-90 | ✅ En `develop` (MR !37, 2026-11-09): «Seleccionada» es el final dentro de Joby, sin reservas, chat ni experiencias automáticas; mensaje opcional con texto predeterminado en «En revisión» y al rechazar; la empresa ve el correo y el teléfono del seleccionado. Las plazas se dejan de usar, sin borrar su código (DEC-024). Su migración `kan41_telefono_estudiante` se aplica en el 28; textos provisionales en Detalles por definir. Solo una empresa aprobada ve el contacto hasta el 12 | KAN-41 |
 | 17 | [Postulación] Lo que ve cada lado de una postulación | RN-POS-05, RN-POS-12, RN-POS-14 · DEC-042, DEC-083 | HZ-04, HZ-15, HZ-16, HZ-58, HZ-62, HZ-67, HZ-81, HZ-103 | ✅ En `develop` (MR !38, 2026-11-15): el CV se guarda una sola vez y se abre por una dirección que revisa permisos; «Mis postulaciones» y «Candidatos» mandan solo lo que muestran; «Todas» deja fuera lo terminado hace más de 30 días, con conteos que coinciden; la tarjeta distingue «Mensaje de la empresa» de «Aviso de Joby»; el Magic Resume se valida como PDF. Su migración `kan42_cv_una_sola_vez` se aplica en el 28, junto con el despliegue; textos provisionales en Detalles por definir. HZ-66 pasó al 29 | KAN-42 |
-| 21 | [Escuela] Ver todas las vacantes y retirar una | RN-ADM-06, RN-VAC-12 · DEC-046 | HZ-44 (vacantes) | Reutiliza el cierre del 25. El motivo y el admin van en la bitácora (`BitacoraAdmin`): no cambia la base | KAN-46 |
+| 21 | [Escuela] Ver todas las vacantes y retirar una | RN-ADM-06, RN-VAC-12 · DEC-046 | HZ-44 (vacantes) | ✅ En `develop` (MR !39, 2026-11-17): el panel lista todas las vacantes con filtros por empresa y estado, y retira cualquiera sin concluir con un motivo obligatorio; sus candidatos pendientes reciben «No seleccionada» como «Aviso de Joby» y la empresa, un aviso y un correo con el motivo. Reutiliza el cierre del 25; el motivo y el admin van en la bitácora (`BitacoraAdmin`): no cambia la base | KAN-46 |
 | 29 | [Postulación] El registro no se envía solo, la vacante muestra el estado real de la postulación y el modal de estadía se puede enviar | RN-POS-03, RN-POS-04, RN-CTA-07 · DEC-038 | HZ-66, HZ-100, HZ-101 | ✅ En `develop` (MR !33, 2026-11-05). Sin cambios en la base. Dos textos provisionales esperan al PM (ver Detalles por definir) | KAN-54 |
 
 ### Avisos
