@@ -23,7 +23,7 @@ const empresa: Empresa = {
     nombre: "Ana", apellidoPaterno: "Perez", apellidoMaterno: null,
     cargo_contacto: "Reclutadora", telefono_contacto: null,
     contactoAutorizado: true, contactoAutorizadoAt: new Date("2026-09-01"),
-    fotos_empresa: [], estatus_verificacion: "SIN_ENVIAR", motivo_rechazo: null,
+    fotos_empresa: [], estatus_verificacion: "SIN_ENVIAR", motivo_rechazo: null, primeraAprobacionAt: null, estatusAntesDeSuspension: null,
     createdAt: new Date("2026-09-01"), updatedAt: new Date("2026-09-01"),
 };
 
@@ -38,7 +38,8 @@ beforeEach(() => {
 describe("EmpresaInicioPage", () => {
     it.each([
         [EstatusEmpresa.SIN_ENVIAR, true],
-        [EstatusEmpresa.PENDIENTE, true],
+        // RN-EMP-13 (DEC-016): en revisión no hay enlaces de edición
+        [EstatusEmpresa.PENDIENTE, false],
         [EstatusEmpresa.REQUIERE_CAMBIOS, true],
         // RN-EMP-11: a la aprobada a la que le falta algo se le ofrece «Editar perfil», sin volver a revisión
         [EstatusEmpresa.APROBADA, true],
@@ -55,7 +56,7 @@ describe("EmpresaInicioPage", () => {
 
         expect(enlacesEdicion.length > 0).toBe(editable);
         expect(screen.getByRole("link", { name: /Ver Perfil/ })).toBeInTheDocument();
-        if (estatus === "PENDIENTE") expect(screen.getByRole("link", { name: /Editar Perfil/ })).toBeInTheDocument();
+        if (estatus === "PENDIENTE") expect(screen.getByText(/Mientras la revisamos no puedes editar tu perfil/)).toBeInTheDocument();
         if (estatus === "APROBADA") {
             expect(screen.getByRole("link", { name: "Editar perfil" })).toHaveAttribute("href", "/empresa/perfil-empresa/editar/paso-3");
             expect(screen.getByText(/sin volver a revisión\. Para los datos legales, comunícate con Vinculación/)).toBeInTheDocument();
@@ -97,5 +98,25 @@ describe("EmpresaInicioPage", () => {
         vi.mocked(getUsuarioAutenticado).mockResolvedValue(null);
         await expect(EmpresaInicioPage()).rejects.toThrow("/login?tipo=empresa");
         expect(prisma.empresa.findUnique).not.toHaveBeenCalled();
+    });
+});
+
+describe("RN-EMP-05 la aprobada ve por qué se levantó su suspensión (DEC-022)", () => {
+    function conMensaje(asunto: string, createdAt: Date) {
+        return { ...empresa, estatus_verificacion: EstatusEmpresa.APROBADA, vacantes: [], constanciaFiscal: null,
+            comunicaciones: [{ id: 3, asunto, mensaje: "Se aclaró el reporte con la empresa.", createdAt }] };
+    }
+
+    it("RN-EMP-05 muestra el motivo si el último mensaje es el de la suspensión levantada", async () => {
+        vi.mocked(prisma.empresa.findUnique).mockResolvedValue(conMensaje("Se levantó la suspensión", new Date()));
+        render(await EmpresaInicioPage());
+        expect(screen.getByText("La escuela levantó la suspensión de tu cuenta")).toBeInTheDocument();
+        expect(screen.getByText("Se aclaró el reporte con la empresa.")).toBeInTheDocument();
+    });
+
+    it("pasados 30 días, o si el último mensaje es otro, ya no lo muestra", async () => {
+        vi.mocked(prisma.empresa.findUnique).mockResolvedValue(conMensaje("Se levantó la suspensión", new Date(Date.now() - 31 * 86_400_000)));
+        render(await EmpresaInicioPage());
+        expect(screen.queryByText("La escuela levantó la suspensión de tu cuenta")).not.toBeInTheDocument();
     });
 });

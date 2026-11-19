@@ -22,7 +22,7 @@ const empresa: Empresa = {
     nombre: "Ana", apellidoPaterno: "Perez", apellidoMaterno: null,
     cargo_contacto: "Reclutadora", telefono_contacto: null,
     contactoAutorizado: true, contactoAutorizadoAt: new Date("2026-09-01"),
-    fotos_empresa: [], estatus_verificacion: "SIN_ENVIAR", motivo_rechazo: null,
+    fotos_empresa: [], estatus_verificacion: "SIN_ENVIAR", motivo_rechazo: null, primeraAprobacionAt: null, estatusAntesDeSuspension: null,
     createdAt: new Date("2026-09-01"), updatedAt: new Date("2026-09-01"),
 };
 
@@ -44,7 +44,8 @@ describe("PerfilEmpresaPage", () => {
     // sus datos legales; rechazada y suspendida no editan nada
     it.each([
         [EstatusEmpresa.SIN_ENVIAR, 5],
-        [EstatusEmpresa.PENDIENTE, 5],
+        // RN-EMP-13 (DEC-016): en revisión no edita nada
+        [EstatusEmpresa.PENDIENTE, 0],
         [EstatusEmpresa.REQUIERE_CAMBIOS, 5],
         [EstatusEmpresa.APROBADA, 4],
         [EstatusEmpresa.RECHAZADA, 0],
@@ -60,7 +61,11 @@ describe("PerfilEmpresaPage", () => {
         expect(enlacesEdicion).toHaveLength(enlaces);
         expect(container.querySelectorAll('input[type="file"]')).toHaveLength(enlaces > 0 ? 2 : 0);
         expect(screen.getByRole("link", { name: "Volver a inicio" })).toBeInTheDocument();
-        if (enlaces === 0) expect(screen.getByText(/Tu perfil no se puede editar en el estado actual de tu empresa/)).toBeInTheDocument();
+        if (enlaces === 0) {
+            expect(screen.getByText(estatus === "PENDIENTE"
+                ? /Tu solicitud está en revisión: no puedes editar tu perfil hasta que la escuela responda/
+                : /Tu perfil no se puede editar en el estado actual de tu empresa/)).toBeInTheDocument();
+        }
         expect(screen.queryByText(/Perfil en modo de solo lectura/)).not.toBeInTheDocument();
         expect(getUsuarioAutenticado).toHaveBeenCalledWith({
             rolesPermitidos: ["EMPRESA"], incluirDetalles: false, exigirVerificado: false,

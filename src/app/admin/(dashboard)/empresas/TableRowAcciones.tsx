@@ -8,7 +8,8 @@ import { suspenderEmpresa } from "@/actions/adminEmpresas"
 import { useRouter } from "next/navigation"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 
-export default function TableRowAcciones({ empresaId, estatus }: { empresaId: number, estatus: string }) {
+/** RN-ADM-03: «Suspender Empresa» solo donde el servidor lo acepta (`accionesAdminEmpresa`). */
+export default function TableRowAcciones({ empresaId, puedeSuspender }: { empresaId: number, puedeSuspender: boolean }) {
     const [open, setOpen] = useState(false);
     const [modalSuspender, setModalSuspender] = useState(false);
     const [motivo, setMotivo] = useState("");
@@ -55,7 +56,7 @@ export default function TableRowAcciones({ empresaId, estatus }: { empresaId: nu
                         Ver Perfil Detallado
                     </Link>
                     
-                    {estatus === "APROBADA" && (
+                    {puedeSuspender && (
                         <button 
                             onClick={() => {
                                 setOpen(false);
@@ -79,7 +80,7 @@ export default function TableRowAcciones({ empresaId, estatus }: { empresaId: nu
                         </div>
                         <h2 className="text-xl font-black text-center mb-2">Suspender Empresa</h2>
                         <p className="text-gray-500 text-sm text-center mb-6">
-                            Estás a punto de ocultar todas las vacantes de esta empresa. Esta acción quedará registrada en el sistema.
+                            Sus vacantes abiertas se pausan y dejan de recibir postulaciones. La empresa verá el motivo en su panel y la acción quedará registrada.
                         </p>
                         
                         <textarea 

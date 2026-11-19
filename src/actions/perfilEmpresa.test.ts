@@ -102,7 +102,7 @@ function empresaFixture(estatus: EstatusEmpresa = "SIN_ENVIAR"): Empresa {
         contactoAutorizadoAt: FECHA,
         fotos_empresa: [FOTO_PROPIA],
         estatus_verificacion: estatus,
-        motivo_rechazo: null,
+        motivo_rechazo: null, primeraAprobacionAt: null, estatusAntesDeSuspension: null,
         createdAt: FECHA,
         updatedAt: FECHA,
     };
@@ -202,10 +202,11 @@ const TODAS_LAS_ACCIONES = [
     ...ACCIONES_EDICION,
     { nombre: "enviarSolicitudVerificacion", ejecutar: enviarSolicitudVerificacion },
 ];
+// RN-EMP-13 (DEC-016): en revisión la empresa no edita nada, ni llamando a la acción directo
 const ESTADOS_D05 = [
     { estado: "SIN_ENVIAR", editable: true },
     { estado: "REQUIERE_CAMBIOS", editable: true },
-    { estado: "PENDIENTE", editable: true },
+    { estado: "PENDIENTE", editable: false },
     { estado: "APROBADA", editable: false },
     { estado: "RECHAZADA", editable: false },
     { estado: "SUSPENDIDA", editable: false },
@@ -213,7 +214,7 @@ const ESTADOS_D05 = [
 const ESTADOS_PERFIL_PUBLICO = [
     { estado: "SIN_ENVIAR", editable: true },
     { estado: "REQUIERE_CAMBIOS", editable: true },
-    { estado: "PENDIENTE", editable: true },
+    { estado: "PENDIENTE", editable: false },
     { estado: "APROBADA", editable: true },
     { estado: "RECHAZADA", editable: false },
     { estado: "SUSPENDIDA", editable: false },
@@ -312,14 +313,14 @@ async function comprobarEdicionSegunEstado(ejecutar: () => Promise<unknown>, est
     expectVistasPerfilActualizadas();
 }
 
-describe.each(ACCIONES_VERIFICACION)("D05 en $nombre (datos de verificación)", ({ ejecutar }) => {
+describe.each(ACCIONES_VERIFICACION)("D05 y RN-EMP-13 en $nombre (datos de verificación)", ({ ejecutar }) => {
     it.each(ESTADOS_D05)("estado $estado: editable=$editable", async ({ estado, editable }) => {
         mocks.findUsuario.mockResolvedValue(usuarioFixture(empresaFixture(estado)));
         await comprobarEdicionSegunEstado(ejecutar, estado, editable);
     });
 });
 
-describe.each(ACCIONES_PERFIL_PUBLICO)("RN-EMP-11 en $nombre (perfil público)", ({ ejecutar }) => {
+describe.each(ACCIONES_PERFIL_PUBLICO)("RN-EMP-11 y RN-EMP-13 en $nombre (perfil público)", ({ ejecutar }) => {
     it.each(ESTADOS_PERFIL_PUBLICO)("estado $estado: editable=$editable", async ({ estado, editable }) => {
         mocks.findUsuario.mockResolvedValue(usuarioFixture({ ...empresaFixture(estado), fotos_empresa: [FOTO_PROPIA, OTRA_FOTO] }));
         await comprobarEdicionSegunEstado(ejecutar, estado, editable);
@@ -380,12 +381,12 @@ describe("RN-EMP-11 la aprobada reemplaza, pero no quita (DEC-017, DEC-070)", ()
 });
 
 describe("eliminarLogoEmpresa antes de aprobarse", () => {
-    it.each(["SIN_ENVIAR", "REQUIERE_CAMBIOS", "PENDIENTE"] as const)("estado %s: puede quitar el logo", async (estado) => {
+    it.each(["SIN_ENVIAR", "REQUIERE_CAMBIOS"] as const)("estado %s: puede quitar el logo", async (estado) => {
         mocks.findUsuario.mockResolvedValue(usuarioFixture(empresaFixture(estado)));
         await comprobarEdicionSegunEstado(eliminarLogoEmpresa, estado, true);
     });
 
-    it.each(["RECHAZADA", "SUSPENDIDA"] as const)("estado %s: no edita", async (estado) => {
+    it.each(["PENDIENTE", "RECHAZADA", "SUSPENDIDA"] as const)("estado %s: no edita", async (estado) => {
         mocks.findUsuario.mockResolvedValue(usuarioFixture(empresaFixture(estado)));
         await comprobarEdicionSegunEstado(eliminarLogoEmpresa, estado, false);
     });

@@ -10,6 +10,8 @@ import HistorialEmpresaAdmin from "@/components/admin/HistorialEmpresaAdmin"
 import { formatearInstante } from "@/lib/fechasChetumal"
 import { exigirPermisoAdmin } from "@/lib/auth/exigirPermisoAdmin"
 import { puedeAcceder } from "@/lib/permisosAdmin"
+import { accionesAdminEmpresa } from "@/lib/transicionesEmpresa"
+import { faltantesParaAprobar } from "@/lib/perfilEmpresa"
 
 export default async function RevisionEmpresaPage(props: { params: Promise<{ id: string }> }) {
     // La página revisa el permiso por su cuenta: el layout no basta en una navegación parcial
@@ -60,6 +62,9 @@ export default async function RevisionEmpresaPage(props: { params: Promise<{ id:
     }
 
     const { constanciaFiscal: documentoFiscal, ...empresaSinDocumento } = empresa;
+    // RN-ADM-03: la pantalla solo ofrece lo que el servidor acepta; RN-EMP-03: y dice qué falta para aprobar
+    const acciones = accionesAdminEmpresa(empresa)
+    const faltantesAprobar = faltantesParaAprobar(empresa, documentoFiscal?.resultado === "VALIDADA")
 
     return (
         <div className="p-6 lg:p-10 max-w-7xl mx-auto font-sans">
@@ -136,6 +141,8 @@ export default async function RevisionEmpresaPage(props: { params: Promise<{ id:
                     subidaAt: documentoFiscal?.archivoSubidoAt?.toISOString() || null,
                     revisadaAt: documentoFiscal?.revisadaAt?.toISOString() || null,
                 }}
+                acciones={acciones}
+                faltantesAprobar={faltantesAprobar}
             />
 
             {/* RN-ADM-06 (DEC-046): sus vacantes, con «Retirar» */}

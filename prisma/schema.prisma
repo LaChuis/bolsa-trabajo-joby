@@ -270,8 +270,9 @@ model Empresa {
   // Datos de Facturación / Verificación Legal (Lo que ve el Admin)
   razon_social String? // Ej: "Grupo Experiencias Xcaret S.A.P.I. de C.V."
   rfc          String? @unique
-  estado       String? @default("Quintana Roo")
-  municipio    String? @default("Othón P. Blanco")
+  // HZ-51 (KAN-36): sin valor por defecto; solo cuentan si la empresa los eligió
+  estado       String?
+  municipio    String?
 
   // Datos del Reclutador (Quién maneja la cuenta)
   nombre               String
@@ -286,8 +287,12 @@ model Empresa {
   fotos_empresa String[] // URLs de fotos del local/oficinas
 
   // Lógica de Negocio (Verificación)
-  estatus_verificacion EstatusEmpresa @default(SIN_ENVIAR)
-  motivo_rechazo       String?        @db.Text // Razón de rechazo por parte del Admin
+  estatus_verificacion     EstatusEmpresa  @default(SIN_ENVIAR)
+  motivo_rechazo           String?         @db.Text // Razón de rechazo por parte del Admin
+  // DEC-047 (KAN-36): la empresa ya fue aprobada alguna vez; permite suspenderla en correcciones
+  primeraAprobacionAt      DateTime?
+  // DEC-063 (KAN-36): estado desde el que se la suspendió; al levantar la suspensión vuelve a él
+  estatusAntesDeSuspension EstatusEmpresa?
 
   // Relaciones
   usuario                   User                          @relation(fields: [usuarioId], references: [id], onDelete: Cascade)

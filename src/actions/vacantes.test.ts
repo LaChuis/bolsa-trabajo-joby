@@ -6,9 +6,8 @@ import type { sendEmail } from "@/lib/mail";
 import type { getUsuarioAutenticado } from "@/lib/auth/requireUser";
 import type { revalidatePath } from "next/cache";
 
-type EmpresaLeida = Pick<Empresa, "id" | "usuarioId" | "estatus_verificacion" | "updatedAt" | "rfc" | "razon_social" | "estado" | "municipio" | "contactoAutorizado"> & {
-    constanciaFiscal: { resultado: "VALIDADA" };
-};
+type EmpresaLeida = Pick<Empresa, "id" | "usuarioId" | "estatus_verificacion" | "updatedAt" | "rfc" | "razon_social" | "estado" | "municipio" |
+    "contactoAutorizado" | "descripcion" | "logo_url" | "fotos_empresa" | "primeraAprobacionAt" | "estatusAntesDeSuspension">;
 type TxPrueba = {
     $queryRaw: (sql: TemplateStringsArray, ...valores: unknown[]) => Promise<unknown>;
     user: { findUnique: (args: Prisma.UserFindUniqueArgs) => Promise<{ correo: string } | null> };
@@ -160,7 +159,8 @@ const fecha = new Date(2026, 5, 15, 12);
 const enDias = (dias: number) => sumarDias(hoyEnChetumal(), dias);
 const empresa: EmpresaLeida = { id: 19, usuarioId: 7, estatus_verificacion: "APROBADA", updatedAt: fecha,
     rfc: "AAA010101AAA", razon_social: "Empresa", estado: "Quintana Roo", municipio: "Chetumal",
-    contactoAutorizado: true, constanciaFiscal: { resultado: "VALIDADA" } };
+    contactoAutorizado: true, descripcion: "Servicios", logo_url: "logo", fotos_empresa: ["foto"],
+    primeraAprobacionAt: fecha, estatusAntesDeSuspension: null };
 const vacante: Vacante = {
     id: 5, empresaId: 19, titulo: "Desarrollador", descripcion: "Una descripcion suficientemente detallada",
     tipo_contrato: "ESTADIA", modalidad: "PRESENCIAL", estado: "Quintana Roo", municipio: "Chetumal",
@@ -639,6 +639,7 @@ describe("Phase2 admin", () => {
         expect(await aprobarEmpresa(19)).toEqual({ error: expect.stringContaining("revisión") });
         expect(await reactivarEmpresa(19, "Motivo")).toEqual({ error: expect.stringContaining("rechazadas") });
         mocks.empresa.mockResolvedValue({ ...empresa, estatus_verificacion: "PENDIENTE" });
+        mocks.documento.mockResolvedValue({ archivoBase64: null, archivoSubidoAt: fecha, resultado: "VALIDADA" });
         expect(await aprobarEmpresa(19)).toEqual({ success: true });
     });
     it("CSF usa estado y fecha de subida como CAS sin columna inventada", async () => {

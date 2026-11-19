@@ -65,7 +65,10 @@ export default async function PerfilEmpresaPage() {
                     </div>
                 ) : (
                     <p className="text-sm text-gray-500 max-w-sm">
-                        Tu perfil no se puede editar en el estado actual de tu empresa. Si tienes dudas, comunícate con Vinculación de la UT Chetumal.
+                        {/* RN-EMP-13 (DEC-016). Textos provisionales */}
+                        {empresa.estatus_verificacion === "PENDIENTE"
+                            ? "Tu solicitud está en revisión: no puedes editar tu perfil hasta que la escuela responda. Si necesitas cambiar algo, comunícate con Vinculación de la UT Chetumal."
+                            : "Tu perfil no se puede editar en el estado actual de tu empresa. Si tienes dudas, comunícate con Vinculación de la UT Chetumal."}
                     </p>
                 )}
             </div>

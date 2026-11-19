@@ -39,7 +39,7 @@ const empresa: Empresa = {
     nombre: "Ana", apellidoPaterno: "Perez", apellidoMaterno: null,
     cargo_contacto: "Reclutadora", telefono_contacto: null,
     contactoAutorizado: true, contactoAutorizadoAt: new Date("2026-09-01"),
-    fotos_empresa: [], estatus_verificacion: "SIN_ENVIAR", motivo_rechazo: null,
+    fotos_empresa: [], estatus_verificacion: "SIN_ENVIAR", motivo_rechazo: null, primeraAprobacionAt: null, estatusAntesDeSuspension: null,
     createdAt: new Date("2026-09-01"), updatedAt: new Date("2026-09-01"),
 };
 const cuenta: User & { estudiante: null; admin: null } = {
@@ -72,7 +72,8 @@ beforeEach(() => {
 describe.each(entradas)("Autorizacion de $nombre", (entrada) => {
     it.each([
         [EstatusEmpresa.SIN_ENVIAR, true],
-        [EstatusEmpresa.PENDIENTE, true],
+        // RN-EMP-13 (DEC-016): en revisión la empresa no edita
+        [EstatusEmpresa.PENDIENTE, false],
         [EstatusEmpresa.REQUIERE_CAMBIOS, true],
         [EstatusEmpresa.APROBADA, "aprobada"],
         [EstatusEmpresa.RECHAZADA, false],

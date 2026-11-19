@@ -6,7 +6,12 @@ import { revalidatePath } from "next/cache"
 import { puedeAcceder, type AccionAdministrativa } from "@/lib/permisosAdmin"
 import type { Empresa, Prisma } from "@prisma/client"
 import { bloquearCuentaActor, ejecutarTransaccionSeleccion, ErrorProcesoSeleccion } from "@/lib/postulaciones/transaccion"
-import { esTransicionValida } from "@/lib/transicionesEmpresa"
+import { accionesAdminEmpresa, esTransicionValida } from "@/lib/transicionesEmpresa"
+import { faltantesParaAprobar } from "@/lib/perfilEmpresa"
+import {
+    MAX_CARACTERES_ASUNTO_REVISION, MAX_CARACTERES_MOTIVO_REVISION, avisoCambiosAprobada, avisoDiscrepancia, avisoReactivacion,
+    avisoRechazo, avisoSuspension, type AvisoRevision,
+} from "@/lib/empresas/textosRevision"
 import { ACTOR_ADMIN, OBJETIVO_EMPRESA } from "@/lib/cuentas/bitacora"
 import { ACCION_CSF_REVISADA } from "@/lib/empresas/accionesBitacora"
 
@@ -41,6 +46,28 @@ async function actualizarEmpresa(tx: Prisma.TransactionClient, empresa: Empresa,
     if (resultado.count !== 1) throw new ErrorProcesoSeleccion("La empresa cambió. Recarga la página e intenta de nuevo.");
 }
 
+/** RN-EMP-05: el motivo (y el asunto) los valida el servidor, no solo la pantalla. */
+function validarTexto(texto: unknown, vacio: string, max: number): string {
+    const limpio = typeof texto === "string" ? texto.trim() : "";
+    if (!limpio) throw new ErrorProcesoSeleccion(vacio);
+    if (limpio.length > max) throw new ErrorProcesoSeleccion(`No puede pasar de ${max} caracteres.`);
+    return limpio;
+}
+
+const validarMotivo = (motivo: unknown, vacio: string) => validarTexto(motivo, vacio, MAX_CARACTERES_MOTIVO_REVISION);
+
+/** El motivo queda en el historial de la empresa (lo ve en su panel) y le llega por correo. */
+async function registrarYAvisar(tx: Prisma.TransactionClient, empresa: Empresa, adminId: number, motivo: string, aviso: AvisoRevision) {
+    await tx.historialComunicacion.create({
+        data: { empresaId: empresa.id, adminId, asunto: aviso.historial.asunto, mensaje: motivo, tipo: aviso.historial.tipo },
+    });
+    await encolarNotificacionEmpresa(tx, empresa, aviso.correo);
+}
+
+const CSF_REINICIADA = { archivoBase64: null, archivoSubidoAt: null, resultado: "PENDIENTE", revisadaAt: null, revisadaPorId: null } as const;
+/** Una CSF subida que nadie revisó todavía; una validada no se toca. */
+const CSF_SIN_REVISAR_BORRADA = { archivoBase64: null, archivoSubidoAt: null, revisadaAt: null, revisadaPorId: null } as const;
+
 function mensajeError(error: unknown, alternativa: string) {
     return error instanceof ErrorProcesoSeleccion ? error.message : alternativa;
 }
@@ -71,39 +98,24 @@ async function encolarNotificacionEmpresa(tx: Prisma.TransactionClient, empresa:
 
 export async function aprobarEmpresa(empresaId: number) {
     try {
-        await conEmpresaAdmin(empresaId, "admin.empresas.aprobar", async (tx, _admin, original) => {
-            const empresa = await tx.empresa.findUnique({
-                where: { id: empresaId },
-                select: {
-                    estatus_verificacion: true,
-                    rfc: true,
-                    razon_social: true,
-                    estado: true,
-                    municipio: true,
-                    contactoAutorizado: true,
-                    constanciaFiscal: { select: { resultado: true } },
-                },
-            });
-
-            if (!empresa) throw new ErrorProcesoSeleccion("Empresa no encontrada.");
-            if (empresa.estatus_verificacion !== "PENDIENTE") {
+        await conEmpresaAdmin(empresaId, "admin.empresas.aprobar", async (tx, _admin, empresa) => {
+            if (!accionesAdminEmpresa(empresa).aprobar) {
                 throw new ErrorProcesoSeleccion("Solo puedes aprobar un expediente enviado a revisión.");
             }
-            if (!empresa.rfc || !empresa.razon_social || !empresa.estado || !empresa.municipio) {
-                throw new ErrorProcesoSeleccion("Completa RFC, razón social y ubicación antes de aprobar.");
+            const constancia = await tx.documentoVerificacionEmpresa.findUnique({ where: { empresaId }, select: { resultado: true } });
+            // RN-EMP-03 (DEC-028): lo mismo que para enviar, y la CSF validada
+            const faltantes = faltantesParaAprobar(empresa, constancia?.resultado === "VALIDADA");
+            if (faltantes.length > 0) {
+                throw new ErrorProcesoSeleccion(`No se puede aprobar todavía. Falta: ${faltantes.join(", ")}.`);
             }
-            if (!empresa.contactoAutorizado) {
-                throw new ErrorProcesoSeleccion("La persona de contacto debe confirmar su autorización para gestionar vacantes.");
-            }
-            if (empresa.constanciaFiscal?.resultado !== "VALIDADA") {
-                throw new ErrorProcesoSeleccion("Antes de aprobar, revisa y valida la Constancia de Situación Fiscal.");
-            }
-        
-            await actualizarEmpresa(tx, original, {
+
+            await actualizarEmpresa(tx, empresa, {
                 estatus_verificacion: "APROBADA",
-                motivo_rechazo: null // limpiamos en caso de que venga de un rechazo previo
+                motivo_rechazo: null, // limpiamos en caso de que venga de un rechazo previo
+                // DEC-047: queda que ya fue aprobada (KAN-47 registrará qué admin lo hizo)
+                primeraAprobacionAt: empresa.primeraAprobacionAt ?? new Date(),
             });
-            await encolarNotificacionEmpresa(tx, original, {
+            await encolarNotificacionEmpresa(tx, empresa, {
                 asunto: "¡Felicidades! Cuenta Aprobada en Joby",
                 titulo: "¡Tu empresa ha sido verificada!",
                 mensaje: "Nos complace informarte que tu perfil ha sido aprobado por la administración. Ya puedes comenzar a publicar vacantes y conectar con el talento de la UT Chetumal.",
@@ -118,20 +130,20 @@ export async function aprobarEmpresa(empresaId: number) {
     }
 }
 
-export async function revisarConstanciaFiscal(empresaId: number, coincide: boolean) {
+/**
+ * RN-EMP-12, RN-EMP-18 (DEC-020, DEC-021): registra el resultado de la CSF y borra el archivo. Si no coincide, en la
+ * misma operación la empresa pasa a correcciones con el motivo, que queda en su historial y le llega por correo.
+ */
+export async function revisarConstanciaFiscal(empresaId: number, coincide: boolean, motivo?: string) {
     try {
         if (!Number.isInteger(empresaId) || empresaId < 1) return { error: "Empresa inválida." };
         if (typeof coincide !== "boolean") return { error: "Selecciona el resultado de la revisión." };
+        const motivoDiscrepancia = coincide ? null : validarMotivo(motivo, "Escribe qué no coincide en la constancia.");
 
         await conEmpresaAdmin(empresaId, "admin.empresas.csf.revisar", async (tx, admin, empresa) => {
             const documento = await tx.documentoVerificacionEmpresa.findUnique({
                 where: { empresaId },
-                select: {
-                    archivoBase64: true,
-                    resultado: true,
-                    archivoSubidoAt: true,
-                    empresa: { select: { estatus_verificacion: true } },
-                },
+                select: { archivoBase64: true, resultado: true, archivoSubidoAt: true },
             });
 
             if (!documento?.archivoBase64 || documento.resultado !== "PENDIENTE") {
@@ -157,12 +169,18 @@ export async function revisarConstanciaFiscal(empresaId: number, coincide: boole
             await tx.bitacoraAdmin.create({
                 data: {
                     actorTipo: ACTOR_ADMIN, adminId: admin.id, accion: ACCION_CSF_REVISADA, objetivoTipo: OBJETIVO_EMPRESA,
-                    objetivoId: empresaId, despues: { resultado: resultadoRevision },
+                    objetivoId: empresaId, motivo: motivoDiscrepancia, despues: { resultado: resultadoRevision },
                 },
             });
+
+            if (motivoDiscrepancia) {
+                await actualizarEmpresa(tx, empresa, { estatus_verificacion: "REQUIERE_CAMBIOS", motivo_rechazo: motivoDiscrepancia });
+                await registrarYAvisar(tx, empresa, admin.id, motivoDiscrepancia, avisoDiscrepancia(motivoDiscrepancia));
+            }
         });
 
         revalidatePath(`/admin/empresas/${empresaId}`);
+        revalidatePath("/admin/dashboard");
         revalidatePath("/empresa/inicio");
         return { success: true };
     } catch (error: unknown) {
@@ -172,41 +190,23 @@ export async function revisarConstanciaFiscal(empresaId: number, coincide: boole
 
 export async function rechazarEmpresa(empresaId: number, motivo: string) {
     try {
-
-        if (!motivo.trim()) return { error: "El motivo es obligatorio." };
+        const motivoLimpio = validarMotivo(motivo, "El motivo es obligatorio.");
 
         await conEmpresaAdmin(empresaId, "admin.empresas.rechazar", async (tx, admin, empresa) => {
+            if (!accionesAdminEmpresa(empresa).rechazar) {
+                throw new ErrorProcesoSeleccion("Solo puedes rechazar un expediente enviado a revisión.");
+            }
             await actualizarEmpresa(tx, empresa, {
                 estatus_verificacion: "RECHAZADA",
-                motivo_rechazo: motivo
+                motivo_rechazo: motivoLimpio,
             });
 
             await tx.documentoVerificacionEmpresa.updateMany({
                 where: { empresaId, resultado: "PENDIENTE" },
-                data: {
-                    archivoBase64: null,
-                    archivoSubidoAt: null,
-                    revisadaAt: null,
-                    revisadaPorId: null,
-                },
+                data: CSF_SIN_REVISAR_BORRADA,
             });
 
-            // Lo guardamos en el historial del Ping-Pong
-            await tx.historialComunicacion.create({
-                data: {
-                    empresaId,
-                    adminId: admin.id,
-                    asunto: "Cuenta Rechazada",
-                    mensaje: motivo,
-                    tipo: "RECHAZO"
-                }
-            });
-            await encolarNotificacionEmpresa(tx, empresa, {
-                asunto: "Actualización sobre tu cuenta - Joby",
-                titulo: "Cuenta no aprobada",
-                mensaje: `Lamentamos informarte que tu solicitud de registro ha sido rechazada por el siguiente motivo:\n\n"${motivo}"\n\nSi consideras que esto es un error, por favor contacta a soporte técnico.`,
-                tipoColor: "DANGER",
-            });
+            await registrarYAvisar(tx, empresa, admin.id, motivoLimpio, avisoRechazo(motivoLimpio));
         });
 
         revalidatePath("/admin/dashboard");
@@ -216,41 +216,33 @@ export async function rechazarEmpresa(empresaId: number, motivo: string) {
     }
 }
 
+/** «Prevenir / Regresar»: de revisión a correcciones, con asunto y mensaje (RN-EMP-05). */
 export async function solicitarCorreccion(empresaId: number, asunto: string, mensaje: string) {
     try {
-
-        if (!mensaje.trim()) return { error: "Debes escribir un mensaje de corrección." };
+        const asuntoLimpio = validarTexto(asunto, "Escribe el asunto del correo.", MAX_CARACTERES_ASUNTO_REVISION);
+        const mensajeLimpio = validarMotivo(mensaje, "Debes escribir un mensaje de corrección.");
 
         await conEmpresaAdmin(empresaId, "admin.empresas.revisar", async (tx, admin, empresa) => {
+            if (!accionesAdminEmpresa(empresa).pedirCorreccion) {
+                throw new ErrorProcesoSeleccion("Solo puedes pedir correcciones a un expediente enviado a revisión.");
+            }
             await actualizarEmpresa(tx, empresa, {
                 estatus_verificacion: "REQUIERE_CAMBIOS",
-                motivo_rechazo: mensaje, // Para mostrarlo rápido en la UI de empresa o en correos
+                motivo_rechazo: mensajeLimpio, // Para mostrarlo rápido en la UI de empresa o en correos
             });
 
             await tx.documentoVerificacionEmpresa.updateMany({
-                where: empresa.estatus_verificacion === "APROBADA" ? { empresaId } : { empresaId, resultado: "PENDIENTE" },
-                data: {
-                    ...(empresa.estatus_verificacion === "APROBADA" ? { resultado: "PENDIENTE" } : {}),
-                    archivoBase64: null,
-                    archivoSubidoAt: null,
-                    revisadaAt: null,
-                    revisadaPorId: null,
-                },
+                where: { empresaId, resultado: "PENDIENTE" },
+                data: CSF_SIN_REVISAR_BORRADA,
             });
 
             await tx.historialComunicacion.create({
-                data: {
-                    empresaId,
-                    adminId: admin.id,
-                    asunto,
-                    mensaje,
-                    tipo: "CORRECCION_DATOS"
-                }
+                data: { empresaId, adminId: admin.id, asunto: asuntoLimpio, mensaje: mensajeLimpio, tipo: "CORRECCION_DATOS" },
             });
             await encolarNotificacionEmpresa(tx, empresa, {
-                asunto: `Acción Requerida: ${asunto}`,
+                asunto: `Acción Requerida: ${asuntoLimpio}`,
                 titulo: "Se requieren correcciones en tu perfil",
-                mensaje: `El administrador ha revisado tu perfil y solicita realizar los siguientes cambios para poder aprobar tu cuenta:\n\n"${mensaje}"\n\nPor favor, ingresa a tu panel para realizar las correcciones solicitadas.`,
+                mensaje: `El administrador ha revisado tu perfil y solicita realizar los siguientes cambios para poder aprobar tu cuenta:\n\n"${mensajeLimpio}"\n\nPor favor, ingresa a tu panel para realizar las correcciones solicitadas.`,
                 tipoColor: "WARNING",
             });
         });
@@ -262,46 +254,30 @@ export async function solicitarCorreccion(empresaId: number, asunto: string, men
     }
 }
 
-export async function enviarCambioDesdeAprobada(empresaId: number, mensaje: string) {
+/**
+ * «Solicitar nuevos cambios» a una aprobada. La CSF validada se conserva salvo que el admin pida otra (PM,
+ * 2026-11-19; DEC-021); si la empresa cambia RFC o razón social, se le pide de todos modos.
+ */
+export async function enviarCambioDesdeAprobada(empresaId: number, mensaje: string, pedirCsfNueva = false) {
     try {
-        if (!mensaje.trim()) return { error: "El motivo es obligatorio para regresar a revisión." };
+        const mensajeLimpio = validarMotivo(mensaje, "El motivo es obligatorio para regresar a revisión.");
+        if (typeof pedirCsfNueva !== "boolean") return { error: "Indica si se pide una constancia nueva." };
 
         await conEmpresaAdmin(empresaId, "admin.empresas.revisar", async (tx, admin, empresa) => {
-            if (empresa.estatus_verificacion !== "APROBADA") {
+            if (!accionesAdminEmpresa(empresa).pedirCambiosAprobada) {
                 throw new ErrorProcesoSeleccion("Solo se pueden solicitar nuevos cambios a una empresa aprobada.");
             }
 
             await actualizarEmpresa(tx, empresa, {
                 estatus_verificacion: "REQUIERE_CAMBIOS",
-                motivo_rechazo: mensaje,
+                motivo_rechazo: mensajeLimpio,
             });
 
-            await tx.documentoVerificacionEmpresa.updateMany({
-                where: { empresaId },
-                data: {
-                    archivoBase64: null,
-                    archivoSubidoAt: null,
-                    resultado: "PENDIENTE",
-                    revisadaAt: null,
-                    revisadaPorId: null,
-                },
-            });
+            if (pedirCsfNueva) {
+                await tx.documentoVerificacionEmpresa.updateMany({ where: { empresaId }, data: CSF_REINICIADA });
+            }
 
-            await tx.historialComunicacion.create({
-                data: {
-                    empresaId,
-                    adminId: admin.id,
-                    asunto: "Acción Requerida: Cambios en tu cuenta aprobada",
-                    mensaje,
-                    tipo: "CORRECCION_DATOS",
-                },
-            });
-            await encolarNotificacionEmpresa(tx, empresa, {
-                asunto: "Acción Requerida: Cambios en tu cuenta",
-                titulo: "Necesitamos que actualices tu información",
-                mensaje: `Tu cuenta verificada debe pasar nuevamente por revisión. Por favor realiza los ajustes solicitados y vuelve a adjuntar la Constancia de Situación Fiscal.\n\n"${mensaje}"`,
-                tipoColor: "WARNING",
-            });
+            await registrarYAvisar(tx, empresa, admin.id, mensajeLimpio, avisoCambiosAprobada(mensajeLimpio, pedirCsfNueva));
         });
 
         revalidatePath("/admin/dashboard");
@@ -312,26 +288,29 @@ export async function enviarCambioDesdeAprobada(empresaId: number, mensaje: stri
     }
 }
 
+/**
+ * RN-ADM-03 (DEC-047, DEC-063): desde APROBADA, o desde REQUIERE_CAMBIOS si ya había sido aprobada. Se guarda el
+ * estado de origen. Una CSF validada se conserva (DEC-022); una subida sin revisar se borra (PM, 2026-11-19).
+ */
 export async function suspenderEmpresa(empresaId: number, motivo: string) {
     try {
+        const motivoLimpio = validarMotivo(motivo, "El motivo de suspensión es obligatorio.");
 
-        if (!motivo.trim()) return { error: "El motivo de suspensión es obligatorio." };
-
-        // 1. Damos de baja la empresa (Suspensión)
         await conEmpresaAdmin(empresaId, "admin.empresas.suspender", async (tx, admin, empresa) => {
+            if (!accionesAdminEmpresa(empresa).suspender) {
+                throw new ErrorProcesoSeleccion(empresa.estatus_verificacion === "REQUIERE_CAMBIOS"
+                    ? "Solo se puede suspender una empresa en correcciones si ya había sido aprobada."
+                    : "Solo se pueden suspender empresas aprobadas o en correcciones.");
+            }
             await actualizarEmpresa(tx, empresa, {
                 estatus_verificacion: "SUSPENDIDA",
-                motivo_rechazo: motivo
+                motivo_rechazo: motivoLimpio,
+                estatusAntesDeSuspension: empresa.estatus_verificacion,
             });
 
             await tx.documentoVerificacionEmpresa.updateMany({
                 where: { empresaId, resultado: "PENDIENTE" },
-                data: {
-                    archivoBase64: null,
-                    archivoSubidoAt: null,
-                    revisadaAt: null,
-                    revisadaPorId: null,
-                },
+                data: CSF_SIN_REVISAR_BORRADA,
             });
 
             // La suspension detiene intake; conserva estados terminales y reservas.
@@ -348,22 +327,7 @@ export async function suspenderEmpresa(empresaId: number, motivo: string) {
                 if (resultado.count !== 1) throw new ErrorProcesoSeleccion("La vacante cambió. Recarga la página.");
             }
 
-            // 3. Registramos la suspensión
-            await tx.historialComunicacion.create({
-                data: {
-                    empresaId,
-                    adminId: admin.id,
-                    asunto: "AVISO IMPORTANTE: Cuenta Suspendida",
-                    mensaje: motivo,
-                    tipo: "SUSPENSION"
-                }
-            });
-            await encolarNotificacionEmpresa(tx, empresa, {
-                asunto: "AVISO IMPORTANTE: Cuenta Suspendida",
-                titulo: "Tu cuenta ha sido suspendida",
-                mensaje: `Te informamos que tu cuenta y todas tus vacantes activas han sido suspendidas por el siguiente motivo:\n\n"${motivo}"\n\nEsta acción es inmediata. Si deseas apelar esta decisión, por favor comunícate con la coordinación de vinculación de la UTCH.`,
-                tipoColor: "DANGER",
-            });
+            await registrarYAvisar(tx, empresa, admin.id, motivoLimpio, avisoSuspension(motivoLimpio));
         });
 
         revalidatePath("/admin/dashboard");
@@ -373,46 +337,32 @@ export async function suspenderEmpresa(empresaId: number, motivo: string) {
     }
 }
 
+/**
+ * RN-EMP-10 (DEC-022, DEC-063): una suspendida vuelve al estado desde el que se la suspendió, sin pedir otra CSF;
+ * una rechazada pasa a correcciones y debe subir una CSF nueva. Ninguna queda en revisión ni reabre vacantes.
+ */
 export async function reactivarEmpresa(empresaId: number, motivo: string) {
     try {
-        if (!motivo.trim()) return { error: "El motivo de reactivación es obligatorio." };
+        const motivoLimpio = validarMotivo(motivo, "El motivo de reactivación es obligatorio.");
 
         await conEmpresaAdmin(empresaId, "admin.empresas.reactivar", async (tx, admin, empresa) => {
-            if (empresa.estatus_verificacion !== "RECHAZADA" && empresa.estatus_verificacion !== "SUSPENDIDA") {
+            const destino = accionesAdminEmpresa(empresa).reactivarHacia;
+            if (!destino || (destino !== "APROBADA" && destino !== "REQUIERE_CAMBIOS")) {
                 throw new ErrorProcesoSeleccion("Solo se pueden reactivar empresas rechazadas o suspendidas.");
             }
+            const desde = empresa.estatus_verificacion === "RECHAZADA" ? "RECHAZADA" : "SUSPENDIDA";
 
             await actualizarEmpresa(tx, empresa, {
-                estatus_verificacion: "PENDIENTE",
-                motivo_rechazo: null,
+                estatus_verificacion: destino,
+                motivo_rechazo: destino === "REQUIERE_CAMBIOS" ? motivoLimpio : null,
+                estatusAntesDeSuspension: null,
             });
 
-            await tx.documentoVerificacionEmpresa.updateMany({
-                where: { empresaId },
-                data: {
-                    archivoBase64: null,
-                    archivoSubidoAt: null,
-                    resultado: "PENDIENTE",
-                    revisadaAt: null,
-                    revisadaPorId: null,
-                },
-            });
+            if (desde === "RECHAZADA") {
+                await tx.documentoVerificacionEmpresa.updateMany({ where: { empresaId }, data: CSF_REINICIADA });
+            }
 
-            await tx.historialComunicacion.create({
-                data: {
-                    empresaId,
-                    adminId: admin.id,
-                    asunto: "Reactivación de Proceso",
-                    mensaje: motivo,
-                    tipo: "AVISO_GENERAL",
-                },
-            });
-            await encolarNotificacionEmpresa(tx, empresa, {
-                asunto: "Has sido reactivada en Joby",
-                titulo: "Volvamos a revisar tu empresa",
-                mensaje: `${motivo}\n\nTu expediente pasó otra vez a revisión. Vuelve a adjuntar tu Constancia de Situación Fiscal cuando esté lista.`,
-                tipoColor: "INFO",
-            });
+            await registrarYAvisar(tx, empresa, admin.id, motivoLimpio, avisoReactivacion(desde, destino, motivoLimpio));
         });
 
         revalidatePath("/admin/dashboard");

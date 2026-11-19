@@ -1,0 +1,107 @@
+// @vitest-environment jsdom
+import "@testing-library/jest-dom/vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { ComponentProps } from "react";
+
+const mocks = vi.hoisted(() => ({
+    aprobar: vi.fn(), rechazar: vi.fn(), corregir: vi.fn(), suspender: vi.fn(), reactivar: vi.fn(), revisar: vi.fn(), cambios: vi.fn(),
+    refresh: vi.fn(), exito: vi.fn(), error: vi.fn(),
+}));
+
+vi.mock("@/actions/adminEmpresas", () => ({
+    aprobarEmpresa: mocks.aprobar, rechazarEmpresa: mocks.rechazar, solicitarCorreccion: mocks.corregir, suspenderEmpresa: mocks.suspender,
+    reactivarEmpresa: mocks.reactivar, revisarConstanciaFiscal: mocks.revisar, enviarCambioDesdeAprobada: mocks.cambios,
+}));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: mocks.refresh }) }));
+vi.mock("sonner", () => ({ toast: { success: mocks.exito, error: mocks.error, loading: vi.fn(), dismiss: vi.fn() } }));
+
+import RevisionWizardClient from "./RevisionWizardClient";
+
+type Props = ComponentProps<typeof RevisionWizardClient>;
+const nada = { pedirCorreccion: false, rechazar: false, aprobar: false, pedirCambiosAprobada: false, suspender: false, reactivarHacia: null };
+
+function props(cambios: Partial<Props> & { estatus?: string } = {}): Props {
+    const { estatus = "PENDIENTE", ...resto } = cambios;
+    return {
+        empresa: {
+            id: 19, nombre_comercial: "Empresa Uno", descripcion: "Servicios", estatus_verificacion: estatus, rfc: "EUN010101AAA",
+            razon_social: "Empresa Uno SA", nombre: "Ana", apellidoPaterno: "Pérez", cargo_contacto: "RH", contactoAutorizado: true,
+            fotos_empresa: [], usuario: { correo: "rh@empresa.test" }, comunicaciones: [],
+        } as unknown as Props["empresa"],
+        enlaces: {},
+        constanciaFiscal: { disponible: true, resultado: "PENDIENTE", subidaAt: null, revisadaAt: null },
+        acciones: { ...nada, pedirCorreccion: true, rechazar: true, aprobar: true },
+        faltantesAprobar: [],
+        ...resto,
+    };
+}
+
+beforeEach(() => vi.resetAllMocks());
+
+describe("RevisionWizardClient (RN-ADM-03, RN-EMP-03, RN-EMP-10, RN-EMP-18)", () => {
+    it("RN-ADM-03 solo muestra los botones que el servidor acepta", () => {
+        const { rerender } = render(<RevisionWizardClient {...props()} />);
+        for (const nombre of [/Prevenir \/ Regresar/, /Rechazar/, /Aprobar/]) expect(screen.getByRole("button", { name: nombre })).toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: /Suspender/ })).not.toBeInTheDocument();
+
+        rerender(<RevisionWizardClient {...props({ estatus: "REQUIERE_CAMBIOS", acciones: { ...nada, suspender: true } })} />);
+        expect(screen.getByRole("button", { name: /Suspender/ })).toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: /Rechazar/ })).not.toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: /Prevenir/ })).not.toBeInTheDocument();
+
+        rerender(<RevisionWizardClient {...props({ estatus: "SIN_ENVIAR", acciones: nada })} />);
+        expect(screen.getByText(/No hay acciones de revisión en este estado/)).toBeInTheDocument();
+    });
+
+    it("RN-EMP-03 con algo pendiente, «Aprobar» está deshabilitado y dice qué falta", () => {
+        render(<RevisionWizardClient {...props({ faltantesAprobar: ["Logo de la empresa", "Constancia fiscal validada"] })} />);
+        expect(screen.getByRole("button", { name: /Aprobar/ })).toBeDisabled();
+        expect(screen.getByText("Logo de la empresa")).toBeInTheDocument();
+        expect(screen.getByText("Constancia fiscal validada")).toBeInTheDocument();
+    });
+
+    it("RN-EMP-18 «Registrar discrepancia» pide qué no coincide y lo manda al servidor", async () => {
+        mocks.revisar.mockResolvedValue({ success: true });
+        render(<RevisionWizardClient {...props()} />);
+        fireEvent.click(screen.getByRole("button", { name: /Docs Legales/ }));
+        fireEvent.click(screen.getByRole("button", { name: "Registrar discrepancia" }));
+        const confirmar = screen.getByRole("button", { name: /Registrar y regresar a correcciones/ });
+        expect(confirmar).toBeDisabled();
+        fireEvent.change(screen.getByLabelText("Qué no coincide"), { target: { value: "El RFC no coincide" } });
+        fireEvent.click(confirmar);
+        await waitFor(() => expect(mocks.revisar).toHaveBeenCalledWith(19, false, "El RFC no coincide"));
+        expect(mocks.refresh).toHaveBeenCalled();
+    });
+
+    it("RN-EMP-04 el rechazo ya no dice «veredicto final»: explica que se puede reabrir (DEC-023)", () => {
+        render(<RevisionWizardClient {...props()} />);
+        fireEvent.click(screen.getByRole("button", { name: /Rechazar/ }));
+        expect(screen.queryByText(/veredicto final/)).not.toBeInTheDocument();
+        expect(screen.getByText(/la escuela puede reabrirla con «Activar de Nuevo»/)).toBeInTheDocument();
+    });
+
+    it("RN-EMP-10 «Activar de Nuevo» dice a qué estado vuelve (DEC-022, DEC-063)", () => {
+        const { rerender } = render(<RevisionWizardClient {...props({ estatus: "SUSPENDIDA", acciones: { ...nada, reactivarHacia: "APROBADA" } })} />);
+        fireEvent.click(screen.getByRole("button", { name: "Activar de Nuevo" }));
+        expect(screen.getByText("Levantar la suspensión")).toBeInTheDocument();
+        expect(screen.getByText(/vuelve a «Aprobada» sin pedir otra constancia fiscal/)).toBeInTheDocument();
+        expect(screen.queryByText(/PENDIENTE/)).not.toBeInTheDocument();
+
+        rerender(<RevisionWizardClient {...props({ estatus: "RECHAZADA", acciones: { ...nada, reactivarHacia: "REQUIERE_CAMBIOS" } })} />);
+        expect(screen.getByText("Reabrir la solicitud")).toBeInTheDocument();
+        expect(screen.getByText(/deberá subir una constancia fiscal nueva/)).toBeInTheDocument();
+    });
+
+    it("RN-EMP-04 «Pedir nuevos cambios» manda si se pide otra CSF y se cierra al confirmar (HZ-55)", async () => {
+        mocks.cambios.mockResolvedValue({ success: true });
+        render(<RevisionWizardClient {...props({ estatus: "APROBADA", acciones: { ...nada, pedirCambiosAprobada: true, suspender: true } })} />);
+        fireEvent.click(screen.getByRole("button", { name: /Solicitar nuevos cambios/ }));
+        expect(screen.getByText(/Su constancia fiscal sigue validada, salvo que marques la casilla/)).toBeInTheDocument();
+        fireEvent.change(screen.getByPlaceholderText("Motivo de los nuevos cambios..."), { target: { value: "Actualiza tu logo" } });
+        fireEvent.click(screen.getByRole("checkbox", { name: "Pedir también una constancia fiscal nueva" }));
+        fireEvent.click(screen.getByRole("button", { name: "Confirmar solicitud" }));
+        await waitFor(() => expect(mocks.cambios).toHaveBeenCalledWith(19, "Actualiza tu logo", true));
+        await waitFor(() => expect(screen.queryByText("Pedir nuevos cambios")).not.toBeInTheDocument());
+    });
+});
