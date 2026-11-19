@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { EstatusEmpresa } from "@prisma/client";
-import { calcularProgresoEmpresa, type EmpresaParaProgreso } from "./perfilEmpresa";
+import { calcularProgresoEmpresa, faltantesParaAprobar, type EmpresaParaProgreso } from "./perfilEmpresa";
 
 const empresaCompleta: EmpresaParaProgreso = {
     razon_social: "Empresa de Prueba S.A. de C.V.",
@@ -55,5 +55,25 @@ describe("calcularProgresoEmpresa", () => {
 
         expect(resultado.progreso).toBe(100);
         expect(resultado.faltantesAlerta).toEqual([]);
+    });
+});
+
+describe("requisitos para aprobar (RN-EMP-03, DEC-028)", () => {
+    it("RN-EMP-03 una empresa nueva arranca en 5 %: la ubicación solo cuenta si la eligió (HZ-51)", () => {
+        const nueva = { razon_social: null, rfc: null, estado: null, municipio: null, descripcion: null, logo_url: null, fotos_empresa: [] };
+        const resultado = calcularProgresoEmpresa(nueva);
+        expect(resultado.progreso).toBe(5);
+        expect(resultado.faltantes).toContain("Ubicación (+10%)");
+    });
+
+    it("RN-EMP-03 aprobar exige lo mismo que enviar y la CSF validada", () => {
+        expect(faltantesParaAprobar(empresaCompleta, true)).toEqual([]);
+        expect(faltantesParaAprobar(empresaCompleta, false)).toEqual(["Constancia fiscal validada"]);
+        expect(faltantesParaAprobar({ ...empresaCompleta, logo_url: null, descripcion: "", fotos_empresa: [], estado: null }, true))
+            .toEqual(["Ubicación", "Descripción de la empresa", "Logo de la empresa", "Fotos de instalaciones"]);
+    });
+
+    it("RN-EMP-03 sin el contacto autorizado tampoco se aprueba, aunque la empresa estuviera aprobada antes", () => {
+        expect(faltantesParaAprobar({ ...empresaCompleta, contactoAutorizado: false }, true)).toEqual(["Autorización del contacto"]);
     });
 });

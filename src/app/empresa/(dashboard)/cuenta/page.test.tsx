@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({ usuario: vi.fn(), enCurso: vi.fn(), formulario: vi.fn() }));
 
 vi.mock("@/lib/auth/requireUser", () => ({ getUsuarioAutenticado: mocks.usuario }));
-vi.mock("@/lib/empresas/cambioCorreo", () => ({ cambioCorreoEnCurso: mocks.enCurso }));
+vi.mock("@/lib/empresas/cambioCorreo", () => ({ cambioCorreoEnCurso: mocks.enCurso, AVISO_CORREO_EN_REVISION: "Mientras tu solicitud está en revisión no puedes cambiar el correo." }));
 vi.mock("next/navigation", () => ({ redirect: vi.fn((ruta: string): never => { throw new Error(ruta); }) }));
 vi.mock("./CambioCorreoEmpresa", () => ({ default: mocks.formulario }));
 
@@ -34,6 +34,13 @@ describe("CuentaEmpresaPage (RN-EMP-16)", () => {
             contacto: { nombre: "Ana", apellidoPaterno: "Pérez", apellidoMaterno: "", cargo: "Reclutadora" },
             enCurso: { correoNuevo: "nuevo@empresa.test", vencido: false, agotado: false },
         });
+    });
+
+    it("RN-EMP-13 en revisión no ofrece el cambio de correo y dice a quién pedírselo (PM, 2026-11-19)", async () => {
+        mocks.usuario.mockResolvedValue({ id: 7, correo: "rh@empresa.test", empresa: { ...empresa, estatus_verificacion: "PENDIENTE" } });
+        render(await CuentaEmpresaPage());
+        expect(screen.getByText("Mientras tu solicitud está en revisión no puedes cambiar el correo.")).toBeInTheDocument();
+        expect(mocks.formulario).not.toHaveBeenCalled();
     });
 
     it("sin una sesión de empresa verificada lleva al login", async () => {

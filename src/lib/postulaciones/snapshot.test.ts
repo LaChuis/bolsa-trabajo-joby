@@ -47,7 +47,7 @@ function vacanteFixture(): VacanteParaSnapshot {
             nombre: "Reclutadora", apellidoPaterno: "Perez", apellidoMaterno: null,
             cargo_contacto: "RRHH", telefono_contacto: null,
             contactoAutorizado: true, contactoAutorizadoAt: FECHA,
-            fotos_empresa: [], estatus_verificacion: "APROBADA", motivo_rechazo: null,
+            fotos_empresa: [], estatus_verificacion: "APROBADA", motivo_rechazo: null, primeraAprobacionAt: null, estatusAntesDeSuspension: null,
             createdAt: FECHA, updatedAt: FECHA,
         },
     };

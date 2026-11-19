@@ -10,6 +10,7 @@ import BienvenidaAprobado from "./BienvenidaAprobado";
 import TimelineComunicaciones from "./TimelineComunicaciones";
 import { Suspense } from "react";
 import { calcularProgresoEmpresa, debeMostrarBarraProgreso, empresaAprobada } from "@/lib/perfilEmpresa";
+import { avisoSuspensionLevantadaVigente } from "@/lib/empresas/textosRevision";
 
 export default async function EmpresaInicioPage() {
     const usuario = await getUsuarioAutenticado({
@@ -60,6 +61,8 @@ export default async function EmpresaInicioPage() {
     const mostrarBarra = debeMostrarBarraProgreso(estatus);
     const aprobada = empresaAprobada(estatus);
     const editable = empresaEditable(estatus);
+    // RN-EMP-05 (DEC-022): tras levantar una suspensión, la aprobada ve el motivo en su panel por un tiempo
+    const avisoSuspensionLevantada = aprobada ? avisoSuspensionLevantadaVigente(empresa.comunicaciones[0]) : null;
 
     return (
         <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 space-y-8">
@@ -72,6 +75,20 @@ export default async function EmpresaInicioPage() {
             <Suspense fallback={null}>
                 <AlertsInterceptor />
             </Suspense>
+
+            {/* BANNER: se levantó la suspensión (texto provisional, fila 11 de «Detalles por definir») */}
+            {avisoSuspensionLevantada && (
+                <div className="bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-200 rounded-2xl p-6 flex flex-col sm:flex-row gap-4 items-start shadow-sm">
+                    <div className="w-12 h-12 bg-emerald-100 rounded-xl flex items-center justify-center shrink-0">
+                        <CheckCircle2 className="w-6 h-6 text-emerald-600" />
+                    </div>
+                    <div className="flex-1">
+                        <h3 className="font-bold text-emerald-900 text-lg">La escuela levantó la suspensión de tu cuenta</h3>
+                        <p className="text-sm text-emerald-800/80 mt-1 leading-relaxed whitespace-pre-wrap">{avisoSuspensionLevantada.mensaje}</p>
+                        <p className="text-sm text-emerald-800/80 mt-2">Si tus vacantes quedaron pausadas, reábrelas desde «Mis Vacantes» cuando quieras.</p>
+                    </div>
+                </div>
+            )}
 
             {/* BANNER: perfil aprobado pero falta información recomendada */}
             {aprobada && faltantesAlerta.length > 0 && (
@@ -151,6 +168,10 @@ export default async function EmpresaInicioPage() {
                         <p className="text-sm text-amber-800/80 mt-1 leading-relaxed">
                             Tu solicitud de verificación fue enviada. El equipo de la UTCH está revisando tu información.
                             Te notificaremos cuando tu cuenta sea aprobada.
+                        </p>
+                        {/* RN-EMP-13 (DEC-016). Texto provisional (fila 11) */}
+                        <p className="text-sm text-amber-800/80 mt-2 leading-relaxed">
+                            Mientras la revisamos no puedes editar tu perfil. Si necesitas cambiar algo, comunícate con Vinculación de la UT Chetumal.
                         </p>
                         <span className="inline-flex items-center px-4 py-2 mt-3 bg-white border border-amber-200 text-amber-700 text-sm font-medium rounded-xl">
                             <Clock className="w-4 h-4 mr-1.5" />
@@ -357,7 +378,7 @@ export default async function EmpresaInicioPage() {
                             </div>
                             <div>
                                 <p className="text-sm font-semibold text-gray-800">
-                                    {estatus === "PENDIENTE" || progreso === 100 ? "Editar Perfil" : "Completar Perfil"}
+                                    {progreso === 100 ? "Editar Perfil" : "Completar Perfil"}
                                 </p>
                                 <p className="text-[11px] text-gray-400">Edita tu información</p>
                             </div>

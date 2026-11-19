@@ -50,7 +50,7 @@ const vacante: NonNullable<Awaited<ReturnType<typeof bloquearVacante>>> = {
         estado: null, municipio: null, nombre: "Reclutador", apellidoPaterno: "Perez",
         apellidoMaterno: null, cargo_contacto: "RRHH", telefono_contacto: null,
         contactoAutorizado: true, contactoAutorizadoAt: ahora, fotos_empresa: [],
-        estatus_verificacion: "APROBADA", motivo_rechazo: null, createdAt: ahora, updatedAt: ahora,
+        estatus_verificacion: "APROBADA", motivo_rechazo: null, primeraAprobacionAt: null, estatusAntesDeSuspension: null, createdAt: ahora, updatedAt: ahora,
     },
 };
 const postulacion: Postulacion = {

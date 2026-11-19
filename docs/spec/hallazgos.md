@@ -50,8 +50,8 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-31 | 🟠 Alto | 3-4 | CTA | La baja del estudiante borra sus postulaciones | ✅ DEC-009 | KAN-34 ✅ |
 | HZ-32 | 🟠 Alto | 3-4 | CTA/ADM | No hay desactivación de cuentas ni corte de sesiones | ✅ DEC-007, DEC-011 · pantalla: DEC-045 | KAN-45 ✅ |
 | HZ-33 | 🟠 Alto | 3-4 | POS | La reserva de plaza es opaca para ambos lados | ✅ DEC-024 (se retira) | KAN-41 ✅ |
-| HZ-34 | 🟡 Medio | 3-4 | ADM | El admin no puede suspender ni rechazar desde REQUIERE_CAMBIOS o SIN_ENVIAR | ✅ DEC-047 | KAN-36 |
-| HZ-35 | 🟡 Medio | 3-4 | EMP | Revisión de CSF frágil y sin aviso | ✅ DEC-016, DEC-020, DEC-022 | KAN-36 |
+| HZ-34 | 🟡 Medio | 3-4 | ADM | El admin no puede suspender ni rechazar desde REQUIERE_CAMBIOS o SIN_ENVIAR | ✅ DEC-047 | KAN-36 ✅ |
+| HZ-35 | 🟡 Medio | 3-4 | EMP | Revisión de CSF frágil y sin aviso | ✅ DEC-016, DEC-020, DEC-022 | KAN-36 ✅ |
 | HZ-36 | 🟡 Medio | 3-4 | ADM | Auditoría administrativa incompleta | ✅ DEC-021, DEC-050 | KAN-47, KAN-38 ✅ (descargas y revisiones de la CSF) |
 | HZ-37 | 🟠 Alto | 3-4 | CTA | El borrado de cuentas probablemente falla por relaciones | ✅ DEC-009, DEC-010, DEC-012, DEC-080 | KAN-28 🟠, KAN-34 ✅ |
 | HZ-38 | 🟡 Medio | 3-4 | CTA | Los registros sin verificar nunca se eliminan | ✅ DEC-006 | KAN-28 ✅ |
@@ -67,11 +67,11 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-48 | ⚪ Bajo | 0 | EMP | Abrir el perfil público crea un perfil de comunidad activo | ✅ DEC-027 | KAN-39 |
 | HZ-49 | 🟡 Medio | 3-4 | GEN | Las direcciones públicas se pueden recorrer (ID reversible o numérico) | ✅ DEC-027 (mitiga) | KAN-39 |
 | HZ-50 | 🟡 Medio | 0 | VAC | Las recomendaciones muestran vacantes de empresas no aprobadas y vencidas | — | KAN-37 |
-| HZ-51 | ⚪ Bajo | 3-4 | EMP | La ubicación cuenta como capturada por valores por defecto | ✅ DEC-028 | KAN-36 |
+| HZ-51 | ⚪ Bajo | 3-4 | EMP | La ubicación cuenta como capturada por valores por defecto | ✅ DEC-028 | KAN-36 ✅ |
 | HZ-52 | 🟡 Medio | 3-4 | EMP/CTA | Nadie puede cambiar el nombre comercial ni el correo de una cuenta | ✅ DEC-018, DEC-045 | KAN-38 ✅ |
 | HZ-53 | 🟡 Medio | 3-4 | EMP | La CSF no se borra si nunca se envía, su revisión se sobrescribe y no se registra quién la descarga | ✅ DEC-021, DEC-050 | KAN-38 ✅ |
-| HZ-54 | ⚪ Bajo | 3-4 | EMP/ADM | Textos de pantalla que contradicen el comportamiento | ✅ DEC-023, DEC-026, DEC-040, DEC-044 | KAN-36, KAN-37, KAN-51 ✅ ("Acerca de"), KAN-41 ✅ (correos y avisos) |
-| HZ-55 | ⚪ Bajo | 0 | ADM | El modal "Pedir nuevos cambios" no se cierra al confirmar | — | KAN-36 |
+| HZ-54 | ⚪ Bajo | 3-4 | EMP/ADM | Textos de pantalla que contradicen el comportamiento | ✅ DEC-023, DEC-026, DEC-040, DEC-044 | KAN-36 ✅ (rechazo y suspensión), KAN-37, KAN-51 ✅ ("Acerca de"), KAN-41 ✅ (correos y avisos) |
+| HZ-55 | ⚪ Bajo | 0 | ADM | El modal "Pedir nuevos cambios" no se cierra al confirmar | — | KAN-36 ✅ |
 | HZ-56 | ⚪ Bajo | 0 | GEN | `/test-slide` es una página pública en producción | ✅ DEC-058 (`/test-slide` se retira) | KAN-30 ✅ |
 | HZ-57 | ⚪ Bajo | 0 | ADM | Las acciones del admin refrescan una ruta que no existe | — | KAN-47 |
 | HZ-58 | 🟡 Medio | 0 | POS | La lista de candidatos manda el CV completo de cada postulante al navegador | ✅ DEC-042 | KAN-42 ✅ |
@@ -437,6 +437,8 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 - **Evidencia:** `src/app/admin/(dashboard)/empresas/[id]/RevisionWizardClient.tsx:138-147` no cierra el
   modal tras el éxito.
 - **Ticket:** `[HZ-55] Cerrar el modal de cambios tras confirmar`
+- **Resuelto (2026-11-19, KAN-36):** el modal se cierra al confirmar.
+
 
 ### HZ-56 · `/test-slide` es una página pública en producción
 - **Severidad:** ⚪ Bajo · **Verificado**
@@ -1013,6 +1015,9 @@ cuando el PM lo pida (DEC-077).
   SUSPENDIDA. DEC-026 pide poder suspender desde REQUIERE_CAMBIOS.
 - **Decisión:** DEC-047: rechazar solo en PENDIENTE; suspender en APROBADA y en REQUIERE_CAMBIOS si ya
   había sido aprobada; la pantalla solo muestra los botones válidos.
+- **Resuelto (2026-11-19, KAN-36):** la ficha y la lista solo muestran los botones que acepta el servidor
+  (`accionesAdminEmpresa`); se suspende desde correcciones si la empresa ya fue aprobada (RN-ADM-03).
+
 
 ### HZ-35 · Revisión de CSF frágil y sin aviso
 - **Severidad:** 🟡 Medio · **Verificado en código**
@@ -1021,6 +1026,10 @@ cuando el PM lo pida (DEC-077).
   queda en PENDIENTE sin CSF y sin indicación.
 - **Decisión:** DEC-016 (no edita en revisión), DEC-020 (la discrepancia la regresa a correcciones con
   motivo y aviso) y DEC-022 (la reactivación ya no la deja en PENDIENTE).
+- **Resuelto (2026-11-19, KAN-36):** en revisión la empresa no cambia la CSF; la discrepancia regresa a
+  correcciones con motivo y aviso; la reactivación ya no deja a la empresa en PENDIENTE (RN-EMP-13, RN-EMP-18,
+  RN-EMP-10).
+
 
 ### HZ-36 · Auditoría administrativa incompleta
 - **Severidad:** 🟡 Medio · **Verificado**
@@ -1120,6 +1129,9 @@ cuando el PM lo pida (DEC-077).
 - **Evidencia:** `Empresa.estado` y `municipio` tienen valores por defecto ("Quintana Roo", "Othón P.
   Blanco", `prisma/schema.prisma:242-243`); el registro no los asigna, así que una empresa nueva ya suma
   el 10 % de ubicación (`src/lib/perfilEmpresa.ts:61-66`) y arranca en 15 %.
+- **Resuelto (2026-11-19, KAN-36):** la migración `kan36_revision_empresa` quita los valores por defecto; una
+  empresa nueva arranca en 5 %.
+
 
 ### HZ-52 · Nadie puede cambiar el nombre comercial ni el correo de una cuenta
 - **Severidad:** 🟡 Medio · **Verificado**
@@ -1150,8 +1162,10 @@ cuando el PM lo pida (DEC-077).
 - **Severidad:** ⚪ Bajo · **Verificado**
 - **Evidencia:**
   - "Esta empresa perderá su acceso público…" al suspender (`RevisionWizardClient.tsx:570`): sigue
-    entrando y su perfil sigue visible.
-  - "Rechazo Definitivo… veredicto final" (`:535-537`): el admin puede reactivarla.
+    entrando y su perfil sigue visible. **Resuelto (KAN-36):** dice que sus vacantes abiertas se pausan y a
+    qué estado volverá (texto provisional).
+  - "Rechazo Definitivo… veredicto final" (`:535-537`): el admin puede reactivarla. **Resuelto (KAN-36):**
+    «Rechazar solicitud» aclara que la escuela puede reabrirla (texto provisional).
   - "Cuenta Suspendida Temporalmente" (`empresa/(dashboard)/inicio/page.tsx:210`): no existe un plazo.
   - "Tu cuenta corporativa está siendo revisada…" para cualquier estado no aprobado
     (`src/components/empresa/VacantesClient.tsx:115`), incluida la suspensión.

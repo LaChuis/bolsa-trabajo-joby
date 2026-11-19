@@ -48,6 +48,12 @@ export const AVISO_SIN_CAMBIO_PENDIENTE = "No hay un cambio de correo en curso. 
 export const AVISO_CODIGO_USADO = "El código ya se usó o venció. Pide uno nuevo.";
 export const AVISO_CONTRASENA_INCORRECTA = "La contraseña no es correcta.";
 export const AVISO_CUENTA_NO_ACTIVA = "Solo se puede cambiar el correo de una cuenta activa.";
+/**
+ * RN-EMP-13 (PM, 2026-11-19): mientras la solicitud está en revisión, el correo y el responsable no cambian por
+ * cuenta de la empresa (el admin aprueba lo que revisó); lo cambia la escuela desde la ficha. Texto provisional.
+ */
+export const AVISO_CORREO_EN_REVISION =
+    "Mientras tu solicitud está en revisión no puedes cambiar el correo. Si lo necesitas, pídeselo a Vinculación de la UT Chetumal.";
 const AVISO_SIN_PERMISO_CUENTA = "Tu cuenta ya no tiene permiso para esta operación. Inicia sesión de nuevo.";
 
 /** Un renglón cancelado o ya usado se queda sin código, pero conserva la escalera de reenvíos. */
@@ -221,7 +227,7 @@ async function leerCuentaEmpresa(usuarioId: number) {
         where: { id: usuarioId },
         select: {
             id: true, correo: true, password_hash: true, rol: true, estadoCuenta: true,
-            empresa: { select: { nombre_comercial: true } }, cambioCorreoPendiente: true,
+            empresa: { select: { nombre_comercial: true, estatus_verificacion: true } }, cambioCorreoPendiente: true,
         },
     });
     if (!usuario || usuario.rol !== RolUsuario.EMPRESA || usuario.estadoCuenta !== EstadoCuenta.ACTIVA || !usuario.empresa) return null;
@@ -236,6 +242,7 @@ export async function solicitarCambioCorreo(usuarioId: number, entrada: unknown,
 
     const usuario = await leerCuentaEmpresa(usuarioId);
     if (!usuario) return { ok: false, error: AVISO_SIN_PERMISO_CUENTA };
+    if (usuario.empresa.estatus_verificacion === "PENDIENTE") return { ok: false, error: AVISO_CORREO_EN_REVISION };
     if (correoNuevo === usuario.correo) return { ok: false, error: AVISO_MISMO_CORREO };
 
     const errorContrasena = await revisarContrasena(usuario.id, usuario.password_hash, password, ahora);
@@ -252,6 +259,7 @@ export async function solicitarCambioCorreo(usuarioId: number, entrada: unknown,
 export async function reenviarCodigoCambio(usuarioId: number, ahora = new Date()): Promise<ResultadoSolicitud> {
     const usuario = await leerCuentaEmpresa(usuarioId);
     if (!usuario) return { ok: false, error: AVISO_SIN_PERMISO_CUENTA };
+    if (usuario.empresa.estatus_verificacion === "PENDIENTE") return { ok: false, error: AVISO_CORREO_EN_REVISION };
     const pendiente = usuario.cambioCorreoPendiente;
     if (!pendiente || pendiente.codigoHash === SIN_CODIGO) return { ok: false, error: AVISO_SIN_CAMBIO_PENDIENTE };
     if (await prisma.user.findUnique({ where: { correo: pendiente.correoNuevo }, select: { id: true } })) {
@@ -416,6 +424,8 @@ export async function confirmarCambioCorreo(usuarioId: number, entrada: unknown,
             }
             await tx.$queryRaw`SELECT id FROM "Empresa" WHERE id = ${usuario.empresa.id} FOR UPDATE`;
             const empresa = await tx.empresa.findUniqueOrThrow({ where: { id: usuario.empresa.id } });
+            // RN-EMP-13: pudo enviar su solicitud entre que pidió el código y lo confirma
+            if (empresa.estatus_verificacion === "PENDIENTE") throw new ErrorProcesoSeleccion(AVISO_CORREO_EN_REVISION);
             await tx.$queryRaw`SELECT "usuarioId" FROM "CambioCorreoPendiente" WHERE "usuarioId" = ${usuarioId} FOR UPDATE`;
             const vigente = await tx.cambioCorreoPendiente.findUnique({ where: { usuarioId } });
             // Otro código, una cancelación o una confirmación en paralelo ganaron

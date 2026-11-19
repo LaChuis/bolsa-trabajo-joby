@@ -53,7 +53,7 @@ vi.mock("@/lib/postulaciones/transaccion", async (original) => ({
 
 import {
     ACCION_CORREO_CAMBIADO, AVISO_CODIGO_USADO, AVISO_CONTRASENA_INCORRECTA, AVISO_CORREO_EN_USO, AVISO_CUENTA_NO_ACTIVA,
-    AVISO_MISMO_CORREO, AVISO_SIN_CAMBIO_PENDIENTE, cambiarCorreoPorAdmin, cambioCorreoEnCurso, cancelarCambioCorreo,
+    AVISO_CORREO_EN_REVISION, AVISO_MISMO_CORREO, AVISO_SIN_CAMBIO_PENDIENTE, cambiarCorreoPorAdmin, cambioCorreoEnCurso, cancelarCambioCorreo,
     confirmarCambioCorreo, reenviarCodigoCambio, solicitarCambioCorreo,
 } from "./cambioCorreo";
 
@@ -68,7 +68,7 @@ const empresa = {
 function cuenta(cambios: Record<string, unknown> = {}) {
     return {
         id: 7, correo: "anterior@empresa.test", password_hash: passwordHash, rol: "EMPRESA", estadoCuenta: "ACTIVA",
-        empresa: { nombre_comercial: "Empresa Uno" }, cambioCorreoPendiente: null, ...cambios,
+        empresa: { nombre_comercial: "Empresa Uno", estatus_verificacion: "APROBADA" }, cambioCorreoPendiente: null, ...cambios,
     };
 }
 function pendiente(cambios: Record<string, unknown> = {}) {
@@ -156,6 +156,16 @@ describe("solicitarCambioCorreo (RN-EMP-16, DEC-018)", () => {
         mocks.usuario.mockImplementation(async (args: { where: { id?: number } }) => args.where.id ? cuenta() : { id: 99 });
         expect(await solicitarCambioCorreo(7, { correoNuevo: "ocupado@empresa.test", password: PASSWORD }, AHORA))
             .toEqual({ ok: false, error: AVISO_CORREO_EN_USO });
+        expect(mocks.correo).not.toHaveBeenCalled();
+    });
+
+    it("RN-EMP-13 en revisión la empresa no cambia su correo: lo hace la escuela (PM, 2026-11-19)", async () => {
+        const enRevision = cuenta({ empresa: { nombre_comercial: "Empresa Uno", estatus_verificacion: "PENDIENTE" }, cambioCorreoPendiente: pendiente() });
+        mocks.usuario.mockImplementation(async (args: { where: { id?: number } }) => args.where.id ? enRevision : null);
+        expect(await solicitarCambioCorreo(7, { correoNuevo: "nuevo@empresa.test", password: PASSWORD }, AHORA))
+            .toEqual({ ok: false, error: AVISO_CORREO_EN_REVISION });
+        expect(await reenviarCodigoCambio(7, AHORA)).toEqual({ ok: false, error: AVISO_CORREO_EN_REVISION });
+        expect(mocks.reservar).not.toHaveBeenCalled();
         expect(mocks.correo).not.toHaveBeenCalled();
     });
 
@@ -337,6 +347,13 @@ describe("confirmarCambioCorreo (RN-EMP-16, DEC-018)", () => {
         expect(await confirmarCambioCorreo(7, CONFIRMACION, AHORA)).toEqual({ ok: false, error: AVISO_CODIGO_USADO });
         mocks.pendienteTx.mockResolvedValue(null);
         expect(await confirmarCambioCorreo(7, CONFIRMACION, AHORA)).toEqual({ ok: false, error: AVISO_CODIGO_USADO });
+        expect(mocks.usuarioUpdate).not.toHaveBeenCalled();
+    });
+
+    it("RN-EMP-13 si la empresa envió su solicitud entre pedir el código y confirmarlo, no cambia nada", async () => {
+        mocks.pendienteActualizar.mockResolvedValue({ count: 1 });
+        mocks.empresaTx.mockResolvedValue({ ...empresa, estatus_verificacion: "PENDIENTE" });
+        expect(await confirmarCambioCorreo(7, CONFIRMACION, AHORA)).toEqual({ ok: false, error: AVISO_CORREO_EN_REVISION });
         expect(mocks.usuarioUpdate).not.toHaveBeenCalled();
     });
 

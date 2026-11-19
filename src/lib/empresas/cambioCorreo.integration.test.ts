@@ -76,6 +76,8 @@ describe.skipIf(!runtime.url)("cuenta de la empresa en PostgreSQL (RN-EMP-16, RN
         await db().bitacoraAdmin.deleteMany({ where: { accion: { in: ACCIONES } } });
         await db().bitacoraAdmin.deleteMany({ where: { motivo: { contains: PREFIJO } } });
         await db().contadorIntentos.deleteMany({ where: { clave: { startsWith: "cambio-correo:" } } });
+        // El historial apunta al admin sin borrado en cascada (la discrepancia de KAN-36 crea uno)
+        await db().historialComunicacion.deleteMany({ where: { empresa: { usuario: { correo: { contains: PREFIJO } } } } });
         await db().user.deleteMany({ where: { correo: { contains: PREFIJO } } });
     }
 
@@ -258,7 +260,9 @@ describe.skipIf(!runtime.url)("cuenta de la empresa en PostgreSQL (RN-EMP-16, RN
         await subir();
         const respuesta = await runtime.actores.run(admin.id, () => descargarConstancia({} as NextRequest, { params: Promise.resolve({ id: String(empresaId) }) }));
         expect(respuesta.status).toBe(200);
-        expect(await runtime.actores.run(admin.id, () => revisarConstanciaFiscal(empresaId, false))).toEqual({ success: true });
+        expect(await runtime.actores.run(admin.id, () => revisarConstanciaFiscal(empresaId, false, "La razón social no coincide"))).toEqual({ success: true });
+        // KAN-36: la discrepancia la regresó a correcciones; la empresa corrige, sube otra y reenvía
+        await db().empresa.update({ where: { id: empresaId }, data: { estatus_verificacion: "PENDIENTE" } });
         await subir();
         expect(await runtime.actores.run(admin.id, () => revisarConstanciaFiscal(empresaId, true))).toEqual({ success: true });
 

@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import Link from "next/link";
 import TableRowAcciones from "./TableRowAcciones";
+import { accionesAdminEmpresa } from "@/lib/transicionesEmpresa";
 import SaludBadge from "@/components/SaludBadge";
 import { calcularSaludEmpresa } from "@/lib/saludEmpresa";
 import { Search } from "lucide-react";
@@ -165,7 +166,7 @@ export default async function GestionEmpresasPage({
                                                 {formatearInstante(empresa.updatedAt, "corta")}
                                             </td>
                                             <td className="px-6 py-4 text-right">
-                                                <TableRowAcciones empresaId={empresa.id} estatus={empresa.estatus_verificacion} />
+                                                <TableRowAcciones empresaId={empresa.id} puedeSuspender={accionesAdminEmpresa(empresa).suspender} />
                                             </td>
                                         </tr>
                                     );

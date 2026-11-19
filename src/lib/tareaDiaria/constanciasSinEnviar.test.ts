@@ -4,6 +4,7 @@ const mocks = vi.hoisted(() => {
     const tx = {
         $queryRaw: vi.fn(),
         documentoVerificacionEmpresa: { findUnique: vi.fn(), updateMany: vi.fn() },
+        empresa: { update: vi.fn() },
         bitacoraAdmin: { create: vi.fn() },
     };
     return { tx, lote: vi.fn(), transaccion: vi.fn(async (operacion: (cliente: typeof tx) => Promise<unknown>) => operacion(tx)) };
@@ -49,6 +50,8 @@ describe("constanciasSinEnviar (RN-EMP-12, DEC-021)", () => {
         expect(mocks.tx.documentoVerificacionEmpresa.updateMany).toHaveBeenCalledWith({
             where: { id: 4, archivoSubidoAt: subida, resultado: "PENDIENTE" }, data: { archivoBase64: null, archivoSubidoAt: null },
         });
+        // Un envío que leyó la CSF antes de borrarla ya no puede dejar a la empresa en revisión sin constancia
+        expect(mocks.tx.empresa.update).toHaveBeenCalledWith({ where: { id: 19 }, data: { updatedAt: expect.any(Date) } });
         expect(mocks.tx.bitacoraAdmin.create).toHaveBeenCalledWith({
             data: {
                 actorTipo: "SISTEMA", adminId: null, accion: "CSF_BORRADA_SIN_ENVIAR", objetivoTipo: "EMPRESA", objetivoId: 19,

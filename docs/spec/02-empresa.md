@@ -50,13 +50,16 @@ Onboarding, verificación por la escuela, estados de la empresa y qué puede hac
 | Estado | Aviso |
 |---|---|
 | SIN_ENVIAR | "Completa tu Perfil" / "¡Tu perfil está al 100%!" con barra y faltantes |
-| PENDIENTE | "Solicitud en Revisión… Revisión en proceso" (también tras una reactivación, sin decirle que falta la CSF) |
+| PENDIENTE | "Solicitud en Revisión… Revisión en proceso". Desde KAN-36 dice que mientras revisan no puede editar su perfil, y ninguna reactivación la deja aquí |
 | REQUIERE_CAMBIOS | "Se requieren correcciones", con barra, faltantes y la línea de tiempo de comunicaciones |
 | APROBADA | Modal "¡Cuenta Verificada!" una vez por navegador. Desde KAN-38 edita su perfil público sin volver a revisión; si le falta algo, el aviso enlaza a «Editar perfil» |
 | RECHAZADA | "Solicitud Rechazada… comunícate con la administración", con el motivo; sin enlace de contacto |
 | SUSPENDIDA | "Cuenta Suspendida Temporalmente — Se han detectado infracciones recientes… Tus vacantes no son visibles", con el motivo |
 
 ### 1.3 Verificación por el admin — `src/actions/adminEmpresas.ts`, `RevisionWizardClient.tsx`
+> **Desde KAN-36 la matriz es la de RN-EMP-04** (`TRANSICIONES_PERMITIDAS` y `accionesAdminEmpresa` en
+> `src/lib/transicionesEmpresa.ts`). La tabla de abajo describe cómo era antes de KAN-36.
+
 Matriz en `src/lib/transicionesEmpresa.ts:9-19`. Todas las acciones bloquean la fila de la empresa y
 comparan `updatedAt` (`adminEmpresas.ts:24,36-39`). Los correos de cambio de estado van a la cola
 (`OutboxEvento`, `ESTATUS_EMPRESA`) y solo salen si corre el cron (HZ-02); no hay avisos en la app.
@@ -86,7 +89,7 @@ comparan `updatedAt` (`adminEmpresas.ts:24,36-39`). Los correos de cambio de est
 | Acción | SIN_ENVIAR | PENDIENTE | REQUIERE_CAMBIOS | APROBADA | RECHAZADA | SUSPENDIDA |
 |---|---|---|---|---|---|---|
 | Iniciar sesión y ver su panel | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Editar su perfil | ✅ | ✅ ⚠️ | ✅ | ✅ solo el perfil público, sin quitar logo, descripción ni la última foto (KAN-38) | ❌ | ❌ |
+| Editar su perfil | ✅ | ❌ (KAN-36, RN-EMP-13) | ✅ | ✅ solo el perfil público, sin quitar logo, descripción ni la última foto (KAN-38) | ❌ | ❌ |
 | Cambiar el correo de la cuenta (con código; KAN-38) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Cambiar el nombre comercial | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ (solo el admin, KAN-38) |
 | Crear, reabrir o extender vacantes | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ |
@@ -133,16 +136,19 @@ Decisión: 🟢 Aprobada (DEC-005) · Código: ✅ Cumple (KAN-32)
   `src/app/registro/page.test.tsx`.
 
 ### RN-EMP-03 · Para enviar a revisión y para aprobar se exige el perfil completo
-Decisión: 🟢 Aprobada (DEC-028, DEC-070) · Código: 🟠 Parcial (enviar ya exige el 100 %; aprobar no lo revisa; la ubicación cuenta por defecto, HZ-51)
+Decisión: 🟢 Aprobada (DEC-028, DEC-070) · Código: ✅ Cumple (KAN-36)
 - Datos de verificación: razón social, RFC, estado y municipio **elegidos por la empresa**, contacto
   autorizado y CSF.
 - Datos públicos: logo, descripción y al menos una foto. Ya aprobada, no puede quitar el logo, dejar la
   descripción vacía ni borrar su última foto (DEC-017, DEC-070, RN-EMP-11).
-- Aprobar exige lo mismo (hoy `src/actions/adminEmpresas.ts:87-98` solo revisa los datos legales y la CSF).
-- La ayuda pública (`src/components/PublicHelpCenter.tsx:42-43`) enumera todos los requisitos.
+- Aprobar exige lo mismo y la CSF validada: `faltantesParaAprobar` (`src/lib/perfilEmpresa.ts`) en
+  `aprobarEmpresa`; si falta algo, el servidor dice qué y la ficha deshabilita «Aprobar» con la lista (KAN-36).
+- La ubicación ya no tiene valor por defecto: una empresa nueva arranca en 5 % (HZ-51, migración
+  `kan36_revision_empresa`). Las empresas que ya existían conservan lo que tenían.
+- La ayuda pública (`src/components/PublicHelpCenter.tsx`) enumera todos los requisitos (texto provisional).
 
 ### RN-EMP-04 · Las transiciones de estado siguen la matriz acordada
-Decisión: 🟢 Aprobada (DEC-016, DEC-019, DEC-020, DEC-022, DEC-023, DEC-026, DEC-028, DEC-047, DEC-063) · Código: ❌ No cumple (la matriz de hoy es la de §1.3)
+Decisión: 🟢 Aprobada (DEC-016, DEC-019, DEC-020, DEC-022, DEC-023, DEC-026, DEC-028, DEC-047, DEC-063) · Código: ✅ Cumple en las transiciones (KAN-36). Los efectos sobre vacantes y candidatos de cada fila (pausar, congelar, cerrar) son de KAN-37, y el registro de qué admin aprobó, de KAN-47
 
 | Origen | Destino | Actor | Regla |
 |---|---|---|---|
@@ -158,9 +164,21 @@ Decisión: 🟢 Aprobada (DEC-016, DEC-019, DEC-020, DEC-022, DEC-023, DEC-026, 
 En PENDIENTE la empresa no edita (RN-EMP-13). Ninguna reactivación deja a la empresa en PENDIENTE.
 No hay más orígenes para rechazar ni suspender; para sacar a una empresa desde cualquier estado está
 Desactivar (DEC-011, DEC-047). La pantalla solo muestra los botones válidos (RN-ADM-03).
+- **Cómo quedó (KAN-36):** `TRANSICIONES_PERMITIDAS` tiene estas 11 transiciones y `accionesAdminEmpresa`
+  decide las dos que dependen de la historia de la empresa, con `Empresa.primeraAprobacionAt` (ya fue
+  aprobada) y `Empresa.estatusAntesDeSuspension` (de dónde viene la suspensión). Lo usan las acciones, la
+  ficha y la lista. Pruebas en `transicionesEmpresa.test.ts`, `adminEmpresas.test.ts` y
+  `adminEmpresas.integration.test.ts` (contra PostgreSQL).
+- **Precisión (PM, 2026-11-19):** «Solicitar nuevos cambios» a una aprobada pide otra CSF solo si el admin
+  marca «Pedir también una CSF nueva»; si no, la validada se conserva (si la empresa cambia RFC o razón
+  social, se le pide de todos modos). Una CSF subida y sin revisar se borra al suspender; una validada no.
 
 ### RN-EMP-05 · Todo rechazo, solicitud de cambios, suspensión o reactivación lleva motivo visible para la empresa
-Decisión: 🟢 Aprobada (DEC-073, D-05) · Código: 🟠 Parcial (la reactivación borra el motivo y la empresa no lo ve en la app; el servidor no valida el asunto de la corrección)
+Decisión: 🟢 Aprobada (DEC-073, D-05) · Código: ✅ Cumple (KAN-36)
+- El servidor exige el motivo (hasta 1000 caracteres) y el asunto de «Prevenir / Regresar» (hasta 150).
+- Cada motivo queda en el historial de la empresa, que lo ve en su panel sin el nombre del admin: en
+  correcciones, en la línea de tiempo; rechazada o suspendida, en su aviso; y al volver a aprobada tras una
+  suspensión, durante 30 días en «La escuela levantó la suspensión de tu cuenta» (texto provisional).
 
 ### RN-EMP-06 · La empresa recibe aviso de cada cambio de estado
 Decisión: 🟢 Aprobada (DEC-053: correo al momento y campana en su panel) · Código: ❌ No cumple (solo correo por cola, HZ-02; en la app solo el modal "¡Cuenta Verificada!" al aprobar; la empresa no tiene campana, HZ-72)
@@ -169,7 +187,7 @@ Decisión: 🟢 Aprobada (DEC-053: correo al momento y campana en su panel) · C
 Decisión: 🟢 Aprobada (correcciones: DEC-019 · pendiente: DEC-029 · suspendida: DEC-026 · rechazada: DEC-023 · "Cerrar vacante": DEC-033 · chat, comunidad y app: DEC-064) · Código: ❌ No cumple (hoy, en cualquier estado no aprobado, ve todo y no decide nada, HZ-28)
 
 Solo tiene candidatos si alguna vez estuvo aprobada: crear o reabrir vacantes exige APROBADA
-(`vacantes.ts:160`, `:295`) y ningún estado regresa a SIN_ENVIAR (`transicionesEmpresa.ts:9-19`).
+(`vacantes.ts:160`, `:295`) y ningún estado regresa a SIN_ENVIAR (`TRANSICIONES_PERMITIDAS` en `transicionesEmpresa.ts`).
 
 | Estado | Ver candidatos, expedientes y CVs | EN_REVISION | Rechazar | Cerrar vacante (DEC-033) | Seleccionar | Escribir por chat |
 |---|---|---|---|---|---|---|
@@ -212,7 +230,7 @@ Decisión: 🟢 Aprobada (DEC-019, DEC-023, DEC-026, DEC-031, DEC-033, DEC-071) 
   mensaje neutro y aviso, de inmediato.
 
 ### RN-EMP-10 · Levantar una suspensión regresa al estado de origen; reabrir un rechazo, a correcciones
-Decisión: 🟢 Aprobada (DEC-016, DEC-022, DEC-063) · Código: ❌ No cumple (hoy ambas vuelven a PENDIENTE y se borra la CSF validada)
+Decisión: 🟢 Aprobada (DEC-016, DEC-022, DEC-063) · Código: ✅ Cumple (KAN-36)
 - **Dado** una empresa SUSPENDIDA
 - **Cuando** el admin levanta la suspensión con un motivo
 - **Entonces** vuelve al estado desde el que se suspendió (APROBADA o REQUIERE_CAMBIOS, DEC-063) sin
@@ -223,8 +241,9 @@ Decisión: 🟢 Aprobada (DEC-016, DEC-022, DEC-063) · Código: ❌ No cumple (
 - **Entonces** pasa a REQUIERE_CAMBIOS, ve el motivo en su panel y debe subir una CSF nueva
 - En ningún caso se reabren vacantes solas; la empresa las reabre a mano.
 - Ninguna reactivación la deja en PENDIENTE, donde no podría subir la nueva CSF (DEC-016).
-- Se hace con el botón "Activar de Nuevo" del detalle de la empresa, que ya existe para RECHAZADA y
-  SUSPENDIDA (`RevisionWizardClient.tsx:368-374`); hoy manda a PENDIENTE.
+- Se hace con el botón "Activar de Nuevo" del detalle de la empresa; su diálogo dice a qué estado vuelve
+  («Levantar la suspensión» o «Reabrir la solicitud», KAN-36). Una suspendida sin origen guardado (datos
+  anteriores a KAN-36) vuelve a APROBADA, porque antes solo se suspendía desde ahí.
 - La suspensión no vence sola. Si se levanta después de los 30 días (RN-EMP-09), la empresa vuelve a
   su estado de origen, pero las postulaciones ya cerradas siguen cerradas.
 
@@ -264,7 +283,14 @@ Decisión: 🟢 Aprobada (DEC-021, DEC-050) · Código: ✅ Cumple (KAN-38; el a
   `src/lib/empresas/cambioCorreo.integration.test.ts` (contra PostgreSQL).
 
 ### RN-EMP-13 · El admin aprueba exactamente lo que revisó
-Decisión: 🟢 Aprobada (DEC-016) · Código: ❌ No cumple (la empresa puede editar o cambiar la CSF durante `PENDIENTE`, HZ-35)
+Decisión: 🟢 Aprobada (DEC-016) · Código: ✅ Cumple (KAN-36: `ESTADOS_EDITABLES_POR_EMPRESA` ya no incluye PENDIENTE, en pantalla ni en el servidor)
+- **Precisión (PM, 2026-11-19):** en revisión la empresa tampoco cambia el correo de su cuenta (con él cambian el
+  nombre y el cargo del responsable, RN-EMP-16): «Cuenta» le dice que lo pida a Vinculación y el admin lo cambia
+  desde la ficha.
+- **Migración:** las empresas que quedaron en PENDIENTE sin una CSF que se pueda revisar (por la reactivación o
+  la discrepancia anteriores a KAN-36) pasan a REQUIERE_CAMBIOS con «Adjunta una Constancia de Situación Fiscal
+  nueva y vuelve a enviar tu solicitud.». Si aun así una empresa en revisión no tiene CSF que revisar, la ficha
+  le indica al admin usar «Prevenir / Regresar».
 - **Dado** una empresa en PENDIENTE
 - **Entonces** no puede editar su perfil ni reemplazar la CSF
 - **Si** necesita corregir algo, el admin la regresa a REQUIERE_CAMBIOS
@@ -306,6 +332,7 @@ Decisión: 🟢 Aprobada (DEC-018; pantalla del admin: DEC-045) · Código: ✅ 
   llega el enlace para crear la contraseña. Así la persona que se va no conserva el acceso aunque haya sido ella
   quien hizo el cambio.
 - **Cómo quedó (KAN-38):**
+  - mientras su solicitud está en revisión, la empresa no lo cambia: lo hace el admin (RN-EMP-13, PM 2026-11-19);
   - la empresa lo hace en «Cuenta» (`/empresa/cuenta`); al confirmar, la pantalla lleva a iniciar sesión y se
     entra con la contraseña que se crea con el enlace (`sesionVersion` sube y `password_hash` se reemplaza);
   - los correos pendientes de la cola pasan al correo nuevo y el enlace de recuperación del anterior se borra;
@@ -333,7 +360,7 @@ Decisión: 🟢 Aprobada (correcciones: DEC-019 · en revisión tras correccione
 - Aplica igual en la web y en la app (`/api/v1`) (DEC-064).
 
 ### RN-EMP-18 · Una discrepancia en la CSF regresa la empresa a correcciones con motivo
-Decisión: 🟢 Aprobada (DEC-020) · Código: ❌ No cumple (el dictamen no cambia el estado ni avisa, HZ-35)
+Decisión: 🟢 Aprobada (DEC-020) · Código: ✅ Cumple (KAN-36: `revisarConstanciaFiscal` con motivo, en una sola transacción)
 - **Dado** una empresa en PENDIENTE con su CSF sin revisar
 - **Cuando** el admin registra una discrepancia escribiendo qué no coincide
 - **Entonces** la empresa pasa a REQUIERE_CAMBIOS, ve ese motivo en su panel y recibe aviso
@@ -345,7 +372,8 @@ Decisión: 🟢 Aprobada (DEC-023) · Código: ❌ No cumple (rechazar no toca v
 - **Entonces** sus postulaciones en proceso pasan a RECHAZADA con un mensaje neutro, con aviso al
   estudiante (DEC-023)
 - La empresa rechazada no puede reenviar su solicitud; su panel enlaza al Centro de ayuda
-- El modal del admin no dice "veredicto final" sin aclarar que la escuela puede reabrirla
+- El modal del admin no dice "veredicto final" sin aclarar que la escuela puede reabrirla (hecho en KAN-36;
+  lo demás de esta regla es de KAN-37)
 
 ## 3. Preguntas abiertas de este dominio
 
