@@ -1,0 +1,43 @@
+// @vitest-environment jsdom
+import "@testing-library/jest-dom/vitest";
+import { render } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const mocks = vi.hoisted(() => ({ params: new URLSearchParams(), exito: vi.fn(), alerta: vi.fn(), info: vi.fn() }));
+
+vi.mock("@/actions/auth", () => ({ loginAction: vi.fn(), reactivarCuentaAction: vi.fn() }));
+vi.mock("next/navigation", () => ({
+    useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
+    useSearchParams: () => mocks.params,
+}));
+vi.mock("sonner", () => ({ toast: { success: mocks.exito, warning: mocks.alerta, info: mocks.info, error: vi.fn() } }));
+
+import LoginClient from "./LoginClient";
+import { AVISO_SESION_CERRADA } from "@/lib/auth/estadoCuenta";
+
+describe("LoginClient: avisos al llegar (RN-EMP-16, RN-CTA-17)", () => {
+    beforeEach(() => vi.clearAllMocks());
+
+    it("RN-EMP-16 tras cambiar el correo explica que se entra con el enlace, sin el aviso genérico de sesión cerrada", () => {
+        mocks.params = new URLSearchParams("tipo=empresa&aviso=correo-cambiado");
+        render(<LoginClient avisoSesion={AVISO_SESION_CERRADA} />);
+        expect(mocks.exito).toHaveBeenCalledWith(
+            "Tu correo cambió. Para entrar, crea tu contraseña con el enlace que enviamos a tu correo nuevo.", expect.objectContaining({ id: "aviso_correo" }),
+        );
+        expect(mocks.alerta).not.toHaveBeenCalledWith(AVISO_SESION_CERRADA, expect.anything());
+    });
+
+    it("RN-EMP-16 si el enlace no salió, sugiere «¿Olvidaste tu contraseña?»", () => {
+        mocks.params = new URLSearchParams("tipo=empresa&aviso=correo-cambiado-sin-enlace");
+        render(<LoginClient avisoSesion={null} />);
+        expect(mocks.alerta).toHaveBeenCalledWith(
+            "Tu correo cambió, pero no pudimos enviar el enlace. Usa «¿Olvidaste tu contraseña?» con tu correo nuevo.", expect.anything(),
+        );
+    });
+
+    it("RN-CTA-17 sin ese aviso, una sesión cortada se sigue explicando", () => {
+        mocks.params = new URLSearchParams("tipo=empresa");
+        render(<LoginClient avisoSesion={AVISO_SESION_CERRADA} />);
+        expect(mocks.alerta).toHaveBeenCalledWith(AVISO_SESION_CERRADA, expect.objectContaining({ id: "aviso_sesion" }));
+    });
+});

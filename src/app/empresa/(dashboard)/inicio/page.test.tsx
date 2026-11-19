@@ -40,7 +40,8 @@ describe("EmpresaInicioPage", () => {
         [EstatusEmpresa.SIN_ENVIAR, true],
         [EstatusEmpresa.PENDIENTE, true],
         [EstatusEmpresa.REQUIERE_CAMBIOS, true],
-        [EstatusEmpresa.APROBADA, false],
+        // RN-EMP-11: a la aprobada a la que le falta algo se le ofrece «Editar perfil», sin volver a revisión
+        [EstatusEmpresa.APROBADA, true],
         [EstatusEmpresa.RECHAZADA, false],
         [EstatusEmpresa.SUSPENDIDA, false],
     ])("ofrece enlaces de edicion solo cuando corresponde para %s", async (estatus, editable) => {
@@ -55,7 +56,11 @@ describe("EmpresaInicioPage", () => {
         expect(enlacesEdicion.length > 0).toBe(editable);
         expect(screen.getByRole("link", { name: /Ver Perfil/ })).toBeInTheDocument();
         if (estatus === "PENDIENTE") expect(screen.getByRole("link", { name: /Editar Perfil/ })).toBeInTheDocument();
-        if (estatus === "APROBADA") expect(screen.getByText(/solicita a la administraci/)).toBeInTheDocument();
+        if (estatus === "APROBADA") {
+            expect(screen.getByRole("link", { name: "Editar perfil" })).toHaveAttribute("href", "/empresa/perfil-empresa/editar/paso-3");
+            expect(screen.getByText(/sin volver a revisión\. Para los datos legales, comunícate con Vinculación/)).toBeInTheDocument();
+            expect(screen.queryByText(/solicita a la administraci/)).not.toBeInTheDocument();
+        }
         expect(getUsuarioAutenticado).toHaveBeenCalledWith({
             rolesPermitidos: ["EMPRESA"], incluirDetalles: false, exigirVerificado: false,
         });

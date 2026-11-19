@@ -155,7 +155,7 @@ La campana de la empresa cuenta las postulaciones nuevas al abrirla (consulta al
 programada; RN-NOT-02, DEC-068).
 
 ### RN-NOT-09 · Una tarea diaria hace lo que ninguna persona dispara
-Decisión: 🟢 Aprobada (DEC-052, DEC-061, DEC-067) · Código: 🟠 Parcial (la tarea, su programación y sus primeros trabajos existen desde KAN-28; faltan los trabajos de KAN-34, KAN-37, KAN-38 y KAN-43)
+Decisión: 🟢 Aprobada (DEC-052, DEC-061, DEC-067) · Código: 🟠 Parcial (la tarea, su programación y sus primeros trabajos existen desde KAN-28; KAN-38 agregó los suyos; faltan los de KAN-34, KAN-37 y KAN-43)
 - Corre una vez al día y procesa todo lo pendiente.
 - Hace: purga de registros sin verificar (DEC-006), borrado de cuentas dadas de baja (DEC-010), borrado
   de CSF nunca enviadas (DEC-021), cierre de procesos de empresas suspendidas (DEC-026), vacantes
@@ -169,8 +169,9 @@ Decisión: 🟢 Aprobada (DEC-052, DEC-061, DEC-067) · Código: 🟠 Parcial (l
   verificar, el borrado de cuentas dadas de baja, las vacantes vencidas con recordatorios y cierre, los
   cierres por lotes y el envío y reintento de la cola (tabla de la sección 1.4). Las reservas vencidas se
   quitaron con KAN-41.
-- **Falta:** el cierre de procesos de empresas
-  suspendidas (KAN-37), el borrado de CSF nunca enviadas (KAN-38) y el resumen diario a las empresas
+- **Implementado (KAN-38):** el borrado de las CSF nunca enviadas a los 30 días (`constanciasSinEnviar`,
+  RN-EMP-12) y el de los cambios de correo sin confirmar a las 48 horas (`cambiosCorreoVencidos`, RN-EMP-16).
+- **Falta:** el cierre de procesos de empresas suspendidas (KAN-37) y el resumen diario a las empresas
   (KAN-43). Cada uno se agrega a la lista de `src/lib/tareaDiaria/ejecutarTareaDiaria.ts`.
 
 ### RN-NOT-10 · Las consultas del Centro de ayuda llegan a una bandeja del panel admin

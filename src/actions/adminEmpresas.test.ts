@@ -35,6 +35,7 @@ type TxPrueba = {
     postulacion: { updateMany: (args: Prisma.PostulacionUpdateManyArgs) => Promise<Prisma.BatchPayload> };
     postulacionEvento: { create: (args: Prisma.PostulacionEventoCreateArgs) => Promise<void> };
     trabajoCierre: { create: (args: Prisma.TrabajoCierreCreateArgs) => Promise<void> };
+    bitacoraAdmin: { create: (args: Prisma.BitacoraAdminCreateArgs) => Promise<void> };
 };
 type TransaccionPrueba = (callback: (tx: TxPrueba) => Promise<unknown>, opciones?: {
     isolationLevel?: Prisma.TransactionIsolationLevel; maxWait?: number; timeout?: number;
@@ -58,6 +59,7 @@ const mocks = vi.hoisted(() => ({
     trabajos: vi.fn<TxPrueba["trabajoCierre"]["create"]>(),
     historial: vi.fn<TxPrueba["historialComunicacion"]["create"]>(),
     outbox: vi.fn<TxPrueba["outboxEvento"]["create"]>(),
+    bitacora: vi.fn<TxPrueba["bitacoraAdmin"]["create"]>(),
     commit: vi.fn<(escrituras: string[]) => void>(),
     abort: vi.fn<(escrituras: string[]) => void>(),
     email: vi.fn<typeof sendEmail>(),
@@ -99,6 +101,7 @@ beforeEach(() => {
     mocks.estadoVacante.mockImplementation(async () => { escrituras.push("vacante"); return { count: 1 }; });
     mocks.historial.mockImplementation(async () => { escrituras.push("historial"); });
     mocks.outbox.mockImplementation(async () => { escrituras.push("outbox"); });
+    mocks.bitacora.mockImplementation(async () => { escrituras.push("bitacora"); });
     const tx: TxPrueba = {
         $queryRaw: mocks.raw,
         user: { findUnique: mocks.usuario },
@@ -111,6 +114,7 @@ beforeEach(() => {
         postulacion: { updateMany: mocks.postulaciones },
         postulacionEvento: { create: mocks.eventos },
         trabajoCierre: { create: mocks.trabajos },
+        bitacoraAdmin: { create: mocks.bitacora },
     };
     mocks.transaccion.mockImplementation(async (callback) => {
         escrituras = [];
@@ -371,6 +375,23 @@ describe("autorizacion y politicas existentes", () => {
         expect(mocks.documentos).toHaveBeenCalledWith({ where: { empresaId: 19, archivoSubidoAt: fecha, resultado: "PENDIENTE" },
             data: { archivoBase64: null, resultado: "VALIDADA", revisadaAt: expect.any(Date), revisadaPorId: 3 } });
         expect(mocks.outbox).not.toHaveBeenCalled();
-        expect(mocks.commit).toHaveBeenCalledWith(["documentos"]);
+        expect(mocks.commit).toHaveBeenCalledWith(["documentos", "bitacora"]);
+    });
+
+    it.each([[true, "VALIDADA"], [false, "CORRECCION_REQUERIDA"]] as const)(
+        "RN-EMP-12 cada revisión de la CSF (coincide=%s) queda en la bitácora con su resultado (DEC-021)", async (coincide, resultado) => {
+            mocks.empresa.mockResolvedValue({ ...empresa, estatus_verificacion: "PENDIENTE" });
+            expect(await revisarConstanciaFiscal(19, coincide)).toEqual({ success: true });
+            expect(mocks.bitacora).toHaveBeenCalledExactlyOnceWith({
+                data: { actorTipo: "ADMIN", adminId: 3, accion: "CSF_REVISADA", objetivoTipo: "EMPRESA", objetivoId: 19, despues: { resultado } },
+            });
+        },
+    );
+
+    it("RN-EMP-12 si la revisión no se guarda, tampoco queda en la bitácora", async () => {
+        mocks.empresa.mockResolvedValue({ ...empresa, estatus_verificacion: "PENDIENTE" });
+        mocks.documentos.mockResolvedValue({ count: 0 });
+        expect(await revisarConstanciaFiscal(19, true)).toEqual({ error: "La constancia cambió. Recarga la página." });
+        expect(mocks.bitacora).not.toHaveBeenCalled();
     });
 });

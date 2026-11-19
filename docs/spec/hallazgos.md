@@ -52,7 +52,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-33 | 🟠 Alto | 3-4 | POS | La reserva de plaza es opaca para ambos lados | ✅ DEC-024 (se retira) | KAN-41 ✅ |
 | HZ-34 | 🟡 Medio | 3-4 | ADM | El admin no puede suspender ni rechazar desde REQUIERE_CAMBIOS o SIN_ENVIAR | ✅ DEC-047 | KAN-36 |
 | HZ-35 | 🟡 Medio | 3-4 | EMP | Revisión de CSF frágil y sin aviso | ✅ DEC-016, DEC-020, DEC-022 | KAN-36 |
-| HZ-36 | 🟡 Medio | 3-4 | ADM | Auditoría administrativa incompleta | ✅ DEC-021, DEC-050 | KAN-47 |
+| HZ-36 | 🟡 Medio | 3-4 | ADM | Auditoría administrativa incompleta | ✅ DEC-021, DEC-050 | KAN-47, KAN-38 ✅ (descargas y revisiones de la CSF) |
 | HZ-37 | 🟠 Alto | 3-4 | CTA | El borrado de cuentas probablemente falla por relaciones | ✅ DEC-009, DEC-010, DEC-012, DEC-080 | KAN-28 🟠, KAN-34 ✅ |
 | HZ-38 | 🟡 Medio | 3-4 | CTA | Los registros sin verificar nunca se eliminan | ✅ DEC-006 | KAN-28 ✅ |
 | HZ-39 | 🟡 Medio | 3-4 | CTA | El retorno a la vacante tras registrarse (D-01) funciona a medias | ✅ DEC-008 | KAN-33 ✅ |
@@ -68,8 +68,8 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-49 | 🟡 Medio | 3-4 | GEN | Las direcciones públicas se pueden recorrer (ID reversible o numérico) | ✅ DEC-027 (mitiga) | KAN-39 |
 | HZ-50 | 🟡 Medio | 0 | VAC | Las recomendaciones muestran vacantes de empresas no aprobadas y vencidas | — | KAN-37 |
 | HZ-51 | ⚪ Bajo | 3-4 | EMP | La ubicación cuenta como capturada por valores por defecto | ✅ DEC-028 | KAN-36 |
-| HZ-52 | 🟡 Medio | 3-4 | EMP/CTA | Nadie puede cambiar el nombre comercial ni el correo de una cuenta | ✅ DEC-018, DEC-045 | KAN-38 |
-| HZ-53 | 🟡 Medio | 3-4 | EMP | La CSF no se borra si nunca se envía, su revisión se sobrescribe y no se registra quién la descarga | ✅ DEC-021, DEC-050 | KAN-38 |
+| HZ-52 | 🟡 Medio | 3-4 | EMP/CTA | Nadie puede cambiar el nombre comercial ni el correo de una cuenta | ✅ DEC-018, DEC-045 | KAN-38 ✅ |
+| HZ-53 | 🟡 Medio | 3-4 | EMP | La CSF no se borra si nunca se envía, su revisión se sobrescribe y no se registra quién la descarga | ✅ DEC-021, DEC-050 | KAN-38 ✅ |
 | HZ-54 | ⚪ Bajo | 3-4 | EMP/ADM | Textos de pantalla que contradicen el comportamiento | ✅ DEC-023, DEC-026, DEC-040, DEC-044 | KAN-36, KAN-37, KAN-51 ✅ ("Acerca de"), KAN-41 ✅ (correos y avisos) |
 | HZ-55 | ⚪ Bajo | 0 | ADM | El modal "Pedir nuevos cambios" no se cierra al confirmar | — | KAN-36 |
 | HZ-56 | ⚪ Bajo | 0 | GEN | `/test-slide` es una página pública en producción | ✅ DEC-058 (`/test-slide` se retira) | KAN-30 ✅ |
@@ -121,6 +121,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-102 | ⚪ Bajo | 0 | CTA | El panel del estudiante falla una vez si su perfil llega al 100 % sin marcarse | — | KAN-51 ✅ |
 | HZ-103 | ⚪ Bajo | 3-4 | POS | El CV que genera Joby lleva el correo del estudiante, así que la empresa lo ve antes de seleccionarlo | ✅ DEC-037 (precisión 2026-11-12) | KAN-42 ✅ |
 | HZ-104 | 🟡 Medio | 0 | GEN | Un interbloqueo en una escritura de Prisma no se reintenta, y cerrar una vacante puede cruzarse con la baja o la desactivación de un candidato | — | — |
+| HZ-105 | ⚪ Bajo | latente | EMP/ADM | Si algún día se borra una empresa, su bitácora y su cola conservarían los correos y nombres de sus responsables | — | — |
 
 ---
 
@@ -1030,6 +1031,7 @@ cuando el PM lo pida (DEC-077).
     social (`perfilEmpresa.ts:87-112,155-164`).
   - El envío de la solicitud no deja fecha ni historial (`perfilEmpresa.ts:476-520`).
   - Descargar la CSF no se registra (`api/admin/empresas/[id]/constancia-fiscal/route.ts`; ver HZ-53).
+    **Resuelto en KAN-38:** las descargas y las revisiones de la CSF quedan en la bitácora.
   - Los cambios automáticos de una postulación se guardan con rol ADMIN y sin id
     (`expirarReservas.ts:34-41`).
   - El historial muestra el nombre actual del admin, no el de la fecha, y al navegador le llega su
@@ -1126,6 +1128,10 @@ cuando el PM lo pida (DEC-077).
 - **Impacto:** si el reclutador deja la empresa, conserva el acceso a los CVs y la empresa no puede
   abrir otra cuenta (RFC único).
 - **Decisión:** DEC-018 (cambio de correo y de nombre comercial); pantalla del admin en DEC-045.
+- **Resuelto (2026-11-18, KAN-38):** la empresa cambia su correo desde «Cuenta» con su contraseña y un código
+  en el correo nuevo; el admin cambia el correo (con motivo y enlace para crear la contraseña) y el nombre
+  comercial desde la ficha. Se cierran las demás sesiones, la cola pasa al correo nuevo y queda en la
+  bitácora (RN-EMP-16).
 
 ### HZ-53 · La CSF no se borra si nunca se envía, su revisión se sobrescribe y no se registra quién la descarga
 - **Severidad:** 🟡 Medio · **Verificado**
@@ -1136,6 +1142,9 @@ cuando el PM lo pida (DEC-077).
   (`src/app/api/admin/empresas/[id]/constancia-fiscal/route.ts`) no registra quién descarga.
 - **Impacto:** el aviso de privacidad promete otra cosa (`src/app/aviso-de-privacidad/page.tsx:118`).
 - **Decisión:** DEC-021 (retención, historial y registro de descargas de la CSF); bitácora en DEC-050.
+- **Resuelto (2026-11-18, KAN-38):** cada descarga y cada revisión quedan en la bitácora, que no se sobrescribe,
+  y la ficha de la empresa las muestra; la CSF que no se envió a revisión se borra a los 30 días en la tarea
+  diaria (RN-EMP-12). El aviso de privacidad sigue esperando la revisión con Vinculación (DEC-076).
 
 ### HZ-54 · Textos de pantalla que contradicen el comportamiento
 - **Severidad:** ⚪ Bajo · **Verificado**
@@ -1263,3 +1272,22 @@ cuando el PM lo pida (DEC-077).
   una prueba contra PostgreSQL.
 - **Sugerencia:** reconocer 40P01 y 40001 también en `PrismaClientUnknownRequestError`, o bloquear las cuentas
   de los estudiantes antes que la Empresa.
+- **Más detalles (2026-11-18, revisión de KAN-38):** la cola de correos (`src/lib/notificaciones/outboxProcessor.ts`)
+  bloquea Empresa → Vacante → Postulación y después crea la notificación de la empresa, que toma su cuenta
+  (`FOR KEY SHARE`). El cambio de correo de una empresa toma su cuenta `FOR UPDATE` y después su Empresa, como
+  la desactivación. Si coinciden, PostgreSQL aborta una (verificado con dos sesiones de psql). La cola usa
+  `$transaction` sin reintento, así que gasta uno de sus cuatro intentos y lo vuelve a intentar más tarde.
+
+### HZ-105 · Si algún día se borra una empresa, su bitácora y su cola conservarían los correos y nombres de sus responsables
+- **Severidad:** ⚪ Bajo · **Verificado por lectura** (2026-11-18, revisión de KAN-38). Latente: hoy no pasa.
+- **Evidencia:**
+  - El cambio de correo guarda en la bitácora el correo, el nombre y el cargo de la persona anterior y de la
+    nueva (`src/lib/empresas/cambioCorreo.ts`, `aplicarCambioCorreo`).
+  - `anonimizarBitacoraDeEstudiante` (`src/lib/cuentas/bitacora.ts`) solo vacía los registros de estudiantes.
+  - El borrado de cuentas (`src/lib/tareaDiaria/cuentasProgramadas.ts`) borra la cola solo por el correo actual;
+    los avisos al correo anterior se quedan.
+- **Impacto:** DEC-050 dice que la bitácora se conserva sin datos personales cuando se borra la cuenta. Hoy no
+  aplica: la empresa no se da de baja sola (RN-CTA-13) y la purga de registros sin verificar no alcanza a una
+  cuenta que cambió de correo.
+- **Sugerencia:** cuando exista la baja o el borrado de empresas, vaciar `antes` y `despues` de la bitácora con
+  objetivo EMPRESA y borrar la cola por los correos que aparecen en ella.

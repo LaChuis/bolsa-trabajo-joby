@@ -220,6 +220,11 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 - **Confirmada (2026-10-23):** el PM la revisó frente a dejarla como hoy y la mantiene: hoy la empresa
   aprobada no tiene un camino dentro de Joby para pedir la revisión (no hay botón y el Centro de ayuda
   no le llega a nadie, HZ-68), y regresarla a correcciones pausa sus vacantes.
+- **Precisión (PM, 2026-11-18, KAN-38):** para cambiar razón social, RFC, estado o municipio, la empresa
+  aprobada lee «comunícate con Vinculación de la UT Chetumal» y el admin usa «Pedir cambios»; no hay flujo
+  nuevo. El nombre y el cargo del responsable cambian junto con el correo de la cuenta (DEC-018).
+- **Implementada (KAN-38):** la aprobada entra a «Editar perfil»: el Paso 3 completo, el teléfono y los datos
+  de verificación en solo lectura. El servidor rechaza la descripción vacía y quitar el logo.
 - **Alternativas descartadas:** permitir quitarlos y bloquear vacantes nuevas; todo bloqueado (hoy).
 - **Reglas afectadas:** RN-EMP-11, RN-EMP-15.
 
@@ -237,6 +242,20 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 - **Motivo:** solo-admin alarga el riesgo (la persona que se fue conserva el acceso mientras espera) y
   crea un cuello de botella; el autoservicio con contraseña, código y aviso es la práctica común. El
   nombre comercial se presta a suplantación.
+- **Precisiones (PM, 2026-11-18, KAN-38):**
+  - el código funciona igual que el del registro: 6 dígitos, 15 minutos, 5 intentos y la misma espera
+    para pedir otro (DEC-007, DEC-078);
+  - al confirmar el código, la persona nueva escribe su nombre, apellidos y cargo en el mismo formulario,
+    ya llenos con los actuales; la empresa sigue aprobada;
+  - cuando lo cambia el admin: escribe el correo nuevo, los datos del responsable y un motivo, y marca que
+    confirmó con la empresa por otro medio (eso cuenta como la declaración). Se cierran las sesiones, la
+    contraseña anterior deja de servir y al correo nuevo le llega un enlace para crear su contraseña.
+- **Precisión (PM, 2026-11-18, revisión de KAN-38):** también cuando la empresa hace el cambio, la contraseña
+  anterior deja de servir, se cierran todas las sesiones (también la de quien confirmó) y al correo nuevo le
+  llega el enlace para crear la contraseña. Si no, la persona que se va podía hacer el cambio con el código que
+  le dicta la nueva y seguir entrando con su contraseña.
+- **Implementada (KAN-38):** los correos pendientes pasan al correo nuevo y el enlace de recuperación del
+  anterior se borra. El historial vive en la bitácora (DEC-050) y la ficha de la empresa lo muestra.
 - **Alternativas descartadas:** solo el admin; solo la empresa; nadie (hoy).
 - **Reglas afectadas:** RN-EMP-16.
 
@@ -284,6 +303,9 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
     social.
 - **Motivo:** la CSF es la verificación real de la empresa (DEC-005); hoy el sistema no cumple lo que
   el aviso de privacidad promete (retención sin plazo, resultado sobrescrito).
+- **Implementada (KAN-38):** el historial de revisiones y descargas vive en la bitácora (`BitacoraAdmin`,
+  DEC-050) en lugar de una tabla propia; el borrado a los 30 días va en la tarea diaria y también queda en la
+  bitácora, como «Sistema». El aviso de privacidad sigue esperando la revisión con Vinculación (DEC-076).
 - **Alternativas descartadas:** mantenerla como hoy; dejar de pedirla; renovación anual.
 - **Reglas afectadas:** RN-EMP-12. Corrige HZ-36 (parte de la CSF).
 
@@ -1149,6 +1171,8 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
   fotos, pero siempre conserva al menos una; para reemplazar la última, primero sube la nueva.
 - **Motivo:** la foto se exige para aprobar (DEC-028) como señal de confianza; si pudiera borrarse
   después, solo existiría el día de la aprobación.
+- **Implementada (KAN-38):** el servidor rechaza borrar la única foto de una empresa aprobada; la pantalla
+  oculta la X de la última foto y explica que primero se sube la nueva.
 - **Alternativas descartadas:** permitir quitarlas y exigirla solo para aprobar.
 - **Reglas afectadas:** RN-EMP-03, RN-EMP-11.
 

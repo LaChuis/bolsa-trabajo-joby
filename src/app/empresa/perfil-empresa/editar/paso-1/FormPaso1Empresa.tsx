@@ -160,6 +160,10 @@ export default function FormPaso1Empresa({ valoresIniciales, constanciaFiscal }:
                         <p className="text-xs text-amber-900/70 mt-2">
                             El documento solo estará disponible para el equipo que revisa empresas. Se elimina después de la revisión y no aparece en tu perfil público.
                         </p>
+                        {/* RN-EMP-12 (DEC-021). Texto provisional, fila 13 de «Detalles por definir» */}
+                        <p className="text-xs text-amber-900/70 mt-1">
+                            Si no envías tu solicitud a revisión en 30 días, borramos la constancia y tendrás que subirla de nuevo.
+                        </p>
                         <p className="text-xs text-amber-900/70 mt-1">
                             No adjuntes identificaciones personales, datos bancarios ni otros documentos que no se solicitan aquí.
                         </p>

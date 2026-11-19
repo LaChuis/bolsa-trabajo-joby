@@ -1,5 +1,5 @@
 import { getUsuarioAutenticado } from "@/lib/auth/requireUser";
-import { empresaEditable } from "@/lib/transicionesEmpresa";
+import { empresaEditaPerfilPublico, empresaEditable, exigePerfilPublicoCompleto } from "@/lib/transicionesEmpresa";
 import type { Empresa } from "@prisma/client";
 import { redirect } from "next/navigation";
 import Link from "next/link";
@@ -20,7 +20,10 @@ export default async function PerfilEmpresaPage() {
     }
 
     const empresa: Empresa = usuario.empresa;
+    // Datos de verificación: antes de aprobarse o en correcciones. Perfil público: también la aprobada (RN-EMP-11)
     const editable = empresaEditable(empresa.estatus_verificacion);
+    const editaPerfil = empresaEditaPerfilPublico(empresa.estatus_verificacion);
+    const verificada = exigePerfilPublicoCompleto(empresa.estatus_verificacion);
     const enlaces = empresa.enlaces && typeof empresa.enlaces === "object" && !Array.isArray(empresa.enlaces)
         ? empresa.enlaces
         : {};
@@ -44,17 +47,25 @@ export default async function PerfilEmpresaPage() {
                     <h1 className="text-3xl font-bold text-gray-800 tracking-tight">Perfil Empresarial</h1>
                     <p className="text-gray-500">Así es como te ven los candidatos de Joby.</p>
                 </div>
-                {editable ? (
-                    <Link
-                        href="/empresa/perfil-empresa/editar/paso-1"
-                        className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-violet-600 hover:bg-violet-700 text-white font-medium rounded-xl transition-colors shadow-sm"
-                    >
-                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
-                        Editar Perfil Completo
-                    </Link>
+                {editaPerfil ? (
+                    <div className="flex flex-col items-start md:items-end gap-1.5">
+                        <Link
+                            href={verificada ? "/empresa/perfil-empresa/editar/paso-3" : "/empresa/perfil-empresa/editar/paso-1"}
+                            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-violet-600 hover:bg-violet-700 text-white font-medium rounded-xl transition-colors shadow-sm"
+                        >
+                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
+                            {verificada ? "Editar perfil" : "Editar Perfil Completo"}
+                        </Link>
+                        {/* RN-EMP-11. Texto provisional, fila 13 de «Detalles por definir» */}
+                        {verificada && (
+                            <p className="text-xs text-gray-500 max-w-xs md:text-right">
+                                Tu empresa está verificada: los cambios en tu perfil público no vuelven a revisión.
+                            </p>
+                        )}
+                    </div>
                 ) : (
                     <p className="text-sm text-gray-500 max-w-sm">
-                        Perfil en modo de solo lectura. Para modificarlo, contacta a la administración.
+                        Tu perfil no se puede editar en el estado actual de tu empresa. Si tienes dudas, comunícate con Vinculación de la UT Chetumal.
                     </p>
                 )}
             </div>
@@ -66,7 +77,7 @@ export default async function PerfilEmpresaPage() {
                 logo_url: empresa.logo_url,
                 banner_url: empresa.banner_url,
                 estatus_verificacion: empresa.estatus_verificacion
-            }} editable={editable} />
+            }} editable={editaPerfil} puedeQuitarLogo={!verificada} />
 
             {/* DATOS DE CONTACTO RÁPIDOS */}
             <div className="bg-white px-8 pb-8 rounded-3xl border border-gray-200">
@@ -97,7 +108,7 @@ export default async function PerfilEmpresaPage() {
                     ) : (
                         <div className="bg-gray-50 border border-dashed border-gray-300 rounded-2xl p-6 text-center">
                             <p className="text-sm text-gray-500 mb-3">Aún no tienes una descripción de tu empresa.</p>
-                            {editable && (
+                            {editaPerfil && (
                                 <Link href="/empresa/perfil-empresa/editar/paso-3" className="text-indigo-600 text-sm font-black hover:underline">
                                     + Añadir descripción
                                 </Link>
@@ -164,7 +175,7 @@ export default async function PerfilEmpresaPage() {
                         ) : (
                             <div className="bg-gray-50 border border-dashed border-gray-300 rounded-2xl p-6 text-center">
                                 <p className="text-sm text-gray-500 mb-3">Aún no tienes fotos de tu equipo o lugar de trabajo.</p>
-                                {editable && (
+                                {editaPerfil && (
                                     <Link href="/empresa/perfil-empresa/editar/paso-3" className="text-indigo-600 text-sm font-black hover:underline">
                                         + Subir fotos
                                     </Link>
@@ -186,7 +197,7 @@ export default async function PerfilEmpresaPage() {
                                     <Globe className="w-5 h-5" />
                                     Sitio Web
                                 </a>
-                            ) : editable ? (
+                            ) : editaPerfil ? (
                                 <Link href="/empresa/perfil-empresa/editar/paso-3" className="flex items-center gap-3 p-4 border border-dashed border-gray-300 text-gray-400 rounded-2xl hover:bg-gray-50 transition-colors text-sm font-medium italic">
                                     Sin sitio web
                                 </Link>

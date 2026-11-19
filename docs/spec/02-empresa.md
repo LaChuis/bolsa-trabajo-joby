@@ -52,7 +52,7 @@ Onboarding, verificación por la escuela, estados de la empresa y qué puede hac
 | SIN_ENVIAR | "Completa tu Perfil" / "¡Tu perfil está al 100%!" con barra y faltantes |
 | PENDIENTE | "Solicitud en Revisión… Revisión en proceso" (también tras una reactivación, sin decirle que falta la CSF) |
 | REQUIERE_CAMBIOS | "Se requieren correcciones", con barra, faltantes y la línea de tiempo de comunicaciones |
-| APROBADA | Modal "¡Cuenta Verificada!" una vez por navegador; perfil de solo lectura ("contacta a la administración") |
+| APROBADA | Modal "¡Cuenta Verificada!" una vez por navegador. Desde KAN-38 edita su perfil público sin volver a revisión; si le falta algo, el aviso enlaza a «Editar perfil» |
 | RECHAZADA | "Solicitud Rechazada… comunícate con la administración", con el motivo; sin enlace de contacto |
 | SUSPENDIDA | "Cuenta Suspendida Temporalmente — Se han detectado infracciones recientes… Tus vacantes no son visibles", con el motivo |
 
@@ -86,8 +86,9 @@ comparan `updatedAt` (`adminEmpresas.ts:24,36-39`). Los correos de cambio de est
 | Acción | SIN_ENVIAR | PENDIENTE | REQUIERE_CAMBIOS | APROBADA | RECHAZADA | SUSPENDIDA |
 |---|---|---|---|---|---|---|
 | Iniciar sesión y ver su panel | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Editar su perfil | ✅ | ✅ ⚠️ | ✅ | ❌ (ni el logo) | ❌ | ❌ |
-| Cambiar nombre comercial o correo | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ (nadie puede, HZ-52) |
+| Editar su perfil | ✅ | ✅ ⚠️ | ✅ | ✅ solo el perfil público, sin quitar logo, descripción ni la última foto (KAN-38) | ❌ | ❌ |
+| Cambiar el correo de la cuenta (con código; KAN-38) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Cambiar el nombre comercial | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ (solo el admin, KAN-38) |
 | Crear, reabrir o extender vacantes | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ |
 | Editar o eliminar vacantes (sin historial; KAN-40) | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ |
 | Pausar | ✅ ⚠️ | ✅ ⚠️ | ✅ ⚠️ | ✅ | ✅ ⚠️ | ✅ ⚠️ |
@@ -228,7 +229,7 @@ Decisión: 🟢 Aprobada (DEC-016, DEC-022, DEC-063) · Código: ❌ No cumple (
   su estado de origen, pero las postulaciones ya cerradas siguen cerradas.
 
 ### RN-EMP-11 · Una empresa aprobada puede editar sus datos públicos sin volver a revisión
-Decisión: 🟢 Aprobada (DEC-017, DEC-070) · Código: ❌ Hoy todo bloqueado (D-05)
+Decisión: 🟢 Aprobada (DEC-017, DEC-070) · Código: ✅ Cumple (KAN-38)
 - **Dado** una empresa APROBADA
 - **Cuando** cambia descripción, logo, banner, fotos, sitio web, redes o teléfono
 - **Entonces** se guarda sin volver a revisión
@@ -236,9 +237,17 @@ Decisión: 🟢 Aprobada (DEC-017, DEC-070) · Código: ❌ Hoy todo bloqueado (
   reemplazarlos; para reemplazar la última foto, primero sube la nueva, DEC-070)
 - Razón social, RFC, estado, municipio y contacto autorizado no los edita; cambian regresando a
   REQUIERE_CAMBIOS (RN-EMP-08, DEC-019)
+- **Cómo lo pide (PM, 2026-11-18):** junto a esos datos lee «comunícate con Vinculación de la UT Chetumal» y
+  el admin usa «Pedir cambios»; no hay flujo nuevo. El nombre y el cargo del responsable sí cambian junto con
+  el correo de la cuenta (RN-EMP-16).
+- **Evidencia:** `empresaEditaPerfilPublico` y `exigePerfilPublicoCompleto` en `src/lib/transicionesEmpresa.ts`;
+  las acciones del Paso 3, logo, banner, fotos y `guardarTelefonoEmpresa` en `src/actions/perfilEmpresa.ts`.
+  Los pasos 1 y 2 de la aprobada son de solo lectura (`DatosSoloLectura.tsx`; el Paso 2 solo guarda el
+  teléfono). Pruebas en `perfilEmpresa.test.ts`, `transicionesEmpresa.test.ts`, `editar/layout.test.tsx`,
+  `FormPaso3Empresa.test.tsx`, `FormTelefonoEmpresa.test.tsx` y `perfil-empresa/page.test.tsx`.
 
 ### RN-EMP-12 · La CSF es privada, se elimina al revisarla y su revisión queda en un historial
-Decisión: 🟢 Aprobada (DEC-021, DEC-050) · Código: 🟠 Parcial (se borra al revisar; no se borra si nunca se envía; el resultado se sobrescribe; no se registra quién descarga)
+Decisión: 🟢 Aprobada (DEC-021, DEC-050) · Código: ✅ Cumple (KAN-38; el aviso de privacidad espera la revisión con Vinculación, DEC-076)
 - Solo los admins la descargan, por `/api/admin/empresas/[id]/constancia-fiscal`, y queda registrado
   quién y cuándo en la bitácora (DEC-050, RN-ADM-07).
 - Se elimina al registrar la revisión. Una CSF subida y nunca enviada se elimina a los 30 días.
@@ -246,7 +255,13 @@ Decisión: 🟢 Aprobada (DEC-021, DEC-050) · Código: 🟠 Parcial (se borra a
   se conserva.
 - No se pide renovarla periódicamente; solo cuando el admin la pide o cambian RFC o razón social.
 - El aviso de privacidad (`src/app/aviso-de-privacidad/page.tsx:115-118`) debe describir esto;
-  Vinculación lo valida.
+  Vinculación lo valida. KAN-38 no lo tocó (DEC-076).
+- **Evidencia:** el historial vive en la bitácora (`BitacoraAdmin`, acciones `CSF_DESCARGADA`, `CSF_REVISADA` y
+  `CSF_BORRADA_SIN_ENVIAR`), como prevé DEC-050; la ficha de la empresa lo muestra en «Historial de la cuenta».
+  La ruta de descarga registra antes de entregar el archivo y, si no puede registrar, no lo entrega. El
+  borrado a los 30 días (en fechas de Chetumal) es `src/lib/tareaDiaria/constanciasSinEnviar.ts`. Pruebas en
+  `route.test.ts`, `adminEmpresas.test.ts`, `constanciasSinEnviar.test.ts`, `historialEmpresa.test.ts` y
+  `src/lib/empresas/cambioCorreo.integration.test.ts` (contra PostgreSQL).
 
 ### RN-EMP-13 · El admin aprueba exactamente lo que revisó
 Decisión: 🟢 Aprobada (DEC-016) · Código: ❌ No cumple (la empresa puede editar o cambiar la CSF durante `PENDIENTE`, HZ-35)
@@ -269,7 +284,7 @@ Decisión: 🟢 Aprobada (DEC-027) · Código: ❌ No cumple (HZ-30, HZ-46, HZ-4
 Decisión: ⚫ Retirada (DEC-028: ya se exigen para aprobar; DEC-017: no se pueden quitar después) · Código: —
 
 ### RN-EMP-16 · El correo de la cuenta lo cambia la empresa con verificación; el nombre comercial, solo el admin
-Decisión: 🟢 Aprobada (DEC-018; pantalla del admin: DEC-045) · Código: ⬜ No existe (nadie puede cambiar correo ni nombre comercial)
+Decisión: 🟢 Aprobada (DEC-018; pantalla del admin: DEC-045) · Código: ✅ Cumple (KAN-38)
 - **Cambio planeado:** la empresa escribe su contraseña, recibe un código en el correo nuevo y se avisa
   al correo anterior; la persona nueva declara que está autorizada.
 - **Acceso perdido:** el admin cambia el correo tras confirmar con la empresa, desde la ficha de la
@@ -278,6 +293,33 @@ Decisión: 🟢 Aprobada (DEC-018; pantalla del admin: DEC-045) · Código: ⬜ 
 - Al cambiar el correo: se cierran las sesiones anteriores y se redirigen o cancelan los correos
   pendientes (`OutboxEvento.destinatarioEmail`) y los enlaces de recuperación (`PasswordResetToken.email`).
 - Todo cambio queda en el historial de la empresa.
+- **Precisiones (PM, 2026-11-18):**
+  - el código funciona igual que el del registro: 6 dígitos, 15 minutos, 5 intentos y la misma espera para
+    pedir otro (RN-CTA-04, DEC-078);
+  - al confirmar el código, la persona nueva escribe su nombre, apellidos y cargo (ya llenos con los actuales)
+    y declara que está autorizada; la empresa sigue aprobada;
+  - el admin escribe el correo nuevo, los datos del responsable y un motivo, y marca que confirmó con la
+    empresa por otro medio. La contraseña anterior deja de servir y al correo nuevo le llega un enlace para
+    crear la suya (el de recuperación: un solo uso, 15 minutos).
+- **Precisión (PM, 2026-11-18, revisión de KAN-38):** también cuando la empresa hace el cambio, la contraseña
+  anterior deja de servir, se cierran todas las sesiones (también la de quien confirmó) y al correo nuevo le
+  llega el enlace para crear la contraseña. Así la persona que se va no conserva el acceso aunque haya sido ella
+  quien hizo el cambio.
+- **Cómo quedó (KAN-38):**
+  - la empresa lo hace en «Cuenta» (`/empresa/cuenta`); al confirmar, la pantalla lleva a iniciar sesión y se
+    entra con la contraseña que se crea con el enlace (`sesionVersion` sube y `password_hash` se reemplaza);
+  - los correos pendientes de la cola pasan al correo nuevo y el enlace de recuperación del anterior se borra;
+    el aviso al correo anterior va por la cola y no dice el correo nuevo;
+  - solo una cuenta activa cambia de correo; del código solo se guarda su huella, un HMAC
+    (`CambioCorreoPendiente`), y la tarea diaria borra los cambios sin confirmar a las 48 horas;
+  - un correo de la cola que se estaba enviando cuando cambió el correo no sale al anterior: se queda para la
+    siguiente corrida, ya con el correo nuevo;
+  - el historial vive en la bitácora (`EMPRESA_CORREO_CAMBIADO`, `EMPRESA_NOMBRE_COMERCIAL_CAMBIADO`).
+- **Evidencia:** `src/lib/empresas/cambioCorreo.ts`, `src/lib/empresas/nombreComercial.ts`,
+  `src/actions/cuentaEmpresa.ts` y `src/actions/adminCuentaEmpresa.ts`; pantallas `CambioCorreoEmpresa.tsx` y
+  `CuentaEmpresaAdmin.tsx`. Pruebas en `cambioCorreo.test.ts`, `nombreComercial.test.ts`, las de las acciones y
+  componentes, y `cambioCorreo.integration.test.ts` (contra PostgreSQL: el cambio completo, 8 intentos en
+  paralelo, el correo tomado mientras tanto, el cambio por el admin y su cruce con una desactivación).
 
 ### RN-EMP-17 · El estudiante ve un aviso neutro cuando la empresa no puede avanzar su proceso
 Decisión: 🟢 Aprobada (correcciones: DEC-019 · en revisión tras correcciones: DEC-029 · suspendida: DEC-026 · web y app: DEC-064) · Código: ⬜ No existe (solo la etiqueta "Convocatoria pausada")

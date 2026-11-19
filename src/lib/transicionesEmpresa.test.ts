@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 import { EstatusEmpresa } from "@prisma/client";
 import {
     TRANSICIONES_PERMITIDAS,
+    empresaEditaPerfilPublico,
     empresaEditable,
     esTransicionValida,
+    exigePerfilPublicoCompleto,
 } from "./transicionesEmpresa";
 
 describe("transicionesEmpresa", () => {
@@ -55,6 +57,17 @@ describe("transicionesEmpresa", () => {
         expect(empresaEditable(EstatusEmpresa.APROBADA)).toBe(false);
         expect(empresaEditable(EstatusEmpresa.RECHAZADA)).toBe(false);
         expect(empresaEditable(EstatusEmpresa.SUSPENDIDA)).toBe(false);
+    });
+
+    it("RN-EMP-11 la aprobada edita su perfil público, pero no sus datos de verificación (DEC-017)", () => {
+        expect(estados.filter(empresaEditaPerfilPublico)).toEqual(["SIN_ENVIAR", "PENDIENTE", "REQUIERE_CAMBIOS", "APROBADA"]);
+        expect(empresaEditable(EstatusEmpresa.APROBADA)).toBe(false);
+        expect(empresaEditaPerfilPublico(EstatusEmpresa.RECHAZADA)).toBe(false);
+        expect(empresaEditaPerfilPublico(EstatusEmpresa.SUSPENDIDA)).toBe(false);
+    });
+
+    it("RN-EMP-11 solo a la aprobada se le exigen logo, descripción y una foto (DEC-017, DEC-070)", () => {
+        expect(estados.filter(exigePerfilPublicoCompleto)).toEqual(["APROBADA"]);
     });
 
     it("incluye exactamente nueve transiciones acordadas", () => {

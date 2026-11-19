@@ -54,6 +54,7 @@ type TxPrueba = {
         updateMany: (args: Prisma.DocumentoVerificacionEmpresaUpdateManyArgs) => Promise<Prisma.BatchPayload>;
     };
     historialComunicacion: { create: (args: Prisma.HistorialComunicacionCreateArgs) => Promise<void> };
+    bitacoraAdmin: { create: (args: Prisma.BitacoraAdminCreateArgs) => Promise<void> };
 };
 
 const mocks = vi.hoisted(() => ({
@@ -130,6 +131,8 @@ vi.mock("@/lib/postulaciones/transaccion", async (importOriginal) => {
         outboxEvento: { count: mocks.correos, updateMany: mocks.outbox, create: mocks.crearOutbox },
         documentoVerificacionEmpresa: { findUnique: mocks.documento, updateMany: mocks.documentos },
         historialComunicacion: { create: mocks.historial },
+        // RN-EMP-12 (KAN-38): la revisión de la CSF queda en la bitácora
+        bitacoraAdmin: { create: async () => {} },
     };
     return { ...original, bloquearCuentaActor: mocks.actor,
         ejecutarTransaccionSeleccion: async <T>(callback: (tx: TxPrueba) => Promise<T>) => {

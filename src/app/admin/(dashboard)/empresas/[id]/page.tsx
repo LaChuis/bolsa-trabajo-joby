@@ -5,6 +5,8 @@ import { ChevronLeft } from "lucide-react"
 import RevisionWizardClient from "./RevisionWizardClient"
 import EstadoCuentaAdmin from "@/components/admin/EstadoCuentaAdmin"
 import VacantesEmpresaAdmin from "@/components/admin/VacantesEmpresaAdmin"
+import CuentaEmpresaAdmin from "@/components/admin/CuentaEmpresaAdmin"
+import HistorialEmpresaAdmin from "@/components/admin/HistorialEmpresaAdmin"
 import { formatearInstante } from "@/lib/fechasChetumal"
 import { exigirPermisoAdmin } from "@/lib/auth/exigirPermisoAdmin"
 import { puedeAcceder } from "@/lib/permisosAdmin"
@@ -45,6 +47,9 @@ export default async function RevisionEmpresaPage(props: { params: Promise<{ id:
     const permisos = { rol: "ADMIN" as const, esSuperAdmin: perfilAdmin?.esSuperAdmin }
     const puedeVerVacantes = puedeAcceder(permisos, "admin.vacantes.ver")
     const puedeRetirarVacantes = puedeAcceder(permisos, "admin.vacantes.retirar")
+    // RN-EMP-16 (DEC-045): cambiar el correo y el nombre comercial, cada uno con su permiso
+    const puedeCambiarCorreo = puedeAcceder(permisos, "admin.empresas.correo.cambiar")
+    const puedeCambiarNombre = puedeAcceder(permisos, "admin.empresas.nombre.cambiar")
 
     // Parse links safely
     let enlacesParsed = {};
@@ -105,6 +110,22 @@ export default async function RevisionEmpresaPage(props: { params: Promise<{ id:
                 motivo={empresa.usuario.estadoCuentaMotivo}
             />
 
+            {/* RN-EMP-16 (DEC-018, DEC-045): correo de acceso y nombre comercial */}
+            <CuentaEmpresaAdmin
+                empresaId={empresa.id}
+                correo={empresa.usuario.correo}
+                nombreComercial={empresa.nombre_comercial}
+                contacto={{
+                    nombre: empresa.nombre,
+                    apellidoPaterno: empresa.apellidoPaterno,
+                    apellidoMaterno: empresa.apellidoMaterno ?? "",
+                    cargo: empresa.cargo_contacto,
+                }}
+                cuentaActiva={empresa.usuario.estadoCuenta === "ACTIVA"}
+                puedeCambiarCorreo={puedeCambiarCorreo}
+                puedeCambiarNombre={puedeCambiarNombre}
+            />
+
             {/* Inyectamos el componente de Cliente que dominará la UI de Vista */}
             <RevisionWizardClient 
                 empresa={empresaSinDocumento}
@@ -119,6 +140,9 @@ export default async function RevisionEmpresaPage(props: { params: Promise<{ id:
 
             {/* RN-ADM-06 (DEC-046): sus vacantes, con «Retirar» */}
             {puedeVerVacantes && <VacantesEmpresaAdmin empresaId={empresa.id} puedeRetirar={puedeRetirarVacantes} />}
+
+            {/* RN-EMP-12, RN-EMP-16 (DEC-021, DEC-050): cambios de la cuenta y movimientos de la CSF */}
+            <HistorialEmpresaAdmin empresaId={empresa.id} />
         </div>
     )
 }

@@ -1,5 +1,5 @@
 import { getUsuarioAutenticado } from "@/lib/auth/requireUser";
-import { empresaEditable } from "@/lib/transicionesEmpresa";
+import { empresaEditaPerfilPublico, exigePerfilPublicoCompleto } from "@/lib/transicionesEmpresa";
 import type { Empresa } from "@prisma/client";
 import { redirect } from "next/navigation";
 import FormPaso3Empresa from "./FormPaso3Empresa";
@@ -18,7 +18,7 @@ export default async function Paso3EmpresaPage() {
     }
 
     const empresa: Empresa = usuario.empresa;
-    if (!empresaEditable(empresa.estatus_verificacion)) {
+    if (!empresaEditaPerfilPublico(empresa.estatus_verificacion)) {
         redirect("/empresa/inicio?error=locked");
     }
 
@@ -40,6 +40,7 @@ export default async function Paso3EmpresaPage() {
                 valoresIniciales={valoresIniciales} 
                 empresa={empresa}
                 fotosActuales={empresa.fotos_empresa}
+                perfilCompleto={exigePerfilPublicoCompleto(empresa.estatus_verificacion)}
             />
         </div>
     );

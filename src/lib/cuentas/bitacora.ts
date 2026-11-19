@@ -3,7 +3,7 @@ import { Prisma } from "@prisma/client";
 /*
  * RN-ADM-07 (DEC-050): bitácora de las acciones de los admins (`BitacoraAdmin`).
  * - `actorTipo`: quién hizo la acción. ADMIN (con `adminId`, o null si ese admin ya se borró), SISTEMA
- *   (una acción automática) o EMPRESA (el envío de su solicitud, KAN-47).
+ *   (una acción automática) o EMPRESA (el cambio de su correo, KAN-38; el envío de su solicitud, KAN-47).
  * - `objetivoTipo` y `objetivoId`: sobre qué. ESTUDIANTE → `Estudiante.id`; EMPRESA → `Empresa.id`;
  *   VACANTE → `Vacante.id`; CUENTA → `User.id`.
  * - `antes` y `despues` pueden tener datos personales (por ejemplo, la matrícula): se vacían cuando se
@@ -13,7 +13,9 @@ import { Prisma } from "@prisma/client";
 
 export const ACTOR_ADMIN = "ADMIN";
 export const ACTOR_SISTEMA = "SISTEMA";
+export const ACTOR_EMPRESA = "EMPRESA";
 export const OBJETIVO_ESTUDIANTE = "ESTUDIANTE";
+export const OBJETIVO_EMPRESA = "EMPRESA";
 export const OBJETIVO_VACANTE = "VACANTE";
 
 /** Vacía los datos de antes y después de la bitácora sobre un estudiante cuya cuenta se borra. */

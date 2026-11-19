@@ -428,6 +428,9 @@ Decisión: 🟢 Aprobada (DEC-007) · Código: ✅ Cumple (KAN-45)
 - Cambiar la contraseña en Configuración, o restablecerla en la web o en la app, sube
   `User.sesionVersion`. Configuración lleva a `/login`, donde se lee «Tu sesión se cerró. Si cambiaste
   tu contraseña, entra con la nueva.».
+- Cambiar el correo de una empresa también sube la versión y reemplaza la contraseña (RN-EMP-16, KAN-38): se
+  cierran todas las sesiones, aunque el cambio lo haga la propia empresa, y se entra con la contraseña que se
+  crea con el enlace enviado al correo nuevo.
 
 Evidencia: `src/actions/perfil/cuenta.ts`, `src/actions/recovery.ts`,
 `src/app/api/v1/auth/reset-password/route.ts`. Pruebas en `session.test.ts`, `perfil/index.test.ts`,

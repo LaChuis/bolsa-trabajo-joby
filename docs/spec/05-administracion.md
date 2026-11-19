@@ -74,7 +74,7 @@ No hay tarjeta de empresas SIN_ENVIAR.
 | Buscar y ver estudiantes | ❌ Solo la copia del perfil de una postulación, si se conoce su número interno (`/perfil-estudiante-snapshot/[id]`, cuyo "Volver" lleva a `/admin/vacantes`, que no existe) | DEC-045 |
 | Corregir matrícula | ✅ Desde la ficha del estudiante, con motivo y registro en la bitácora (KAN-35, RN-CTA-20) | DEC-045 |
 | Desactivar o reactivar cuentas | ❌ Nada escribe `User.activo` | DEC-045 (DEC-011) |
-| Cambiar correo o nombre comercial de una empresa | ❌ | DEC-045 (DEC-018) |
+| Cambiar correo o nombre comercial de una empresa | ✅ KAN-38: desde la ficha, con motivo; queda en «Historial de la cuenta» | DEC-045 (DEC-018) |
 | Ver todas las vacantes o retirar una | ✅ `/admin/vacantes` y la ficha de la empresa, con «Retirar» (KAN-46) | DEC-046 |
 | Ver o cerrar postulaciones | ❌ | No se necesita (DEC-045) |
 | Crear o desactivar admins | ❌ Solo por script | DEC-048 |

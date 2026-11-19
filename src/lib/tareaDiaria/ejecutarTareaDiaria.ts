@@ -3,6 +3,8 @@ import { cerrarPostulacionesSinRespuesta, enviarRecordatoriosSinRespuesta } from
 import { procesarCierresPorLotes, reintentarCorreos } from "./colas";
 import { borrarContadoresDeIntentosVencidos } from "./contadoresVencidos";
 import { borrarCuentasProgramadas } from "./cuentasProgramadas";
+import { borrarCambiosCorreoVencidos } from "./cambiosCorreoVencidos";
+import { borrarConstanciasSinEnviar } from "./constanciasSinEnviar";
 import { crearPresupuesto, resultadoVacio, type ContextoTrabajo, type ResultadoTrabajo } from "./lotes";
 import { purgarRegistrosSinVerificar } from "./registrosSinVerificar";
 import { vencerVacantes } from "./vacantesVencidas";
@@ -16,13 +18,16 @@ type Trabajo = (contexto: ContextoTrabajo) => Promise<ResultadoTrabajo>;
 
 /**
  * RN-NOT-09. El orden importa: primero se borra lo que ya no debe recibir avisos, luego se vence y se
- * cierra, y al final (`correos`) sale lo que encolaron los trabajos anteriores. KAN-34, KAN-37, KAN-38
- * y KAN-43 agregan aquí sus trabajos. KAN-41 quitó `reservasVencidas`: ya no hay reservas de plaza (DEC-024).
+ * cierra, y al final (`correos`) sale lo que encolaron los trabajos anteriores. KAN-34, KAN-37 y KAN-43
+ * agregan aquí sus trabajos; KAN-38 ya agregó los suyos. KAN-41 quitó `reservasVencidas`: ya no hay reservas de plaza (DEC-024).
  */
 const TRABAJOS: ReadonlyArray<readonly [string, Trabajo]> = [
     ["contadoresVencidos", borrarContadoresDeIntentosVencidos],
     ["registrosSinVerificar", purgarRegistrosSinVerificar],
     ["cuentasProgramadas", borrarCuentasProgramadas],
+    // KAN-38: la CSF que nunca se envió a revisión (RN-EMP-12) y los cambios de correo sin confirmar (RN-EMP-16)
+    ["constanciasSinEnviar", borrarConstanciasSinEnviar],
+    ["cambiosCorreoVencidos", (contexto) => borrarCambiosCorreoVencidos(contexto)],
     ["vacantesVencidas", vencerVacantes],
     ["cierresPorLotes", procesarCierresPorLotes],
     ["recordatoriosSinRespuesta", enviarRecordatoriosSinRespuesta],

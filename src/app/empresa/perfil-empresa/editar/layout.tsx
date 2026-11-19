@@ -1,5 +1,5 @@
 import { getUsuarioAutenticado } from "@/lib/auth/requireUser"
-import { empresaEditable } from "@/lib/transicionesEmpresa"
+import { empresaEditaPerfilPublico, empresaEditable } from "@/lib/transicionesEmpresa"
 import { redirect } from "next/navigation"
 import StepperEdicionCliente from "./StepperEdicionCliente"
 
@@ -19,14 +19,16 @@ export default async function EditarPerfilEmpresaLayout({ children }: { children
         redirect("/verificar-correo");
     }
 
-    if (!empresaEditable(usuario.empresa.estatus_verificacion)) {
+    // RN-EMP-11: la aprobada también entra, para su perfil público; sus datos de verificación se ven sin editar
+    if (!empresaEditaPerfilPublico(usuario.empresa.estatus_verificacion)) {
         redirect("/empresa/inicio?error=locked");
     }
+    const completandoPerfil = empresaEditable(usuario.empresa.estatus_verificacion);
 
     return (
         <div className="max-w-2xl mx-auto py-8 px-4">
             <div className="flex items-center justify-between mb-6">
-                <h1 className="text-3xl font-bold text-gray-800">Completa tu Perfil Empresarial</h1>
+                <h1 className="text-3xl font-bold text-gray-800">{completandoPerfil ? "Completa tu Perfil Empresarial" : "Editar perfil"}</h1>
                 <Link 
                     href="/empresa/perfil-empresa" 
                     className="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-full transition-colors"
