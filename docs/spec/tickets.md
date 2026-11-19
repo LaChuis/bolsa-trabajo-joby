@@ -16,11 +16,12 @@ hallazgos (DEC-077). Se crearon en Jira (proyecto **KAN**) el 2026-10-30, de KAN
 - **Sin fechas:** no hay fecha límite ni plan obligatorio (DEC-077).
 - **Estado (2026-11-19, tarde):** en `develop` están el 1 (MR !15), el 2 (!20), el 3 (!17), el 5 (!16), el 6 (!18),
   el 7 (!21), el 27 (!22 y !23), el 20 (!25, !26 y !27), el 8 (!29), el 9 (!30), el 10 (!31), el 29 (!33),
-  el 26 (!34), el 25 (!35), el 15 (!36), el 16 (!37), el 17 (!38), el 21 (!39), el 13 (!40) y el 11 (!41).
+  el 26 (!34), el 25 (!35), el 15 (!36), el 16 (!37), el 17 (!38), el 21 (!39), el 13 (!40), el 11 (!41) y el
+  12 (!42).
   Están marcados con ✅ en su fila y como Finalizado en Jira. Sus pasos en producción van en el 28 (KAN-53);
   el 29, el 26, el 25, el 15 y el 21 no cambiaron la base ni agregan pasos; el 16 agrega la migración
-  `kan41_telefono_estudiante`, el 17, `kan42_cv_una_sola_vez`, el 13, `kan38_cambio_correo` y el 11,
-  `kan36_revision_empresa`.
+  `kan41_telefono_estudiante`, el 17, `kan42_cv_una_sola_vez`, el 13, `kan38_cambio_correo`, el 11,
+  `kan36_revision_empresa` y el 12, `kan37_suspension_empresa`.
 
 ## Cómo se escribe un ticket
 
@@ -84,7 +85,7 @@ En Jira cada ticket es un ticket normal (Historia o Tarea), sin subtareas. KAN t
 |---|---|---|---|
 | Base y arquitectura (PM) | 1 ✅, 2 ✅ | 4, 5 ✅, 3 ✅, 28 (producción) | 18, 19 y, al final, 23 |
 | Cuentas | 6 ✅, 7 ✅ | 27 ✅, 20 ✅, 8 ✅, 9 ✅, 10 ✅, 29 ✅ | 24 |
-| Empresa | 13 ✅, 11 ✅ | 12 | 14, 22 |
+| Empresa | 13 ✅, 11 ✅ | 12 ✅ | 14, 22 |
 | Vacante y postulación | 25 ✅, 26 ✅ | 15 ✅, 16 ✅, 17 ✅ | 21 ✅ |
 
 Si son tres personas, la fila de vacante y postulación la toma quien termine primero su primer bloque.
@@ -118,7 +119,7 @@ Si son tres personas, la fila de vacante y postulación la toma quien termine pr
 | # | Ticket | Reglas y decisiones | Hallazgos | Notas | Jira |
 |---|---|---|---|---|---|
 | 11 | [Empresa] Revisión de la empresa: requisitos, cambios de estado y motivos | RN-EMP-03, RN-EMP-04, RN-EMP-05, RN-EMP-10, RN-EMP-13, RN-EMP-18, RN-ADM-03 | HZ-34, HZ-35, HZ-51, HZ-55, HZ-54 (texto de rechazo) | ✅ En `develop` (MR !41, 2026-11-19): la ficha y la lista solo muestran los botones que acepta el servidor; aprobar exige el perfil completo y la CSF validada; en revisión la empresa no edita ni cambia su correo; la discrepancia de la CSF regresa a correcciones con motivo; levantar una suspensión vuelve al estado de origen y reabrir un rechazo, a correcciones. Toca `src/actions/adminEmpresas.ts`, igual que el 12 y el 22. Agrega la migración `kan36_revision_empresa` (se aplica en el 28) | KAN-36 |
-| 12 | [Empresa] Qué puede hacer una empresa según su estado y qué ven sus candidatos | RN-EMP-01, RN-EMP-07, RN-EMP-08, RN-EMP-09, RN-EMP-17, RN-EMP-19, RN-POS-06, RN-ADM-04 · DEC-084 | HZ-27 (parte), HZ-28, HZ-29, HZ-47, HZ-50, HZ-54 (textos de suspensión), HZ-60 (parte: la empresa suspendida en comunidad) | Define la revisión de permisos que usan el 15 y el 25 (`permisosEmpresa`). Solo se rechaza a una empresa que nunca fue aprobada (DEC-084). Agrega la migración `kan37_suspension_empresa` (se aplica en el 28) | KAN-37 |
+| 12 | [Empresa] Qué puede hacer una empresa según su estado y qué ven sus candidatos | RN-EMP-01, RN-EMP-07, RN-EMP-08, RN-EMP-09, RN-EMP-17, RN-EMP-19, RN-POS-06, RN-ADM-04 · DEC-084 | HZ-27 (parte), HZ-28, HZ-29, HZ-47, HZ-50, HZ-54 (textos de suspensión), HZ-60 (parte: la empresa suspendida en comunidad) | ✅ En `develop` (MR !42, 2026-11-19): una sola revisión de permisos según el estado; en correcciones la empresa ve a sus candidatos, los marca «En revisión», los rechaza y cierra la vacante, pero no selecciona, y sus vacantes se pausan; la suspendida no ve candidatos, expedientes ni CV ni comenta, y a los 30 días de Chetumal la tarea diaria cierra sus vacantes y responde a sus candidatos; el estudiante ve un aviso neutro en cada postulación en proceso. Define la revisión de permisos que usan el 15 y el 25 (`permisosEmpresa`). Solo se rechaza a una empresa que nunca fue aprobada (DEC-084). Agrega la migración `kan37_suspension_empresa` (se aplica en el 28) | KAN-37 |
 | 13 | [Empresa] Editar el perfil de una empresa aprobada, su correo y su constancia fiscal | RN-EMP-11, RN-EMP-12, RN-EMP-16 · DEC-017, DEC-021 | HZ-52, HZ-53 | ✅ En `develop` (MR !40, 2026-11-18): la empresa aprobada edita su perfil público sin volver a revisión; la empresa cambia su correo con contraseña y código, y el admin, con motivo (en los dos casos la contraseña anterior deja de servir y llega un enlace para crearla); el admin cambia el nombre comercial; las descargas y revisiones de la CSF quedan en la bitácora y la CSF sin enviar se borra a los 30 días. Agrega la migración `kan38_cambio_correo` (se aplica en el 28). Los historiales de la CSF y de los cambios de correo y nombre comercial van en la bitácora (`BitacoraAdmin`) | KAN-38 |
 | 14 | [Público] Qué se muestra en público: perfiles de estudiantes y empresas, y la portada | RN-EMP-14, RN-GEN-03 · DEC-059, DEC-069, DEC-072 | HZ-30, HZ-46, HZ-48, HZ-49, HZ-63, HZ-75, HZ-76, HZ-82 | — | KAN-39 |
 
