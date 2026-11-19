@@ -21,6 +21,8 @@ La migración, dentro de un solo `BEGIN … COMMIT`:
 - llena `primeraAprobacionAt` para APROBADA y SUSPENDIDA (con `updatedAt`) y para las que recibieron «Cambios en
   tu cuenta aprobada» (con la fecha de ese mensaje);
 - pone `estatusAntesDeSuspension = APROBADA` en las SUSPENDIDA, porque antes solo se suspendía desde APROBADA.
+- también da por aprobadas a las que tienen una suspensión en su historial o alguna vacante (revisión);
+- pasa a REQUIERE_CAMBIOS a las que quedaron en PENDIENTE sin una CSF que se pueda revisar (revisión).
 
 Los datos que ya tienen la ubicación por defecto se quedan como están.
 

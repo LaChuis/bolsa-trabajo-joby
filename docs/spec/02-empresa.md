@@ -148,7 +148,7 @@ Decisión: 🟢 Aprobada (DEC-028, DEC-070) · Código: ✅ Cumple (KAN-36)
 - La ayuda pública (`src/components/PublicHelpCenter.tsx`) enumera todos los requisitos (texto provisional).
 
 ### RN-EMP-04 · Las transiciones de estado siguen la matriz acordada
-Decisión: 🟢 Aprobada (DEC-016, DEC-019, DEC-020, DEC-022, DEC-023, DEC-026, DEC-028, DEC-047, DEC-063) · Código: ✅ Cumple (KAN-36; el registro de qué admin aprobó lo cierra KAN-47)
+Decisión: 🟢 Aprobada (DEC-016, DEC-019, DEC-020, DEC-022, DEC-023, DEC-026, DEC-028, DEC-047, DEC-063) · Código: ✅ Cumple en las transiciones (KAN-36). Los efectos sobre vacantes y candidatos de cada fila (pausar, congelar, cerrar) son de KAN-37, y el registro de qué admin aprobó, de KAN-47
 
 | Origen | Destino | Actor | Regla |
 |---|---|---|---|
@@ -187,7 +187,7 @@ Decisión: 🟢 Aprobada (DEC-053: correo al momento y campana en su panel) · C
 Decisión: 🟢 Aprobada (correcciones: DEC-019 · pendiente: DEC-029 · suspendida: DEC-026 · rechazada: DEC-023 · "Cerrar vacante": DEC-033 · chat, comunidad y app: DEC-064) · Código: ❌ No cumple (hoy, en cualquier estado no aprobado, ve todo y no decide nada, HZ-28)
 
 Solo tiene candidatos si alguna vez estuvo aprobada: crear o reabrir vacantes exige APROBADA
-(`vacantes.ts:160`, `:295`) y ningún estado regresa a SIN_ENVIAR (`transicionesEmpresa.ts:9-19`).
+(`vacantes.ts:160`, `:295`) y ningún estado regresa a SIN_ENVIAR (`TRANSICIONES_PERMITIDAS` en `transicionesEmpresa.ts`).
 
 | Estado | Ver candidatos, expedientes y CVs | EN_REVISION | Rechazar | Cerrar vacante (DEC-033) | Seleccionar | Escribir por chat |
 |---|---|---|---|---|---|---|
@@ -284,6 +284,13 @@ Decisión: 🟢 Aprobada (DEC-021, DEC-050) · Código: ✅ Cumple (KAN-38; el a
 
 ### RN-EMP-13 · El admin aprueba exactamente lo que revisó
 Decisión: 🟢 Aprobada (DEC-016) · Código: ✅ Cumple (KAN-36: `ESTADOS_EDITABLES_POR_EMPRESA` ya no incluye PENDIENTE, en pantalla ni en el servidor)
+- **Precisión (PM, 2026-11-19):** en revisión la empresa tampoco cambia el correo de su cuenta (con él cambian el
+  nombre y el cargo del responsable, RN-EMP-16): «Cuenta» le dice que lo pida a Vinculación y el admin lo cambia
+  desde la ficha.
+- **Migración:** las empresas que quedaron en PENDIENTE sin una CSF que se pueda revisar (por la reactivación o
+  la discrepancia anteriores a KAN-36) pasan a REQUIERE_CAMBIOS con «Adjunta una Constancia de Situación Fiscal
+  nueva y vuelve a enviar tu solicitud.». Si aun así una empresa en revisión no tiene CSF que revisar, la ficha
+  le indica al admin usar «Prevenir / Regresar».
 - **Dado** una empresa en PENDIENTE
 - **Entonces** no puede editar su perfil ni reemplazar la CSF
 - **Si** necesita corregir algo, el admin la regresa a REQUIERE_CAMBIOS
@@ -325,6 +332,7 @@ Decisión: 🟢 Aprobada (DEC-018; pantalla del admin: DEC-045) · Código: ✅ 
   llega el enlace para crear la contraseña. Así la persona que se va no conserva el acceso aunque haya sido ella
   quien hizo el cambio.
 - **Cómo quedó (KAN-38):**
+  - mientras su solicitud está en revisión, la empresa no lo cambia: lo hace el admin (RN-EMP-13, PM 2026-11-19);
   - la empresa lo hace en «Cuenta» (`/empresa/cuenta`); al confirmar, la pantalla lleva a iniciar sesión y se
     entra con la contraseña que se crea con el enlace (`sesionVersion` sube y `password_hash` se reemplaza);
   - los correos pendientes de la cola pasan al correo nuevo y el enlace de recuperación del anterior se borra;

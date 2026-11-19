@@ -207,6 +207,8 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 - **Alternativas descartadas:** editar la saca de revisión; dejarlo como hoy.
 - **Implementada (KAN-36):** en PENDIENTE la empresa no edita su perfil ni reemplaza la CSF, en pantalla ni en
   el servidor; su panel le dice que se comunique con Vinculación si necesita cambiar algo.
+- **Precisión (PM, 2026-11-19, revisión de KAN-36):** en PENDIENTE la empresa tampoco cambia el correo de su
+  cuenta (con él cambia su responsable); lo cambia el admin desde la ficha (DEC-018).
 - **Reglas afectadas:** RN-EMP-13, RN-EMP-10, RN-EMP-04.
 
 ### DEC-017 · La empresa aprobada edita sus datos públicos; logo y descripción no se quitan

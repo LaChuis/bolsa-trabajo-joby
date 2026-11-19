@@ -53,18 +53,22 @@ No hay tarjeta de empresas SIN_ENVIAR.
 - **Ficha** (`[id]/RevisionWizardClient.tsx`): pestañas Info General, Docs Legales (con la CSF) y
   Reclutador, más el "Historial de Ping-Pong" (los mensajes enviados a la empresa). **No muestra sus
   vacantes ni sus candidatos.**
-- **Transiciones que acepta el servidor** (`src/lib/transicionesEmpresa.ts:9-19`):
+- **Transiciones que acepta el servidor** (`TRANSICIONES_PERMITIDAS` y `accionesAdminEmpresa` en
+  `src/lib/transicionesEmpresa.ts`, desde KAN-36): las de RN-EMP-04.
 
 | Origen | Destino | Actor |
 |---|---|---|
 | SIN_ENVIAR / REQUIERE_CAMBIOS | PENDIENTE | Empresa |
 | PENDIENTE | REQUIERE_CAMBIOS, APROBADA, RECHAZADA | Admin |
 | APROBADA | REQUIERE_CAMBIOS, SUSPENDIDA | Admin |
-| RECHAZADA / SUSPENDIDA | PENDIENTE | Admin (DEC-022 lo cambia) |
+| REQUIERE_CAMBIOS | SUSPENDIDA, si ya fue aprobada | Admin |
+| SUSPENDIDA | el estado desde el que se la suspendió (APROBADA o REQUIERE_CAMBIOS) | Admin |
+| RECHAZADA | REQUIERE_CAMBIOS | Admin |
 
-- **Botones por estado:** en SIN_ENVIAR y REQUIERE_CAMBIOS la ficha muestra "Prevenir / Regresar" y
-  "Rechazar", y el servidor responde "No puedes realizar esta transición…" (HZ-34). En los demás
-  estados los botones coinciden con lo que acepta el servidor.
+- **Botones por estado:** la ficha y la lista solo muestran lo que el servidor acepta (RN-ADM-03, KAN-36):
+  en revisión «Prevenir / Regresar», «Rechazar» y «Aprobar» (deshabilitado con la lista de lo que falta);
+  aprobada «Solicitar nuevos cambios» y «Suspender»; en correcciones «Suspender» si ya fue aprobada;
+  rechazada o suspendida «Activar de Nuevo»; sin enviar, ninguno.
 - Cada acción, salvo aprobar, pide motivo y deja historial (`HistorialComunicacion`). Ver §1.6.
 
 ### 1.4 Lo que no existe
