@@ -158,7 +158,7 @@ Decisión: 🟢 Aprobada (DEC-048; ratifica D-09) · Código: ❌ No cumple (HZ-
 - Un admin normal no entra a "Personal y Config" ni ve la lista de admins.
 
 ### RN-ADM-03 · El admin rechaza solo en revisión y suspende a empresas aprobadas o en correcciones
-Decisión: 🟢 Aprobada (DEC-047, DEC-063) · Código: ❌ No cumple (HZ-34)
+Decisión: 🟢 Aprobada (DEC-047, DEC-063) · Código: ✅ Cumple (KAN-36: `accionesAdminEmpresa` en `src/lib/transicionesEmpresa.ts`, usado por las acciones, la ficha y la lista)
 - Rechazar: solo desde PENDIENTE.
 - Suspender: desde APROBADA y desde REQUIERE_CAMBIOS si la empresa ya había sido aprobada. Se guarda el
   estado de origen; al levantar la suspensión, la empresa vuelve a él (DEC-063, RN-EMP-10).

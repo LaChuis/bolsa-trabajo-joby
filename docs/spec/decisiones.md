@@ -205,6 +205,8 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 - **Consecuencia:** la reactivación de una empresa no puede dejarla en PENDIENTE, porque ahí no podría
   subir la nueva CSF (ver P-EMP-05).
 - **Alternativas descartadas:** editar la saca de revisión; dejarlo como hoy.
+- **Implementada (KAN-36):** en PENDIENTE la empresa no edita su perfil ni reemplaza la CSF, en pantalla ni en
+  el servidor; su panel le dice que se comunique con Vinculación si necesita cambiar algo.
 - **Reglas afectadas:** RN-EMP-13, RN-EMP-10, RN-EMP-04.
 
 ### DEC-017 · La empresa aprobada edita sus datos públicos; logo y descripción no se quitan
@@ -288,6 +290,9 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 - **Motivo:** con la edición bloqueada en revisión (DEC-016), un segundo paso olvidado dejaría a la
   empresa atorada sin saberlo; además queda escrito qué faltó.
 - **Alternativas descartadas:** dos pasos obligatorios en pantalla.
+- **Implementada (KAN-36):** «Registrar discrepancia» abre un diálogo con el motivo obligatorio; en la misma
+  transacción la CSF queda como «no coincide», la empresa pasa a REQUIERE_CAMBIOS y se crean el historial, el
+  correo y el registro en la bitácora.
 - **Reglas afectadas:** RN-EMP-18, RN-EMP-04. Corrige HZ-35 (parte del dictamen).
 
 ### DEC-021 · La CSF se mantiene como requisito y se cumple lo que promete el aviso de privacidad
@@ -307,6 +312,8 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
   DEC-050) en lugar de una tabla propia; el borrado a los 30 días va en la tarea diaria y también queda en la
   bitácora, como «Sistema». El aviso de privacidad sigue esperando la revisión con Vinculación (DEC-076).
 - **Alternativas descartadas:** mantenerla como hoy; dejar de pedirla; renovación anual.
+- **Precisión (PM, 2026-11-19, KAN-36):** «Solicitar nuevos cambios» a una empresa aprobada pide otra CSF solo si
+  el admin marca «Pedir también una CSF nueva»; si no, la validada se conserva.
 - **Reglas afectadas:** RN-EMP-12. Corrige HZ-36 (parte de la CSF).
 
 ### DEC-022 · Levantar una suspensión regresa a APROBADA; reabrir un rechazo, a correcciones
@@ -319,6 +326,10 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 - **Motivo:** la suspensión es temporal y su verificación seguía vigente (suspender no borra una CSF
   validada); si hay dudas sobre los datos, el admin usa "Solicitar nuevos cambios".
 - **Alternativas descartadas:** ambas a REQUIERE_CAMBIOS con nueva CSF; volver a PENDIENTE (hoy).
+- **Precisión (PM, 2026-11-19, KAN-36):** si una empresa en correcciones subió una CSF que aún no se revisa y la
+  suspenden, esa CSF se borra; al volver a correcciones la sube de nuevo. Una CSF validada no se borra.
+- **Implementada (KAN-36):** «Activar de Nuevo» regresa a la suspendida a su estado de origen (DEC-063) sin
+  tocar la CSF, y manda a la rechazada a REQUIERE_CAMBIOS con la CSF reiniciada.
 - **Reglas afectadas:** RN-EMP-10, RN-EMP-04.
 
 ### DEC-023 · El rechazo es definitivo salvo que la escuela lo reabra
@@ -435,6 +446,8 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 - **Alternativas descartadas:** solo datos de verificación para aprobar (DEC-015); lista de comprobación
   contra empresas fantasma (CSF validada con su QR en el SAT, RFC fuera de la lista 69-B, contacto
   confirmado): no por ahora.
+- **Implementada (KAN-36):** aprobar revisa el perfil completo con la misma cuenta que enviar y la CSF validada;
+  la ubicación ya no tiene valor por defecto (HZ-51).
 - **Reglas afectadas:** RN-EMP-03, RN-EMP-15 (retirada), RN-EMP-04.
 
 ### DEC-029 · Una empresa que estuvo aprobada y reenvió sus correcciones solo ve a sus candidatos
@@ -777,6 +790,8 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 - **Alternativas descartadas:** rechazar también en correcciones y suspender también en revisión;
   ambos botones desde cualquier estado.
 - **Requiere:** guardar que la empresa ya había sido aprobada (DEC-019, DEC-050).
+- **Implementada (KAN-36):** se guarda `Empresa.primeraAprobacionAt`; la ficha y la lista solo muestran los
+  botones que el servidor acepta.
 - **Reglas afectadas:** RN-ADM-03, RN-EMP-04. Corrige HZ-34.
 
 ### DEC-048 · El superadmin crea y desactiva a los admins desde el panel
@@ -1054,6 +1069,7 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 - **Motivo:** con DEC-022 tal como estaba, una empresa suspendida en correcciones volvía aprobada sin
   haber corregido nada.
 - **Alternativas descartadas:** volver siempre a APROBADA; no permitir suspender en correcciones.
+- **Implementada (KAN-36):** se guarda `Empresa.estatusAntesDeSuspension` al suspender.
 - **Reglas afectadas:** RN-EMP-04, RN-EMP-10, RN-ADM-03. Ajusta DEC-022, DEC-026 (punto 2) y DEC-047.
 
 ### DEC-064 · Las restricciones por estado también aplican a chat y comunidad, en web y en la app
