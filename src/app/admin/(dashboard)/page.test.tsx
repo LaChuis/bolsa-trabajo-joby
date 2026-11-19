@@ -25,4 +25,11 @@ describe("AdminDashboardPage (RN-ADM-06)", () => {
         expect(html).not.toContain('href="#"');
         vi.useRealTimers();
     });
+
+    it("HZ-54 «Cuentas Suspendidas» ya no dice «Penalizadas sin acceso»: entran, pero no ven candidatos", async () => {
+        const html = renderToStaticMarkup(await AdminDashboardPage());
+        expect(html).not.toContain("Penalizadas sin acceso");
+        expect(html).toContain("Sin candidatos y con vacantes pausadas");
+        vi.useRealTimers();
+    });
 });

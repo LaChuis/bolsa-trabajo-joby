@@ -88,6 +88,10 @@ describe("accionesAdminEmpresa (RN-ADM-03, DEC-047, DEC-063)", () => {
         expect(accionesAdminEmpresa(empresa("SIN_ENVIAR"))).toEqual(nada);
     });
 
+    it("RN-EMP-19 DEC-084 a una empresa en revisión que ya fue aprobada no se le rechaza: tiene vacantes y candidatos", () => {
+        expect(accionesAdminEmpresa(empresa("PENDIENTE", { primeraAprobacionAt: new Date() }))).toEqual({ ...nada, pedirCorreccion: true, aprobar: true });
+    });
+
     it("RN-ADM-03 aprobada: pedir nuevos cambios y suspender", () => {
         expect(accionesAdminEmpresa(empresa("APROBADA", { primeraAprobacionAt: new Date() }))).toEqual({ ...nada, pedirCambiosAprobada: true, suspender: true });
     });

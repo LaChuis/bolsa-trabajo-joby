@@ -68,6 +68,34 @@ const CSF_REINICIADA = { archivoBase64: null, archivoSubidoAt: null, resultado: 
 /** Una CSF subida que nadie revisó todavía; una validada no se toca. */
 const CSF_SIN_REVISAR_BORRADA = { archivoBase64: null, archivoSubidoAt: null, revisadaAt: null, revisadaPorId: null } as const;
 
+/**
+ * RN-EMP-08 (DEC-019, DEC-026): al pasar a correcciones o a suspendida, las vacantes abiertas pasan a pausadas en la
+ * misma operación y dejan de recibir postulaciones. Las postulaciones no cambian. Con la empresa ya bloqueada.
+ */
+async function pausarVacantesAbiertas(tx: Prisma.TransactionClient, empresaId: number) {
+    const rutas = await tx.vacante.findMany({ where: { empresaId, estatus: "ABIERTA" }, select: { id: true }, orderBy: { id: "asc" } });
+    for (const ruta of rutas) {
+        await tx.$queryRaw`SELECT id FROM "Vacante" WHERE id = ${ruta.id} AND "empresaId" = ${empresaId} FOR UPDATE`;
+        const vacante = await tx.vacante.findUnique({ where: { id: ruta.id, empresaId } });
+        if (!vacante || vacante.estatus !== "ABIERTA" || vacante.procesoConcluidoAt !== null) continue;
+        const resultado = await tx.vacante.updateMany({
+            where: { id: vacante.id, empresaId, updatedAt: vacante.updatedAt,
+                estatus: vacante.estatus, procesoConcluidoAt: vacante.procesoConcluidoAt },
+            data: { estatus: "PAUSADA" },
+        });
+        if (resultado.count !== 1) throw new ErrorProcesoSeleccion("La vacante cambió. Recarga la página.");
+    }
+}
+
+/** Lo que cambia cuando la empresa deja de estar aprobada o vuelve: sus vacantes, sus candidatos y el catálogo. */
+function revalidarEfectosDelEstado() {
+    revalidatePath("/admin/dashboard");
+    revalidatePath("/empresa/inicio");
+    revalidatePath("/empresa/vacantes");
+    revalidatePath("/mis-postulaciones");
+    revalidatePath("/inicio");
+}
+
 function mensajeError(error: unknown, alternativa: string) {
     return error instanceof ErrorProcesoSeleccion ? error.message : alternativa;
 }
@@ -123,7 +151,7 @@ export async function aprobarEmpresa(empresaId: number) {
             });
         });
 
-        revalidatePath("/admin/dashboard");
+        revalidarEfectosDelEstado();
         return { success: true };
     } catch (error: unknown) {
         return { error: mensajeError(error, "Error al aprobar empresa") };
@@ -194,7 +222,10 @@ export async function rechazarEmpresa(empresaId: number, motivo: string) {
 
         await conEmpresaAdmin(empresaId, "admin.empresas.rechazar", async (tx, admin, empresa) => {
             if (!accionesAdminEmpresa(empresa).rechazar) {
-                throw new ErrorProcesoSeleccion("Solo puedes rechazar un expediente enviado a revisión.");
+                // DEC-084: el rechazo es para la solicitud de registro; una empresa que ya fue aprobada tiene candidatos
+                throw new ErrorProcesoSeleccion(empresa.primeraAprobacionAt !== null
+                    ? "Esta empresa ya fue aprobada antes: no se rechaza. Regrésala a correcciones y suspéndela, o desactiva su cuenta."
+                    : "Solo puedes rechazar un expediente enviado a revisión.");
             }
             await actualizarEmpresa(tx, empresa, {
                 estatus_verificacion: "RECHAZADA",
@@ -255,8 +286,9 @@ export async function solicitarCorreccion(empresaId: number, asunto: string, men
 }
 
 /**
- * «Solicitar nuevos cambios» a una aprobada. La CSF validada se conserva salvo que el admin pida otra (PM,
- * 2026-11-19; DEC-021); si la empresa cambia RFC o razón social, se le pide de todos modos.
+ * «Solicitar nuevos cambios» a una aprobada: sus vacantes abiertas se pausan (RN-EMP-08). La CSF validada se conserva
+ * salvo que el admin pida otra (PM, 2026-11-19; DEC-021); si la empresa cambia RFC o razón social, se le pide de
+ * todos modos.
  */
 export async function enviarCambioDesdeAprobada(empresaId: number, mensaje: string, pedirCsfNueva = false) {
     try {
@@ -277,11 +309,13 @@ export async function enviarCambioDesdeAprobada(empresaId: number, mensaje: stri
                 await tx.documentoVerificacionEmpresa.updateMany({ where: { empresaId }, data: CSF_REINICIADA });
             }
 
+            // RN-EMP-08 (DEC-019): al reaprobarla siguen pausadas; la empresa las reabre
+            await pausarVacantesAbiertas(tx, empresaId);
+
             await registrarYAvisar(tx, empresa, admin.id, mensajeLimpio, avisoCambiosAprobada(mensajeLimpio, pedirCsfNueva));
         });
 
-        revalidatePath("/admin/dashboard");
-        revalidatePath("/empresa/inicio");
+        revalidarEfectosDelEstado();
         return { success: true };
     } catch (error: unknown) {
         return { error: mensajeError(error, "Error al solicitar nuevos cambios.") };
@@ -289,8 +323,9 @@ export async function enviarCambioDesdeAprobada(empresaId: number, mensaje: stri
 }
 
 /**
- * RN-ADM-03 (DEC-047, DEC-063): desde APROBADA, o desde REQUIERE_CAMBIOS si ya había sido aprobada. Se guarda el
- * estado de origen. Una CSF validada se conserva (DEC-022); una subida sin revisar se borra (PM, 2026-11-19).
+ * RN-ADM-03 (DEC-047, DEC-063): desde APROBADA, o desde REQUIERE_CAMBIOS si ya había sido aprobada. Se guardan el
+ * estado de origen y la fecha (RN-EMP-09: a los 30 días la tarea diaria cierra sus postulaciones en proceso). Sus
+ * vacantes abiertas se pausan. Una CSF validada se conserva (DEC-022); una subida sin revisar se borra (PM, 2026-11-19).
  */
 export async function suspenderEmpresa(empresaId: number, motivo: string) {
     try {
@@ -306,6 +341,8 @@ export async function suspenderEmpresa(empresaId: number, motivo: string) {
                 estatus_verificacion: "SUSPENDIDA",
                 motivo_rechazo: motivoLimpio,
                 estatusAntesDeSuspension: empresa.estatus_verificacion,
+                // RN-EMP-09 (DEC-026): cada suspensión cuenta sus propios 30 días
+                suspendidaAt: new Date(),
             });
 
             await tx.documentoVerificacionEmpresa.updateMany({
@@ -313,24 +350,12 @@ export async function suspenderEmpresa(empresaId: number, motivo: string) {
                 data: CSF_SIN_REVISAR_BORRADA,
             });
 
-            // La suspension detiene intake; conserva estados terminales y reservas.
-            const rutas = await tx.vacante.findMany({ where: { empresaId }, select: { id: true }, orderBy: { id: "asc" } });
-            for (const ruta of rutas) {
-                await tx.$queryRaw`SELECT id FROM "Vacante" WHERE id = ${ruta.id} AND "empresaId" = ${empresaId} FOR UPDATE`;
-                const vacante = await tx.vacante.findUnique({ where: { id: ruta.id, empresaId } });
-                if (!vacante || vacante.estatus !== "ABIERTA" || vacante.procesoConcluidoAt !== null) continue;
-                const resultado = await tx.vacante.updateMany({
-                    where: { id: vacante.id, empresaId, updatedAt: vacante.updatedAt,
-                        estatus: vacante.estatus, procesoConcluidoAt: vacante.procesoConcluidoAt },
-                    data: { estatus: "PAUSADA" },
-                });
-                if (resultado.count !== 1) throw new ErrorProcesoSeleccion("La vacante cambió. Recarga la página.");
-            }
+            await pausarVacantesAbiertas(tx, empresaId);
 
             await registrarYAvisar(tx, empresa, admin.id, motivoLimpio, avisoSuspension(motivoLimpio));
         });
 
-        revalidatePath("/admin/dashboard");
+        revalidarEfectosDelEstado();
         return { success: true };
     } catch (error: unknown) {
         return { error: mensajeError(error, "Error al suspender empresa") };
@@ -356,6 +381,7 @@ export async function reactivarEmpresa(empresaId: number, motivo: string) {
                 estatus_verificacion: destino,
                 motivo_rechazo: destino === "REQUIERE_CAMBIOS" ? motivoLimpio : null,
                 estatusAntesDeSuspension: null,
+                suspendidaAt: null,
             });
 
             if (desde === "RECHAZADA") {
@@ -365,8 +391,7 @@ export async function reactivarEmpresa(empresaId: number, motivo: string) {
             await registrarYAvisar(tx, empresa, admin.id, motivoLimpio, avisoReactivacion(desde, destino, motivoLimpio));
         });
 
-        revalidatePath("/admin/dashboard");
-        revalidatePath("/empresa/inicio");
+        revalidarEfectosDelEstado();
         return { success: true };
     } catch (error: unknown) {
         return { error: mensajeError(error, "Error al reactivar empresa") };

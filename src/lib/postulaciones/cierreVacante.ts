@@ -17,8 +17,13 @@ export { CAUSA_RETIRO_ESCUELA, MENSAJE_VACANTE_RETIRADA };
 export const CAUSA_CIERRE_EMPRESA = "CANCELADA_EMPRESA";
 /** Causa de conclusión de las vacantes de una empresa que la escuela desactivó (RN-CTA-11, KAN-45). */
 export const CAUSA_EMPRESA_DESACTIVADA = "EMPRESA_DESACTIVADA";
-/** Las causas en las que la vacante la cierra la escuela, no la empresa: el evento lo firma un admin. */
-const CAUSAS_DE_LA_ESCUELA = [CAUSA_EMPRESA_DESACTIVADA, CAUSA_RETIRO_ESCUELA];
+/**
+ * Motivo de las postulaciones que se cierran porque la empresa lleva 30 días suspendida (RN-EMP-09, KAN-37). La
+ * vacante no se concluye: sigue pausada y, si la escuela levanta la suspensión, la empresa puede reabrirla.
+ */
+export const CAUSA_EMPRESA_SUSPENDIDA = "EMPRESA_SUSPENDIDA";
+/** Las causas en las que la postulación la cierra la escuela, no la empresa: el evento lo firma un admin. */
+const CAUSAS_DE_LA_ESCUELA = [CAUSA_EMPRESA_DESACTIVADA, CAUSA_RETIRO_ESCUELA, CAUSA_EMPRESA_SUSPENDIDA];
 
 /**
  * RN-CTA-11: mensaje neutro para los candidatos de una empresa desactivada; no dice por qué (PM,
@@ -60,15 +65,7 @@ export function armarResolucionCierre(vacante: VacanteQueSeCierra): ResolucionCi
         };
     }
     if (vacante.causaConclusion === CAUSA_EMPRESA_DESACTIVADA) {
-        return {
-            motivo: CAUSA_EMPRESA_DESACTIVADA,
-            prefijoOutbox: "rechazo-empresa-desactivada",
-            mensajePublico: MENSAJE_VACANTE_CERRADA,
-            titulo: "La vacante se cerró",
-            notificacion: `La vacante "${vacante.titulo}" se cerró y tu postulación ya no continuará. Gracias por tu interés; sigue explorando otras vacantes en Joby.`,
-            asunto: `Actualización: ${vacante.titulo}`,
-            correo: `La vacante "${vacante.titulo}" se cerró y tu postulación ya no continuará.\n\nGracias por tu interés; sigue explorando otras vacantes en la Bolsa de Trabajo Joby.`,
-        };
+        return resolucionVacanteCerrada(vacante.titulo, CAUSA_EMPRESA_DESACTIVADA, "rechazo-empresa-desactivada");
     }
     if (vacante.causaConclusion === CAUSA_CIERRE_EMPRESA) {
         return {
@@ -93,6 +90,27 @@ export function armarResolucionCierre(vacante: VacanteQueSeCierra): ResolucionCi
         asunto: `Actualización: ${vacante.titulo} - Plazas cubiertas`,
         correo: `Agradecemos enormemente tu interés y el tiempo dedicado a postularte para "${vacante.titulo}".\n\nTe informamos que las plazas para esta posición han sido asignadas en su totalidad. Te invitamos a continuar explorando las demás oportunidades activas en la Bolsa de Trabajo Joby.`,
     };
+}
+
+/**
+ * El mensaje neutro de una empresa desactivada o que lleva 30 días suspendida: no dice por qué (PM, 2026-11-04 y
+ * 2026-11-19). Textos provisionales, filas 20 y 12 de "Detalles por definir".
+ */
+function resolucionVacanteCerrada(titulo: string, motivo: string, prefijoOutbox: string): ResolucionCierre {
+    return {
+        motivo,
+        prefijoOutbox,
+        mensajePublico: MENSAJE_VACANTE_CERRADA,
+        titulo: "La vacante se cerró",
+        notificacion: `La vacante "${titulo}" se cerró y tu postulación ya no continuará. Gracias por tu interés; sigue explorando otras vacantes en Joby.`,
+        asunto: `Actualización: ${titulo}`,
+        correo: `La vacante "${titulo}" se cerró y tu postulación ya no continuará.\n\nGracias por tu interés; sigue explorando otras vacantes en la Bolsa de Trabajo Joby.`,
+    };
+}
+
+/** RN-EMP-09 (DEC-026): lo que reciben los candidatos de una empresa que lleva 30 días suspendida. */
+export function resolucionEmpresaSuspendida(vacante: { titulo: string }): ResolucionCierre {
+    return resolucionVacanteCerrada(vacante.titulo, CAUSA_EMPRESA_SUSPENDIDA, "rechazo-empresa-suspendida");
 }
 
 /** Lo que hace falta del estudiante para avisarle. */

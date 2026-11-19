@@ -6,7 +6,7 @@ type Trabajo = (contexto: ContextoTrabajo) => Promise<ResultadoTrabajo>;
 const mocks = vi.hoisted(() => ({
     contadores: vi.fn<Trabajo>(), registros: vi.fn<Trabajo>(), cuentas: vi.fn<Trabajo>(), vencidas: vi.fn<Trabajo>(), cierresLotes: vi.fn<Trabajo>(),
     recordatorios: vi.fn<Trabajo>(), cierresSinRespuesta: vi.fn<Trabajo>(), correos: vi.fn<Trabajo>(),
-    constancias: vi.fn<Trabajo>(), cambiosCorreo: vi.fn<Trabajo>(),
+    constancias: vi.fn<Trabajo>(), cambiosCorreo: vi.fn<Trabajo>(), suspensiones: vi.fn<Trabajo>(),
 }));
 vi.mock("./contadoresVencidos", () => ({ borrarContadoresDeIntentosVencidos: mocks.contadores }));
 vi.mock("./registrosSinVerificar", () => ({ purgarRegistrosSinVerificar: mocks.registros }));
@@ -14,6 +14,7 @@ vi.mock("./cuentasProgramadas", () => ({ borrarCuentasProgramadas: mocks.cuentas
 vi.mock("./vacantesVencidas", () => ({ vencerVacantes: mocks.vencidas }));
 vi.mock("./constanciasSinEnviar", () => ({ borrarConstanciasSinEnviar: mocks.constancias }));
 vi.mock("./cambiosCorreoVencidos", () => ({ borrarCambiosCorreoVencidos: mocks.cambiosCorreo }));
+vi.mock("./suspensionesVencidas", () => ({ cerrarPostulacionesDeSuspendidas: mocks.suspensiones }));
 vi.mock("./colas", () => ({
     procesarCierresPorLotes: mocks.cierresLotes, reintentarCorreos: mocks.correos,
 }));
@@ -29,7 +30,8 @@ const ORDEN = [
     // DEC-024 (KAN-41): sin `reservasVencidas`, ya no hay reservas de plaza
     // KAN-38: la CSF sin enviar a los 30 días (RN-EMP-12) y los cambios de correo sin confirmar (RN-EMP-16)
     "contadoresVencidos", "registrosSinVerificar", "cuentasProgramadas", "constanciasSinEnviar", "cambiosCorreoVencidos",
-    "vacantesVencidas", "cierresPorLotes", "recordatoriosSinRespuesta", "cierresSinRespuesta", "correos",
+    // KAN-37: las postulaciones de una empresa con 30 días de suspensión (RN-EMP-09)
+    "vacantesVencidas", "cierresPorLotes", "suspensionesVencidas", "recordatoriosSinRespuesta", "cierresSinRespuesta", "correos",
 ];
 
 beforeEach(() => {

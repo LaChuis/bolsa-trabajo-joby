@@ -4,16 +4,16 @@ import { EstadoCuenta, EstatusPostulacion } from "@prisma/client";
  * RN-POS-15 (DEC-037, DEC-069): la empresa ve el correo y el teléfono del estudiante solo cuando lo seleccionó
  * y mientras su cuenta siga activa. Antes de seleccionar, o con la cuenta dada de baja o desactivada, no.
  * El contacto se lee de la cuenta viva: no va en la copia de la postulación.
- * Solo una empresa aprobada: una suspendida no ve expedientes (DEC-026) y los demás estados los define el
- * ticket 12 (KAN-37), igual que seleccionar.
+ * La empresa lo ve si su estado le deja ver a sus candidatos (RN-EMP-07, KAN-37): en correcciones o en revisión
+ * sigue contactando fuera de Joby a quien ya seleccionó; suspendida, no.
  */
 export function puedeVerContacto(caso: {
     esEmpresaDuena: boolean;
-    empresaAprobada: boolean;
+    empresaVeCandidatos: boolean;
     estatus: EstatusPostulacion;
     estadoCuenta: EstadoCuenta | null | undefined;
 }): boolean {
-    return caso.esEmpresaDuena && caso.empresaAprobada && caso.estatus === EstatusPostulacion.ACEPTADA &&
+    return caso.esEmpresaDuena && caso.empresaVeCandidatos && caso.estatus === EstatusPostulacion.ACEPTADA &&
         caso.estadoCuenta === EstadoCuenta.ACTIVA;
 }
 

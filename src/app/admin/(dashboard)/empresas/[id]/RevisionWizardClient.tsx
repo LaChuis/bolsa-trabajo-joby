@@ -465,6 +465,12 @@ export default function RevisionWizardClient({ empresa, enlaces, constanciaFisca
                             </p>
                         )}
                     </div>
+                    {/* DEC-084: el rechazo es para la solicitud de registro. Texto provisional (fila 12) */}
+                    {acciones.pedirCorreccion && !acciones.rechazar && (
+                        <p className="w-full text-sm text-gray-500" role="note">
+                            Esta empresa ya fue aprobada antes, así que no se rechaza: tiene vacantes y candidatos. Para sacarla, regrésala a correcciones y suspéndela, o desactiva su cuenta.
+                        </p>
+                    )}
                     {acciones.aprobar && faltantesAprobar.length > 0 && (
                         <div className="w-full rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900" role="status">
                             <p className="font-semibold">Para aprobar falta:</p>
@@ -609,8 +615,9 @@ export default function RevisionWizardClient({ empresa, enlaces, constanciaFisca
                         </div>
                         <h2 className="text-xl font-black text-center text-gray-900 mb-2 relative z-10">Suspender Empresa</h2>
                         <p className="text-gray-500 text-sm text-center mb-6 relative z-10">
-                            Sus vacantes abiertas se pausan y dejan de recibir postulaciones. La empresa verá el motivo en su panel.
-                            Al levantar la suspensión volverá a «{ETIQUETA_ESTADO[empresa.estatus_verificacion] ?? empresa.estatus_verificacion}».
+                            La empresa podrá entrar y ver el motivo, pero sus vacantes abiertas se pausan y no verá a sus candidatos.
+                            Si no levantas la suspensión en 30 días, las postulaciones en proceso se cerrarán con un aviso a cada candidato.
+                            Al levantarla volverá a «{ETIQUETA_ESTADO[empresa.estatus_verificacion] ?? empresa.estatus_verificacion}».
                         </p>
                         
                         <div className="mb-8 relative z-10">
@@ -673,8 +680,8 @@ export default function RevisionWizardClient({ empresa, enlaces, constanciaFisca
                             {empresa.estatus_verificacion === "RECHAZADA"
                                 ? "La empresa pasa a «Requiere cambios»: verá el motivo y deberá subir una constancia fiscal nueva antes de reenviar su solicitud."
                                 : acciones.reactivarHacia === "APROBADA"
-                                    ? "La empresa vuelve a «Aprobada» sin pedir otra constancia fiscal. Sus vacantes siguen pausadas: la empresa las reabre."
-                                    : "La empresa vuelve a «Requiere cambios» para terminar sus correcciones y reenviar su solicitud."}
+                                    ? "La empresa vuelve a «Aprobada» sin pedir otra constancia fiscal. Sus vacantes siguen pausadas: la empresa las reabre. Las postulaciones que Joby ya cerró por la suspensión siguen cerradas."
+                                    : "La empresa vuelve a «Requiere cambios» para terminar sus correcciones y reenviar su solicitud. Las postulaciones que Joby ya cerró por la suspensión siguen cerradas."}
                             {" "}Escribe el motivo: la empresa lo verá en su panel.
                         </p>
 
@@ -737,7 +744,7 @@ export default function RevisionWizardClient({ empresa, enlaces, constanciaFisca
                         </div>
                         <h2 className="text-xl font-black text-center text-gray-900 mb-2 relative z-10">Pedir nuevos cambios</h2>
                         <p className="text-gray-500 text-sm text-center mb-6 relative z-10">
-                            La empresa volverá a «Requiere cambios» y verá el motivo en su panel. Su constancia fiscal sigue validada, salvo que marques la casilla o cambie su RFC o su razón social.
+                            La empresa volverá a «Requiere cambios» y verá el motivo en su panel. Sus vacantes abiertas se pausan: podrá rechazar candidatos o cerrar vacantes, pero no seleccionar. Su constancia fiscal sigue validada, salvo que marques la casilla o cambie su RFC o su razón social.
                         </p>
 
                         <textarea maxLength={MAX_CARACTERES_MOTIVO_REVISION}

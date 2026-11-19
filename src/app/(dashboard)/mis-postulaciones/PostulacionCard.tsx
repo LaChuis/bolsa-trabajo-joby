@@ -233,6 +233,14 @@ export default function PostulacionCard({ postulacion, index = 0 }: PostulacionC
                             {postulacion.vacante.empresa.nombre_comercial}
                         </p>
 
+                        {/* RN-EMP-17: la empresa está en correcciones, en revisión o suspendida; nunca el motivo del admin */}
+                        {postulacion.avisoEmpresa && (
+                            <div role="status" className="mt-3 p-3 bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/60 rounded-2xl flex items-start gap-2.5 text-xs text-amber-900 dark:text-amber-200">
+                                <Info className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                                <p className="leading-relaxed">{postulacion.avisoEmpresa}</p>
+                            </div>
+                        )}
+
                         {/* Aviso de invitación de chat pendiente si existe */}
                         {postulacion.tieneInvitacionChat && (
                             <div className="mt-3 p-3 bg-violet-50/80 dark:bg-violet-950/30 border border-violet-100 dark:border-violet-900/60 rounded-2xl flex items-center justify-between gap-3 text-xs text-violet-900 dark:text-violet-200">

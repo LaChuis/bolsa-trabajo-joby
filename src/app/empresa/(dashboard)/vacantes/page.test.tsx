@@ -26,7 +26,7 @@ import VacantesPage from "./page";
 
 const cuenta = {
     id: 7, rol: RolUsuario.EMPRESA,
-    empresa: { id: 4, usuarioId: 7, estatus_verificacion: EstatusEmpresa.APROBADA },
+    empresa: { id: 4, usuarioId: 7, estatus_verificacion: EstatusEmpresa.APROBADA, primeraAprobacionAt: null },
 };
 
 beforeEach(() => {
@@ -58,7 +58,8 @@ describe("VacantesPage", () => {
             orderBy: { createdAt: "desc" },
         });
         expect(mocks.cliente.mock.calls[0][0]).toMatchObject({
-            totalVacantes: 0, estatusEmpresa: EstatusEmpresa.APROBADA, filtroTab: "activas",
+            totalVacantes: 0, filtroTab: "activas", aviso: null,
+            permisos: expect.objectContaining({ gestionarVacantes: true, verCandidatos: true, cerrarVacante: true }),
         });
     });
 

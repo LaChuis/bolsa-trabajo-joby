@@ -78,9 +78,10 @@ export function destinoAlReactivar(empresa: EstadoRevisionEmpresa): EstatusEmpre
 }
 
 /**
- * RN-ADM-03 (DEC-047, DEC-063): lo que el admin puede hacer en cada estado. Lo usan las acciones del servidor, la
- * ficha y la lista, así que la pantalla solo muestra lo que el servidor acepta.
- * - En revisión: pedir correcciones, rechazar y aprobar.
+ * RN-ADM-03 (DEC-047, DEC-063, DEC-084): lo que el admin puede hacer en cada estado. Lo usan las acciones del
+ * servidor, la ficha y la lista, así que la pantalla solo muestra lo que el servidor acepta.
+ * - En revisión: pedir correcciones y aprobar; rechazar, solo si nunca fue aprobada (el rechazo es para la solicitud
+ *   de registro: a una que ya fue aprobada se la suspende o se la desactiva).
  * - Aprobada: pedir nuevos cambios y suspender.
  * - En correcciones: suspender, solo si ya había sido aprobada.
  * - Rechazada o suspendida: reactivar.
@@ -90,7 +91,7 @@ export function accionesAdminEmpresa(empresa: EstadoRevisionEmpresa): AccionesAd
     const estatus = empresa.estatus_verificacion;
     return {
         pedirCorreccion: estatus === "PENDIENTE",
-        rechazar: estatus === "PENDIENTE",
+        rechazar: estatus === "PENDIENTE" && empresa.primeraAprobacionAt === null,
         aprobar: estatus === "PENDIENTE",
         pedirCambiosAprobada: estatus === "APROBADA",
         suspender: estatus === "APROBADA" || (estatus === "REQUIERE_CAMBIOS" && empresa.primeraAprobacionAt !== null),

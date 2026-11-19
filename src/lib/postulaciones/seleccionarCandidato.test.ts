@@ -101,6 +101,12 @@ describe("seleccionarCandidatoService (RN-POS-08, RN-POS-09, RN-POS-13)", () => 
         expect(mocks.tx.postulacion.updateMany).not.toHaveBeenCalled();
     });
 
+    it("RN-POS-06 una empresa en correcciones que ya fue aprobada no selecciona: «Seleccionada» es definitiva (DEC-019)", async () => {
+        mocks.bloqueo.mockResolvedValue({ ...vacante, empresa: { estatus_verificacion: "REQUIERE_CAMBIOS", primeraAprobacionAt: new Date() } });
+        expect(await seleccionar()).toEqual({ success: false, error: expect.stringContaining("pero no seleccionar") });
+        expect(mocks.tx.postulacion.updateMany).not.toHaveBeenCalled();
+    });
+
     it("rechaza version obsoleta sin reintentar la version", async () => {
         expect(await seleccionar({ versionEsperada: 3 })).toMatchObject({ success: false });
         expect(mocks.tx.postulacion.updateMany).not.toHaveBeenCalled();

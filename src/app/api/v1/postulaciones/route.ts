@@ -5,6 +5,7 @@ import { getSession } from "@/lib/session";
 import { postularVacanteAction } from "@/actions/postulaciones";
 import { SELECT_EMPRESA_HISTORIAL, empresaEnHistorialParaApp } from "@/lib/cuentas/empresaEnHistorial";
 import { CAMPO_ACEPTA_TRAMITES_ESTADIA } from "@/lib/avisoEstadia";
+import { avisoEmpresaDePostulacion } from "@/lib/postulaciones/misPostulaciones";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +21,8 @@ const postularSchema = z.object({
 
 /**
  * GET /api/v1/postulaciones — Mis postulaciones del estudiante (móvil).
- * Requiere: Authorization: Bearer <token>, rol ESTUDIANTE.
+ * Requiere: Authorization: Bearer <token>, rol ESTUDIANTE. `avisoEmpresa` es el aviso neutro de RN-EMP-17 cuando la
+ * empresa está en correcciones, en revisión o suspendida; si no, null.
  */
 export async function GET(request: Request) {
     try {
@@ -72,6 +74,8 @@ export async function GET(request: Request) {
                 estatus: p.estatus,
                 editableHasta: p.editableHasta.toISOString(),
                 createdAt: p.createdAt.toISOString(),
+                // RN-EMP-17 (DEC-064): el mismo aviso neutro que en la web, o null
+                avisoEmpresa: p.vacante ? avisoEmpresaDePostulacion(p.estatus, p.vacante.empresa) : null,
                 vacante: p.vacante
                     ? {
                         id: p.vacante.id,

@@ -11,6 +11,7 @@ import TimelineComunicaciones from "./TimelineComunicaciones";
 import { Suspense } from "react";
 import { calcularProgresoEmpresa, debeMostrarBarraProgreso, empresaAprobada } from "@/lib/perfilEmpresa";
 import { avisoSuspensionLevantadaVigente } from "@/lib/empresas/textosRevision";
+import { plazoSuspension } from "@/lib/empresas/permisosEmpresa";
 
 export default async function EmpresaInicioPage() {
     const usuario = await getUsuarioAutenticado({
@@ -214,8 +215,9 @@ export default async function EmpresaInicioPage() {
                     </div>
                     <div className="flex-1">
                         <h3 className="font-bold text-red-900 text-lg">Solicitud Rechazada</h3>
+                        {/* RN-EMP-19 (DEC-023): no puede reenviarla; la escuela la reabre si hace falta. Texto provisional (fila 12) */}
                         <p className="text-sm text-red-800/80 mt-1 leading-relaxed">
-                            Tu solicitud ha sido declinada. Si consideras que se trata de un error o deseas aclarar tus datos corporativos, comunícate con la administración de UTCH.
+                            La escuela no aprobó tu solicitud y no puedes volver a enviarla. Si consideras que se trata de un error o quieres aclarar tus datos, escríbenos desde el Centro de ayuda.
                         </p>
                         {empresa.motivo_rechazo && (
                             <div className="bg-white border border-red-200 rounded-xl p-3 mt-3">
@@ -223,7 +225,12 @@ export default async function EmpresaInicioPage() {
                                 <p className="text-sm text-red-800">{empresa.motivo_rechazo}</p>
                             </div>
                         )}
-                        {/* Se suprime el botón de arreglar */}
+                        <Link
+                            href="/centro-de-ayuda"
+                            className="inline-flex items-center px-5 py-2.5 mt-4 bg-red-600 hover:bg-red-700 text-white text-sm font-medium rounded-xl transition-colors shadow-sm"
+                        >
+                            Ir al Centro de ayuda
+                        </Link>
                     </div>
                 </div>
             )}
@@ -235,10 +242,12 @@ export default async function EmpresaInicioPage() {
                         <XCircle className="w-6 h-6 text-red-400" />
                     </div>
                     <div className="flex-1 w-full">
-                        <h3 className="font-bold text-white text-lg">Cuenta Suspendida Temporalmente</h3>
+                        {/* HZ-54, RN-EMP-09 (DEC-026): la suspensión no vence sola. Textos provisionales (fila 12) */}
+                        <h3 className="font-bold text-white text-lg">Tu cuenta está suspendida</h3>
                         <p className="text-sm text-gray-300 mt-1 leading-relaxed">
-                            Se han detectado infracciones recientes y tu cuenta ha sido suspendida. Tus vacantes no son visibles.
+                            La escuela suspendió tu cuenta. Puedes entrar y ver el motivo, pero tus vacantes están pausadas y no puedes ver a tus candidatos ni comentar o dar «me gusta» en la comunidad.
                         </p>
+                        <p className="text-sm text-gray-300 mt-2 leading-relaxed">{plazoSuspension(empresa.suspendidaAt)}</p>
 
                         {empresa.comunicaciones && empresa.comunicaciones.length > 0 && (
                             <div className="bg-zinc-900/50 border border-red-900/30 rounded-xl p-4 mt-4 w-full">

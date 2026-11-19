@@ -39,7 +39,7 @@ const empresa: Empresa = {
     nombre: "Ana", apellidoPaterno: "Perez", apellidoMaterno: null,
     cargo_contacto: "Reclutadora", telefono_contacto: null,
     contactoAutorizado: true, contactoAutorizadoAt: new Date("2026-09-01"),
-    fotos_empresa: [], estatus_verificacion: "SIN_ENVIAR", motivo_rechazo: null, primeraAprobacionAt: null, estatusAntesDeSuspension: null,
+    fotos_empresa: [], estatus_verificacion: "SIN_ENVIAR", motivo_rechazo: null, primeraAprobacionAt: null, estatusAntesDeSuspension: null, suspendidaAt: null,
     createdAt: new Date("2026-09-01"), updatedAt: new Date("2026-09-01"),
 };
 const cuenta: User & { estudiante: null; admin: null } = {

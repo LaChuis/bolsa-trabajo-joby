@@ -48,7 +48,7 @@ interface CuentaFixture {
     estadoCuenta: EstadoCuentaFixture;
     verifiedAt: Date | null;
     deletedAt: Date | null;
-    empresa: (Entidad & { estatus_verificacion: EstatusEmpresa }) | null;
+    empresa: (Entidad & { estatus_verificacion: EstatusEmpresa; primeraAprobacionAt: Date | null }) | null;
     estudiante: Entidad | null;
     admin: Entidad | null;
 }
@@ -56,7 +56,7 @@ interface CuentaFixture {
 function cuentaFixture(rol: RolUsuario = RolUsuario.EMPRESA): CuentaFixture {
     return {
         id: 7, correo: "cuenta@example.test", rol, estadoCuenta: "ACTIVA" as const, verifiedAt: AHORA, deletedAt: null,
-        empresa: rol === RolUsuario.EMPRESA ? { id: 4, usuarioId: 7, estatus_verificacion: EstatusEmpresa.APROBADA } : null,
+        empresa: rol === RolUsuario.EMPRESA ? { id: 4, usuarioId: 7, estatus_verificacion: EstatusEmpresa.APROBADA, primeraAprobacionAt: AHORA } : null,
         estudiante: rol === RolUsuario.ESTUDIANTE ? { id: 3, usuarioId: 7 } : null,
         admin: rol === RolUsuario.ADMIN ? { id: 2, usuarioId: 7 } : null,
     };
@@ -219,7 +219,7 @@ describe("PerfilSnapshotPage autorizacion sensible", () => {
     it.each([RolUsuario.EMPRESA, RolUsuario.ESTUDIANTE, RolUsuario.ADMIN])("no acepta un perfil de otro rol como autorizacion para %s", async (rol) => {
         cuenta = { ...cuentaFixture(rol), empresa: null, estudiante: null, admin: null };
         if (rol === RolUsuario.EMPRESA) cuenta.estudiante = { id: 3, usuarioId: 7 };
-        else cuenta.empresa = { id: 4, usuarioId: 7, estatus_verificacion: EstatusEmpresa.APROBADA };
+        else cuenta.empresa = { id: 4, usuarioId: 7, estatus_verificacion: EstatusEmpresa.APROBADA, primeraAprobacionAt: null };
         if (rol === RolUsuario.ADMIN) cuenta.verifiedAt = null;
         await expect(htmlSnapshot()).rejects.toThrow("NOT_FOUND");
         expect(mocks.findPostulacion).not.toHaveBeenCalled();
@@ -289,14 +289,29 @@ describe("PerfilSnapshotPage autorizacion sensible", () => {
     });
 
     it.each([
-        EstatusEmpresa.SIN_ENVIAR, EstatusEmpresa.PENDIENTE, EstatusEmpresa.REQUIERE_CAMBIOS,
-        EstatusEmpresa.RECHAZADA, EstatusEmpresa.SUSPENDIDA,
-    ])("preserva lectura historica sin controles de mutacion para empresa %s", async (estatus) => {
-        if (!cuenta.empresa) throw new Error("Fixture sin empresa");
-        cuenta.empresa.estatus_verificacion = estatus;
-        expect(await htmlSnapshot()).toContain("Nombre historico");
+        { estatus: EstatusEmpresa.SIN_ENVIAR, primeraAprobacionAt: null },
+        { estatus: EstatusEmpresa.RECHAZADA, primeraAprobacionAt: null },
+        { estatus: EstatusEmpresa.SUSPENDIDA, primeraAprobacionAt: AHORA },
+    ])("RN-EMP-07 una empresa $estatus no abre el expediente, tampoco escribiendo la dirección (DEC-026)", async ({ estatus, primeraAprobacionAt }) => {
+        cuenta = { ...cuentaFixture(), empresa: { id: 4, usuarioId: 7, estatus_verificacion: estatus, primeraAprobacionAt } };
+        await expect(htmlSnapshot()).rejects.toThrow("NOT_FOUND");
+        expect(mocks.findPostulacion).not.toHaveBeenCalled();
+        expect(mocks.bar).not.toHaveBeenCalled();
+    });
+
+    it("RN-POS-06 en revisión tras reenviar sus correcciones solo consulta: sin barra de decisión ni «Vista» (DEC-029)", async () => {
+        cuenta = { ...cuentaFixture(), empresa: { id: 4, usuarioId: 7, estatus_verificacion: EstatusEmpresa.PENDIENTE, primeraAprobacionAt: AHORA } };
+        const html = await htmlSnapshot();
+        expect(html).toContain("Nombre historico");
+        expect(html).toContain("Mientras la escuela revisa tu solicitud solo puedes consultar a tus candidatos.");
         expect(mocks.bar).not.toHaveBeenCalled();
         expect(mocks.transaction).not.toHaveBeenCalled();
+    });
+
+    it("RN-POS-06 en correcciones decide y marca «Vista», pero sin «Seleccionar» (DEC-019, PM 2026-11-19)", async () => {
+        cuenta = { ...cuentaFixture(), empresa: { id: 4, usuarioId: 7, estatus_verificacion: EstatusEmpresa.REQUIERE_CAMBIOS, primeraAprobacionAt: AHORA } };
+        await htmlSnapshot();
+        expect(mocks.bar.mock.calls[0][0]).toMatchObject({ registrarPrimeraVista: true, puedeDecidir: true, puedeSeleccionar: false, puedeInvitarAConversar: false });
     });
 
     it("pasa el estatus/version intactos y opt-in solo a la empresa propietaria APROBADA", async () => {
@@ -304,6 +319,7 @@ describe("PerfilSnapshotPage autorizacion sensible", () => {
         expect(mocks.bar.mock.calls[0][0]).toEqual({
             postulacionId: 10, nombreCandidato: "Nombre historico Apellido historico",
             estatusActual: "ENVIADA", versionActual: 7, registrarPrimeraVista: true, puedeDecidir: true,
+            puedeSeleccionar: true, puedeInvitarAConversar: true,
         });
     });
 
@@ -475,12 +491,18 @@ describe("PerfilSnapshotPage contacto del seleccionado (RN-POS-15)", () => {
         expect(mocks.findEstudiante).not.toHaveBeenCalled();
     });
 
-    it.each([EstatusEmpresa.SUSPENDIDA, EstatusEmpresa.REQUIERE_CAMBIOS])("RN-POS-15 DEC-026 una empresa %s no ve el contacto del que seleccionó", async (estatus) => {
-        cuenta = { ...cuentaFixture(), empresa: { id: 4, usuarioId: 7, estatus_verificacion: estatus } };
+    it("RN-POS-15 DEC-026 una empresa suspendida no ve el contacto del que seleccionó", async () => {
+        cuenta = { ...cuentaFixture(), empresa: { id: 4, usuarioId: 7, estatus_verificacion: EstatusEmpresa.SUSPENDIDA, primeraAprobacionAt: AHORA } };
         postulacion.estatus = EstatusPostulacion.ACEPTADA;
-        const html = await htmlSnapshot();
+        await expect(htmlSnapshot()).rejects.toThrow("NOT_FOUND");
         expect(mocks.findEstudiante).not.toHaveBeenCalled();
-        expect(html).not.toContain("ana@example.test");
+    });
+
+    it.each([EstatusEmpresa.REQUIERE_CAMBIOS, EstatusEmpresa.PENDIENTE])("RN-POS-15 RN-EMP-07 en %s, si ya fue aprobada, sigue viendo el contacto del que seleccionó", async (estatus) => {
+        cuenta = { ...cuentaFixture(), empresa: { id: 4, usuarioId: 7, estatus_verificacion: estatus, primeraAprobacionAt: AHORA } };
+        postulacion.estatus = EstatusPostulacion.ACEPTADA;
+        await htmlSnapshot();
+        expect(mocks.findEstudiante).toHaveBeenCalledTimes(1);
     });
 
     it("HZ-64 junto al sobre ya no aparece la matrícula", async () => {

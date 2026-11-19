@@ -10,7 +10,7 @@ function usuario(rol: RolUsuario, extra: Record<string, unknown> = {}) {
     return {
         id: 7, rol, estadoCuenta: EstadoCuenta.ACTIVA,
         admin: rol === RolUsuario.ADMIN ? { id: 1, usuarioId: 7 } : null,
-        empresa: rol === RolUsuario.EMPRESA ? { id: 4, usuarioId: 7 } : null,
+        empresa: rol === RolUsuario.EMPRESA ? { id: 4, usuarioId: 7, estatus_verificacion: "APROBADA", primeraAprobacionAt: null } : null,
         estudiante: rol === RolUsuario.ESTUDIANTE ? { id: 3, usuarioId: 7 } : null,
         ...extra,
     } as unknown as Parameters<typeof lectorDePostulacion>[0];
@@ -43,6 +43,18 @@ describe("acceso al expediente y al CV de una postulación (RN-POS-05)", () => {
         }
         // Como hasta ahora, el admin legítimo entra aunque no haya verificado su correo
         expect(lectorDePostulacion(usuario(RolUsuario.ADMIN, { estadoCuenta: EstadoCuenta.PENDIENTE }))).toEqual({ rol: "ADMIN" });
+    });
+
+    it("RN-EMP-07 la empresa que no ve a sus candidatos no abre el expediente ni el CV (DEC-026, DEC-029)", () => {
+        const yaAprobada = new Date("2026-01-01T12:00:00.000Z");
+        const empresaEn = (estatus_verificacion: string, primeraAprobacionAt: Date | null) =>
+            lectorDePostulacion(usuario(RolUsuario.EMPRESA, { empresa: { id: 4, usuarioId: 7, estatus_verificacion, primeraAprobacionAt } }));
+        expect(empresaEn("SUSPENDIDA", yaAprobada)).toBeNull();
+        expect(empresaEn("RECHAZADA", null)).toBeNull();
+        expect(empresaEn("SIN_ENVIAR", null)).toBeNull();
+        // En correcciones y en revisión, si ya fue aprobada, sí los ve
+        expect(empresaEn("REQUIERE_CAMBIOS", yaAprobada)).toEqual({ rol: "EMPRESA", empresaId: 4 });
+        expect(empresaEn("PENDIENTE", yaAprobada)).toEqual({ rol: "EMPRESA", empresaId: 4 });
     });
 
     it("RN-POS-05 la empresa no ve una postulación en gracia ni cancelada, salvo la cancelada por la baja que ya tenía", () => {

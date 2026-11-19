@@ -11,6 +11,7 @@ import { CAUSA_CIERRE_EMPRESA, responderPendientesAlCerrar } from "@/lib/postula
 import { condicionesCambiadas, MENSAJE_CONDICIONES_FIJAS, POSTULACIONES_QUE_FIJAN_CONDICIONES } from "@/lib/vacanteCondiciones"
 import { estadoPermiteEliminar, historialQueImpideEliminar, MOTIVO_HISTORIAL_DE_CIERRE } from "@/lib/vacanteEliminacion"
 import { logger } from "@/lib/logger"
+import { motivoSinPermiso, permisosEmpresa } from "@/lib/empresas/permisosEmpresa"
 
 const sueldoVacante = z
     .number("El sueldo debe ser un número.")
@@ -147,11 +148,11 @@ async function actualizarVacante(tx: Prisma.TransactionClient, vacante: Vacante,
 }
 
 /**
- * RN-VAC-01 (DEC-034, DEC-035): solo una empresa aprobada publica, reactiva, extiende, edita, elimina o cierra
- * vacantes; pausar no lo exige. Los permisos por estado de la empresa son del ticket 12. Texto provisional.
+ * RN-VAC-01 (DEC-034, DEC-035), RN-EMP-01: solo una empresa aprobada publica, reactiva, extiende, edita o elimina
+ * vacantes; pausar no lo exige. «Cerrar vacante» lo decide `permisosEmpresa` (KAN-37). Texto provisional.
  */
-function exigirEmpresaAprobada(empresa: Empresa, accion: "publicar" | "reactivar" | "extender" | "editar" | "eliminar" | "cerrar") {
-    if (empresa.estatus_verificacion !== "APROBADA") {
+function exigirEmpresaAprobada(empresa: Empresa, accion: "publicar" | "reactivar" | "extender" | "editar" | "eliminar") {
+    if (!permisosEmpresa(empresa).gestionarVacantes) {
         throw new ErrorProcesoSeleccion(`Solo las empresas verificadas pueden ${accion} vacantes.`)
     }
 }
@@ -369,13 +370,14 @@ export async function extenderVacanteAction(id: number, fecha_limite: string) {
  * siguen en sus 5 minutos de gracia, con su mensaje, aviso y correo. Si algo falla, no cambia nada.
  * Reemplaza a «Cerrar recepción» y a «Concluir selección».
  *
- * Solo una empresa aprobada, como hasta ahora: los permisos por estado de la empresa son del ticket 12.
+ * La aprobada y la que está en correcciones tras haber sido aprobada (RN-POS-06, KAN-37).
  */
 export async function cerrarVacanteAction(id: number) {
     if (!z.number().int().positive().safeParse(id).success) return { success: false, error: "Vacante no válida." }
     try {
         const resultado = await conEmpresa(async (tx, empresa) => {
-            exigirEmpresaAprobada(empresa, "cerrar")
+            // RN-POS-06 (DEC-019, DEC-033): también la que está en correcciones tras haber sido aprobada
+            if (!permisosEmpresa(empresa).cerrarVacante) throw new ErrorProcesoSeleccion(motivoSinPermiso(empresa, "cerrar"))
             const vacante = await bloquearVacantePropia(tx, id, empresa.id)
             if (!vacante || vacante.empresaId !== empresa.id) {
                 throw new ErrorProcesoSeleccion("Vacante no encontrada o no pertenece a tu empresa")

@@ -41,6 +41,8 @@ export const MOTIVO_CANCELADA_POR_BAJA = "El estudiante se dio de baja";
 interface TablaCandidatosClientProps {
     candidatos: CandidatoItem[];
     puedeDecidir?: boolean;
+    /** RN-POS-06: sin él, el modal no ofrece «Seleccionar» (empresa en correcciones). */
+    puedeSeleccionar?: boolean;
 }
 
 /** Nombre del expediente histórico; sin identidad guardada no se usa el perfil actual. */
@@ -53,6 +55,7 @@ function nombreCandidato(c: CandidatoItem): string {
 export default function TablaCandidatosClient({
     candidatos,
     puedeDecidir = true,
+    puedeSeleccionar = true,
 }: TablaCandidatosClientProps) {
     const router = useRouter();
     const [filtroEstatus, setFiltroEstatus] = useState<string>("TODAS");
@@ -249,6 +252,7 @@ export default function TablaCandidatosClient({
                     nombreCandidato={nombreCandidato(candidatoSeleccionado)}
                     estatusActual={candidatoSeleccionado.estatus}
                     versionActual={candidatoSeleccionado.version}
+                    puedeSeleccionar={puedeSeleccionar}
                     onClose={() => setCandidatoSeleccionadoId(null)}
                     onSuccess={() => router.refresh()}
                 />

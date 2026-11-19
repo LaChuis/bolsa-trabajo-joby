@@ -102,7 +102,7 @@ function empresaFixture(estatus: EstatusEmpresa = "SIN_ENVIAR"): Empresa {
         contactoAutorizadoAt: FECHA,
         fotos_empresa: [FOTO_PROPIA],
         estatus_verificacion: estatus,
-        motivo_rechazo: null, primeraAprobacionAt: null, estatusAntesDeSuspension: null,
+        motivo_rechazo: null, primeraAprobacionAt: null, estatusAntesDeSuspension: null, suspendidaAt: null,
         createdAt: FECHA,
         updatedAt: FECHA,
     };

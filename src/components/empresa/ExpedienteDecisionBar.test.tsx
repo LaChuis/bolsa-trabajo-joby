@@ -59,6 +59,14 @@ beforeEach(() => {
     mocks.marcarVista.mockResolvedValue({ success: true, estatusActual: EstatusPostulacion.VISTA, versionActual: 8 });
 });
 
+describe("ExpedienteDecisionBar según el estado de la empresa (RN-POS-06)", () => {
+    it("RN-POS-06 en correcciones no ofrece invitar a conversar (el chat sigue como estaba, P-GEN-05)", () => {
+        render(<ExpedienteDecisionBar {...props} puedeSeleccionar={false} puedeInvitarAConversar={false} />);
+        expect(screen.getByRole("button", { name: /Calificar/ })).toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: /Invitar a Conversar/ })).not.toBeInTheDocument();
+    });
+});
+
 describe("ExpedienteDecisionBar primera apertura", () => {
     it("conserva los otros callers sin registrar lecturas y deriva sus datos de props actuales", () => {
         const { rerender } = render(<ExpedienteDecisionBar {...props} />);

@@ -10,8 +10,9 @@ const mocks = vi.hoisted(() => ({ refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: mocks.refresh }) }));
 vi.mock("@/lib/utils/hash", () => ({ encodeId: (id: number) => `hash-${id}` }));
 vi.mock("./ModalCambiarEstatusCandidato", () => ({
-    default: ({ postulacionId, estatusActual, versionActual }: PropsDecision) => (
-        <div role="dialog" data-id={postulacionId} data-estatus={estatusActual} data-version={versionActual} />
+    default: ({ postulacionId, estatusActual, versionActual, puedeSeleccionar }: PropsDecision) => (
+        <div role="dialog" data-id={postulacionId} data-estatus={estatusActual} data-version={versionActual}
+            data-seleccionar={String(puedeSeleccionar)} />
     ),
 }));
 
@@ -58,6 +59,14 @@ describe("TablaCandidatosClient", () => {
         expect(screen.queryByRole("button", { name: "Decidir" })).not.toBeInTheDocument();
         expect(screen.getByRole("link", { name: "Ver" })).toBeInTheDocument();
         expect(mocks.refresh).not.toHaveBeenCalled();
+    });
+
+    it("RN-POS-06 pasa al modal si la empresa puede seleccionar (en correcciones, no)", () => {
+        const { rerender } = render(<TablaCandidatosClient {...props} />);
+        fireEvent.click(screen.getByRole("button", { name: "Decidir" }));
+        expect(screen.getByRole("dialog")).toHaveAttribute("data-seleccionar", "true");
+        rerender(<TablaCandidatosClient {...props} puedeSeleccionar={false} />);
+        expect(screen.getByRole("dialog")).toHaveAttribute("data-seleccionar", "false");
     });
 
     it("usa metadata fresca del seleccionado y retira el dialogo al resolverse", () => {

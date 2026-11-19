@@ -28,7 +28,7 @@ function postulacion(tipo_contrato: string, extra: Partial<TarjetaPostulacion> =
             habilidades_req: [], idiomas_req: [], createdAt: new Date(ahora - 86_400_000),
             empresa: { id: 4, nombre_comercial: "Empresa Uno", logo_url: null, disponible: true },
         },
-        tieneInvitacionChat: false, mensaje: null, envio: { bio: null, habilidades: [], idiomas: [], urlCV: null },
+        tieneInvitacionChat: false, mensaje: null, avisoEmpresa: null, envio: { bio: null, habilidades: [], idiomas: [], urlCV: null },
         ...extra,
     } as TarjetaPostulacion;
 }
@@ -54,6 +54,16 @@ describe("PostulacionCard: Seleccionada es el final (RN-POS-08, RN-POS-09)", () 
         for (const texto of [/oferta de plaza/i, /Confirmar Plaza/, /Declinar/, /Plaza Confirmada/, /Reserva Vencida/]) {
             expect(screen.queryByText(texto)).not.toBeInTheDocument();
         }
+    });
+});
+
+describe("PostulacionCard: aviso neutro cuando la empresa no puede avanzar (RN-EMP-17)", () => {
+    it("RN-EMP-17 muestra el aviso que manda el servidor y nada si no hay", () => {
+        const aviso = "La empresa no está disponible por ahora. Si no se resuelve en 30 días, tu postulación se cerrará y te avisaremos.";
+        const { rerender } = render(<PostulacionCard postulacion={postulacion("TIEMPO_COMPLETO", { avisoEmpresa: aviso })} />);
+        expect(screen.getByRole("status")).toHaveTextContent(aviso);
+        rerender(<PostulacionCard postulacion={postulacion("TIEMPO_COMPLETO", { avisoEmpresa: null })} />);
+        expect(screen.queryByText(aviso)).not.toBeInTheDocument();
     });
 });
 

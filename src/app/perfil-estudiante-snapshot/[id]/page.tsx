@@ -1,6 +1,6 @@
 import { getUsuarioAutenticado } from "@/lib/auth/requireUser";
 import { prisma } from "@/lib/prisma";
-import { EstatusEmpresa, RolUsuario } from "@prisma/client";
+import { RolUsuario } from "@prisma/client";
 import { leerSnapshotPerfil, leerSnapshotVacante } from "@/lib/postulaciones/snapshot";
 import { notFound, redirect } from "next/navigation";
 import { 
@@ -31,6 +31,7 @@ import {
     estudianteOcultoAlLector, filtroLectorPostulacion, lectorDePostulacion, lectorPuedeVer,
 } from "@/lib/postulaciones/accesoPostulacion";
 import { puedeVerContacto, SIN_TELEFONO } from "@/lib/postulaciones/contactoSeleccionado";
+import { motivoSinPermiso, permisosEmpresa } from "@/lib/empresas/permisosEmpresa";
 import { ETIQUETA_ESTATUS_POSTULACION } from "@/lib/vacanteEstatus";
 import {
     AVISO_CUENTA_NO_DISPONIBLE, ESTUDIANTE_DADO_DE_BAJA, SELECT_VISIBILIDAD_EMPRESA, SELECT_VISIBILIDAD_ESTUDIANTE, USUARIO_NO_DISPONIBLE,
@@ -112,9 +113,11 @@ export default async function PerfilSnapshotPage({ params }: { params: Promise<{
 
     // RN-POS-15 (DEC-037): del seleccionado, la empresa ve el correo de la cuenta y el teléfono, leídos de la cuenta
     // viva (no van en la copia). Antes de seleccionar, o con la cuenta dada de baja o desactivada, no.
+    // RN-EMP-07 (KAN-37): `lectorDePostulacion` ya dejó fuera a la empresa que no ve a sus candidatos
+    const permisos = empresa ? permisosEmpresa(empresa) : null;
     const contacto = postulacion.estudianteId !== null && puedeVerContacto({
         esEmpresaDuena: empresa !== null,
-        empresaAprobada: empresa?.estatus_verificacion === EstatusEmpresa.APROBADA,
+        empresaVeCandidatos: permisos?.verCandidatos === true,
         estatus: postulacion.estatus,
         estadoCuenta: postulacion.estudiante?.usuario?.estadoCuenta,
     })
@@ -162,7 +165,9 @@ export default async function PerfilSnapshotPage({ params }: { params: Promise<{
             </header>
 
             <main className="max-w-4xl mx-auto px-4 md:px-6 pt-8 w-full space-y-6">
-                {empresa?.estatus_verificacion === EstatusEmpresa.APROBADA && !estudianteOculto && (
+                {/* RN-POS-06 (PM, 2026-11-19): la aprobada y la que está en correcciones tras haber sido aprobada
+                    marcan «Vista» y deciden; en revisión, la empresa solo consulta */}
+                {permisos?.avanzarCandidatos && !estudianteOculto && (
                     <ExpedienteDecisionBar
                         postulacionId={postulacion.id}
                         nombreCandidato={identidad ? `${identidad.nombre} ${identidad.apellidoPaterno}` : "Candidato"}
@@ -170,7 +175,15 @@ export default async function PerfilSnapshotPage({ params }: { params: Promise<{
                         versionActual={postulacion.version}
                         registrarPrimeraVista={postulacion.estatus !== "CANCELADA"}
                         puedeDecidir={!postulacion.vacante.procesoConcluidoAt}
+                        puedeSeleccionar={permisos.seleccionar}
+                        // El chat sigue como estaba, solo para la empresa aprobada, hasta P-GEN-05
+                        puedeInvitarAConversar={empresa?.estatus_verificacion === "APROBADA"}
                     />
+                )}
+                {empresa && permisos && !permisos.avanzarCandidatos && (
+                    <p role="status" className="bg-white rounded-[24px] p-5 border border-slate-200 shadow-sm text-sm font-semibold text-slate-600">
+                        {motivoSinPermiso(empresa, "avanzar")}
+                    </p>
                 )}
 
                 {estudianteOculto ? (

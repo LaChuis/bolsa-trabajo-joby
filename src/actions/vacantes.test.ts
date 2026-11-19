@@ -405,13 +405,14 @@ describe("RN-VAC-01 solo una empresa aprobada gestiona vacantes (DEC-034, DEC-03
         expect(mocks.revalidar).not.toHaveBeenCalled();
     });
 
-    it("RN-VAC-01 publicar, reactivar, extender y cerrar dicen lo mismo a una empresa no aprobada; pausar sí puede", async () => {
+    it("RN-VAC-01 publicar, reactivar y extender dicen lo mismo a una empresa no aprobada; pausar sí puede", async () => {
         mocks.empresa.mockResolvedValue({ ...empresa, estatus_verificacion: "SUSPENDIDA" });
         expect((await crearVacanteAction(datos)).error).toBe("Solo las empresas verificadas pueden publicar vacantes.");
         mocks.vacante.mockResolvedValue({ ...vacante, estatus: "PAUSADA" });
         expect((await cambiarEstatusVacanteAction(5, "ABIERTA")).error).toBe("Solo las empresas verificadas pueden reactivar vacantes.");
         expect((await extenderVacanteAction(5, enDias(10))).error).toBe("Solo las empresas verificadas pueden extender vacantes.");
-        expect((await cerrarVacanteAction(5)).error).toBe("Solo las empresas verificadas pueden cerrar vacantes.");
+        // RN-EMP-07 (KAN-37): cerrar lo decide `permisosEmpresa`, con el motivo según el estado
+        expect((await cerrarVacanteAction(5)).error).toBe("Tu cuenta está suspendida: mientras tanto no puedes ver ni responder a tus candidatos.");
         mocks.vacante.mockResolvedValue(vacante);
         expect((await cambiarEstatusVacanteAction(5, "PAUSADA")).success).toBe(true);
     });
@@ -497,6 +498,14 @@ describe("RN-VAC-11 la fecha límite va de mañana a 90 días (DEC-032)", () => 
 });
 
 describe("RN-VAC-06 cerrar vacante (DEC-033, DEC-067)", () => {
+    it("RN-POS-06 una empresa en correcciones que ya fue aprobada cierra su vacante pausada y responde (DEC-019, DEC-033)", async () => {
+        mocks.empresa.mockResolvedValue({ ...empresa, estatus_verificacion: "REQUIERE_CAMBIOS", primeraAprobacionAt: fecha });
+        mocks.vacante.mockResolvedValue({ ...vacante, estatus: "PAUSADA" });
+        mocks.responder.mockResolvedValue(2);
+        expect(await cerrarVacanteAction(5)).toEqual({ success: true, message: "Vacante cerrada. 2 candidatos recibieron «No seleccionada»." });
+        expect(mocks.responder).toHaveBeenCalledTimes(1);
+    });
+
     it.each(["ABIERTA", "PAUSADA", "VENCIDA", "CERRADA"] satisfies Vacante["estatus"][])(
         "RN-VAC-06 desde %s cierra y concluye con CAS y responde a los pendientes en la misma transacción", async (estatus) => {
             mocks.vacante.mockResolvedValue({ ...vacante, estatus, cerrada_en: estatus === "CERRADA" ? fecha : null });
@@ -566,10 +575,16 @@ describe("RN-VAC-06 cerrar vacante (DEC-033, DEC-067)", () => {
             expect(mocks.crearTrabajo).not.toHaveBeenCalled();
         });
 
-    it.each(["SIN_ENVIAR", "PENDIENTE", "REQUIERE_CAMBIOS", "RECHAZADA", "SUSPENDIDA"] satisfies Empresa["estatus_verificacion"][])(
-        "RN-VAC-06 solo cierra una empresa aprobada (ticket 12 pendiente): rechaza %s antes de escribir", async (estatus_verificacion) => {
-            mocks.empresa.mockResolvedValue({ ...empresa, estatus_verificacion });
-            expect((await cerrarVacanteAction(5)).error).toContain("verificadas");
+    it.each([
+        { estatus_verificacion: "SIN_ENVIAR", primeraAprobacionAt: null, error: "verificadas" },
+        { estatus_verificacion: "REQUIERE_CAMBIOS", primeraAprobacionAt: null, error: "verificadas" },
+        { estatus_verificacion: "RECHAZADA", primeraAprobacionAt: null, error: "verificadas" },
+        { estatus_verificacion: "PENDIENTE", primeraAprobacionAt: fecha, error: "solo puedes consultar" },
+        { estatus_verificacion: "SUSPENDIDA", primeraAprobacionAt: fecha, error: "suspendida" },
+    ] satisfies { estatus_verificacion: Empresa["estatus_verificacion"]; primeraAprobacionAt: Date | null; error: string }[])(
+        "RN-POS-06 no cierra una empresa $estatus_verificacion (DEC-029, DEC-026): rechaza antes de escribir", async ({ error, ...estado }) => {
+            mocks.empresa.mockResolvedValue({ ...empresa, ...estado });
+            expect((await cerrarVacanteAction(5)).error).toContain(error);
             expect(mocks.vacante).not.toHaveBeenCalled();
             expect(mocks.actualizarVacante).not.toHaveBeenCalled();
             expect(mocks.responder).not.toHaveBeenCalled();
@@ -623,13 +638,14 @@ describe("RN-VAC-06 cerrar vacante (DEC-033, DEC-067)", () => {
 
 describe("Phase2 admin", () => {
     it.each([
-        { origen: "PENDIENTE", accion: () => rechazarEmpresa(19, "Motivo") },
+        { origen: "PENDIENTE", accion: () => rechazarEmpresa(19, "Motivo"), nuncaAprobada: true },
         { origen: "PENDIENTE", accion: () => solicitarCorreccion(19, "Asunto", "Mensaje") },
         { origen: "APROBADA", accion: () => enviarCambioDesdeAprobada(19, "Mensaje") },
         { origen: "APROBADA", accion: () => suspenderEmpresa(19, "Motivo") },
-    ] satisfies { origen: Empresa["estatus_verificacion"]; accion: () => Promise<{ success: boolean } | { error: string }> }[])(
-        "mutaciones verifican ADMIN fresco sin OTP y usan CAS", async ({ origen, accion }) => {
-        mocks.empresa.mockResolvedValue({ ...empresa, estatus_verificacion: origen });
+    ] satisfies { origen: Empresa["estatus_verificacion"]; accion: () => Promise<{ success: boolean } | { error: string }>; nuncaAprobada?: boolean }[])(
+        "mutaciones verifican ADMIN fresco sin OTP y usan CAS", async ({ origen, accion, nuncaAprobada }) => {
+        // DEC-084: solo se rechaza a una empresa que nunca fue aprobada
+        mocks.empresa.mockResolvedValue({ ...empresa, estatus_verificacion: origen, ...(nuncaAprobada ? { primeraAprobacionAt: null } : {}) });
         expect(await accion()).toEqual({ success: true });
         expect(mocks.actor).toHaveBeenCalledWith(expect.anything(), { usuarioId: 7, rol: "ADMIN", exigirVerificado: false });
         expect(mocks.actualizarEmpresa).toHaveBeenCalledWith({ where: { id: 19, updatedAt: fecha, estatus_verificacion: origen }, data: expect.anything() });
@@ -652,7 +668,7 @@ describe("Phase2 admin", () => {
     it("suspension conserva terminal sin revocar ni borrar conclusion", async () => {
         mocks.vacante.mockResolvedValue({ ...vacante, estatus: "CERRADA", procesoConcluidoAt: fecha });
         expect(await suspenderEmpresa(19, "Motivo")).toEqual({ success: true });
-        expect(mocks.vacantes).toHaveBeenCalledWith({ where: { empresaId: 19 }, select: { id: true }, orderBy: { id: "asc" } });
+        expect(mocks.vacantes).toHaveBeenCalledWith({ where: { empresaId: 19, estatus: "ABIERTA" }, select: { id: true }, orderBy: { id: "asc" } });
         expect(mocks.actualizarVacante).not.toHaveBeenCalled();
         expect(mocks.ocupacion).not.toHaveBeenCalled();
     });

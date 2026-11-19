@@ -5,6 +5,7 @@ vi.mock("@/lib/prisma", () => ({ prisma: {} }));
 vi.mock("@/lib/utils/hash", () => ({ encodeId: (id: number) => `hash-${id}` }));
 
 import { aTarjetaPostulacion, filtroPestanaPostulaciones, type PostulacionLeidaTarjeta } from "./misPostulaciones";
+import { AVISO_EMPRESA_EN_CORRECCIONES, AVISO_EMPRESA_SUSPENDIDA } from "@/lib/empresas/permisosEmpresa";
 import { ETIQUETA_AVISO_JOBY, ETIQUETA_MENSAJE_EMPRESA, mensajeParaTarjeta } from "./mensajeTarjeta";
 
 const HOY = new Date("2026-11-12T12:00:00.000Z");
@@ -105,6 +106,22 @@ describe("lo que recibe cada tarjeta (RN-POS-12, RN-POS-05)", () => {
         expect(tarjeta.vacante.empresa).toEqual({ id: 4, nombre_comercial: "Acme", logo_url: "/logo.png", disponible: true });
         expect(tarjeta.envio).toEqual({ bio: "Mi bio", habilidades: ["React"], idiomas: ["Inglés"], urlCV: "/api/cv/postulacion/hash-10" });
         expect(tarjeta.mensaje?.etiqueta).toBe(ETIQUETA_MENSAJE_EMPRESA);
+    });
+
+    it("RN-EMP-17 la tarjeta trae el aviso neutro según el estado de la empresa, nunca el motivo del admin (DEC-064)", () => {
+        const conEmpresa = (estatus_verificacion: EstatusEmpresa, estatus: EstatusPostulacion = EstatusPostulacion.EN_REVISION, estadoCuenta: EstadoCuenta = EstadoCuenta.ACTIVA) => {
+            const base = leida();
+            return aTarjetaPostulacion(leida({ estatus, vacante: { ...base.vacante, empresa: { ...base.vacante.empresa, estatus_verificacion, usuario: { estadoCuenta } } } }));
+        };
+        expect(conEmpresa(EstatusEmpresa.APROBADA).avisoEmpresa).toBeNull();
+        expect(conEmpresa(EstatusEmpresa.REQUIERE_CAMBIOS).avisoEmpresa).toBe(AVISO_EMPRESA_EN_CORRECCIONES);
+        expect(conEmpresa(EstatusEmpresa.PENDIENTE).avisoEmpresa).toBe(AVISO_EMPRESA_EN_CORRECCIONES);
+        expect(conEmpresa(EstatusEmpresa.SUSPENDIDA).avisoEmpresa).toBe(AVISO_EMPRESA_SUSPENDIDA);
+        // Con respuesta, o con la empresa desactivada, no hay aviso
+        expect(conEmpresa(EstatusEmpresa.SUSPENDIDA, EstatusPostulacion.RECHAZADA).avisoEmpresa).toBeNull();
+        expect(conEmpresa(EstatusEmpresa.SUSPENDIDA, EstatusPostulacion.EN_REVISION, EstadoCuenta.DESACTIVADA).avisoEmpresa).toBeNull();
+        // La tarjeta no recibe el estado de la empresa ni el motivo
+        expect(conEmpresa(EstatusEmpresa.SUSPENDIDA).vacante.empresa).not.toHaveProperty("estatus_verificacion");
     });
 
     it("RN-POS-05 sin CV no hay dirección; sin copia válida, el envío queda vacío", () => {

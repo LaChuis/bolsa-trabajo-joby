@@ -19,7 +19,7 @@ import { resumenCandidato } from "@/lib/postulaciones/snapshot";
 
 type PropsTabla = ComponentProps<typeof import("@/components/empresa/TablaCandidatosClient").default>;
 type Cuenta = Pick<User, "id" | "correo" | "rol" | "estadoCuenta" | "deletedAt" | "verifiedAt"> & {
-    empresa: Pick<Empresa, "id" | "usuarioId" | "estatus_verificacion"> | null;
+    empresa: Pick<Empresa, "id" | "usuarioId" | "estatus_verificacion" | "primeraAprobacionAt"> | null;
     estudiante: null;
     admin: null;
 };
@@ -58,7 +58,7 @@ beforeEach(() => {
     vi.resetAllMocks();
     cuenta = {
         id: 7, correo: "empresa@example.test", rol: RolUsuario.EMPRESA, estadoCuenta: "ACTIVA" as const, deletedAt: null, verifiedAt: new Date(),
-        empresa: { id: 4, usuarioId: 7, estatus_verificacion: EstatusEmpresa.APROBADA }, estudiante: null, admin: null,
+        empresa: { id: 4, usuarioId: 7, estatus_verificacion: EstatusEmpresa.APROBADA, primeraAprobacionAt: new Date("2026-01-01T12:00:00Z") }, estudiante: null, admin: null,
     };
     vacante = {
         id: 5, empresaId: 4, titulo: "Desarrollo", estatus: EstatusVacante.ABIERTA, procesoConcluidoAt: null,
@@ -116,24 +116,43 @@ describe("CandidatosVacantePage", () => {
         expect(mocks.usuario.mock.calls[0][0].select).not.toHaveProperty("password_hash");
     });
 
-    it.each([EstatusEmpresa.PENDIENTE, EstatusEmpresa.SUSPENDIDA, EstatusEmpresa.RECHAZADA])("preserva lectura propia para empresa %s sin decisiones", async (estatus) => {
+    it("RN-POS-06 en revisión tras reenviar sus correcciones ve a sus candidatos sin decidir (DEC-029)", async () => {
+        if (!cuenta.empresa) throw new Error("Fixture sin empresa");
+        cuenta.empresa.estatus_verificacion = EstatusEmpresa.PENDIENTE;
+        const html = await htmlPagina();
+        expect(html).toContain("Desarrollo");
+        expect(html).toContain("Mientras la escuela revisa tu solicitud solo puedes consultar a tus candidatos.");
+        expect(mocks.tabla.mock.calls[0][0]).toMatchObject({ puedeDecidir: false, puedeSeleccionar: false });
+    });
+
+    it("RN-POS-06 en correcciones decide sin seleccionar (DEC-019)", async () => {
+        if (!cuenta.empresa) throw new Error("Fixture sin empresa");
+        cuenta.empresa.estatus_verificacion = EstatusEmpresa.REQUIERE_CAMBIOS;
+        await htmlPagina();
+        expect(mocks.tabla.mock.calls[0][0]).toMatchObject({ puedeDecidir: true, puedeSeleccionar: false });
+    });
+
+    it.each([
+        { estatus: EstatusEmpresa.SUSPENDIDA, texto: "Tu cuenta está suspendida" },
+        { estatus: EstatusEmpresa.RECHAZADA, texto: "Solo las empresas verificadas" },
+    ])("RN-EMP-07 una empresa $estatus no lee ni ve a sus candidatos (DEC-026)", async ({ estatus, texto }) => {
         if (!cuenta.empresa) throw new Error("Fixture sin empresa");
         cuenta.empresa.estatus_verificacion = estatus;
-        expect(await htmlPagina()).toContain("Desarrollo");
-        expect(mocks.tabla.mock.calls[0][0].puedeDecidir).toBe(false);
+        if (estatus === EstatusEmpresa.RECHAZADA) cuenta.empresa.primeraAprobacionAt = null;
+        const html = await htmlPagina();
+        expect(html).toContain("No puedes ver a tus candidatos");
+        expect(html).toContain(texto);
+        expect(html).not.toContain("Desarrollo");
+        expect(mocks.vacante).not.toHaveBeenCalled();
+        expect(mocks.tabla).not.toHaveBeenCalled();
     });
 
     it("deriva permiso de conclusion y aprobacion frescas en cada lectura", async () => {
         await htmlPagina();
-        expect(mocks.tabla.mock.calls[0][0].puedeDecidir).toBe(true);
+        expect(mocks.tabla.mock.calls[0][0]).toMatchObject({ puedeDecidir: true, puedeSeleccionar: true });
         vacante.procesoConcluidoAt = new Date();
         await htmlPagina();
         expect(mocks.tabla.mock.calls[1][0].puedeDecidir).toBe(false);
-        vacante.procesoConcluidoAt = null;
-        if (!cuenta.empresa) throw new Error("Fixture sin empresa");
-        cuenta.empresa.estatus_verificacion = EstatusEmpresa.SUSPENDIDA;
-        await htmlPagina();
-        expect(mocks.tabla.mock.calls[2][0].puedeDecidir).toBe(false);
     });
 
     it("preserva filtro de gracia y canceladas", async () => {

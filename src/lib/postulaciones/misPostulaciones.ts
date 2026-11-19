@@ -1,10 +1,11 @@
-import { EstatusPostulacion, type Prisma } from "@prisma/client";
+import { EstadoCuenta, EstatusPostulacion, type EstatusEmpresa, type Prisma } from "@prisma/client";
 import { SELECT_EMPRESA_HISTORIAL, empresaEnHistorial } from "@/lib/cuentas/empresaEnHistorial";
 import { urlCVPostulacion } from "@/lib/cv/archivoCV";
 import { DIAS_VISIBLES_ESTADO_TERMINAL } from "@/lib/reglasPostulacion";
 import { getFiltroPostulacionDef, type FiltroPostulaciones } from "@/lib/vacanteEstatus";
 import { FILTRO_EVENTO_TARJETA, mensajeParaTarjeta } from "./mensajeTarjeta";
 import { leerSnapshotPerfil } from "./snapshot";
+import { avisoEstadoEmpresa } from "@/lib/empresas/permisosEmpresa";
 
 const TERMINADAS = [EstatusPostulacion.RECHAZADA, EstatusPostulacion.CANCELADA];
 
@@ -65,6 +66,22 @@ export const SELECT_TARJETA_POSTULACION = {
 
 export type PostulacionLeidaTarjeta = Prisma.PostulacionGetPayload<{ select: typeof SELECT_TARJETA_POSTULACION }>;
 
+/**
+ * RN-EMP-17 (DEC-019, DEC-026, DEC-029, DEC-064): el aviso neutro de una postulación en proceso cuando la empresa está
+ * en correcciones, en revisión o suspendida. Se arma aquí, en el servidor: al navegador y a la app solo llega el
+ * texto, nunca el motivo del admin. Lo comparten «Mis postulaciones» y `GET /api/v1/postulaciones`.
+ */
+export function avisoEmpresaDePostulacion(
+    estatusPostulacion: EstatusPostulacion,
+    empresa: { estatus_verificacion: EstatusEmpresa; usuario: { estadoCuenta: EstadoCuenta } | null },
+): string | null {
+    return avisoEstadoEmpresa({
+        estatusEmpresa: empresa.estatus_verificacion,
+        cuentaActiva: empresa.usuario?.estadoCuenta === EstadoCuenta.ACTIVA,
+        estatusPostulacion,
+    });
+}
+
 /** Lo que recibe la tarjeta (un componente del navegador). */
 export function aTarjetaPostulacion(postulacion: PostulacionLeidaTarjeta) {
     const { perfil_snapshot, cvArchivoId, solicitudesContacto, eventos, vacante, ...datos } = postulacion;
@@ -77,6 +94,7 @@ export function aTarjetaPostulacion(postulacion: PostulacionLeidaTarjeta) {
         vacante: { ...vacante, empresa: { id, nombre_comercial, logo_url, disponible } },
         tieneInvitacionChat: disponible && solicitudesContacto.length > 0,
         mensaje: mensajeParaTarjeta(eventos[0]),
+        avisoEmpresa: avisoEmpresaDePostulacion(postulacion.estatus, vacante.empresa),
         envio: {
             bio: copia?.bio ?? null,
             habilidades: copia?.habilidades ?? [],
