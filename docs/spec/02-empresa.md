@@ -79,8 +79,9 @@ comparan `updatedAt` (`adminEmpresas.ts:24,36-39`). Los correos de cambio de est
   guarda el motivo, no cambia el estado ni avisa a la empresa (HZ-35).
 - **Botones que fallan:** en SIN_ENVIAR y REQUIERE_CAMBIOS la pantalla ofrece "Prevenir / Regresar" y
   "Rechazar" y el servidor los rechaza (HZ-34).
-- **Una empresa rechazada puede tener vacantes abiertas** si antes estuvo aprobada (APROBADA → correcciones →
-  PENDIENTE → RECHAZADA): sus postulantes quedan sin respuesta.
+- **Una empresa rechazada podía tener vacantes abiertas** si antes estuvo aprobada (APROBADA → correcciones →
+  PENDIENTE → RECHAZADA): sus postulantes quedaban sin respuesta. Desde KAN-37 solo se rechaza a una empresa que
+  nunca fue aprobada (DEC-084).
 - El admin no ve las vacantes, candidatos ni el perfil público de la empresa desde su panel, y la lista no
   tiene pestaña "Sin enviar" (HZ-44).
 
@@ -95,36 +96,45 @@ comparan `updatedAt` (`adminEmpresas.ts:24,36-39`). Los correos de cambio de est
 | Crear, reabrir o extender vacantes | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ |
 | Editar o eliminar vacantes (sin historial; KAN-40) | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ |
 | Pausar | ✅ ⚠️ | ✅ ⚠️ | ✅ ⚠️ | ✅ | ✅ ⚠️ | ✅ ⚠️ |
-| Ver candidatos, expedientes y CVs | ✅ ⚠️ | ✅ ⚠️ | ✅ ⚠️ | ✅ | ✅ ⚠️ | ✅ ⚠️ |
-| Marcar VISTA / EN_REVISION, aceptar, rechazar, "Cerrar vacante" (KAN-50; "Cerrar recepción" se retiró) | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ |
+| Ver candidatos, expedientes y CVs (KAN-37) | — sin candidatos | ✅ si ya fue aprobada | ✅ si ya fue aprobada | ✅ | — sin candidatos (DEC-084) | ❌ |
+| Marcar VISTA / EN_REVISION, rechazar, "Cerrar vacante" (KAN-37) | ❌ | ❌ solo consulta (DEC-029) | ✅ si ya fue aprobada | ✅ | ❌ | ❌ |
+| Seleccionar | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ |
 | Escribir en conversaciones existentes y descargar documentos | ✅ ⚠️ | ✅ ⚠️ | ✅ ⚠️ | ✅ | ✅ ⚠️ | ✅ ⚠️ |
 | Enviar invitaciones de chat nuevas | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ |
 | Publicar en comunidad / acreditar experiencias | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ |
-| Comentar y dar "me gusta" en comunidad | ✅ ⚠️ | ✅ ⚠️ | ✅ ⚠️ | ✅ | ✅ ⚠️ | ✅ ⚠️ |
+| Comentar y dar "me gusta" en comunidad | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ (KAN-37, DEC-026) |
 | Perfil público visible con "Empresa Verificada" | ✅ ⚠️ | ✅ ⚠️ | ✅ ⚠️ | ✅ | ✅ ⚠️ | ✅ ⚠️ |
 
 ⚠️ = no debería poder según las decisiones de este dominio (HZ-28, HZ-46, HZ-60; DEC-016, DEC-019, DEC-026,
 DEC-027).
 
-Decidido: ver RN-EMP-07 (DEC-019, DEC-026, DEC-029, DEC-064).
+Decidido: ver RN-EMP-07 (DEC-019, DEC-026, DEC-029, DEC-064). Las filas de candidatos y comunidad ya siguen
+RN-EMP-07 (KAN-37); el resto de la comunidad se define después (DEC-058).
 
 ### 1.5 Dónde aparece una empresa y sus vacantes
 
 | Superficie | ¿Filtra empresa aprobada? |
 |---|---|
 | `/vacantes`, `/inicio`, `/tv`, `/api/vacantes`, cifras de la portada | ✅ Sí (y vacante ABIERTA y vigente) |
-| Recomendaciones del estudiante | ❌ No (ni fecha, HZ-50) |
-| Perfil público y su vacante destacada (`/e/…`, `/v/…`, QR) | ❌ No (HZ-30, HZ-46, HZ-47) |
+| Recomendaciones del estudiante | ✅ Sí, el mismo filtro que el catálogo (`filtroVacanteVisibleParaEstudiantes`; HZ-50) |
+| Perfil público y su vacante destacada (`/e/…`, `/v/…`, QR) | ✅ El perfil solo se muestra si la empresa está aprobada y activa (RN-GEN-05); la vacante del enlace muestra «Postular» solo si recibe postulaciones y, si no, «Esta vacante ya no recibe postulaciones» (RN-VAC-04, HZ-47). Lo demás del perfil es de KAN-39 (HZ-30, HZ-46) |
 | Muro de comunidad (publicaciones, comentarios) | ❌ No |
 | Postular | ✅ Sí, en el servidor (`src/lib/vacanteEstatus.ts:23-29`) |
 
 ## 2. Reglas
 
 ### RN-EMP-01 · Solo una empresa aprobada puede publicar vacantes y decidir candidatos
-Decisión: 🟢 Aprobada (DEC-073) · Código: 🟠 Parcial (la parte base se cumple; la excepción de correcciones no existe, HZ-28; "Cerrar recepción" se retiró y "Cerrar vacante" exige empresa aprobada, KAN-50; editar y eliminar vacantes también, KAN-40)
-Evidencia: `src/actions/vacantes.ts:160-164`, `src/actions/postulaciones.ts:451,545`. Excepción decidida: en
-REQUIERE_CAMBIOS después de haber estado aprobada puede marcar EN_REVISION, rechazar y usar "Cerrar
-vacante" (DEC-033), pero no seleccionar (DEC-019); si reenvía su solicitud (PENDIENTE), solo ve (DEC-029).
+Decisión: 🟢 Aprobada (DEC-073) · Código: ✅ Cumple (KAN-37)
+Excepción decidida: en REQUIERE_CAMBIOS después de haber estado aprobada puede marcar EN_REVISION, rechazar y usar
+"Cerrar vacante" (DEC-033), pero no seleccionar (DEC-019); si reenvía su solicitud (PENDIENTE), solo ve (DEC-029).
+- **Una sola revisión (KAN-37):** `permisosEmpresa` en `src/lib/empresas/permisosEmpresa.ts`. La usan:
+  - las acciones de candidatos (`postulaciones.ts`, `seleccionarCandidato.ts`);
+  - «Cerrar vacante» y las demás acciones de vacantes (`vacantes.ts`): crear, reabrir, extender, editar y eliminar
+    siguen exigiendo empresa aprobada (KAN-40);
+  - el expediente y la dirección del CV (`accesoPostulacion.ts`);
+  - las pantallas de candidatos, el expediente y «Mis Vacantes».
+- **Pruebas:** `permisosEmpresa.test.ts`, `postulaciones.test.ts`, `vacantes.test.ts`, `seleccionarCandidato.test.ts`
+  y `estadosEmpresa.integration.test.ts` (contra PostgreSQL).
 
 ### RN-EMP-02 · El registro de empresa acepta correos de cualquier dominio
 Decisión: 🟢 Aprobada (DEC-005) · Código: ✅ Cumple (KAN-32)
@@ -148,14 +158,14 @@ Decisión: 🟢 Aprobada (DEC-028, DEC-070) · Código: ✅ Cumple (KAN-36)
 - La ayuda pública (`src/components/PublicHelpCenter.tsx`) enumera todos los requisitos (texto provisional).
 
 ### RN-EMP-04 · Las transiciones de estado siguen la matriz acordada
-Decisión: 🟢 Aprobada (DEC-016, DEC-019, DEC-020, DEC-022, DEC-023, DEC-026, DEC-028, DEC-047, DEC-063) · Código: ✅ Cumple en las transiciones (KAN-36). Los efectos sobre vacantes y candidatos de cada fila (pausar, congelar, cerrar) son de KAN-37, y el registro de qué admin aprobó, de KAN-47
+Decisión: 🟢 Aprobada (DEC-016, DEC-019, DEC-020, DEC-022, DEC-023, DEC-026, DEC-028, DEC-047, DEC-063, DEC-084) · Código: ✅ Cumple en las transiciones (KAN-36) y en sus efectos sobre vacantes y candidatos (KAN-37). El registro de qué admin aprobó es de KAN-47
 
 | Origen | Destino | Actor | Regla |
 |---|---|---|---|
 | `SIN_ENVIAR` / `REQUIERE_CAMBIOS` | `PENDIENTE` | Empresa | Perfil completo (RN-EMP-03, DEC-028) |
 | `PENDIENTE` | `APROBADA` | Admin | CSF validada y perfil completo (DEC-028); queda registrado quién aprobó |
 | `PENDIENTE` | `REQUIERE_CAMBIOS` | Admin, o automático al registrar una discrepancia de CSF | Motivo visible (RN-EMP-18) |
-| `PENDIENTE` | `RECHAZADA` | Admin | Motivo; definitivo salvo reapertura (RN-EMP-19) |
+| `PENDIENTE` | `RECHAZADA` | Admin | Motivo; definitivo salvo reapertura (RN-EMP-19). Solo si nunca fue aprobada (DEC-084) |
 | `APROBADA` | `REQUIERE_CAMBIOS` | Admin | Pausa vacantes; puede ver, marcar EN_REVISION, rechazar, usar "Cerrar vacante" (DEC-033) y chatear, no seleccionar (RN-EMP-07, RN-EMP-08) |
 | `APROBADA` / `REQUIERE_CAMBIOS` | `SUSPENDIDA` | Admin | Congela 30 días (RN-EMP-09). Desde REQUIERE_CAMBIOS, solo si ya había sido aprobada (DEC-047). Se guarda el estado de origen (DEC-063) |
 | `SUSPENDIDA` | Estado de origen (`APROBADA` o `REQUIERE_CAMBIOS`) | Admin | Levanta la suspensión; todo continúa (RN-EMP-10, DEC-063) |
@@ -163,7 +173,8 @@ Decisión: 🟢 Aprobada (DEC-016, DEC-019, DEC-020, DEC-022, DEC-023, DEC-026, 
 
 En PENDIENTE la empresa no edita (RN-EMP-13). Ninguna reactivación deja a la empresa en PENDIENTE.
 No hay más orígenes para rechazar ni suspender; para sacar a una empresa desde cualquier estado está
-Desactivar (DEC-011, DEC-047). La pantalla solo muestra los botones válidos (RN-ADM-03).
+Desactivar (DEC-011, DEC-047). A una empresa en revisión que ya fue aprobada no se la rechaza: se la regresa a
+correcciones y se la suspende, o se desactiva (DEC-084). La pantalla solo muestra los botones válidos (RN-ADM-03).
 - **Cómo quedó (KAN-36):** `TRANSICIONES_PERMITIDAS` tiene estas 11 transiciones y `accionesAdminEmpresa`
   decide las dos que dependen de la historia de la empresa, con `Empresa.primeraAprobacionAt` (ya fue
   aprobada) y `Empresa.estatusAntesDeSuspension` (de dónde viene la suspensión). Lo usan las acciones, la
@@ -184,7 +195,7 @@ Decisión: 🟢 Aprobada (DEC-073, D-05) · Código: ✅ Cumple (KAN-36)
 Decisión: 🟢 Aprobada (DEC-053: correo al momento y campana en su panel) · Código: ❌ No cumple (solo correo por cola, HZ-02; en la app solo el modal "¡Cuenta Verificada!" al aprobar; la empresa no tiene campana, HZ-72)
 
 ### RN-EMP-07 · Lo que una empresa no aprobada hace con sus candidatos depende de su estado
-Decisión: 🟢 Aprobada (correcciones: DEC-019 · pendiente: DEC-029 · suspendida: DEC-026 · rechazada: DEC-023 · "Cerrar vacante": DEC-033 · chat, comunidad y app: DEC-064) · Código: ❌ No cumple (hoy, en cualquier estado no aprobado, ve todo y no decide nada, HZ-28)
+Decisión: 🟢 Aprobada (correcciones: DEC-019 · pendiente: DEC-029 · suspendida: DEC-026 · rechazada: DEC-023, DEC-084 · "Cerrar vacante": DEC-033 · chat, comunidad y app: DEC-064) · Código: ✅ Cumple (KAN-37), salvo la columna del chat, que sigue en pausa (P-GEN-05)
 
 Solo tiene candidatos si alguna vez estuvo aprobada: crear o reabrir vacantes exige APROBADA
 (`vacantes.ts:160`, `:295`) y ningún estado regresa a SIN_ENVIAR (`TRANSICIONES_PERMITIDAS` en `transicionesEmpresa.ts`).
@@ -195,9 +206,19 @@ Solo tiene candidatos si alguna vez estuvo aprobada: crear o reabrir vacantes ex
 | REQUIERE_CAMBIOS (estuvo aprobada) | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ |
 | PENDIENTE (reenvió tras correcciones) | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | SUSPENDIDA | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ (solo lectura para ambos) |
-| RECHAZADA | Sus candidatos en proceso se cierran con mensaje neutro (DEC-023) | | | | | |
+| RECHAZADA | No tiene candidatos: solo se rechaza a una empresa que nunca fue aprobada (DEC-084) | | | | | |
 
-- **SUSPENDIDA:** además, no comenta ni da "me gusta" en comunidad.
+- **«Vista» (PM, 2026-11-19):** abrir el expediente marca la postulación como «Vista» donde la empresa puede marcar
+  «En revisión»: aprobada, y en correcciones si ya fue aprobada. En revisión, abrirlo no cambia nada.
+- **SUSPENDIDA:** además, no comenta ni da "me gusta" en comunidad (quitar un «me gusta» sí puede). No abre la
+  página de candidatos, el expediente ni el CV, tampoco escribiendo la dirección.
+- **El contacto del seleccionado** (RN-POS-15) lo sigue viendo en correcciones y en revisión: ya lo seleccionó y lo
+  contacta fuera de Joby. Suspendida, no.
+- **Cómo quedó (KAN-37):** `permisosEmpresa` (`src/lib/empresas/permisosEmpresa.ts`) dice qué puede hacer la empresa
+  según su estado y `primeraAprobacionAt`. Lo usan las acciones (candidatos, «Cerrar vacante», comentarios y
+  reacciones) y las pantallas (candidatos, expediente, modal de decisión, «Mis Vacantes», comunidad). El servidor
+  vuelve a revisar con la empresa bloqueada. Las acciones de candidatos son solo web: la app (`/api/v1`) no tiene
+  acciones de empresa.
 - **Sin haber sido aprobada** (SIN_ENVIAR, PENDIENTE o RECHAZADA sin historial): no tiene candidatos.
 - Estas restricciones aplican también al chat y a la comunidad, en la web y en la app (`/api/v1`)
   (DEC-064).
@@ -205,7 +226,7 @@ Solo tiene candidatos si alguna vez estuvo aprobada: crear o reabrir vacantes ex
   (2026-10-28): el chat se define al completar el MVP.
 
 ### RN-EMP-08 · Cuando una empresa deja de estar aprobada, sus vacantes dejan de recibir postulaciones y de mostrarse
-Decisión: 🟢 Aprobada (correcciones: DEC-019 · suspendida: DEC-026 · web y app: DEC-064) · Código: 🟠 Parcial (suspender pausa; correcciones no, HZ-29; la vacante destacada por enlace o QR se sigue mostrando, HZ-30)
+Decisión: 🟢 Aprobada (correcciones: DEC-019 · suspendida: DEC-026 · web y app: DEC-064) · Código: ✅ Cumple (KAN-37)
 - **Dado** una empresa APROBADA con vacantes ABIERTA
 - **Cuando** el admin la regresa a REQUIERE_CAMBIOS
 - **Entonces** sus vacantes ABIERTA pasan a PAUSADA
@@ -214,9 +235,13 @@ Decisión: 🟢 Aprobada (correcciones: DEC-019 · suspendida: DEC-026 · web y 
 - **Cuando** el admin la suspende (DEC-026)
 - **Entonces** sus vacantes ABIERTA pasan a PAUSADA
 - Aplica igual en la web y en la app (`/api/v1`) (DEC-064).
+- **Cómo quedó (KAN-37):** `pausarVacantesAbiertas` en `src/actions/adminEmpresas.ts`, en la misma transacción de
+  «Solicitar nuevos cambios» y de «Suspender», con la empresa y cada vacante bloqueadas. Una vacante pausada sale del
+  catálogo, de las recomendaciones y del enlace o QR, que dice «Esta vacante ya no recibe postulaciones» (RN-VAC-04).
+  Pruebas en `adminEmpresas.test.ts` y `estadosEmpresa.integration.test.ts`.
 
 ### RN-EMP-09 · Cuando una empresa deja de estar aprobada, sus postulantes reciben una respuesta
-Decisión: 🟢 Aprobada (DEC-019, DEC-023, DEC-026, DEC-031, DEC-033, DEC-071) · Código: ⬜ No existe (HZ-27)
+Decisión: 🟢 Aprobada (DEC-019, DEC-023, DEC-026, DEC-031, DEC-033, DEC-071, DEC-084) · Código: ✅ Cumple (KAN-37; la desactivación, KAN-45)
 - **Correcciones (DEC-019):** la empresa puede rechazar a sus candidatos o usar "Cerrar vacante"
   (DEC-033); los demás esperan con aviso neutro hasta que la reaprueben.
 - **Vacantes pausadas:** también vencen en su fecha límite y sus pendientes se cierran a los 30 días
@@ -226,8 +251,24 @@ Decisión: 🟢 Aprobada (DEC-019, DEC-023, DEC-026, DEC-031, DEC-033, DEC-071) 
   mensaje neutro y aviso. Cada suspensión cuenta su propio plazo de 30 días desde su fecha de inicio,
   que se guarda (DEC-026). Las vacantes que ya cerró con "Cerrar vacante" no tienen pendientes: se
   resolvieron en el momento (DEC-033).
-- **Rechazada (DEC-023) o desactivada (DEC-011):** sus candidatos en proceso pasan a RECHAZADA con
-  mensaje neutro y aviso, de inmediato.
+- **Rechazada:** no tiene candidatos, porque solo se rechaza a una empresa que nunca fue aprobada (DEC-084).
+- **Desactivada (DEC-011):** sus candidatos en proceso pasan a RECHAZADA con mensaje neutro y aviso (KAN-45). Manda
+  sobre la suspensión.
+- **Mensaje neutro de la suspensión (PM, 2026-11-19):** el mismo de la desactivación, «Esta vacante se cerró y tu
+  postulación ya no continuará. Gracias por tu interés; sigue explorando otras vacantes en Joby.», como «Aviso de
+  Joby», con aviso en la campana y correo. Nunca lleva el motivo del admin (texto provisional, fila 12).
+- **Cómo quedó (KAN-37):**
+  - **Fecha:** `Empresa.suspendidaAt` guarda el inicio al suspender y se borra al levantarla (migración
+    `kan37_suspension_empresa`; a las que ya estaban suspendidas se les cuenta desde la migración).
+  - **Cierre:** el trabajo `suspensionesVencidas` de la tarea diaria cierra las postulaciones en proceso de todas
+    sus vacantes sin concluir en la corrida del día 30 de Chetumal (DEC-061), con la causa `EMPRESA_SUSPENDIDA`, y lo
+    firma la escuela. Las vacantes siguen pausadas, sin concluir.
+  - **Si se levanta antes,** no se toca nada; si después, las cerradas siguen cerradas.
+  - **Plazos que coinciden:** si también vence el plazo de la fecha límite (RN-VAC-07), se cumple el primero que
+    corre.
+  - **Recordatorios:** la empresa suspendida no recibe los de candidatos sin respuesta: no puede verlos.
+  - **Pruebas:** `suspensionesVencidas.test.ts` y `estadosEmpresa.integration.test.ts` (el día 29 no, el 30 sí, y
+    levantarla antes).
 
 ### RN-EMP-10 · Levantar una suspensión regresa al estado de origen; reabrir un rechazo, a correcciones
 Decisión: 🟢 Aprobada (DEC-016, DEC-022, DEC-063) · Código: ✅ Cumple (KAN-36)
@@ -349,7 +390,7 @@ Decisión: 🟢 Aprobada (DEC-018; pantalla del admin: DEC-045) · Código: ✅ 
   paralelo, el correo tomado mientras tanto, el cambio por el admin y su cruce con una desactivación).
 
 ### RN-EMP-17 · El estudiante ve un aviso neutro cuando la empresa no puede avanzar su proceso
-Decisión: 🟢 Aprobada (correcciones: DEC-019 · en revisión tras correcciones: DEC-029 · suspendida: DEC-026 · web y app: DEC-064) · Código: ⬜ No existe (solo la etiqueta "Convocatoria pausada")
+Decisión: 🟢 Aprobada (correcciones: DEC-019 · en revisión tras correcciones: DEC-029 · suspendida: DEC-026 · web y app: DEC-064) · Código: ✅ Cumple (KAN-37)
 - **Dado** una postulación cuya vacante se pausó porque la empresa está en correcciones
 - **Entonces** el estudiante ve: "La empresa está actualizando su información con la UT. Por ahora la
   vacante no recibe postulaciones; tu postulación sigue activa."
@@ -358,6 +399,14 @@ Decisión: 🟢 Aprobada (correcciones: DEC-019 · en revisión tras correccione
   se cerrará y te avisaremos."
 - Nunca se muestra ni se envía al navegador el motivo que escribió el admin (HZ-04).
 - Aplica igual en la web y en la app (`/api/v1`) (DEC-064).
+- **Cómo quedó (KAN-37):**
+  - `avisoEstadoEmpresa` (`src/lib/empresas/permisosEmpresa.ts`) arma el aviso en el servidor para cada postulación
+    Enviada, Vista o En revisión.
+  - «Mis postulaciones» (`aTarjetaPostulacion`) y `GET /api/v1/postulaciones` mandan solo el texto, en
+    `avisoEmpresa`.
+  - No va a la campana ni al correo. Si la cuenta de la empresa está desactivada, manda la desactivación y no hay
+    aviso.
+  - Pruebas en `permisosEmpresa.test.ts`, `misPostulaciones.test.ts`, `PostulacionCard.test.tsx` y la ruta de la app.
 
 ### RN-EMP-18 · Una discrepancia en la CSF regresa la empresa a correcciones con motivo
 Decisión: 🟢 Aprobada (DEC-020) · Código: ✅ Cumple (KAN-36: `revisarConstanciaFiscal` con motivo, en una sola transacción)
@@ -367,13 +416,14 @@ Decisión: 🟢 Aprobada (DEC-020) · Código: ✅ Cumple (KAN-36: `revisarConst
 - **Y** el motivo queda en el historial de la empresa
 
 ### RN-EMP-19 · El rechazo no deja candidatos sin respuesta y la empresa sabe a quién acudir
-Decisión: 🟢 Aprobada (DEC-023) · Código: ❌ No cumple (rechazar no toca vacantes ni postulaciones; sin enlace de contacto)
-- **Dado** una empresa que se rechaza con candidatos en proceso (posible si antes estuvo aprobada)
-- **Entonces** sus postulaciones en proceso pasan a RECHAZADA con un mensaje neutro, con aviso al
-  estudiante (DEC-023)
-- La empresa rechazada no puede reenviar su solicitud; su panel enlaza al Centro de ayuda
-- El modal del admin no dice "veredicto final" sin aclarar que la escuela puede reabrirla (hecho en KAN-36;
-  lo demás de esta regla es de KAN-37)
+Decisión: 🟢 Aprobada (DEC-023, DEC-084) · Código: ✅ Cumple (KAN-36 y KAN-37)
+- **Solo se rechaza a una empresa que nunca fue aprobada (DEC-084):** así nunca tiene vacantes ni candidatos. A una
+  que ya fue aprobada se la regresa a correcciones y se la suspende, o se desactiva. «Rechazar» no aparece para ella
+  y el servidor dice qué hacer.
+- La empresa rechazada no puede reenviar su solicitud; su panel enlaza al Centro de ayuda (`/centro-de-ayuda`).
+- El modal del admin no dice "veredicto final" sin aclarar que la escuela puede reabrirla (KAN-36).
+- Pruebas en `transicionesEmpresa.test.ts`, `adminEmpresas.test.ts`, `RevisionWizardClient.test.tsx` y el panel de
+  la empresa (`inicio/page.test.tsx`).
 
 ## 3. Preguntas abiertas de este dominio
 

@@ -213,11 +213,17 @@ Decisión: 🟢 Aprobada (D-06, DEC-042) · Código: ✅ Cumple (KAN-42: `Archiv
   el estudiante o un admin).
 
 ### RN-POS-06 · Solo una empresa aprobada selecciona; en correcciones también marca EN_REVISION, rechaza y cierra
-Decisión: 🟢 Aprobada (DEC-019, DEC-029) · Código: 🟠 Hoy solo la empresa aprobada cambia estados; en correcciones no puede rechazar ni cerrar
+Decisión: 🟢 Aprobada (DEC-019, DEC-029) · Código: ✅ Cumple (KAN-37)
 - Seleccionar exige APROBADA.
-- En REQUIERE_CAMBIOS, después de haber estado aprobada: EN_REVISION, rechazar y "Cerrar vacante" (DEC-033).
+- En REQUIERE_CAMBIOS, después de haber estado aprobada: EN_REVISION, rechazar y "Cerrar vacante" (DEC-033). Abrir el
+  expediente la marca «Vista» (PM, 2026-11-19).
 - En PENDIENTE tras reenviar sus correcciones: solo ve (DEC-029).
 - Detalle por estado de la empresa en RN-EMP-07.
+- **Cómo quedó (KAN-37):** `permisosEmpresa` en `marcarPostulacionVistaAction`, `cambiarEstatusPostulacionAction`,
+  `seleccionarCandidatoService` y `cerrarVacanteAction`, antes y dentro de la transacción (con la empresa bloqueada).
+  En correcciones, el modal de decisión no ofrece «Seleccionar» y dice por qué. Pruebas en `postulaciones.test.ts`,
+  `seleccionarCandidato.test.ts`, `vacantes.test.ts`, `ModalCambiarEstatusCandidato.test.tsx` y
+  `estadosEmpresa.integration.test.ts`.
 
 ### RN-POS-07 · ACEPTADA, RECHAZADA y CANCELADA son estados finales
 Decisión: 🟢 Aprobada (DEC-073; regla "D09" de `ANALISIS_FLUJO_POSTULACION_CHAT_VACANTES.md`) · Código: ✅ Cumple
@@ -246,7 +252,7 @@ Decisión: 🟢 Aprobada (DEC-024, DEC-030, DEC-033) · Código: ✅ Cumple (KAN
 Decisión: 🟢 Aprobada (DEC-073) · Código: ✅ Cumple (KAN-41: sin reservas, los dos lados ven el mismo estado; HZ-33 resuelto)
 
 ### RN-POS-10 · Toda postulación termina con una respuesta para el estudiante
-Decisión: 🟢 Aprobada (empresa: DEC-019, DEC-023, DEC-026 · vacante cerrada o vencida: DEC-031, DEC-033 · retirada por la escuela: DEC-046) · Código: 🟠 Parcial (la vacante vencida ya se resuelve a los 30 días, KAN-28; "Cerrar vacante" responde al momento, KAN-50, y el retiro por la escuela también, KAN-46; falta empresa no aprobada, KAN-37; HZ-27)
+Decisión: 🟢 Aprobada (empresa: DEC-019, DEC-023, DEC-026 · vacante cerrada o vencida: DEC-031, DEC-033 · retirada por la escuela: DEC-046) · Código: ✅ Cumple (la vacante vencida se resuelve a los 30 días, KAN-28; "Cerrar vacante" responde al momento, KAN-50, y el retiro por la escuela también, KAN-46; la empresa suspendida, a los 30 días, KAN-37; una rechazada no tiene candidatos, DEC-084; HZ-27)
 Ningún evento (pausa, vencimiento, cierre, retiro por la escuela, suspensión de la empresa) deja una
 postulación "en proceso" sin plazo.
 
@@ -271,7 +277,7 @@ Decisión: 🟢 Aprobada (DEC-041, modifica D-06) · Código: ✅ Cumple en web 
 - El filtro se aplica en la consulta, así los conteos y "Cargar más" coinciden.
 
 ### RN-POS-15 · Al seleccionar, la empresa ve el correo y el teléfono del estudiante
-Decisión: 🟢 Aprobada (DEC-037) · Código: ✅ Cumple (KAN-41: `Estudiante.telefono`, `contactoSeleccionado.ts`, expediente y modal de postular; solo empresa aprobada hasta el ticket 12. KAN-42: aviso del modal por HZ-103)
+Decisión: 🟢 Aprobada (DEC-037) · Código: ✅ Cumple (KAN-41: `Estudiante.telefono`, `contactoSeleccionado.ts`, expediente y modal de postular. KAN-37: la ve la empresa que puede ver a sus candidatos, también en correcciones o en revisión; suspendida, no. KAN-42: aviso del modal por HZ-103)
 - **Dado** un candidato seleccionado
 - **Entonces** su expediente muestra a la empresa el correo de su cuenta y, si lo registró, su teléfono
 - Antes de seleccionar no los ve.

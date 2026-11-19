@@ -155,7 +155,7 @@ La campana de la empresa cuenta las postulaciones nuevas al abrirla (consulta al
 programada; RN-NOT-02, DEC-068).
 
 ### RN-NOT-09 · Una tarea diaria hace lo que ninguna persona dispara
-Decisión: 🟢 Aprobada (DEC-052, DEC-061, DEC-067) · Código: 🟠 Parcial (la tarea, su programación y sus primeros trabajos existen desde KAN-28; KAN-38 agregó los suyos; faltan los de KAN-34, KAN-37 y KAN-43)
+Decisión: 🟢 Aprobada (DEC-052, DEC-061, DEC-067) · Código: 🟠 Parcial (la tarea, su programación y sus primeros trabajos existen desde KAN-28; KAN-38 y KAN-37 agregaron los suyos; faltan los de KAN-34 y KAN-43)
 - Corre una vez al día y procesa todo lo pendiente.
 - Hace: purga de registros sin verificar (DEC-006), borrado de cuentas dadas de baja (DEC-010), borrado
   de CSF nunca enviadas (DEC-021), cierre de procesos de empresas suspendidas (DEC-026), vacantes

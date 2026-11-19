@@ -4,8 +4,9 @@ Creación, publicación, pausa, vencimiento, cierre y eliminación de vacantes.
 
 ## Resumen
 
-- Desde KAN-40, crear, reactivar, extender, editar, eliminar y cerrar exigen empresa `APROBADA`; pausar no
-  (RN-VAC-01). Los permisos de los demás estados son del ticket 12.
+- Desde KAN-40, crear, reactivar, extender, editar y eliminar exigen empresa `APROBADA`; pausar no (RN-VAC-01).
+  Desde KAN-37 «Cerrar vacante» lo puede usar también la empresa en correcciones que ya fue aprobada
+  (`permisosEmpresa`, RN-POS-06).
 - Desde KAN-50 la empresa tiene "Pausar" y "Cerrar vacante" (DEC-033). "Cerrar vacante" responde en el
   momento a todos los pendientes, también a los que siguen en su gracia (DEC-067); "Cerrar recepción" se
   retiró.
@@ -50,7 +51,7 @@ para bloquear las condiciones en el formulario (`vacanteEmpresa.ts`, RN-VAC-09).
 | `PAUSADA` → `ABIERTA` | Empresa aprobada | No concluida y fecha vigente | — |
 | `ABIERTA`/`PAUSADA` → `VENCIDA` | Automático: la tarea diaria cada noche (KAN-28) y al abrir la empresa `/empresa/vacantes` | Terminó el día de la fecha límite, hora de Chetumal (RN-VAC-04) | Ninguno |
 | `VENCIDA`/`ABIERTA`/`PAUSADA` → `ABIERTA` ("Extender convocatoria") | Empresa aprobada | No `CERRADA` ni concluida; fecha de mañana a 90 días | — |
-| → `CERRADA` + concluida ("Cerrar vacante") | Empresa aprobada (`cerrarVacanteAction`; los permisos por estado son del ticket 12) | Que no esté concluida; también una que se cerró con el antiguo "Cerrar recepción" | En la misma transacción, cada postulación Enviada, Vista o En revisión pasa a RECHAZADA, también las que siguen en su gracia, con mensaje, campana y correo en la cola (KAN-50). Sin `TrabajoCierre` |
+| → `CERRADA` + concluida ("Cerrar vacante") | Empresa aprobada, o en correcciones si ya fue aprobada (`cerrarVacanteAction` con `permisosEmpresa`, KAN-37) | Que no esté concluida; también una que se cerró con el antiguo "Cerrar recepción" | En la misma transacción, cada postulación Enviada, Vista o En revisión pasa a RECHAZADA, también las que siguen en su gracia, con mensaje, campana y correo en la cola (KAN-50). Sin `TrabajoCierre` |
 | → `CERRADA` + concluida (`CUPO_CUBIERTO`) | Automático | Las plazas confirmadas llegaban al total | ⚫ Retirado (DEC-024, DEC-025, KAN-41): ya no hay plazas. El trabajo de cierre por lotes sigue para la empresa desactivada y para los trabajos de cupo encolados antes |
 | `CERRADA` por cupo → reabierta | Automático | Un estudiante confirmado se daba de baja | ⚫ Retirado (DEC-024, KAN-41) |
 | → `CERRADA` + concluida (`RETIRADA_ESCUELA`, "Retirar vacante") | Admin (`retirarVacanteAction`, RN-VAC-12) | Que no esté concluida (PM, 2026-11-17) | Lo mismo que "Cerrar vacante", con el mensaje «La vacante ya no está disponible. Te invitamos a seguir postulando.»; la empresa recibe el motivo (KAN-46) |
@@ -136,7 +137,7 @@ Mensaje (provisional): «Solo las empresas verificadas pueden publicar | reactiv
 eliminar | cerrar vacantes.»
 
 ### RN-VAC-02 · Una vacante recibe postulaciones solo si está abierta, vigente y su empresa aprobada
-Decisión: 🟢 Aprobada (DEC-073) · Código: 🟠 Parcial (postular lo cumple, en la web y en la app, con pruebas desde KAN-40; fuera del catálogo se muestran vacantes de empresas no aprobadas, HZ-29, HZ-30, HZ-47, HZ-50, que resuelve KAN-37)
+Decisión: 🟢 Aprobada (DEC-073) · Código: 🟠 Parcial (postular lo cumple, en la web y en la app, con pruebas desde KAN-40; fuera del catálogo se mostraban vacantes de empresas no aprobadas: las recomendaciones y el enlace ya usan la misma regla (KAN-45, KAN-27) y las vacantes se pausan en correcciones (KAN-37); lo que falta del perfil público es de KAN-39, HZ-30)
 
 ### RN-VAC-03 · Las vacantes se ven sin cuenta, pero no se indexan en buscadores; postular exige sesión
 Decisión: 🟢 Aprobada (D-01, DEC-036, DEC-072) · Código: 🟠 Públicas y con sesión para postular; `/vacantes` y `/tv` llevan `noindex` (KAN-40); falta el perfil público de la empresa (KAN-39)
@@ -158,7 +159,7 @@ Es la forma de dejar de recibir postulaciones y seguir evaluando; se puede reabr
 pausada también vence en su fecha límite (RN-VAC-07).
 
 ### RN-VAC-06 · "Cerrar vacante" resuelve en el momento a todos los postulantes pendientes y les avisa
-Decisión: 🟢 Aprobada (DEC-033, DEC-067) · Código: ✅ Cumple (KAN-50: `cerrarVacanteAction` y `responderPendientesAlCerrar`; solo empresa aprobada hasta el ticket 12)
+Decisión: 🟢 Aprobada (DEC-033, DEC-067) · Código: ✅ Cumple (KAN-50: `cerrarVacanteAction` y `responderPendientesAlCerrar`; desde KAN-37 también la empresa en correcciones que ya fue aprobada)
 - **Dado** una vacante con postulaciones ENVIADA, VISTA o EN_REVISION
 - **Cuando** la empresa presiona "Cerrar vacante" y confirma
 - **Entonces** la vacante queda CERRADA y esas postulaciones pasan a RECHAZADA ("No seleccionada") en la
@@ -169,7 +170,7 @@ Decisión: 🟢 Aprobada (DEC-033, DEC-067) · Código: ✅ Cumple (KAN-50: `cer
 - "Cerrar recepción" se retira; CERRADA siempre significa que todos tienen respuesta.
 
 ### RN-VAC-07 · Los pendientes de una vacante vencida se cierran a los 30 días de su fecha límite
-Decisión: 🟢 Aprobada (DEC-031, DEC-071) · Código: ✅ Cumple (tarea diaria, KAN-28; lo de empresas suspendidas llega con RN-EMP-09, KAN-37)
+Decisión: 🟢 Aprobada (DEC-031, DEC-071) · Código: ✅ Cumple (tarea diaria, KAN-28; lo de empresas suspendidas, con RN-EMP-09, KAN-37)
 - **Dado** una vacante (abierta o pausada) cuya fecha límite pasó con postulaciones ENVIADA, VISTA o
   EN_REVISION
 - **Cuando** pasan 15 días y cuando faltan 3 para el día 30
