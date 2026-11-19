@@ -216,8 +216,9 @@ Solo tiene candidatos si alguna vez estuvo aprobada: crear o reabrir vacantes ex
   contacta fuera de Joby. Suspendida, no.
 - **Cómo quedó (KAN-37):** `permisosEmpresa` (`src/lib/empresas/permisosEmpresa.ts`) dice qué puede hacer la empresa
   según su estado y `primeraAprobacionAt`. Lo usan las acciones (candidatos, «Cerrar vacante», comentarios y
-  reacciones) y las pantallas (candidatos, expediente, modal de decisión, «Mis Vacantes», comunidad). El servidor
-  vuelve a revisar con la empresa bloqueada. Las acciones de candidatos son solo web: la app (`/api/v1`) no tiene
+  reacciones) y las pantallas (candidatos, expediente, modal de decisión, «Mis Vacantes», comunidad). En las
+  acciones de candidatos y en «Cerrar vacante» el servidor vuelve a revisar con la empresa bloqueada; comentarios y
+  reacciones revisan con la sesión. Tampoco se le anuncia una postulación nueva a una empresa que no puede verla. Las acciones de candidatos son solo web: la app (`/api/v1`) no tiene
   acciones de empresa.
 - **Sin haber sido aprobada** (SIN_ENVIAR, PENDIENTE o RECHAZADA sin historial): no tiene candidatos.
 - Estas restricciones aplican también al chat y a la comunidad, en la web y en la app (`/api/v1`)
@@ -248,7 +249,7 @@ Decisión: 🟢 Aprobada (DEC-019, DEC-023, DEC-026, DEC-031, DEC-033, DEC-071, 
   (DEC-031, RN-VAC-07), aunque la empresa esté en correcciones o en revisión (DEC-071).
 - **Suspendida (DEC-026):** todos sus candidatos en proceso, de cualquier vacante, quedan congelados con
   aviso neutro. Si la suspensión se levanta antes de 30 días, continúan; si no, pasan a RECHAZADA con
-  mensaje neutro y aviso. Cada suspensión cuenta su propio plazo de 30 días desde su fecha de inicio,
+  mensaje neutro y aviso, y sus vacantes se cierran (PM, 2026-11-19). Cada suspensión cuenta su propio plazo de 30 días desde su fecha de inicio,
   que se guarda (DEC-026). Las vacantes que ya cerró con "Cerrar vacante" no tienen pendientes: se
   resolvieron en el momento (DEC-033).
 - **Rechazada:** no tiene candidatos, porque solo se rechaza a una empresa que nunca fue aprobada (DEC-084).
@@ -260,13 +261,14 @@ Decisión: 🟢 Aprobada (DEC-019, DEC-023, DEC-026, DEC-031, DEC-033, DEC-071, 
 - **Cómo quedó (KAN-37):**
   - **Fecha:** `Empresa.suspendidaAt` guarda el inicio al suspender y se borra al levantarla (migración
     `kan37_suspension_empresa`; a las que ya estaban suspendidas se les cuenta desde la migración).
-  - **Cierre:** el trabajo `suspensionesVencidas` de la tarea diaria cierra las postulaciones en proceso de todas
-    sus vacantes sin concluir en la corrida del día 30 de Chetumal (DEC-061), con la causa `EMPRESA_SUSPENDIDA`, y lo
-    firma la escuela. Las vacantes siguen pausadas, sin concluir.
-  - **Si se levanta antes,** no se toca nada; si después, las cerradas siguen cerradas.
+  - **Cierre:** el trabajo `suspensionesVencidas` de la tarea diaria, en la corrida del día 30 de Chetumal (DEC-061),
+    cierra cada vacante sin concluir (CERRADA, causa `EMPRESA_SUSPENDIDA`) y en la misma transacción responde a sus
+    pendientes, como el retiro por la escuela; lo firma la escuela.
+  - **Si se levanta antes,** no se toca nada; si después, las vacantes y postulaciones cerradas siguen cerradas.
   - **Plazos que coinciden:** si también vence el plazo de la fecha límite (RN-VAC-07), se cumple el primero que
     corre.
   - **Recordatorios:** la empresa suspendida no recibe los de candidatos sin respuesta: no puede verlos.
+  - **Datos anteriores:** la migración pausa las vacantes que seguían abiertas en empresas no aprobadas (HZ-29).
   - **Pruebas:** `suspensionesVencidas.test.ts` y `estadosEmpresa.integration.test.ts` (el día 29 no, el 30 sí, y
     levantarla antes).
 
@@ -286,7 +288,7 @@ Decisión: 🟢 Aprobada (DEC-016, DEC-022, DEC-063) · Código: ✅ Cumple (KAN
   («Levantar la suspensión» o «Reabrir la solicitud», KAN-36). Una suspendida sin origen guardado (datos
   anteriores a KAN-36) vuelve a APROBADA, porque antes solo se suspendía desde ahí.
 - La suspensión no vence sola. Si se levanta después de los 30 días (RN-EMP-09), la empresa vuelve a
-  su estado de origen, pero las postulaciones ya cerradas siguen cerradas.
+  su estado de origen, pero las vacantes y postulaciones ya cerradas siguen cerradas.
 
 ### RN-EMP-11 · Una empresa aprobada puede editar sus datos públicos sin volver a revisión
 Decisión: 🟢 Aprobada (DEC-017, DEC-070) · Código: ✅ Cumple (KAN-38)
@@ -406,7 +408,10 @@ Decisión: 🟢 Aprobada (correcciones: DEC-019 · en revisión tras correccione
     `avisoEmpresa`.
   - No va a la campana ni al correo. Si la cuenta de la empresa está desactivada, manda la desactivación y no hay
     aviso.
-  - Pruebas en `permisosEmpresa.test.ts`, `misPostulaciones.test.ts`, `PostulacionCard.test.tsx` y la ruta de la app.
+  - La app lo trae en la lista y en el detalle (`/api/v1/postulaciones/[id]`). La tarjeta tampoco recibe la causa
+    del cierre (`motivoResolucion`), que delataría la suspensión.
+  - Pruebas en `permisosEmpresa.test.ts`, `misPostulaciones.test.ts`, `PostulacionCard.test.tsx` y las rutas de la
+    app.
 
 ### RN-EMP-18 · Una discrepancia en la CSF regresa la empresa a correcciones con motivo
 Decisión: 🟢 Aprobada (DEC-020) · Código: ✅ Cumple (KAN-36: `revisarConstanciaFiscal` con motivo, en una sola transacción)

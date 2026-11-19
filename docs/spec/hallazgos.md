@@ -963,8 +963,8 @@ cuando el PM lo pida (DEC-077).
 - **Resuelto en parte (2026-11-17, KAN-46):** el retiro por la escuela responde al momento con el mismo cierre
   (RN-VAC-12). Faltan las empresas no aprobadas (KAN-37).
 - **Resuelto (2026-11-19, KAN-37):** en correcciones la empresa rechaza y cierra; a los 30 días de suspensión la
-  tarea diaria cierra las postulaciones en proceso con mensaje neutro, campana y correo (RN-EMP-09); una rechazada
-  nunca tiene candidatos (DEC-084).
+  tarea diaria cierra sus vacantes y sus postulaciones en proceso con mensaje neutro, campana y correo (RN-EMP-09);
+  una rechazada nunca tiene candidatos (DEC-084).
 
 ### HZ-28 · Empresa suspendida o rechazada sigue viendo CVs y escribiendo por chat
 - **Severidad:** 🟠 Alto · **Verificado**

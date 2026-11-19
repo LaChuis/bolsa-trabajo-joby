@@ -56,9 +56,9 @@ Fuente: ticket KAN-37 (ticket 12 de `docs/spec/tickets.md`).
     y te avisaremos.».
 - **Suspensión de 30 días (RN-EMP-09, RN-ADM-04):**
   - al suspender se guarda la fecha;
-  - la tarea diaria, cumplidos 30 días de Chetumal, pasa las postulaciones en proceso de todas sus vacantes a «No
-    seleccionada», con el mensaje neutro, aviso en la campana y correo;
-  - si la suspensión se levanta antes, todo continúa; si se levanta después, las ya cerradas siguen cerradas;
+  - la tarea diaria, cumplidos 30 días de Chetumal, cierra sus vacantes y pasa sus postulaciones en proceso a «No
+    seleccionada», con el mensaje neutro, aviso en la campana y correo (las vacantes, PM 2026-11-19, en la revisión);
+  - si la suspensión se levanta antes, todo continúa; si se levanta después, lo ya cerrado sigue cerrado;
   - cada suspensión cuenta su propio plazo.
 - **Rechazo (RN-EMP-19, DEC-084):**
   - «Rechazar» solo aparece, y el servidor solo lo acepta, para una empresa que nunca fue aprobada;
@@ -86,8 +86,9 @@ Fuente: ticket KAN-37 (ticket 12 de `docs/spec/tickets.md`).
    - pedir cambios a una aprobada pausa sus vacantes;
    - suspender guarda la fecha y levantarla la borra;
    - rechazar exige que nunca haya sido aprobada.
-4. **Tarea diaria:** `suspensionesVencidas` cierra las postulaciones a los 30 días. El recordatorio de candidatos
-   sin respuesta no se manda a una empresa suspendida, que no puede verlos.
+4. **Tarea diaria:** `suspensionesVencidas` cierra las vacantes y sus postulaciones a los 30 días. A una empresa
+   suspendida no se le mandan el recordatorio de candidatos sin respuesta ni el aviso de postulación nueva: no puede
+   verlos.
 5. **Pantallas:**
    - candidatos, expediente y modal de decisión según la revisión;
    - «Mis Vacantes» con su aviso por estado;
@@ -95,7 +96,8 @@ Fuente: ticket KAN-37 (ticket 12 de `docs/spec/tickets.md`).
    - «Mis postulaciones» y `GET /api/v1/postulaciones` con el aviso;
    - Dashboard y ficha del admin.
 6. **Migración `kan37_suspension_empresa`:** `Empresa.suspendidaAt`. A las que ya están suspendidas se les cuenta
-   desde la migración, porque sus candidatos no habían visto el aviso.
+   desde la migración, porque sus candidatos no habían visto el aviso. Pausa las vacantes que seguían abiertas en
+   empresas no aprobadas.
 
 ## Out of scope
 

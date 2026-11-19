@@ -11,8 +11,11 @@ model Empresa {
 }
 ```
 
-La migración, en un solo `BEGIN … COMMIT`, agrega la columna y pone `suspendidaAt = NOW()` en las que ya están
-SUSPENDIDA.
+La migración, en un solo `BEGIN … COMMIT`:
+
+- agrega la columna y pone `suspendidaAt = NOW() AT TIME ZONE 'UTC'` en las que ya están SUSPENDIDA (la columna no
+  tiene zona y Prisma la lee como UTC);
+- pausa las vacantes que seguían abiertas en empresas no aprobadas (HZ-29, revisión).
 
 ## `src/lib/empresas/permisosEmpresa.ts` (sin dependencias)
 
@@ -27,8 +30,9 @@ SUSPENDIDA.
 - **`motivoSinPermiso(empresa, accion)`:** el error del servidor para cada caso (provisional).
 - **`avisoEstadoEmpresa({ estatusEmpresa, cuentaActiva, estatusPostulacion })`:** el aviso neutro de RN-EMP-17, o
   `null`. Solo si la postulación está en proceso y la cuenta de la empresa sigue activa (la desactivación manda).
-- **`avisoVacantesEmpresa(empresa)`:** título y texto del aviso de «Mis Vacantes» según el estado (provisional).
-- **`DIAS_CIERRE_SUSPENSION = 30`** y **`fechaCierreSuspension(suspendidaAt)`.**
+- **`avisoVacantesEmpresa(empresa, ahora)`:** título y texto del aviso de «Mis Vacantes» según el estado
+  (provisional); en la suspendida usa `plazoSuspension`.
+- **`DIAS_CIERRE_SUSPENSION = 30`** y **`plazoSuspension(suspendidaAt, ahora)`:** el texto del plazo según el día.
 
 ## Acciones
 
@@ -57,19 +61,22 @@ SUSPENDIDA.
 
 ## Tarea diaria
 
-- **`src/lib/tareaDiaria/suspensionesVencidas.ts`, `cerrarPostulacionesDeSuspendidas`:**
-  - **Lotes:** postulaciones en proceso de vacantes sin concluir, de empresas SUSPENDIDA con
-    `suspendidaAt < inicioDelDiaEnChetumal(hoy - 29)`.
+- **`src/lib/tareaDiaria/suspensionesVencidas.ts`, `cerrarVacantesDeSuspendidas`** (PM, 2026-11-19: al día 30 también
+  se cierran las vacantes):
+  - **Lotes:** vacantes sin concluir de empresas SUSPENDIDA con `suspendidaAt < inicioDelDiaEnChetumal(hoy - 29)`.
   - **Cada una, en su transacción:**
-    - `bloquearPostulacion` (Empresa → Vacante → Postulación);
-    - vuelve a revisar el estado, la fecha y la gracia;
-    - `resolverCandidaturaPorCierre` con la causa `EMPRESA_SUSPENDIDA`.
+    - `bloquearVacante` (Empresa → Vacante);
+    - vuelve a revisar el estado, la fecha y que no esté concluida;
+    - la deja CERRADA y concluida con la causa `EMPRESA_SUSPENDIDA`;
+    - `responderPendientesAlCerrar`, como el retiro por la escuela.
   - **Clave del correo:** `rechazo-empresa-suspendida:<id>:<versión>`.
   - **Orden:** va antes de `recordatoriosSinRespuesta`.
 - **`cierreVacante.ts`:**
   - `armarResolucionCierre` acepta la causa de la suspensión, con los textos de la desactivación;
   - el evento lo firma la escuela.
 - **`candidatosSinRespuesta.ts`:** el recordatorio se omite si la empresa está suspendida.
+- **`outboxProcessor.ts`:** el aviso de postulación nueva se omite si la empresa no puede ver a sus candidatos
+  (revisión).
 
 ## Pantallas
 

@@ -175,9 +175,10 @@ Decisión: 🟢 Aprobada (DEC-047, DEC-063, DEC-084) · Código: ✅ Cumple (KAN
 Decisión: 🟢 Aprobada (DEC-026; regla completa en RN-EMP-09) · Código: ✅ Cumple (KAN-37)
 Quedan congeladas con aviso; si la suspensión no se levanta en 30 días, el sistema las cierra con
 mensaje neutro. El admin no tiene que resolverlas a mano.
-- La tarea diaria (`suspensionesVencidas`) las cierra en la corrida del día 30 de Chetumal.
+- La tarea diaria (`suspensionesVencidas`) las cierra en la corrida del día 30 de Chetumal, junto con sus vacantes
+  (PM, 2026-11-19).
 - El modal de suspender dice que la empresa no verá a sus candidatos y lo de los 30 días; el de levantarla, que las
-  ya cerradas siguen cerradas (textos provisionales).
+  vacantes ya cerradas siguen cerradas (textos provisionales).
 - La tarjeta «Cuentas Suspendidas» del Dashboard dice «Sin candidatos y con vacantes pausadas» (HZ-54).
 
 ### RN-ADM-05 · La escuela puede desactivar cuentas de estudiantes y empresas

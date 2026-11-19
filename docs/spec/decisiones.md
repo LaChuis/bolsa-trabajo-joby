@@ -403,18 +403,21 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
   3. El congelamiento y el cierre aplican a todos sus candidatos en proceso, no solo a los de vacantes
      abiertas.
   4. (Con DEC-033 "Cerrar vacante" resuelve en el momento, así que ya no hay cierres en curso.)
-- **Implementada (KAN-37):** `Empresa.suspendidaAt` guarda el inicio; la tarea diaria (`suspensionesVencidas`) cierra
-  las postulaciones en proceso al día 30 de Chetumal con el mensaje neutro de la desactivación (PM, 2026-11-19),
-  aviso en la campana y correo. Las vacantes siguen pausadas, sin concluir.
   5. (Reservas de plaza: ya no aplica, DEC-024.)
   6. El chat queda de solo lectura para ambos.
   7. La empresa no puede comentar ni dar "me gusta" en comunidad.
   8. Cada suspensión cuenta su propio plazo de 30 días; hay que guardar su fecha de inicio.
 - **Requiere:** la tarea automática diaria (HZ-02).
+- **Precisión (PM, 2026-11-19):** al día 30 también se cierran sus vacantes, como al desactivarla: el mensaje «Esta
+  vacante se cerró…» es cierto y, si después se levanta la suspensión, la empresa no reabre una vacante cuyos
+  candidatos ya recibieron respuesta. Los candidatos reciben el mensaje neutro de la desactivación.
+- **Implementada (KAN-37):** `Empresa.suspendidaAt` guarda el inicio; la tarea diaria (`suspensionesVencidas`) cierra
+  en la corrida del día 30 de Chetumal cada vacante sin concluir (causa `EMPRESA_SUSPENDIDA`) y, en la misma
+  transacción, responde a sus pendientes con el mensaje neutro, aviso en la campana y correo.
 - **Aclaración (2026-10-20):** la suspensión no vence sola; dura hasta que el admin la levanta con
-  "Activar de Nuevo" o desactiva la cuenta. Los 30 días solo cierran los procesos de los estudiantes. Si
-  se levanta después del día 30, la empresa vuelve a APROBADA, pero las postulaciones ya cerradas siguen
-  cerradas.
+  "Activar de Nuevo" o desactiva la cuenta. Los 30 días solo cierran los procesos de los estudiantes (y, desde la
+  precisión de 2026-11-19, sus vacantes). Si se levanta después del día 30, la empresa vuelve a su estado de origen,
+  pero las postulaciones y vacantes ya cerradas siguen cerradas.
 - **Motivo:** suspender y desactivar tienen sentidos distintos; ningún estudiante espera más de 30 días.
 - **Alternativas descartadas:** cerrar todo de inmediato; que el admin elija cada vez.
 - **Reglas afectadas:** RN-EMP-07, RN-EMP-08, RN-EMP-09, RN-EMP-17, RN-ADM-04, RN-EMP-04, RN-POS-10. Corrige HZ-27 y HZ-28.
