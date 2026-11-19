@@ -129,7 +129,7 @@ describe("RN-EMP-05 la aprobada ve por qué se levantó su suspensión (DEC-022)
         expect(screen.getByText("Tu cuenta está suspendida")).toBeInTheDocument();
         expect(screen.queryByText(/Temporalmente/)).not.toBeInTheDocument();
         expect(screen.getByText(/no puedes ver a tus candidatos ni comentar/)).toBeInTheDocument();
-        expect(screen.getByText(/^Si la suspensión sigue el .+, ese día se cerrarán las postulaciones/)).toBeInTheDocument();
+        expect(screen.getByText(/^Si la suspensión sigue el .+, ese día se cerrarán tus vacantes/)).toBeInTheDocument();
     });
 
     it("RN-EMP-19 la rechazada no puede reenviar su solicitud y su panel enlaza al Centro de ayuda (DEC-023)", async () => {

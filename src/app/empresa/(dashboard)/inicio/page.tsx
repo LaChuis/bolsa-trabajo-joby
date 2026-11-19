@@ -245,7 +245,7 @@ export default async function EmpresaInicioPage() {
                         {/* HZ-54, RN-EMP-09 (DEC-026): la suspensión no vence sola. Textos provisionales (fila 12) */}
                         <h3 className="font-bold text-white text-lg">Tu cuenta está suspendida</h3>
                         <p className="text-sm text-gray-300 mt-1 leading-relaxed">
-                            La escuela suspendió tu cuenta. Puedes entrar y ver el motivo, pero tus vacantes están pausadas y no puedes ver a tus candidatos ni comentar o dar «me gusta» en la comunidad.
+                            La escuela suspendió tu cuenta. Puedes entrar y ver el motivo, pero tus vacantes no reciben postulaciones y no puedes ver a tus candidatos ni comentar o dar «me gusta» en la comunidad.
                         </p>
                         <p className="text-sm text-gray-300 mt-2 leading-relaxed">{plazoSuspension(empresa.suspendidaAt)}</p>
 

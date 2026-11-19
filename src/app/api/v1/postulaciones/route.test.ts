@@ -54,13 +54,17 @@ describe("GET /api/v1/postulaciones (RN-GEN-05)", () => {
 
 describe("GET /api/v1/postulaciones (RN-EMP-17)", () => {
     it("RN-EMP-17 la app recibe el mismo aviso neutro que la web, sin el motivo del admin (DEC-064)", async () => {
+        const conMotivo = (fila: ReturnType<typeof postulacion>) =>
+            ({ ...fila, vacante: { ...fila.vacante, empresa: { ...fila.vacante.empresa, motivo_rechazo: "Reporte de fraude" } } });
         mocks.postulaciones.mockResolvedValue([
             postulacion(1, EstadoCuenta.ACTIVA, EstatusEmpresa.REQUIERE_CAMBIOS, "ENVIADA"),
             postulacion(2, EstadoCuenta.ACTIVA, EstatusEmpresa.SUSPENDIDA, "VISTA"),
             postulacion(3, EstadoCuenta.ACTIVA, EstatusEmpresa.SUSPENDIDA, "RECHAZADA"),
             postulacion(4, EstadoCuenta.ACTIVA, EstatusEmpresa.APROBADA, "EN_REVISION"),
-        ]);
-        const { data } = await (await GET(new Request("http://localhost/api/v1/postulaciones"))).json();
+        ].map(conMotivo));
+        const cuerpo = await (await GET(new Request("http://localhost/api/v1/postulaciones"))).json();
+        const { data } = cuerpo;
+        expect(JSON.stringify(cuerpo)).not.toContain("Reporte de fraude");
         expect(data.map((p: { avisoEmpresa: string | null }) => p.avisoEmpresa)).toEqual([
             AVISO_EMPRESA_EN_CORRECCIONES, AVISO_EMPRESA_SUSPENDIDA, null, null,
         ]);

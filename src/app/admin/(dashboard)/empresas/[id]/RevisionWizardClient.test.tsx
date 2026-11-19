@@ -64,7 +64,7 @@ describe("RevisionWizardClient (RN-ADM-03, RN-EMP-03, RN-EMP-10, RN-EMP-18)", ()
         render(<RevisionWizardClient {...props({ estatus: "APROBADA", acciones: { ...nada, pedirCambiosAprobada: true, suspender: true } })} />);
         fireEvent.click(screen.getByRole("button", { name: /Suspender/ }));
         expect(screen.getByText(/no verá a sus candidatos/)).toBeInTheDocument();
-        expect(screen.getByText(/Si no levantas la suspensión en 30 días, las postulaciones en proceso se cerrarán/)).toBeInTheDocument();
+        expect(screen.getByText(/Si no levantas la suspensión en 30 días, sus vacantes se cerrarán/)).toBeInTheDocument();
     });
 
     it("RN-EMP-13 en revisión sin constancia que revisar, la ficha indica usar «Prevenir / Regresar»", () => {

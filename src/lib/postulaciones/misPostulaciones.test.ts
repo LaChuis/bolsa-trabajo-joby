@@ -103,6 +103,10 @@ describe("lo que recibe cada tarjeta (RN-POS-12, RN-POS-05)", () => {
         expect(tarjeta).not.toHaveProperty("perfil_snapshot");
         expect(tarjeta).not.toHaveProperty("cvArchivoId");
         expect(tarjeta).not.toHaveProperty("eventos");
+        // La causa del cierre no viaja; solo si se canceló con la cuenta (RN-POS-03)
+        expect(tarjeta).not.toHaveProperty("motivoResolucion");
+        expect(tarjeta.canceladaConLaCuenta).toBe(false);
+        expect(aTarjetaPostulacion(leida({ estatus: EstatusPostulacion.CANCELADA, motivoResolucion: "BAJA_ESTUDIANTE" })).canceladaConLaCuenta).toBe(true);
         expect(tarjeta.vacante.empresa).toEqual({ id: 4, nombre_comercial: "Acme", logo_url: "/logo.png", disponible: true });
         expect(tarjeta.envio).toEqual({ bio: "Mi bio", habilidades: ["React"], idiomas: ["Inglés"], urlCV: "/api/cv/postulacion/hash-10" });
         expect(tarjeta.mensaje?.etiqueta).toBe(ETIQUETA_MENSAJE_EMPRESA);

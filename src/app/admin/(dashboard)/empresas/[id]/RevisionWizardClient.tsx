@@ -616,7 +616,7 @@ export default function RevisionWizardClient({ empresa, enlaces, constanciaFisca
                         <h2 className="text-xl font-black text-center text-gray-900 mb-2 relative z-10">Suspender Empresa</h2>
                         <p className="text-gray-500 text-sm text-center mb-6 relative z-10">
                             La empresa podrá entrar y ver el motivo, pero sus vacantes abiertas se pausan y no verá a sus candidatos.
-                            Si no levantas la suspensión en 30 días, las postulaciones en proceso se cerrarán con un aviso a cada candidato.
+                            Si no levantas la suspensión en 30 días, sus vacantes se cerrarán y cada candidato en proceso recibirá un aviso.
                             Al levantarla volverá a «{ETIQUETA_ESTADO[empresa.estatus_verificacion] ?? empresa.estatus_verificacion}».
                         </p>
                         
@@ -680,8 +680,8 @@ export default function RevisionWizardClient({ empresa, enlaces, constanciaFisca
                             {empresa.estatus_verificacion === "RECHAZADA"
                                 ? "La empresa pasa a «Requiere cambios»: verá el motivo y deberá subir una constancia fiscal nueva antes de reenviar su solicitud."
                                 : acciones.reactivarHacia === "APROBADA"
-                                    ? "La empresa vuelve a «Aprobada» sin pedir otra constancia fiscal. Sus vacantes siguen pausadas: la empresa las reabre. Las postulaciones que Joby ya cerró por la suspensión siguen cerradas."
-                                    : "La empresa vuelve a «Requiere cambios» para terminar sus correcciones y reenviar su solicitud. Las postulaciones que Joby ya cerró por la suspensión siguen cerradas."}
+                                    ? "La empresa vuelve a «Aprobada» sin pedir otra constancia fiscal. Sus vacantes siguen pausadas: la empresa las reabre. Las vacantes que Joby ya cerró por la suspensión siguen cerradas."
+                                    : "La empresa vuelve a «Requiere cambios» para terminar sus correcciones y reenviar su solicitud. Las vacantes que Joby ya cerró por la suspensión siguen cerradas."}
                             {" "}Escribe el motivo: la empresa lo verá en su panel.
                         </p>
 

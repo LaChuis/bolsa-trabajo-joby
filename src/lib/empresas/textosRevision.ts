@@ -37,7 +37,7 @@ export function avisoSuspension(motivo: string): AvisoRevision {
         historial: { asunto: "Cuenta suspendida", tipo: "SUSPENSION" },
         correo: {
             asunto: "AVISO IMPORTANTE: Cuenta suspendida", titulo: "Tu cuenta fue suspendida", tipoColor: "DANGER",
-            mensaje: `La escuela suspendió tu cuenta por el siguiente motivo:\n\n"${motivo}"\n\nTus vacantes abiertas se pausaron y no reciben postulaciones, y mientras tanto no puedes ver a tus candidatos. Si la suspensión no se levanta en 30 días, sus postulaciones en proceso se cerrarán y Joby avisará a cada candidato. ${DUDAS}`,
+            mensaje: `La escuela suspendió tu cuenta por el siguiente motivo:\n\n"${motivo}"\n\nTus vacantes abiertas se pausaron y no reciben postulaciones, y mientras tanto no puedes ver a tus candidatos. Si la suspensión no se levanta en 30 días, tus vacantes se cerrarán y Joby avisará a cada candidato en proceso. ${DUDAS}`,
         },
     };
 }

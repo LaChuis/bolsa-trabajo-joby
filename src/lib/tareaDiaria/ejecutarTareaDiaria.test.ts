@@ -14,7 +14,7 @@ vi.mock("./cuentasProgramadas", () => ({ borrarCuentasProgramadas: mocks.cuentas
 vi.mock("./vacantesVencidas", () => ({ vencerVacantes: mocks.vencidas }));
 vi.mock("./constanciasSinEnviar", () => ({ borrarConstanciasSinEnviar: mocks.constancias }));
 vi.mock("./cambiosCorreoVencidos", () => ({ borrarCambiosCorreoVencidos: mocks.cambiosCorreo }));
-vi.mock("./suspensionesVencidas", () => ({ cerrarPostulacionesDeSuspendidas: mocks.suspensiones }));
+vi.mock("./suspensionesVencidas", () => ({ cerrarVacantesDeSuspendidas: mocks.suspensiones }));
 vi.mock("./colas", () => ({
     procesarCierresPorLotes: mocks.cierresLotes, reintentarCorreos: mocks.correos,
 }));

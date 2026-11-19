@@ -28,7 +28,6 @@ import {
     reactivarPostulacionAction,
 } from "@/actions/postulaciones";
 import { toast } from "sonner";
-import { canceladaConLaCuenta } from "@/lib/reglasPostulacion";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
@@ -133,7 +132,7 @@ export default function PostulacionCard({ postulacion, index = 0 }: PostulacionC
 
     // RN-POS-03: lo que se canceló con la baja o la desactivación de la cuenta ya no se reactiva
     const bloqueadoPorEstatus = (estatus !== EstatusPostulacion.ENVIADA && estatus !== EstatusPostulacion.CANCELADA) ||
-        canceladaConLaCuenta({ estatus, motivoResolucion: postulacion.motivoResolucion ?? null });
+        postulacion.canceladaConLaCuenta;
     const bloqueado = bloqueadoPorEstatus || timerExpirado;
 
     const fechaLimiteMs = useMemo(() => {

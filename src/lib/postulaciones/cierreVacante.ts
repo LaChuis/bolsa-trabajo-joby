@@ -7,8 +7,9 @@ export { CAUSA_RETIRO_ESCUELA, MENSAJE_VACANTE_RETIRADA };
 
 /**
  * Responder a los candidatos pendientes cuando una vacante termina. Lo comparten:
- * - «Cerrar vacante» (RN-VAC-06, DEC-033, DEC-067) y el retiro por la escuela (RN-VAC-12, DEC-046):
- *   responden a todos en la misma transacción, también a los que siguen en sus 5 minutos de gracia;
+ * - «Cerrar vacante» (RN-VAC-06, DEC-033, DEC-067), el retiro por la escuela (RN-VAC-12, DEC-046) y el cierre a los
+ *   30 días de suspensión (RN-EMP-09): responden a todos en la misma transacción, también a los que siguen en sus 5
+ *   minutos de gracia;
  * - el trabajo de cierre por lotes (`procesarLoteCierreVacante`): cupo cubierto y empresa desactivada, que
  *   esperan a que termine la gracia (RN-CTA-11).
  */
@@ -18,8 +19,9 @@ export const CAUSA_CIERRE_EMPRESA = "CANCELADA_EMPRESA";
 /** Causa de conclusión de las vacantes de una empresa que la escuela desactivó (RN-CTA-11, KAN-45). */
 export const CAUSA_EMPRESA_DESACTIVADA = "EMPRESA_DESACTIVADA";
 /**
- * Motivo de las postulaciones que se cierran porque la empresa lleva 30 días suspendida (RN-EMP-09, KAN-37). La
- * vacante no se concluye: sigue pausada y, si la escuela levanta la suspensión, la empresa puede reabrirla.
+ * Causa de conclusión de las vacantes de una empresa que lleva 30 días suspendida (RN-EMP-09, KAN-37; PM,
+ * 2026-11-19): se cierran y sus pendientes reciben «No seleccionada»; si la escuela levanta la suspensión después,
+ * siguen cerradas.
  */
 export const CAUSA_EMPRESA_SUSPENDIDA = "EMPRESA_SUSPENDIDA";
 /** Las causas en las que la postulación la cierra la escuela, no la empresa: el evento lo firma un admin. */
@@ -67,6 +69,9 @@ export function armarResolucionCierre(vacante: VacanteQueSeCierra): ResolucionCi
     if (vacante.causaConclusion === CAUSA_EMPRESA_DESACTIVADA) {
         return resolucionVacanteCerrada(vacante.titulo, CAUSA_EMPRESA_DESACTIVADA, "rechazo-empresa-desactivada");
     }
+    if (vacante.causaConclusion === CAUSA_EMPRESA_SUSPENDIDA) {
+        return resolucionVacanteCerrada(vacante.titulo, CAUSA_EMPRESA_SUSPENDIDA, "rechazo-empresa-suspendida");
+    }
     if (vacante.causaConclusion === CAUSA_CIERRE_EMPRESA) {
         return {
             motivo: CAUSA_CIERRE_EMPRESA,
@@ -106,11 +111,6 @@ function resolucionVacanteCerrada(titulo: string, motivo: string, prefijoOutbox:
         asunto: `Actualización: ${titulo}`,
         correo: `La vacante "${titulo}" se cerró y tu postulación ya no continuará.\n\nGracias por tu interés; sigue explorando otras vacantes en la Bolsa de Trabajo Joby.`,
     };
-}
-
-/** RN-EMP-09 (DEC-026): lo que reciben los candidatos de una empresa que lleva 30 días suspendida. */
-export function resolucionEmpresaSuspendida(vacante: { titulo: string }): ResolucionCierre {
-    return resolucionVacanteCerrada(vacante.titulo, CAUSA_EMPRESA_SUSPENDIDA, "rechazo-empresa-suspendida");
 }
 
 /** Lo que hace falta del estudiante para avisarle. */

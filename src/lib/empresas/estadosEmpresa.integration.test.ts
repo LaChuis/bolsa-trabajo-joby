@@ -41,7 +41,7 @@ vi.mock("next/headers", () => ({ cookies: vi.fn(async () => ({ get: () => undefi
 import { enviarCambioDesdeAprobada, reactivarEmpresa, suspenderEmpresa } from "@/actions/adminEmpresas";
 import { cambiarEstatusPostulacionAction } from "@/actions/postulaciones";
 import { cerrarVacanteAction } from "@/actions/vacantes";
-import { cerrarPostulacionesDeSuspendidas } from "@/lib/tareaDiaria/suspensionesVencidas";
+import { cerrarVacantesDeSuspendidas } from "@/lib/tareaDiaria/suspensionesVencidas";
 import { MENSAJE_VACANTE_CERRADA } from "@/lib/postulaciones/cierreVacante";
 import { fechaEnChetumal, sumarDias } from "@/lib/fechasChetumal";
 
@@ -167,7 +167,7 @@ describe.skipIf(!runtime.url)("estados de la empresa en PostgreSQL (RN-EMP-07, R
         expect((await db().postulacion.findUniqueOrThrow({ where: { id: postulacion.id } })).estatus).toBe("VISTA");
     });
 
-    it("RN-EMP-09 RN-ADM-04 a los 30 días de Chetumal la tarea diaria cierra las postulaciones en proceso; el día 29 no (DEC-026)", async () => {
+    it("RN-EMP-09 RN-ADM-04 a los 30 días de Chetumal la tarea diaria cierra sus vacantes y responde a sus candidatos; el día 29 no (DEC-026)", async () => {
         const cuenta = await crearEmpresa("APROBADA");
         const empresaId = cuenta.empresa!.id;
         const abierta = await crearVacante(empresaId, "ABIERTA");
@@ -182,10 +182,11 @@ describe.skipIf(!runtime.url)("estados de la empresa en PostgreSQL (RN-EMP-07, R
         expect((await db().vacante.findUniqueOrThrow({ where: { id: abierta.id } })).estatus).toBe("PAUSADA");
         const inicio = fechaEnChetumal(suspendida.suspendidaAt!);
 
-        expect(await cerrarPostulacionesDeSuspendidas({ hoy: sumarDias(inicio, 29), presupuesto })).toMatchObject({ procesados: 0 });
+        expect(await cerrarVacantesDeSuspendidas({ hoy: sumarDias(inicio, 29), presupuesto })).toMatchObject({ procesados: 0 });
         expect((await db().postulacion.findUniqueOrThrow({ where: { id: enviada.postulacion.id } })).estatus).toBe("ENVIADA");
 
-        expect(await cerrarPostulacionesDeSuspendidas({ hoy: sumarDias(inicio, 30), presupuesto })).toMatchObject({ procesados: 2, fallidos: 0 });
+        // Dos vacantes sin concluir: la que se pausó al suspender y la vencida
+        expect(await cerrarVacantesDeSuspendidas({ hoy: sumarDias(inicio, 30), presupuesto })).toMatchObject({ procesados: 2, fallidos: 0 });
         for (const { postulacion, estudiante } of [enviada, enRevision]) {
             expect(await db().postulacion.findUniqueOrThrow({ where: { id: postulacion.id } }))
                 .toMatchObject({ estatus: "RECHAZADA", motivoResolucion: "EMPRESA_SUSPENDIDA" });
@@ -197,17 +198,22 @@ describe.skipIf(!runtime.url)("estados de la empresa en PostgreSQL (RN-EMP-07, R
             expect(correos[0].mensaje).not.toContain("fraude");
         }
         expect((await db().postulacion.findUniqueOrThrow({ where: { id: seleccionada.postulacion.id } })).estatus).toBe("ACEPTADA");
-        // Las vacantes siguen pausadas, no concluidas: si la escuela levanta la suspensión, la empresa puede reabrirlas
-        expect(await db().vacante.findUniqueOrThrow({ where: { id: abierta.id } })).toMatchObject({ estatus: "PAUSADA", procesoConcluidoAt: null });
+        // PM, 2026-11-19: las vacantes se cierran y quedan concluidas; si la escuela levanta la suspensión, siguen cerradas
+        for (const { id } of [abierta, vencida]) {
+            const cerrada = await db().vacante.findUniqueOrThrow({ where: { id } });
+            expect(cerrada).toMatchObject({ estatus: "CERRADA", causaConclusion: "EMPRESA_SUSPENDIDA" });
+            expect(cerrada.procesoConcluidoAt).not.toBeNull();
+        }
 
         // Una segunda corrida no vuelve a cerrar ni a avisar
-        expect(await cerrarPostulacionesDeSuspendidas({ hoy: sumarDias(inicio, 31), presupuesto })).toMatchObject({ procesados: 0 });
+        expect(await cerrarVacantesDeSuspendidas({ hoy: sumarDias(inicio, 31), presupuesto })).toMatchObject({ procesados: 0 });
         expect(await db().outboxEvento.count({ where: { destinatarioEmail: enviada.estudiante.correo } })).toBe(1);
 
         // Levantarla después del día 30: vuelve a aprobada, pero las cerradas siguen cerradas
         expect(await comoAdmin(() => reactivarEmpresa(empresaId, "Se aclaró el reporte"))).toEqual({ success: true });
         expect(await db().empresa.findUniqueOrThrow({ where: { id: empresaId } })).toMatchObject({ estatus_verificacion: "APROBADA", suspendidaAt: null });
         expect((await db().postulacion.findUniqueOrThrow({ where: { id: enviada.postulacion.id } })).estatus).toBe("RECHAZADA");
+        expect((await db().vacante.findUniqueOrThrow({ where: { id: abierta.id } })).estatus).toBe("CERRADA");
     });
 
     it("RN-EMP-10 si la escuela levanta la suspensión antes de los 30 días, todo continúa", async () => {
@@ -220,12 +226,12 @@ describe.skipIf(!runtime.url)("estados de la empresa en PostgreSQL (RN-EMP-07, R
         const inicio = fechaEnChetumal((await db().empresa.findUniqueOrThrow({ where: { id: empresaId } })).suspendidaAt!);
         expect(await comoAdmin(() => reactivarEmpresa(empresaId, "Se aclaró"))).toEqual({ success: true });
 
-        expect(await cerrarPostulacionesDeSuspendidas({ hoy: sumarDias(inicio, 45), presupuesto })).toMatchObject({ procesados: 0 });
+        expect(await cerrarVacantesDeSuspendidas({ hoy: sumarDias(inicio, 45), presupuesto })).toMatchObject({ procesados: 0 });
         expect((await db().postulacion.findUniqueOrThrow({ where: { id: postulacion.id } })).estatus).toBe("VISTA");
 
         // Una suspensión nueva cuenta su propio plazo desde hoy
         expect(await comoAdmin(() => suspenderEmpresa(empresaId, "Otra vez"))).toEqual({ success: true });
         const nueva = fechaEnChetumal((await db().empresa.findUniqueOrThrow({ where: { id: empresaId } })).suspendidaAt!);
-        expect(await cerrarPostulacionesDeSuspendidas({ hoy: sumarDias(nueva, 29), presupuesto })).toMatchObject({ procesados: 0 });
+        expect(await cerrarVacantesDeSuspendidas({ hoy: sumarDias(nueva, 29), presupuesto })).toMatchObject({ procesados: 0 });
     });
 });

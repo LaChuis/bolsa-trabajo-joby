@@ -111,20 +111,23 @@ export function avisoEstadoEmpresa(caso: {
  */
 export function plazoSuspension(suspendidaAt: Date | null, ahora: Date = new Date()): string {
     if (!suspendidaAt) {
-        return `Si la suspensión no se levanta en ${DIAS_CIERRE_SUSPENSION} días, las postulaciones en proceso de tus vacantes se cerrarán y Joby avisará a cada candidato.`;
+        return `Si la suspensión no se levanta en ${DIAS_CIERRE_SUSPENSION} días, tus vacantes se cerrarán y Joby avisará a cada candidato en proceso.`;
     }
     const inicio = fechaEnChetumal(suspendidaAt);
     if (plazoCumplido(inicio, DIAS_CIERRE_SUSPENSION, fechaEnChetumal(ahora))) {
-        return `La suspensión cumplió ${DIAS_CIERRE_SUSPENSION} días: las postulaciones que estaban en proceso se cierran y Joby avisa a cada candidato.`;
+        return `La suspensión cumplió ${DIAS_CIERRE_SUSPENSION} días: tus vacantes se cierran y Joby avisa a cada candidato en proceso.`;
     }
     const cierre = formatearFechaCalendario(sumarDias(inicio, DIAS_CIERRE_SUSPENSION));
-    return `Si la suspensión sigue el ${cierre}, ese día se cerrarán las postulaciones en proceso de tus vacantes y Joby avisará a cada candidato.`;
+    return `Si la suspensión sigue el ${cierre}, ese día se cerrarán tus vacantes y Joby avisará a cada candidato en proceso.`;
 }
 
 export type AvisoVacantes = { titulo: string; texto: string };
 
 /** HZ-54: el aviso de «Mis Vacantes» dice lo que pasa en cada estado. Textos provisionales (fila 12). */
-export function avisoVacantesEmpresa(empresa: EmpresaParaPermisos): AvisoVacantes | null {
+export function avisoVacantesEmpresa(
+    empresa: EmpresaParaPermisos & { suspendidaAt?: Date | null },
+    ahora: Date = new Date(),
+): AvisoVacantes | null {
     const conHistorial = yaFueAprobada(empresa);
     switch (empresa.estatus_verificacion) {
         case "APROBADA":
@@ -140,7 +143,7 @@ export function avisoVacantesEmpresa(empresa: EmpresaParaPermisos): AvisoVacante
                 ? { titulo: "Tus vacantes están pausadas", texto: "La escuela te pidió correcciones. Mientras tanto puedes marcar candidatos «En revisión», rechazarlos o cerrar una vacante, pero no seleccionar. Cuando la escuela apruebe tu cuenta, podrás reabrir tus vacantes." }
                 : { titulo: "Aún no puedes publicar vacantes", texto: "La escuela te pidió correcciones. Podrás publicar vacantes cuando las hagas y la escuela apruebe tu cuenta." };
         case "SUSPENDIDA":
-            return { titulo: "Tu cuenta está suspendida", texto: `Tus vacantes están pausadas y no puedes ver a tus candidatos. Si la suspensión no se levanta en ${DIAS_CIERRE_SUSPENSION} días, sus postulaciones en proceso se cerrarán y Joby avisará a cada candidato.` };
+            return { titulo: "Tu cuenta está suspendida", texto: `Tus vacantes no reciben postulaciones y no puedes ver a tus candidatos. ${plazoSuspension(empresa.suspendidaAt ?? null, ahora)}` };
         case "RECHAZADA":
             return { titulo: "Tu solicitud fue rechazada", texto: "No puedes publicar vacantes. Si tienes dudas, escríbenos desde el Centro de ayuda." };
     }

@@ -9,10 +9,11 @@ vi.mock("@/lib/prisma", () => ({
 vi.mock("@/actions/postulaciones", () => ({ cancelarPostulacionAction: vi.fn() }));
 
 import { GET } from "./route";
+import { AVISO_EMPRESA_EN_CORRECCIONES, AVISO_EMPRESA_SUSPENDIDA } from "@/lib/empresas/permisosEmpresa";
 
-function postulacion(estadoCuenta: EstadoCuenta, estatus_verificacion: EstatusEmpresa = EstatusEmpresa.APROBADA) {
+function postulacion(estadoCuenta: EstadoCuenta, estatus_verificacion: EstatusEmpresa = EstatusEmpresa.APROBADA, estatus = "ACEPTADA") {
     return {
-        id: 10, estudianteId: 42, estatus: "ACEPTADA", editableHasta: new Date("2026-10-01T12:05:00Z"),
+        id: 10, estudianteId: 42, estatus, editableHasta: new Date("2026-10-01T12:05:00Z"),
         canceladaAt: null, resueltaAt: null, createdAt: new Date("2026-10-01T12:00:00Z"),
         vacante: {
             id: 3, titulo: "Practicas", descripcion: "Desc",
@@ -45,6 +46,25 @@ describe("GET /api/v1/postulaciones/[id] (RN-GEN-05)", () => {
             empresa: { id: 4, nombre_comercial: "Usuario no disponible", logo_url: null, disponible: false },
         });
         expect(cuerpo.data.estatus).toBe("ACEPTADA");
+    });
+
+    it("RN-EMP-17 el detalle trae el mismo aviso neutro que la web, sin el motivo del admin (DEC-064)", async () => {
+        const conMotivo = (estatus: EstatusEmpresa, estatusPostulacion: string) => {
+            const fila = postulacion(EstadoCuenta.ACTIVA, estatus, estatusPostulacion);
+            return { ...fila, vacante: { ...fila.vacante, empresa: { ...fila.vacante.empresa, motivo_rechazo: "Reporte de fraude" } } };
+        };
+        mocks.postulacion.mockResolvedValue(conMotivo(EstatusEmpresa.SUSPENDIDA, "EN_REVISION"));
+        let { cuerpo } = await detalle();
+        expect(cuerpo.data.avisoEmpresa).toBe(AVISO_EMPRESA_SUSPENDIDA);
+        expect(JSON.stringify(cuerpo)).not.toContain("Reporte de fraude");
+
+        mocks.postulacion.mockResolvedValue(conMotivo(EstatusEmpresa.REQUIERE_CAMBIOS, "VISTA"));
+        ({ cuerpo } = await detalle());
+        expect(cuerpo.data.avisoEmpresa).toBe(AVISO_EMPRESA_EN_CORRECCIONES);
+
+        mocks.postulacion.mockResolvedValue(conMotivo(EstatusEmpresa.SUSPENDIDA, "RECHAZADA"));
+        ({ cuerpo } = await detalle());
+        expect(cuerpo.data.avisoEmpresa).toBeNull();
     });
 
     it("RN-GEN-05 conserva el nombre y logo de una empresa que se muestra", async () => {

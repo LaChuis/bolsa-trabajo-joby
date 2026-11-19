@@ -82,6 +82,10 @@ describe("avisos de la empresa (HZ-54)", () => {
     it("HZ-54 «Mis Vacantes» dice lo que pasa en cada estado y ya no dice «siendo revisada» a la suspendida", () => {
         expect(avisoVacantesEmpresa(en("APROBADA"))).toBeNull();
         expect(avisoVacantesEmpresa(en("SUSPENDIDA"))?.texto).toMatch(/no puedes ver a tus candidatos. Si la suspensión no se levanta en 30 días/);
+        // B9 de la revisión: pasado el día 30, «Mis Vacantes» dice lo mismo que el panel
+        const suspendidaAt = new Date("2026-11-02T04:30:00.000Z");
+        expect(avisoVacantesEmpresa({ ...en("SUSPENDIDA"), suspendidaAt }, new Date("2026-12-02T15:00:00.000Z"))?.texto)
+            .toMatch(/La suspensión cumplió 30 días: tus vacantes se cierran/);
         expect(avisoVacantesEmpresa(en("REQUIERE_CAMBIOS"))?.texto).toMatch(/rechazarlos o cerrar una vacante, pero no seleccionar/);
         expect(avisoVacantesEmpresa(en("REQUIERE_CAMBIOS", null))?.texto).toMatch(/Podrás publicar vacantes/);
         expect(avisoVacantesEmpresa(en("PENDIENTE"))?.texto).toMatch(/solo puedes consultar a tus candidatos/);
@@ -95,8 +99,8 @@ describe("avisos de la empresa (HZ-54)", () => {
         // Suspendida el 1 de noviembre a las 23:30 de Chetumal (2 de noviembre en UTC)
         const suspendidaAt = new Date("2026-11-02T04:30:00.000Z");
         expect(plazoSuspension(suspendidaAt, new Date("2026-11-20T12:00:00.000Z"))).toBe(
-            "Si la suspensión sigue el 1 de diciembre de 2026, ese día se cerrarán las postulaciones en proceso de tus vacantes y Joby avisará a cada candidato.");
-        expect(plazoSuspension(suspendidaAt, new Date("2026-12-01T15:00:00.000Z"))).toBe("La suspensión cumplió 30 días: las postulaciones que estaban en proceso se cierran y Joby avisa a cada candidato.");
+            "Si la suspensión sigue el 1 de diciembre de 2026, ese día se cerrarán tus vacantes y Joby avisará a cada candidato en proceso.");
+        expect(plazoSuspension(suspendidaAt, new Date("2026-12-01T15:00:00.000Z"))).toBe("La suspensión cumplió 30 días: tus vacantes se cierran y Joby avisa a cada candidato en proceso.");
         expect(plazoSuspension(null)).toMatch(/^Si la suspensión no se levanta en 30 días/);
     });
 });

@@ -88,7 +88,7 @@ describe("VacantesClient", () => {
     it("HZ-54 el aviso de la suspendida ya no dice que su cuenta está en revisión y oculta «Candidatos» (RN-EMP-07)", () => {
         render(<VacantesClient {...props} {...segunEstado(EstatusEmpresa.SUSPENDIDA, YA_APROBADA)} />);
         expect(screen.getByText("Tu cuenta está suspendida")).toBeInTheDocument();
-        expect(screen.getByText(/no puedes ver a tus candidatos. Si la suspensión no se levanta en 30 días/)).toBeInTheDocument();
+        expect(screen.getByText(/no puedes ver a tus candidatos. Si la suspensión no se levanta en 30 días, tus vacantes se cerrarán/)).toBeInTheDocument();
         expect(screen.queryByText(/siendo revisada/)).not.toBeInTheDocument();
         expect(screen.queryByRole("link", { name: "Candidatos" })).not.toBeInTheDocument();
     });

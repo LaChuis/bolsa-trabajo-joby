@@ -1,7 +1,7 @@
 import { EstadoCuenta, EstatusPostulacion, type EstatusEmpresa, type Prisma } from "@prisma/client";
 import { SELECT_EMPRESA_HISTORIAL, empresaEnHistorial } from "@/lib/cuentas/empresaEnHistorial";
 import { urlCVPostulacion } from "@/lib/cv/archivoCV";
-import { DIAS_VISIBLES_ESTADO_TERMINAL } from "@/lib/reglasPostulacion";
+import { DIAS_VISIBLES_ESTADO_TERMINAL, canceladaConLaCuenta } from "@/lib/reglasPostulacion";
 import { getFiltroPostulacionDef, type FiltroPostulaciones } from "@/lib/vacanteEstatus";
 import { FILTRO_EVENTO_TARJETA, mensajeParaTarjeta } from "./mensajeTarjeta";
 import { leerSnapshotPerfil } from "./snapshot";
@@ -84,7 +84,8 @@ export function avisoEmpresaDePostulacion(
 
 /** Lo que recibe la tarjeta (un componente del navegador). */
 export function aTarjetaPostulacion(postulacion: PostulacionLeidaTarjeta) {
-    const { perfil_snapshot, cvArchivoId, solicitudesContacto, eventos, vacante, ...datos } = postulacion;
+    // La causa del cierre no viaja: delataría, por ejemplo, la suspensión de la empresa aunque el mensaje sea neutro
+    const { perfil_snapshot, cvArchivoId, solicitudesContacto, eventos, vacante, motivoResolucion, ...datos } = postulacion;
     // RN-GEN-05: una empresa que ya no se muestra aparece como «Usuario no disponible», sin logo, y su invitación de
     // chat ya no se anuncia
     const { id, nombre_comercial, logo_url, disponible } = empresaEnHistorial(vacante.empresa);
@@ -95,6 +96,8 @@ export function aTarjetaPostulacion(postulacion: PostulacionLeidaTarjeta) {
         tieneInvitacionChat: disponible && solicitudesContacto.length > 0,
         mensaje: mensajeParaTarjeta(eventos[0]),
         avisoEmpresa: avisoEmpresaDePostulacion(postulacion.estatus, vacante.empresa),
+        // RN-POS-03: lo cancelado con la baja o la desactivación de la cuenta ya no se reactiva
+        canceladaConLaCuenta: canceladaConLaCuenta({ estatus: postulacion.estatus, motivoResolucion }),
         envio: {
             bio: copia?.bio ?? null,
             habilidades: copia?.habilidades ?? [],

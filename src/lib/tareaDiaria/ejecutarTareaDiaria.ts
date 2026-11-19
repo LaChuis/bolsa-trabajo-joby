@@ -8,7 +8,7 @@ import { borrarConstanciasSinEnviar } from "./constanciasSinEnviar";
 import { crearPresupuesto, resultadoVacio, type ContextoTrabajo, type ResultadoTrabajo } from "./lotes";
 import { purgarRegistrosSinVerificar } from "./registrosSinVerificar";
 import { vencerVacantes } from "./vacantesVencidas";
-import { cerrarPostulacionesDeSuspendidas } from "./suspensionesVencidas";
+import { cerrarVacantesDeSuspendidas } from "./suspensionesVencidas";
 
 /** Tiempo total de la corrida, por debajo del límite de una función de Vercel. */
 export const TIEMPO_MAXIMO_MS = 50_000;
@@ -31,8 +31,8 @@ const TRABAJOS: ReadonlyArray<readonly [string, Trabajo]> = [
     ["cambiosCorreoVencidos", (contexto) => borrarCambiosCorreoVencidos(contexto)],
     ["vacantesVencidas", vencerVacantes],
     ["cierresPorLotes", procesarCierresPorLotes],
-    // KAN-37: las postulaciones de una empresa que lleva 30 días suspendida (RN-EMP-09)
-    ["suspensionesVencidas", cerrarPostulacionesDeSuspendidas],
+    // KAN-37: las vacantes y postulaciones de una empresa que lleva 30 días suspendida (RN-EMP-09)
+    ["suspensionesVencidas", cerrarVacantesDeSuspendidas],
     ["recordatoriosSinRespuesta", enviarRecordatoriosSinRespuesta],
     ["cierresSinRespuesta", cerrarPostulacionesSinRespuesta],
 ];
