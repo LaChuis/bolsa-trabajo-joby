@@ -141,7 +141,7 @@ const decisiones = [
         mensaje: 'El administrador ha revisado tu perfil y solicita realizar los siguientes cambios para poder aprobar tu cuenta:\n\n"Mensaje"\n\nPor favor, ingresa a tu panel para realizar las correcciones solicitadas.', historial: true },
     { nombre: "corregir aprobada", estado: "APROBADA", accion: () => enviarCambioDesdeAprobada(19, "Mensaje"), asunto: "Acción Requerida: Cambios en tu cuenta",
         titulo: "Necesitamos que actualices tu información", tipoColor: "WARNING",
-        mensaje: 'Tu cuenta verificada debe pasar nuevamente por revisión.\n\n"Mensaje"\n\nRealiza los ajustes solicitados y vuelve a enviar tu solicitud. Tu constancia fiscal sigue validada.', historial: true },
+        mensaje: 'Tu cuenta verificada debe pasar nuevamente por revisión.\n\n"Mensaje"\n\nRealiza los ajustes solicitados y vuelve a enviar tu solicitud. Tu constancia fiscal sigue validada, salvo que cambies tu RFC o tu razón social: en ese caso tendrás que adjuntar una nueva.', historial: true },
     { nombre: "suspender", estado: "APROBADA", accion: () => suspenderEmpresa(19, "Motivo"), asunto: "AVISO IMPORTANTE: Cuenta suspendida",
         titulo: "Tu cuenta fue suspendida", tipoColor: "DANGER",
         mensaje: 'La escuela suspendió tu cuenta por el siguiente motivo:\n\n"Motivo"\n\nTus vacantes abiertas se pausaron y no reciben postulaciones. Si tienes dudas, comunícate con Vinculación de la UT Chetumal.', historial: true },

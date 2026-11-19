@@ -45,7 +45,7 @@ export function avisoDiscrepancia(motivo: string): AvisoRevision {
         historial: { asunto: "La constancia fiscal no coincide", tipo: "CORRECCION_DATOS" },
         correo: {
             asunto: "Acción requerida: tu constancia fiscal no coincide", titulo: "Tu constancia fiscal no coincide", tipoColor: "WARNING",
-            mensaje: `Al revisar tu Constancia de Situación Fiscal encontramos lo siguiente:\n\n"${motivo}"\n\nCorrige tus datos o adjunta una constancia nueva y vuelve a enviar tu solicitud.`,
+            mensaje: `Al revisar tu Constancia de Situación Fiscal encontramos lo siguiente:\n\n"${motivo}"\n\nCorrige tus datos si hace falta, adjunta una constancia nueva y vuelve a enviar tu solicitud.`,
         },
     };
 }
@@ -53,7 +53,7 @@ export function avisoDiscrepancia(motivo: string): AvisoRevision {
 export function avisoCambiosAprobada(motivo: string, pedirCsfNueva: boolean): AvisoRevision {
     const csf = pedirCsfNueva
         ? "Realiza los ajustes solicitados, adjunta una Constancia de Situación Fiscal nueva y vuelve a enviar tu solicitud."
-        : "Realiza los ajustes solicitados y vuelve a enviar tu solicitud. Tu constancia fiscal sigue validada.";
+        : "Realiza los ajustes solicitados y vuelve a enviar tu solicitud. Tu constancia fiscal sigue validada, salvo que cambies tu RFC o tu razón social: en ese caso tendrás que adjuntar una nueva.";
     return {
         historial: { asunto: "Acción Requerida: Cambios en tu cuenta aprobada", tipo: "CORRECCION_DATOS" },
         correo: {
@@ -87,7 +87,7 @@ export function avisoReactivacion(desde: "RECHAZADA" | "SUSPENDIDA", hacia: "APR
         historial: { asunto: "Se levantó la suspensión: termina tus correcciones", tipo: "AVISO_GENERAL" },
         correo: {
             asunto: "Se levantó la suspensión de tu cuenta - Joby", titulo: "Termina tus correcciones", tipoColor: "INFO",
-            mensaje: `${motivo}\n\nTu cuenta vuelve a correcciones. Termina de ajustar tu perfil y vuelve a enviar tu solicitud.`,
+            mensaje: `${motivo}\n\nTu cuenta vuelve a correcciones. Termina de ajustar tu perfil y vuelve a enviar tu solicitud. Si habías subido una constancia fiscal que aún no se revisaba, súbela de nuevo.`,
         },
     };
 }

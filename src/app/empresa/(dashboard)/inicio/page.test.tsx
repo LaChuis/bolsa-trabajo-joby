@@ -114,8 +114,14 @@ describe("RN-EMP-05 la aprobada ve por qué se levantó su suspensión (DEC-022)
         expect(screen.getByText("Se aclaró el reporte con la empresa.")).toBeInTheDocument();
     });
 
-    it("pasados 30 días, o si el último mensaje es otro, ya no lo muestra", async () => {
+    it("pasados 30 días ya no lo muestra", async () => {
         vi.mocked(prisma.empresa.findUnique).mockResolvedValue(conMensaje("Se levantó la suspensión", new Date(Date.now() - 31 * 86_400_000)));
+        render(await EmpresaInicioPage());
+        expect(screen.queryByText("La escuela levantó la suspensión de tu cuenta")).not.toBeInTheDocument();
+    });
+
+    it("si el último mensaje es otro, tampoco lo muestra", async () => {
+        vi.mocked(prisma.empresa.findUnique).mockResolvedValue(conMensaje("Acción Requerida: Cambios en tu cuenta aprobada", new Date()));
         render(await EmpresaInicioPage());
         expect(screen.queryByText("La escuela levantó la suspensión de tu cuenta")).not.toBeInTheDocument();
     });

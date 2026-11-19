@@ -85,7 +85,7 @@ export default async function EmpresaInicioPage() {
                     <div className="flex-1">
                         <h3 className="font-bold text-emerald-900 text-lg">La escuela levantó la suspensión de tu cuenta</h3>
                         <p className="text-sm text-emerald-800/80 mt-1 leading-relaxed whitespace-pre-wrap">{avisoSuspensionLevantada.mensaje}</p>
-                        <p className="text-sm text-emerald-800/80 mt-2">Tus vacantes siguen pausadas: reábrelas desde «Mis Vacantes» cuando quieras.</p>
+                        <p className="text-sm text-emerald-800/80 mt-2">Si tus vacantes quedaron pausadas, reábrelas desde «Mis Vacantes» cuando quieras.</p>
                     </div>
                 </div>
             )}

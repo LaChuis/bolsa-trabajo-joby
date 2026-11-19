@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation"
 import type { Prisma } from "@prisma/client"
 import { formatearInstante } from "@/lib/fechasChetumal"
 import type { AccionesAdminEmpresa } from "@/lib/transicionesEmpresa"
+import { MAX_CARACTERES_ASUNTO_REVISION, MAX_CARACTERES_MOTIVO_REVISION } from "@/lib/empresas/textosRevision"
 
 // Textos provisionales (fila 11 de «Detalles por definir»)
 const ETIQUETA_ESTADO: Record<string, string> = { APROBADA: "Aprobada", REQUIERE_CAMBIOS: "Requiere cambios" };
@@ -271,7 +272,7 @@ export default function RevisionWizardClient({ empresa, enlaces, constanciaFisca
                                </div>
                                <div>
                                    <p className="text-sm text-gray-400 mb-1">Ubicación Física</p>
-                                   <p className="font-semibold text-gray-800">{empresa.municipio}, {empresa.estado}</p>
+                                   <p className="font-semibold text-gray-800">{[empresa.municipio, empresa.estado].filter(Boolean).join(", ") || "Sin ubicación"}</p>
                                 </div>
                             </div>
 
@@ -305,9 +306,14 @@ export default function RevisionWizardClient({ empresa, enlaces, constanciaFisca
                                     <p className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
                                         Constancia revisada{constanciaFiscal.revisadaAt ? ` el ${formatearInstante(constanciaFiscal.revisadaAt, "numerica")}` : ""}. El archivo ya fue eliminado.
                                     </p>
+                                ) : empresa.estatus_verificacion === "PENDIENTE" ? (
+                                    // RN-EMP-13: en revisión la empresa no puede subirla; la salida es regresarla a correcciones
+                                    <p className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+                                        No hay una constancia para revisar y la empresa no puede subirla mientras está en revisión. Usa «Prevenir / Regresar» para pedírsela.
+                                    </p>
                                 ) : constanciaFiscal.resultado === "CORRECCION_REQUERIDA" ? (
                                     <p className="rounded-xl border border-orange-200 bg-orange-50 p-3 text-sm text-orange-800">
-                                        Se registró una discrepancia: la empresa está en correcciones con el motivo y debe subir una constancia nueva.
+                                        Se registró una discrepancia en la última constancia; la empresa debe subir una nueva antes de reenviar su solicitud.
                                     </p>
                                 ) : (
                                     <p className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">
@@ -531,6 +537,7 @@ export default function RevisionWizardClient({ empresa, enlaces, constanciaFisca
                             <div>
                                 <label className="text-xs font-bold text-gray-500 mb-1 block">Asunto del Correo</label>
                                 <input 
+                                    maxLength={MAX_CARACTERES_ASUNTO_REVISION}
                                     className="w-full p-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-orange-500/50 focus:border-orange-500 outline-none transition"
                                     placeholder="Ej. Revisión de Documentación Legal UTCH"
                                     value={asunto} onChange={(e)=>setAsunto(e.target.value)}
@@ -538,7 +545,7 @@ export default function RevisionWizardClient({ empresa, enlaces, constanciaFisca
                             </div>
                             <div>
                                 <label className="text-xs font-bold text-gray-500 mb-1 block">Cuerpo del Correo (Observaciones)</label>
-                                <textarea 
+                                <textarea maxLength={MAX_CARACTERES_MOTIVO_REVISION} 
                                     className="w-full p-4 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-orange-500/50 focus:border-orange-500 outline-none min-h-[120px] resize-none transition"
                                     placeholder="Estimado equipo de recursos humanos, hemos notado que su RFC no coincide con la Razón Social colocada..."
                                     value={mensaje} onChange={(e)=>setMensaje(e.target.value)}
@@ -573,7 +580,7 @@ export default function RevisionWizardClient({ empresa, enlaces, constanciaFisca
                         </p>
                         
                         <div className="mb-8 relative z-10">
-                            <textarea 
+                            <textarea maxLength={MAX_CARACTERES_MOTIVO_REVISION} 
                                 className="w-full p-4 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-red-500/50 focus:border-red-500 outline-none min-h-[120px] resize-none transition"
                                 placeholder="Motivo administrativo del rechazo..."
                                 value={mensaje} onChange={(e)=>setMensaje(e.target.value)}
@@ -607,7 +614,7 @@ export default function RevisionWizardClient({ empresa, enlaces, constanciaFisca
                         </p>
                         
                         <div className="mb-8 relative z-10">
-                            <textarea 
+                            <textarea maxLength={MAX_CARACTERES_MOTIVO_REVISION} 
                                 className="w-full p-4 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-red-500/50 focus:border-red-500 outline-none min-h-[120px] resize-none transition placeholder:text-gray-400"
                                 placeholder="Escribe el motivo detallado de la suspensión..."
                                 value={mensaje} onChange={(e)=>setMensaje(e.target.value)}
@@ -671,7 +678,7 @@ export default function RevisionWizardClient({ empresa, enlaces, constanciaFisca
                             {" "}Escribe el motivo: la empresa lo verá en su panel.
                         </p>
 
-                        <textarea
+                        <textarea maxLength={MAX_CARACTERES_MOTIVO_REVISION}
                             className="w-full p-4 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 outline-none min-h-[120px] resize-none transition relative z-10 mb-6"
                             placeholder="Motivo de la reactivación para la empresa..."
                             value={mensaje}
@@ -701,7 +708,7 @@ export default function RevisionWizardClient({ empresa, enlaces, constanciaFisca
                         <p className="text-gray-500 text-sm text-center mb-6">
                             Escribe qué no coincide. La empresa pasará a «Requiere cambios», verá este motivo en su panel y recibirá un correo.
                         </p>
-                        <textarea
+                        <textarea maxLength={MAX_CARACTERES_MOTIVO_REVISION}
                             aria-label="Qué no coincide"
                             className="w-full p-4 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-orange-500/50 focus:border-orange-500 outline-none min-h-[120px] resize-none transition mb-6"
                             placeholder="Ej. La razón social de la constancia no coincide con la registrada..."
@@ -733,7 +740,7 @@ export default function RevisionWizardClient({ empresa, enlaces, constanciaFisca
                             La empresa volverá a «Requiere cambios» y verá el motivo en su panel. Su constancia fiscal sigue validada, salvo que marques la casilla o cambie su RFC o su razón social.
                         </p>
 
-                        <textarea
+                        <textarea maxLength={MAX_CARACTERES_MOTIVO_REVISION}
                             className="w-full p-4 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500/50 focus:border-amber-500 outline-none min-h-[120px] resize-none transition relative z-10 mb-6"
                             placeholder="Motivo de los nuevos cambios..."
                             value={mensaje}

@@ -35,6 +35,9 @@ async function borrarConstancia(documento: { id: number; empresaId: number; arch
             data: { archivoBase64: null, archivoSubidoAt: null },
         });
         if (count !== 1) return false;
+        // Un envío de la solicitud que leyó la CSF antes de borrarla choca con la condición sobre `updatedAt`, así
+        // que la empresa no queda en revisión sin constancia
+        await tx.empresa.update({ where: { id: documento.empresaId }, data: { updatedAt: new Date() } });
         // DEC-050: las acciones automáticas también quedan en la bitácora, como «Sistema»
         await tx.bitacoraAdmin.create({
             data: {

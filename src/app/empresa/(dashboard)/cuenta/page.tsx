@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { Mail, UserCircle } from "lucide-react";
 import { getUsuarioAutenticado } from "@/lib/auth/requireUser";
-import { cambioCorreoEnCurso } from "@/lib/empresas/cambioCorreo";
+import { AVISO_CORREO_EN_REVISION, cambioCorreoEnCurso } from "@/lib/empresas/cambioCorreo";
 import CambioCorreoEmpresa from "./CambioCorreoEmpresa";
 
 export const dynamic = "force-dynamic";
@@ -40,16 +40,21 @@ export default async function CuentaEmpresaPage() {
                     </div>
                 </dl>
 
-                <CambioCorreoEmpresa
-                    correoActual={usuario.correo}
-                    contacto={{
-                        nombre: empresa.nombre,
-                        apellidoPaterno: empresa.apellidoPaterno,
-                        apellidoMaterno: empresa.apellidoMaterno ?? "",
-                        cargo: empresa.cargo_contacto,
-                    }}
-                    enCurso={enCurso ? { correoNuevo: enCurso.correoNuevo, vencido: enCurso.vencido, agotado: enCurso.agotado } : null}
-                />
+                {/* RN-EMP-13 (PM, 2026-11-19): en revisión el correo lo cambia la escuela */}
+                {empresa.estatus_verificacion === "PENDIENTE" ? (
+                    <p className="border-t border-gray-100 pt-6 text-sm text-gray-600">{AVISO_CORREO_EN_REVISION}</p>
+                ) : (
+                    <CambioCorreoEmpresa
+                        correoActual={usuario.correo}
+                        contacto={{
+                            nombre: empresa.nombre,
+                            apellidoPaterno: empresa.apellidoPaterno,
+                            apellidoMaterno: empresa.apellidoMaterno ?? "",
+                            cargo: empresa.cargo_contacto,
+                        }}
+                        enCurso={enCurso ? { correoNuevo: enCurso.correoNuevo, vencido: enCurso.vencido, agotado: enCurso.agotado } : null}
+                    />
+                )}
             </section>
         </div>
     );

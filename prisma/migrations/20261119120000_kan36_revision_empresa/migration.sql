@@ -22,4 +22,21 @@ WHERE e."id" = h."empresaId" AND e."primeraAprobacionAt" IS NULL;
 UPDATE "Empresa" SET "estatusAntesDeSuspension" = 'APROBADA'
 WHERE "estatus_verificacion" = 'SUSPENDIDA' AND "estatusAntesDeSuspension" IS NULL;
 
+-- Antes solo se suspendía a una aprobada, y crear vacantes exigía estar aprobada: también ya fueron aprobadas
+-- las que tienen una suspensión en su historial o alguna vacante.
+UPDATE "Empresa" e SET "primeraAprobacionAt" = e."updatedAt"
+WHERE e."primeraAprobacionAt" IS NULL AND (
+    EXISTS (SELECT 1 FROM "HistorialComunicacion" h WHERE h."empresaId" = e."id" AND h."tipo" = 'SUSPENSION')
+    OR EXISTS (SELECT 1 FROM "Vacante" v WHERE v."empresaId" = e."id")
+);
+
+-- RN-EMP-13, DEC-016: en revisión la empresa ya no sube su CSF. Las que quedaron en PENDIENTE sin una constancia
+-- que se pueda revisar (por la reactivación o la discrepancia anteriores) pasan a correcciones para subirla.
+UPDATE "Empresa" e SET "estatus_verificacion" = 'REQUIERE_CAMBIOS',
+    "motivo_rechazo" = 'Adjunta una Constancia de Situación Fiscal nueva y vuelve a enviar tu solicitud.'
+WHERE e."estatus_verificacion" = 'PENDIENTE' AND NOT EXISTS (
+    SELECT 1 FROM "DocumentoVerificacionEmpresa" d
+    WHERE d."empresaId" = e."id" AND (d."resultado" = 'VALIDADA' OR d."archivoBase64" IS NOT NULL)
+);
+
 COMMIT;

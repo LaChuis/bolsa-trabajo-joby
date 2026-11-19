@@ -54,6 +54,13 @@ describe("RevisionWizardClient (RN-ADM-03, RN-EMP-03, RN-EMP-10, RN-EMP-18)", ()
         expect(screen.getByText(/No hay acciones de revisión en este estado/)).toBeInTheDocument();
     });
 
+    it("RN-EMP-13 en revisión sin constancia que revisar, la ficha indica usar «Prevenir / Regresar»", () => {
+        render(<RevisionWizardClient {...props({ constanciaFiscal: { disponible: false, resultado: "CORRECCION_REQUERIDA", subidaAt: null, revisadaAt: null } })} />);
+        fireEvent.click(screen.getByRole("button", { name: /Docs Legales/ }));
+        expect(screen.getByText(/la empresa no puede subirla mientras está en revisión. Usa «Prevenir \/ Regresar» para pedírsela/)).toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: "Registrar discrepancia" })).not.toBeInTheDocument();
+    });
+
     it("RN-EMP-03 con algo pendiente, «Aprobar» está deshabilitado y dice qué falta", () => {
         render(<RevisionWizardClient {...props({ faltantesAprobar: ["Logo de la empresa", "Constancia fiscal validada"] })} />);
         expect(screen.getByRole("button", { name: /Aprobar/ })).toBeDisabled();

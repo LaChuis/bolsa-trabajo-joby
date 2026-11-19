@@ -76,6 +76,8 @@ describe.skipIf(!runtime.url)("cuenta de la empresa en PostgreSQL (RN-EMP-16, RN
         await db().bitacoraAdmin.deleteMany({ where: { accion: { in: ACCIONES } } });
         await db().bitacoraAdmin.deleteMany({ where: { motivo: { contains: PREFIJO } } });
         await db().contadorIntentos.deleteMany({ where: { clave: { startsWith: "cambio-correo:" } } });
+        // El historial apunta al admin sin borrado en cascada (la discrepancia de KAN-36 crea uno)
+        await db().historialComunicacion.deleteMany({ where: { empresa: { usuario: { correo: { contains: PREFIJO } } } } });
         await db().user.deleteMany({ where: { correo: { contains: PREFIJO } } });
     }
 

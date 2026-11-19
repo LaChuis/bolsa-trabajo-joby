@@ -47,14 +47,14 @@ async function actualizarEmpresa(tx: Prisma.TransactionClient, empresa: Empresa,
 }
 
 /** RN-EMP-05: el motivo (y el asunto) los valida el servidor, no solo la pantalla. */
-function validarTexto(texto: unknown, vacio: string, max: number): string {
+function validarTexto(texto: unknown, vacio: string, max: number, campo: string): string {
     const limpio = typeof texto === "string" ? texto.trim() : "";
     if (!limpio) throw new ErrorProcesoSeleccion(vacio);
-    if (limpio.length > max) throw new ErrorProcesoSeleccion(`No puede pasar de ${max} caracteres.`);
+    if (limpio.length > max) throw new ErrorProcesoSeleccion(`${campo} no puede pasar de ${max} caracteres.`);
     return limpio;
 }
 
-const validarMotivo = (motivo: unknown, vacio: string) => validarTexto(motivo, vacio, MAX_CARACTERES_MOTIVO_REVISION);
+const validarMotivo = (motivo: unknown, vacio: string) => validarTexto(motivo, vacio, MAX_CARACTERES_MOTIVO_REVISION, "El motivo");
 
 /** El motivo queda en el historial de la empresa (lo ve en su panel) y le llega por correo. */
 async function registrarYAvisar(tx: Prisma.TransactionClient, empresa: Empresa, adminId: number, motivo: string, aviso: AvisoRevision) {
@@ -219,7 +219,7 @@ export async function rechazarEmpresa(empresaId: number, motivo: string) {
 /** «Prevenir / Regresar»: de revisión a correcciones, con asunto y mensaje (RN-EMP-05). */
 export async function solicitarCorreccion(empresaId: number, asunto: string, mensaje: string) {
     try {
-        const asuntoLimpio = validarTexto(asunto, "Escribe el asunto del correo.", MAX_CARACTERES_ASUNTO_REVISION);
+        const asuntoLimpio = validarTexto(asunto, "Escribe el asunto del correo.", MAX_CARACTERES_ASUNTO_REVISION, "El asunto");
         const mensajeLimpio = validarMotivo(mensaje, "Debes escribir un mensaje de corrección.");
 
         await conEmpresaAdmin(empresaId, "admin.empresas.revisar", async (tx, admin, empresa) => {
