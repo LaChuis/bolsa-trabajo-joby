@@ -150,6 +150,28 @@ describe("crearComentarioAction", () => {
         expect(prisma.$transaction).not.toHaveBeenCalled();
     });
 
+    it("RN-EMP-07 una empresa suspendida no comenta (DEC-026, DEC-064)", async () => {
+        vi.mocked(getUsuarioAutenticado).mockResolvedValue({
+            id: MI_USUARIO_ID, rol: "EMPRESA", empresa: { id: 2, estatus_verificacion: "SUSPENDIDA", primeraAprobacionAt: new Date() },
+        } as never);
+        vi.mocked(prisma.publicacion.findUnique).mockResolvedValue(publicacion(perfilEmpresa("APROBADA")) as never);
+
+        expect(await crearComentarioAction({ publicacionId: 77, contenido: "Hola" }))
+            .toEqual({ success: false, error: "Tu cuenta está suspendida: mientras tanto no puedes comentar ni dar «me gusta»." });
+        expect(prisma.$transaction).not.toHaveBeenCalled();
+    });
+
+    it("RN-EMP-07 una empresa en correcciones sí comenta", async () => {
+        vi.mocked(getUsuarioAutenticado).mockResolvedValue({
+            id: MI_USUARIO_ID, rol: "EMPRESA", empresa: { id: 2, estatus_verificacion: "REQUIERE_CAMBIOS", primeraAprobacionAt: new Date() },
+        } as never);
+        vi.mocked(prisma.publicacion.findUnique).mockResolvedValue(publicacion(perfilEmpresa("APROBADA")) as never);
+        vi.mocked(prisma.$transaction).mockResolvedValue(
+            comentario(5, perfilEstudiante("ACTIVA"), { autorUsuarioId: MI_USUARIO_ID }) as never,
+        );
+        expect(await crearComentarioAction({ publicacionId: 77, contenido: "Hola" })).toMatchObject({ success: true });
+    });
+
     it("RN-GEN-05 se comenta la publicación de una cuenta que se muestra", async () => {
         vi.mocked(prisma.publicacion.findUnique).mockResolvedValue(publicacion(perfilEmpresa("APROBADA")) as never);
         vi.mocked(prisma.$transaction).mockResolvedValue(

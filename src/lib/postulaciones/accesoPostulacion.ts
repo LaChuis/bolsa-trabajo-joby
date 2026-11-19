@@ -2,10 +2,12 @@ import { EstadoCuenta, RolUsuario, type EstatusPostulacion, type Prisma } from "
 import type { UsuarioAutenticado } from "@/lib/auth/requireUser";
 import { estudianteVisible } from "@/lib/cuentas/visibilidad";
 import { esCandidaturaVisibleParaEmpresa } from "@/lib/reglasPostulacion";
+import { permisosEmpresa } from "@/lib/empresas/permisosEmpresa";
 
 /**
  * RN-POS-05 (KAN-42): quién abre el expediente y el CV de una postulación. La página del expediente y la
- * dirección del CV usan esta misma regla; KAN-37 la amplía con el estado de la empresa (una suspendida no).
+ * dirección del CV usan esta misma regla. RN-EMP-07 (KAN-37): la empresa, solo si su estado le deja ver a sus
+ * candidatos (una suspendida no).
  */
 export type LectorPostulacion =
     | { rol: "ADMIN" }
@@ -15,7 +17,7 @@ export type LectorPostulacion =
 type UsuarioParaAcceso = Pick<UsuarioAutenticado, "id" | "rol" | "estadoCuenta" | "admin" | "empresa" | "estudiante">;
 
 /**
- * Un admin, una empresa o un estudiante con su cuenta activa; nadie más. Como hasta ahora, el admin entra aunque
+ * Un admin, una empresa que puede ver a sus candidatos o un estudiante, con su cuenta activa; nadie más. Como hasta ahora, el admin entra aunque
  * su cuenta siga pendiente de verificar; la página del expediente manda a verificar a la empresa y al estudiante.
  */
 export function lectorDePostulacion(usuario: UsuarioParaAcceso): LectorPostulacion | null {
@@ -23,7 +25,7 @@ export function lectorDePostulacion(usuario: UsuarioParaAcceso): LectorPostulaci
     if (usuario.estadoCuenta !== EstadoCuenta.ACTIVA && !pendienteAdmin) return null;
     if (usuario.rol === RolUsuario.ADMIN && usuario.admin?.usuarioId === usuario.id) return { rol: "ADMIN" };
     if (usuario.rol === RolUsuario.EMPRESA && usuario.empresa?.usuarioId === usuario.id) {
-        return { rol: "EMPRESA", empresaId: usuario.empresa.id };
+        return permisosEmpresa(usuario.empresa).verCandidatos ? { rol: "EMPRESA", empresaId: usuario.empresa.id } : null;
     }
     if (usuario.rol === RolUsuario.ESTUDIANTE && usuario.estudiante?.usuarioId === usuario.id) {
         return { rol: "ESTUDIANTE", estudianteId: usuario.estudiante.id };

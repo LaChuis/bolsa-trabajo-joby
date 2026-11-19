@@ -19,6 +19,8 @@ export function avisoSuspensionLevantadaVigente<T extends { asunto: string; crea
 export type AvisoRevision = { historial: { asunto: string; tipo: "CORRECCION_DATOS" | "RECHAZO" | "SUSPENSION" | "AVISO_GENERAL" }; correo: { asunto: string; titulo: string; mensaje: string; tipoColor: "SUCCESS" | "WARNING" | "DANGER" | "INFO" } };
 
 const DUDAS = "Si tienes dudas, comunícate con Vinculación de la UT Chetumal.";
+/** RN-EMP-08, RN-POS-06 (KAN-37): lo que pasa con sus vacantes y sus candidatos mientras corrige. */
+const VACANTES_EN_CORRECCIONES = "Mientras tanto tus vacantes abiertas quedan pausadas. Puedes marcar candidatos «En revisión», rechazarlos o cerrar una vacante, pero no seleccionar. Cuando la escuela apruebe tu cuenta, reabre tus vacantes desde «Mis Vacantes».";
 
 export function avisoRechazo(motivo: string): AvisoRevision {
     return {
@@ -35,7 +37,7 @@ export function avisoSuspension(motivo: string): AvisoRevision {
         historial: { asunto: "Cuenta suspendida", tipo: "SUSPENSION" },
         correo: {
             asunto: "AVISO IMPORTANTE: Cuenta suspendida", titulo: "Tu cuenta fue suspendida", tipoColor: "DANGER",
-            mensaje: `La escuela suspendió tu cuenta por el siguiente motivo:\n\n"${motivo}"\n\nTus vacantes abiertas se pausaron y no reciben postulaciones. ${DUDAS}`,
+            mensaje: `La escuela suspendió tu cuenta por el siguiente motivo:\n\n"${motivo}"\n\nTus vacantes abiertas se pausaron y no reciben postulaciones, y mientras tanto no puedes ver a tus candidatos. Si la suspensión no se levanta en 30 días, tus vacantes se cerrarán y Joby avisará a cada candidato en proceso. ${DUDAS}`,
         },
     };
 }
@@ -58,7 +60,7 @@ export function avisoCambiosAprobada(motivo: string, pedirCsfNueva: boolean): Av
         historial: { asunto: "Acción Requerida: Cambios en tu cuenta aprobada", tipo: "CORRECCION_DATOS" },
         correo: {
             asunto: "Acción Requerida: Cambios en tu cuenta", titulo: "Necesitamos que actualices tu información", tipoColor: "WARNING",
-            mensaje: `Tu cuenta verificada debe pasar nuevamente por revisión.\n\n"${motivo}"\n\n${csf}`,
+            mensaje: `Tu cuenta verificada debe pasar nuevamente por revisión.\n\n"${motivo}"\n\n${csf}\n\n${VACANTES_EN_CORRECCIONES}`,
         },
     };
 }

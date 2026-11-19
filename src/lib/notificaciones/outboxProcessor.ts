@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { sendEmail } from "@/lib/mail";
 import { bloquearPostulacion } from "@/lib/postulaciones/transaccion";
+import { permisosEmpresa } from "@/lib/empresas/permisosEmpresa";
 import { EstatusPostulacion, type OutboxEvento } from "@prisma/client";
 
 const LEASE_MS = 2 * 60 * 1000;
@@ -57,15 +58,17 @@ export async function procesarOutboxEventos(limite = 25) {
 
                 // No se anuncia como nueva una candidatura cancelada o que ya recibió «No seleccionada»,
                 // por ejemplo porque la empresa cerró la vacante durante su gracia (RN-VAC-06, KAN-50)
+                // RN-EMP-07 (KAN-37): tampoco a una empresa que no puede ver a sus candidatos (suspendida)
                 const omitir = ev.tipo === "POSTULACION_DISPONIBLE"
-                    ? !post || post.estatus === EstatusPostulacion.CANCELADA || post.estatus === EstatusPostulacion.RECHAZADA
+                    ? !post || post.estatus === EstatusPostulacion.CANCELADA || post.estatus === EstatusPostulacion.RECHAZADA ||
+                        (vacante !== null && !permisosEmpresa(vacante.empresa).verCandidatos)
                     : ev.tipo === "CAMBIO_ESTATUS" && ev.postulacionId !== null && !post;
                 if (omitir) {
                     const cambio = await tx.outboxEvento.updateMany({
                         where: propiedad(),
                         data: {
                             estado: "OMITIDO", procesadoAt: new Date(), bloqueadoHasta: null,
-                            ultimoError: "La postulación fue cancelada, ya tiene respuesta o ya no existe.",
+                            ultimoError: "La postulación fue cancelada, ya tiene respuesta o ya no existe, o la empresa no puede ver a sus candidatos.",
                         },
                     });
                     return { resultado: cambio.count === 1 ? "omitido" : "perdido" };

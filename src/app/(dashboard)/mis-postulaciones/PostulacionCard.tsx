@@ -28,7 +28,6 @@ import {
     reactivarPostulacionAction,
 } from "@/actions/postulaciones";
 import { toast } from "sonner";
-import { canceladaConLaCuenta } from "@/lib/reglasPostulacion";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
@@ -133,7 +132,7 @@ export default function PostulacionCard({ postulacion, index = 0 }: PostulacionC
 
     // RN-POS-03: lo que se canceló con la baja o la desactivación de la cuenta ya no se reactiva
     const bloqueadoPorEstatus = (estatus !== EstatusPostulacion.ENVIADA && estatus !== EstatusPostulacion.CANCELADA) ||
-        canceladaConLaCuenta({ estatus, motivoResolucion: postulacion.motivoResolucion ?? null });
+        postulacion.canceladaConLaCuenta;
     const bloqueado = bloqueadoPorEstatus || timerExpirado;
 
     const fechaLimiteMs = useMemo(() => {
@@ -232,6 +231,14 @@ export default function PostulacionCard({ postulacion, index = 0 }: PostulacionC
                             <Building2 className="w-3.5 h-3.5" />
                             {postulacion.vacante.empresa.nombre_comercial}
                         </p>
+
+                        {/* RN-EMP-17: la empresa está en correcciones, en revisión o suspendida; nunca el motivo del admin */}
+                        {postulacion.avisoEmpresa && (
+                            <div role="status" className="mt-3 p-3 bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/60 rounded-2xl flex items-start gap-2.5 text-xs text-amber-900 dark:text-amber-200">
+                                <Info className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                                <p className="leading-relaxed">{postulacion.avisoEmpresa}</p>
+                            </div>
+                        )}
 
                         {/* Aviso de invitación de chat pendiente si existe */}
                         {postulacion.tieneInvitacionChat && (

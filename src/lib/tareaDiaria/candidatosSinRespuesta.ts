@@ -59,7 +59,8 @@ async function encolarRecordatorio(vacanteId: number, hoy: FechaCalendario): Pro
     const encolado = await ejecutarTransaccionSeleccion(async (tx) => {
         const vacante = await bloquearVacante(tx, vacanteId);
         const fechaLimite = fechaLimiteConPlazo(vacante);
-        if (!vacante || !fechaLimite) return false;
+        // KAN-37 (DEC-026): una empresa suspendida no puede ver a sus candidatos; el recordatorio no le sirve
+        if (!vacante || !fechaLimite || vacante.empresa.estatus_verificacion === "SUSPENDIDA") return false;
         const marca = marcaRecordatorio(diasEntre(fechaLimite, hoy));
         if (marca === null) return false;
         const pendientes = await tx.postulacion.count({
@@ -108,6 +109,7 @@ export async function enviarRecordatoriosSinRespuesta({ hoy, presupuesto }: Cont
                 procesoConcluidoAt: null,
                 fecha_limite: { gte: menosDeTreinta, lt: quinceOMas },
                 postulaciones: { some: { estatus: { in: PENDIENTES } } },
+                empresa: { estatus_verificacion: { not: "SUSPENDIDA" } },
             },
             select: { id: true },
             orderBy: { id: "asc" },

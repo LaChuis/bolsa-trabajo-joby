@@ -11,6 +11,7 @@ import { useScrollLock } from "@/hooks/useScrollLock";
 import { ETIQUETA_ESTATUS_POSTULACION } from "@/lib/vacanteEstatus";
 import { MAX_CARACTERES_MENSAJE_POSTULACION } from "@/lib/reglasPostulacion";
 import { AVISO_SELECCIONAR_FUERA_DE_JOBY, MENSAJES_PREDETERMINADOS, mensajeObligatorio } from "@/lib/postulaciones/textosDecision";
+import { AVISO_SIN_SELECCIONAR_EN_CORRECCIONES } from "@/lib/empresas/permisosEmpresa";
 
 const OPCIONES_DECISION = [
     EstatusPostulacion.EN_REVISION,
@@ -50,6 +51,8 @@ interface ModalCambiarEstatusCandidatoProps {
     nombreCandidato: string;
     estatusActual: EstatusPostulacion;
     versionActual: number;
+    /** RN-POS-06 (DEC-019): en correcciones la empresa no selecciona. */
+    puedeSeleccionar?: boolean;
     onClose: () => void;
     onSuccess: () => void;
 }
@@ -59,6 +62,7 @@ export default function ModalCambiarEstatusCandidato({
     nombreCandidato,
     estatusActual,
     versionActual,
+    puedeSeleccionar = true,
     onClose,
     onSuccess,
 }: ModalCambiarEstatusCandidatoProps) {
@@ -66,7 +70,8 @@ export default function ModalCambiarEstatusCandidato({
     const [isPending, startTransition] = useTransition();
     // Solo se ofrecen las transiciones permitidas desde el estatus actual.
     const opcionesDisponibles = OPCIONES_DECISION.filter((opcion) =>
-        transicionesPostulacionPermitidas(estatusActual).includes(opcion)
+        transicionesPostulacionPermitidas(estatusActual).includes(opcion) &&
+        (puedeSeleccionar || opcion !== EstatusPostulacion.ACEPTADA)
     );
     const [nuevoEstatus, setNuevoEstatus] = useState<EstatusPostulacion>(
         opcionesDisponibles[0] ?? EstatusPostulacion.EN_REVISION
@@ -141,6 +146,9 @@ export default function ModalCambiarEstatusCandidato({
                                 );
                             })}
                         </div>
+                        {!puedeSeleccionar && (
+                            <p className="mt-3 text-xs font-semibold text-slate-500">{AVISO_SIN_SELECCIONAR_EN_CORRECCIONES}</p>
+                        )}
                     </div>
 
                     {/* Mensaje público para el estudiante */}

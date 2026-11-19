@@ -20,7 +20,7 @@ function cuenta(rol: RolUsuario, extra: Record<string, unknown> = {}) {
     return {
         id: 7, rol, estadoCuenta: EstadoCuenta.ACTIVA,
         admin: rol === RolUsuario.ADMIN ? { id: 1, usuarioId: 7 } : null,
-        empresa: rol === RolUsuario.EMPRESA ? { id: 4, usuarioId: 7 } : null,
+        empresa: rol === RolUsuario.EMPRESA ? { id: 4, usuarioId: 7, estatus_verificacion: "APROBADA", primeraAprobacionAt: null } : null,
         estudiante: rol === RolUsuario.ESTUDIANTE ? { id: 3, usuarioId: 7 } : null,
         ...extra,
     };
@@ -71,6 +71,12 @@ describe("GET /api/cv/postulacion/[id] (RN-POS-05)", () => {
         ["si la postulación no tiene CV", () => { mocks.findFirst.mockResolvedValue(postulacion({ cvArchivoId: null })); }],
         ["con la cuenta pendiente de verificar", () => {
             mocks.usuario.mockResolvedValue(cuenta(RolUsuario.EMPRESA, { estadoCuenta: EstadoCuenta.PENDIENTE }));
+        }],
+        // RN-EMP-07 (DEC-026): tampoco escribiendo la dirección
+        ["a una empresa suspendida (RN-EMP-07)", () => {
+            mocks.usuario.mockResolvedValue(cuenta(RolUsuario.EMPRESA, {
+                empresa: { id: 4, usuarioId: 7, estatus_verificacion: "SUSPENDIDA", primeraAprobacionAt: new Date() },
+            }));
         }],
     ];
     it.each(casos)("RN-POS-05 responde «no encontrado» %s, sin leer el archivo", async (_caso, preparar, id) => {

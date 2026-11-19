@@ -96,9 +96,17 @@ describe("RN-VAC-07 recordatorios a la empresa por candidatos sin respuesta", ()
                 procesoConcluidoAt: null,
                 fecha_limite: { gte: new Date("2026-10-05T00:00:00.000Z"), lt: new Date("2026-10-20T00:00:00.000Z") },
                 postulaciones: { some: { estatus: { in: ["ENVIADA", "VISTA", "EN_REVISION"] } } },
+                // KAN-37: una empresa suspendida no puede ver a sus candidatos
+                empresa: { estatus_verificacion: { not: "SUSPENDIDA" } },
             },
             select: { id: true }, orderBy: { id: "asc" }, take: 100,
         });
+    });
+
+    it("RN-VAC-07 RN-EMP-07 a una empresa suspendida no le llega el recordatorio: no puede ver a sus candidatos", async () => {
+        conVacante(vacante("2026-10-19", { empresa: { usuarioId: 70, nombre_comercial: "Hotel Caribe", estatus_verificacion: "SUSPENDIDA" } }));
+        expect(await correr()).toEqual({ procesados: 0, fallidos: 0, omitidos: 1, incompleto: false });
+        expect(mocks.tx.outboxEvento.createMany).not.toHaveBeenCalled();
     });
 
     it("RN-VAC-07 a los 15 días la empresa recibe el correo, y si la tarea corre otra vez no llega otro", async () => {

@@ -118,6 +118,19 @@ describe("interacciones con una publicación", () => {
         expect(prisma.$transaction).not.toHaveBeenCalled();
     });
 
+    it("RN-EMP-07 una empresa suspendida no da «me gusta», pero sí puede quitarlo (DEC-026, DEC-064)", async () => {
+        vi.mocked(getUsuarioAutenticado).mockResolvedValue({
+            id: 70, rol: "EMPRESA", estudiante: null, empresa: { id: 2, estatus_verificacion: "SUSPENDIDA", primeraAprobacionAt: new Date() },
+        } as never);
+        vi.mocked(prisma.publicacion.findUnique).mockResolvedValue(publicacionDe(estudianteCon("ACTIVA")) as never);
+        vi.mocked(prisma.$transaction).mockResolvedValue(0 as never);
+
+        expect(await establecerReaccionAction({ publicacionId: 77, meGusta: true }))
+            .toEqual({ error: "Tu cuenta está suspendida: mientras tanto no puedes comentar ni dar «me gusta»." });
+        expect(prisma.$transaction).not.toHaveBeenCalled();
+        expect(await establecerReaccionAction({ publicacionId: 77, meGusta: false })).toMatchObject({ success: true });
+    });
+
     it("RN-GEN-05 quitar la reacción a la publicación de una cuenta oculta sí se puede", async () => {
         vi.mocked(prisma.publicacion.findUnique).mockResolvedValue(publicacionDe(estudianteCon("DESACTIVADA")) as never);
         vi.mocked(prisma.$transaction).mockResolvedValue(0 as never);

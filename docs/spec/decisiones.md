@@ -281,6 +281,10 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
   tanto sigue el proceso por chat y selecciona cuando la reaprueben. Si reenvía su solicitud, aplica
   DEC-029.
 - **Requiere:** guardar que la empresa ya había sido aprobada (hoy aprobar no deja registro, HZ-36).
+- **Precisión (PM, 2026-11-19):** en correcciones, abrir el expediente marca la postulación como «Vista», igual que
+  una aprobada; en revisión tras reenviar, no (DEC-029).
+- **Implementada (KAN-37):** `permisosEmpresa` (`src/lib/empresas/permisosEmpresa.ts`); pedir cambios a una aprobada
+  pausa sus vacantes abiertas en la misma operación.
 - **Alternativas descartadas:** solo ver; operar normal; dejar las vacantes abiertas (hoy).
 - **Reglas afectadas:** RN-EMP-01, RN-EMP-07, RN-EMP-08, RN-EMP-17, RN-POS-06, RN-EMP-04, RN-EMP-09, RN-POS-10. Corrige HZ-29.
 
@@ -335,7 +339,8 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 - **Reglas afectadas:** RN-EMP-10, RN-EMP-04.
 
 ### DEC-023 · El rechazo es definitivo salvo que la escuela lo reabra
-- **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Vigente
+- **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Vigente (ajustada por DEC-084: solo se rechaza a una empresa
+  que nunca fue aprobada, así que no tiene candidatos que cerrar)
 - **Pregunta:** P-EMP-11
 - **Decisión:** una empresa rechazada no puede reenviar su solicitud; solo la escuela la reabre (DEC-022).
   El modal deja de decir "veredicto final" sin matices, el panel de la empresa rechazada enlaza al
@@ -403,10 +408,16 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
   7. La empresa no puede comentar ni dar "me gusta" en comunidad.
   8. Cada suspensión cuenta su propio plazo de 30 días; hay que guardar su fecha de inicio.
 - **Requiere:** la tarea automática diaria (HZ-02).
+- **Precisión (PM, 2026-11-19):** al día 30 también se cierran sus vacantes, como al desactivarla: el mensaje «Esta
+  vacante se cerró…» es cierto y, si después se levanta la suspensión, la empresa no reabre una vacante cuyos
+  candidatos ya recibieron respuesta. Los candidatos reciben el mensaje neutro de la desactivación.
+- **Implementada (KAN-37):** `Empresa.suspendidaAt` guarda el inicio; la tarea diaria (`suspensionesVencidas`) cierra
+  en la corrida del día 30 de Chetumal cada vacante sin concluir (causa `EMPRESA_SUSPENDIDA`) y, en la misma
+  transacción, responde a sus pendientes con el mensaje neutro, aviso en la campana y correo.
 - **Aclaración (2026-10-20):** la suspensión no vence sola; dura hasta que el admin la levanta con
-  "Activar de Nuevo" o desactiva la cuenta. Los 30 días solo cierran los procesos de los estudiantes. Si
-  se levanta después del día 30, la empresa vuelve a APROBADA, pero las postulaciones ya cerradas siguen
-  cerradas.
+  "Activar de Nuevo" o desactiva la cuenta. Los 30 días solo cierran los procesos de los estudiantes (y, desde la
+  precisión de 2026-11-19, sus vacantes). Si se levanta después del día 30, la empresa vuelve a su estado de origen,
+  pero las postulaciones y vacantes ya cerradas siguen cerradas.
 - **Motivo:** suspender y desactivar tienen sentidos distintos; ningún estudiante espera más de 30 días.
 - **Alternativas descartadas:** cerrar todo de inmediato; que el admin elija cada vez.
 - **Reglas afectadas:** RN-EMP-07, RN-EMP-08, RN-EMP-09, RN-EMP-17, RN-ADM-04, RN-EMP-04, RN-POS-10. Corrige HZ-27 y HZ-28.
@@ -453,7 +464,8 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 - **Reglas afectadas:** RN-EMP-03, RN-EMP-15 (retirada), RN-EMP-04.
 
 ### DEC-029 · Una empresa que estuvo aprobada y reenvió sus correcciones solo ve a sus candidatos
-- **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Vigente
+- **Fecha:** 2026-10-20 · **Decidió:** PM · **Estado:** Vigente (ajustada por DEC-084: en revisión ya no se la puede
+  rechazar)
 - **Pregunta:** surgió al revisar DEC-019 (el tramo PENDIENTE no estaba cubierto).
 - **Decisión:** si una empresa estuvo aprobada, la regresaron a correcciones y ya reenvió su solicitud
   (PENDIENTE), mientras la escuela la revisa puede ver a sus candidatos, sus expedientes y CVs, pero no
@@ -1395,6 +1407,22 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 - **Alternativas descartadas:** el predeterminado como «Mensaje de la empresa»; distinguir comparando los textos
   (cambian y algunos llevan el título de la vacante).
 - **Reglas afectadas:** RN-POS-11, RN-POS-12. Completa DEC-031 (el cierre lo firma Joby) y corrige HZ-67.
+
+### DEC-084 · Solo se rechaza a una empresa que nunca fue aprobada
+- **Fecha:** 2026-11-19 · **Decidió:** PM · **Estado:** Vigente
+- **Pregunta:** — (fila 12 de «Detalles por definir», KAN-37: qué ve una empresa rechazada que tenía candidatos y qué
+  pasa con sus vacantes)
+- **Decisión:** el rechazo es para la solicitud de registro. A una empresa que ya fue aprobada no se la rechaza,
+  aunque esté en revisión tras reenviar sus correcciones: se la regresa a correcciones y se la suspende, o se
+  desactiva su cuenta. Por eso una empresa rechazada nunca tiene vacantes ni candidatos.
+- **Motivo:** una empresa registrada que dejó de cumplir ya tiene vacantes y candidatos, y para eso están la
+  suspensión (temporal, con sus 30 días, DEC-026) y la desactivación (definitiva, DEC-011). Así no hacen falta reglas
+  para los candidatos y las vacantes de una rechazada.
+- **Alternativas descartadas:** rechazar también a una que ya fue aprobada, cerrando sus postulaciones y sus vacantes
+  (lo que decía DEC-023).
+- **Implementada (KAN-37):** `accionesAdminEmpresa` solo ofrece «Rechazar» si `primeraAprobacionAt` está vacío; el
+  servidor lo revisa y, si ya fue aprobada, dice qué hacer. La ficha lo explica.
+- **Reglas afectadas:** RN-EMP-04, RN-EMP-07, RN-EMP-09, RN-EMP-19, RN-ADM-03. Ajusta DEC-023 y DEC-029.
 
 ## Acuerdos heredados por ratificar
 

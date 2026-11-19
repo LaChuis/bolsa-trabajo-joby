@@ -54,7 +54,8 @@ export default async function AdminDashboardPage() {
         {
             title: "Cuentas Suspendidas",
             value: empresasSuspendidas,
-            description: "Penalizadas sin acceso",
+            // HZ-54: entran y ven el motivo, pero no ven candidatos y sus vacantes están pausadas (texto provisional)
+            description: "Sin candidatos y con vacantes pausadas",
             icon: Ban,
             href: "/admin/empresas?tab=SUSPENDIDA",
             color: "text-red-600",

@@ -293,6 +293,8 @@ model Empresa {
   primeraAprobacionAt      DateTime?
   // DEC-063 (KAN-36): estado desde el que se la suspendió; al levantar la suspensión vuelve a él
   estatusAntesDeSuspension EstatusEmpresa?
+  // RN-EMP-09 (KAN-37, DEC-026): desde cuándo está suspendida; a los 30 días de Chetumal se cierran sus postulaciones
+  suspendidaAt             DateTime?
 
   // Relaciones
   usuario                   User                          @relation(fields: [usuarioId], references: [id], onDelete: Cascade)

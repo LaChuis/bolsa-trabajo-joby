@@ -69,7 +69,7 @@ const empresa: Empresa = {
     razon_social: "Empresa de prueba", rfc: "EPT010101AAA", estado: "Quintana Roo", municipio: "Chetumal",
     nombre: "Ana", apellidoPaterno: "Perez", apellidoMaterno: null, cargo_contacto: "Reclutadora",
     telefono_contacto: null, contactoAutorizado: true, contactoAutorizadoAt: fecha,
-    fotos_empresa: [], estatus_verificacion: "APROBADA", motivo_rechazo: null, primeraAprobacionAt: null, estatusAntesDeSuspension: null,
+    fotos_empresa: [], estatus_verificacion: "APROBADA", motivo_rechazo: null, primeraAprobacionAt: null, estatusAntesDeSuspension: null, suspendidaAt: null,
     createdAt: fecha, updatedAt: fecha,
 };
 const estudiante: EstudianteParaSnapshot = {
@@ -335,6 +335,54 @@ describe("protocolo transaccional de postulaciones", () => {
     it("no delega una version invalida", async () => {
         expect(await cambiarEstatusPostulacionAction({ postulacionId: 12, nuevoEstatus: "ACEPTADA", versionEsperada: -1 })).toHaveProperty("error");
         expect(seleccionarCandidatoService).not.toHaveBeenCalled();
+    });
+});
+
+describe("RN-POS-06 lo que decide una empresa según su estado (RN-EMP-07, KAN-37)", () => {
+    /** La empresa en ese estado, tanto en la sesión como ya bloqueada dentro de la transacción. */
+    function empresaEn(estatus_verificacion: Empresa["estatus_verificacion"], primeraAprobacionAt: Date | null = fecha) {
+        const fila = { ...empresa, estatus_verificacion, primeraAprobacionAt };
+        mocks.auth.mockResolvedValue({ ...cuentaEmpresa, empresa: fila });
+        mocks.tx.vacante.findUnique.mockResolvedValue({ ...vacante, estatus: "PAUSADA", empresa: { ...vacante.empresa, ...fila } });
+    }
+
+    it("RN-POS-06 en correcciones, abrir el expediente lo marca «Vista» (PM, 2026-11-19)", async () => {
+        empresaEn("REQUIERE_CAMBIOS");
+        expect(await marcarPostulacionVistaAction(12, 1)).toEqual({ success: true, estatusActual: "VISTA", versionActual: 2 });
+    });
+
+    it.each(["EN_REVISION", "RECHAZADA"] as const)("RN-POS-06 en correcciones puede pasar a %s (DEC-019)", async (nuevoEstatus) => {
+        empresaEn("REQUIERE_CAMBIOS");
+        expect(await cambiarEstatusPostulacionAction({ postulacionId: 12, nuevoEstatus, versionEsperada: 1 })).toEqual({ success: true, message: confirmacionDecision(nuevoEstatus) });
+        expect(mocks.tx.postulacion.updateMany).toHaveBeenCalledTimes(1);
+    });
+
+    it("RN-POS-06 en correcciones no selecciona: «Seleccionada» es definitiva (DEC-019)", async () => {
+        empresaEn("REQUIERE_CAMBIOS");
+        const res = await cambiarEstatusPostulacionAction({ postulacionId: 12, nuevoEstatus: "ACEPTADA", mensajePublico: "Te seleccionamos." });
+        expect(res).toEqual({ error: expect.stringContaining("pero no seleccionar") });
+        expect(seleccionarCandidatoService).not.toHaveBeenCalled();
+    });
+
+    it("RN-POS-06 en revisión tras reenviar sus correcciones solo consulta: ni «Vista» ni decisiones (DEC-029)", async () => {
+        empresaEn("PENDIENTE");
+        expect(await marcarPostulacionVistaAction(12, 1)).toEqual({ success: false, error: "Mientras la escuela revisa tu solicitud solo puedes consultar a tus candidatos." });
+        expect(await cambiarEstatusPostulacionAction({ postulacionId: 12, nuevoEstatus: "RECHAZADA" })).toEqual({ error: "Mientras la escuela revisa tu solicitud solo puedes consultar a tus candidatos." });
+        expect(mocks.transaction).not.toHaveBeenCalled();
+        expect(mocks.tx.postulacion.updateMany).not.toHaveBeenCalled();
+    });
+
+    it("RN-EMP-07 una empresa suspendida no decide (DEC-026)", async () => {
+        empresaEn("SUSPENDIDA");
+        expect(await cambiarEstatusPostulacionAction({ postulacionId: 12, nuevoEstatus: "EN_REVISION" })).toEqual({ error: expect.stringContaining("suspendida") });
+        expect(mocks.tx.postulacion.updateMany).not.toHaveBeenCalled();
+    });
+
+    it("RN-POS-06 si la escuela la suspende mientras decide, la transacción lo ve con la empresa bloqueada", async () => {
+        empresaEn("REQUIERE_CAMBIOS");
+        mocks.tx.vacante.findUnique.mockResolvedValue({ ...vacante, empresa: { ...vacante.empresa, estatus_verificacion: "SUSPENDIDA", primeraAprobacionAt: fecha } });
+        expect(await cambiarEstatusPostulacionAction({ postulacionId: 12, nuevoEstatus: "RECHAZADA" })).toEqual({ error: expect.stringContaining("suspendida") });
+        expect(mocks.tx.postulacion.updateMany).not.toHaveBeenCalled();
     });
 });
 

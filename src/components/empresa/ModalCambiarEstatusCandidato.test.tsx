@@ -35,6 +35,14 @@ describe("ModalCambiarEstatusCandidato", () => {
         expect(screen.getByRole("button", { name: "Rechazar" })).toBeInTheDocument();
     });
 
+    it("RN-POS-06 sin permiso de seleccionar (empresa en correcciones) no ofrece «Seleccionar» y dice por qué (DEC-019)", () => {
+        render(<ModalCambiarEstatusCandidato {...base} estatusActual={EstatusPostulacion.ENVIADA} puedeSeleccionar={false} />);
+        expect(screen.getByRole("button", { name: "En Revisión" })).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Rechazar" })).toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: "Seleccionar" })).not.toBeInTheDocument();
+        expect(screen.getByText(/no puedes seleccionar candidatos; podrás hacerlo cuando la escuela apruebe tu cuenta/)).toBeInTheDocument();
+    });
+
     it("no muestra VISTA ni retrocesos como opcion", () => {
         render(<ModalCambiarEstatusCandidato {...base} estatusActual={EstatusPostulacion.VISTA} />);
         const botones = screen.getAllByRole("button").map((boton) => boton.textContent);

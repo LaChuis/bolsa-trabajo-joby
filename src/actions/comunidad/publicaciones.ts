@@ -13,6 +13,7 @@ import {
     empresaVisible, estudianteVisible,
 } from "@/lib/cuentas/visibilidad";
 import { checkRateLimit } from "@/lib/rateLimit";
+import { AVISO_SUSPENDIDA_EN_COMUNIDAD, permisosEmpresa } from "@/lib/empresas/permisosEmpresa";
 import { crearNotificacion } from "@/lib/notificaciones/crearNotificacion";
 import { logger } from "@/lib/logger";
 
@@ -154,6 +155,11 @@ export async function establecerReaccionAction(input: {
         const usuario = await getUsuarioAutenticado();
         if (!usuario) {
             return { error: "Debes iniciar sesión para reaccionar a publicaciones." };
+        }
+
+        // RN-EMP-07 (DEC-026, DEC-064): una empresa suspendida no da «me gusta»; quitarlo sí puede
+        if (input.meGusta && usuario.empresa && !permisosEmpresa(usuario.empresa).interactuarEnComunidad) {
+            return { error: AVISO_SUSPENDIDA_EN_COMUNIDAD };
         }
 
         const rate = checkRateLimit(usuario.id, "reaccion");

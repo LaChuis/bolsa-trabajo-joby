@@ -43,9 +43,9 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-24 | 🟡 Medio | 2 | GEN | El chat en tiempo real no funciona entre instancias de Vercel | DEC-058 (se define después) | — |
 | HZ-25 | 🟡 Medio | 0 | GEN | App móvil no lista para producción y API duplicada expuesta | ✅ DEC-058 (sigue activa) · DEC-064 | KAN-49 |
 | HZ-26 | 🟡 Medio | 2 | ADM | Acciones de moderación sin efecto | ✅ DEC-049 (se documenta y se resuelve después) · DEC-058 | — |
-| HZ-27 | 🔴 Crítico | 3-4 | POS/EMP | Postulaciones que nunca reciben respuesta | ✅ DEC-019, DEC-023, DEC-026, DEC-031, DEC-033 | KAN-28 🟠, KAN-37, KAN-50 ✅ |
-| HZ-28 | 🟠 Alto | 3-4 | EMP | Empresa suspendida o rechazada sigue viendo CVs y escribiendo por chat | ✅ DEC-019, DEC-026, DEC-029, DEC-064 | KAN-37 |
-| HZ-29 | 🟠 Alto | 3-4 | EMP | Devolver una empresa aprobada a correcciones no pausa sus vacantes | ✅ DEC-019 | KAN-37 |
+| HZ-27 | 🔴 Crítico | 3-4 | POS/EMP | Postulaciones que nunca reciben respuesta | ✅ DEC-019, DEC-023, DEC-026, DEC-031, DEC-033, DEC-084 | KAN-28 ✅, KAN-37 ✅, KAN-50 ✅, KAN-46 ✅ |
+| HZ-28 | 🟠 Alto | 3-4 | EMP | Empresa suspendida o rechazada sigue viendo CVs y escribiendo por chat | ✅ DEC-019, DEC-026, DEC-029, DEC-064 | KAN-37 ✅ (el chat sigue en pausa, P-GEN-05) |
+| HZ-29 | 🟠 Alto | 3-4 | EMP | Devolver una empresa aprobada a correcciones no pausa sus vacantes | ✅ DEC-019 | KAN-37 ✅ |
 | HZ-30 | 🟠 Alto | 3-4 | EMP | Perfil público de empresa visible en cualquier estado | ✅ DEC-027 | KAN-39 |
 | HZ-31 | 🟠 Alto | 3-4 | CTA | La baja del estudiante borra sus postulaciones | ✅ DEC-009 | KAN-34 ✅ |
 | HZ-32 | 🟠 Alto | 3-4 | CTA/ADM | No hay desactivación de cuentas ni corte de sesiones | ✅ DEC-007, DEC-011 · pantalla: DEC-045 | KAN-45 ✅ |
@@ -63,20 +63,20 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-44 | 🟡 Medio | 3-4 | ADM | La escuela no puede administrar estudiantes ni vacantes | ✅ DEC-045, DEC-046 | KAN-45 ✅ (estudiantes), KAN-46 ✅ (vacantes) |
 | HZ-45 | ⚪ Bajo | 0 | GEN | El límite de frecuencia vive en la memoria del servidor y no funciona en Vercel | ✅ DEC-007 | KAN-52 🟠 |
 | HZ-46 | 🟠 Alto | 0 | EMP | El perfil público dice "Empresa Verificada" en cualquier estado | ✅ DEC-027 | KAN-39 |
-| HZ-47 | 🟡 Medio | 0 | EMP/VAC | La vacante de un enlace o QR se muestra en cualquier estado con "Postular" | ✅ DEC-027 | KAN-37 |
+| HZ-47 | 🟡 Medio | 0 | EMP/VAC | La vacante de un enlace o QR se muestra en cualquier estado con "Postular" | ✅ DEC-027 | KAN-27 ✅, KAN-45 ✅ (comprobado en KAN-37) |
 | HZ-48 | ⚪ Bajo | 0 | EMP | Abrir el perfil público crea un perfil de comunidad activo | ✅ DEC-027 | KAN-39 |
 | HZ-49 | 🟡 Medio | 3-4 | GEN | Las direcciones públicas se pueden recorrer (ID reversible o numérico) | ✅ DEC-027 (mitiga) | KAN-39 |
-| HZ-50 | 🟡 Medio | 0 | VAC | Las recomendaciones muestran vacantes de empresas no aprobadas y vencidas | — | KAN-37 |
+| HZ-50 | 🟡 Medio | 0 | VAC | Las recomendaciones muestran vacantes de empresas no aprobadas y vencidas | — | KAN-45 ✅ (comprobado en KAN-37) |
 | HZ-51 | ⚪ Bajo | 3-4 | EMP | La ubicación cuenta como capturada por valores por defecto | ✅ DEC-028 | KAN-36 ✅ |
 | HZ-52 | 🟡 Medio | 3-4 | EMP/CTA | Nadie puede cambiar el nombre comercial ni el correo de una cuenta | ✅ DEC-018, DEC-045 | KAN-38 ✅ |
 | HZ-53 | 🟡 Medio | 3-4 | EMP | La CSF no se borra si nunca se envía, su revisión se sobrescribe y no se registra quién la descarga | ✅ DEC-021, DEC-050 | KAN-38 ✅ |
-| HZ-54 | ⚪ Bajo | 3-4 | EMP/ADM | Textos de pantalla que contradicen el comportamiento | ✅ DEC-023, DEC-026, DEC-040, DEC-044 | KAN-36 ✅ (rechazo y suspensión), KAN-37, KAN-51 ✅ ("Acerca de"), KAN-41 ✅ (correos y avisos) |
+| HZ-54 | ⚪ Bajo | 3-4 | EMP/ADM | Textos de pantalla que contradicen el comportamiento | ✅ DEC-023, DEC-026, DEC-040, DEC-044 | KAN-36 ✅ (rechazo y suspensión), KAN-37 ✅ (suspensión y «Mis Vacantes»), KAN-51 ✅ ("Acerca de"), KAN-41 ✅ (correos y avisos) |
 | HZ-55 | ⚪ Bajo | 0 | ADM | El modal "Pedir nuevos cambios" no se cierra al confirmar | — | KAN-36 ✅ |
 | HZ-56 | ⚪ Bajo | 0 | GEN | `/test-slide` es una página pública en producción | ✅ DEC-058 (`/test-slide` se retira) | KAN-30 ✅ |
 | HZ-57 | ⚪ Bajo | 0 | ADM | Las acciones del admin refrescan una ruta que no existe | — | KAN-47 |
 | HZ-58 | 🟡 Medio | 0 | POS | La lista de candidatos manda el CV completo de cada postulante al navegador | ✅ DEC-042 | KAN-42 ✅ |
 | HZ-59 | 🟡 Medio | 2 | GEN | Las estadías se acreditan solas aunque la empresa esté suspendida | DEC-058 (se define después) · DEC-026 | KAN-41 🟠 |
-| HZ-60 | ⚪ Bajo | 2 | GEN | Una empresa no aprobada puede comentar y dar "me gusta" en comunidad | DEC-058 (se define después) · DEC-026, DEC-064 | KAN-37 |
+| HZ-60 | ⚪ Bajo | 2 | GEN | Una empresa no aprobada puede comentar y dar "me gusta" en comunidad | DEC-058 (se define después) · DEC-026, DEC-064 | KAN-37 ✅ (la suspendida); lo demás se define después |
 | HZ-61 | 🟡 Medio | 2 | POS | Seleccionar a un candidato le crea una experiencia laboral "actual" en su perfil | ✅ DEC-030 · DEC-065 (se elimina la creación automática) | KAN-41 ✅ |
 | HZ-62 | 🟡 Medio | 3-4 | VAC/POS | El estudiante ve la vacante actual, no las condiciones con las que postuló | ✅ DEC-034 | KAN-42 ✅ |
 | HZ-63 | 🟠 Alto | 0 | GEN | El perfil público de la empresa muestra nombre y foto de estudiantes sin respetar su visibilidad en Internet | — | KAN-39 |
@@ -418,6 +418,9 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
   calcula (`:176`) pero nunca se muestra.
 - **Decisión:** DEC-027 (el perfil público solo se muestra si la empresa está aprobada).
 - **Ticket:** `[HZ-47] La vacante destacada indica si ya no recibe postulaciones`
+- **Resuelto (KAN-27 y KAN-45; comprobado en KAN-37):** el botón decide con la misma regla que la acción de postular
+  y, si la vacante no recibe postulaciones, dice «Esta vacante ya no recibe postulaciones»; el perfil de una empresa
+  que no está aprobada y activa no se muestra (RN-GEN-05).
 
 ### HZ-48 · Abrir el perfil público crea un perfil de comunidad activo
 - **Severidad:** ⚪ Bajo · **Verificado**
@@ -431,6 +434,8 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 - **Evidencia:** `src/actions/vacantes/recomendaciones.ts:51-52` solo filtra `estatus: "ABIERTA"`; no
   exige empresa aprobada ni fecha vigente, a diferencia de `/vacantes` e `/inicio`.
 - **Ticket:** `[HZ-50] Las recomendaciones usan el mismo filtro de visibilidad que el catálogo`
+- **Resuelto (KAN-45; comprobado en KAN-37):** las recomendaciones usan `filtroVacanteVisibleParaEstudiantes`, el
+  mismo filtro del catálogo.
 
 ### HZ-55 · El modal "Pedir nuevos cambios" no se cierra al confirmar
 - **Severidad:** ⚪ Bajo · **Verificado**
@@ -836,6 +841,8 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 - **Decisión:** una empresa suspendida no comenta ni da "me gusta" (DEC-026), también en la app
   (DEC-064); el resto de la comunidad se define después (DEC-058).
 - **Ticket:** `[HZ-60] Comentar y reaccionar exigen empresa aprobada`
+- **Resuelto en parte (2026-11-19, KAN-37):** la empresa suspendida no comenta ni da «me gusta» (quitarlo sí); su
+  página de comunidad lo avisa. Lo demás de la comunidad se define después (DEC-058).
 
 ### HZ-61 · Seleccionar a un candidato le crea una experiencia laboral "actual" en su perfil
 - **Severidad:** 🟡 Medio · **Verificado**
@@ -955,6 +962,9 @@ cuando el PM lo pida (DEC-077).
   su gracia (DEC-067). Faltan las empresas no aprobadas (KAN-37) y el retiro por la escuela (KAN-46).
 - **Resuelto en parte (2026-11-17, KAN-46):** el retiro por la escuela responde al momento con el mismo cierre
   (RN-VAC-12). Faltan las empresas no aprobadas (KAN-37).
+- **Resuelto (2026-11-19, KAN-37):** en correcciones la empresa rechaza y cierra; a los 30 días de suspensión la
+  tarea diaria cierra sus vacantes y sus postulaciones en proceso con mensaje neutro, campana y correo (RN-EMP-09);
+  una rechazada nunca tiene candidatos (DEC-084).
 
 ### HZ-28 · Empresa suspendida o rechazada sigue viendo CVs y escribiendo por chat
 - **Severidad:** 🟠 Alto · **Verificado**
@@ -962,12 +972,17 @@ cuando el PM lo pida (DEC-077).
   `enviarMensajeAction` (`chat/mensajes.ts:22-90`) no revisan el estado de la empresa. El panel admin
   dice "Penalizadas sin acceso" (`admin/(dashboard)/page.tsx:54`).
 - **Decisión:** DEC-019, DEC-026 y DEC-029 definen qué hace cada estado; DEC-064 lo extiende a chat y comunidad.
+- **Resuelto (2026-11-19, KAN-37):** `permisosEmpresa` decide qué ve y qué decide la empresa según su estado. La
+  suspendida no abre candidatos, expedientes ni CV, tampoco escribiendo la dirección; el Dashboard ya no dice
+  «Penalizadas sin acceso». Una rechazada nunca tiene candidatos (DEC-084). El chat sigue en pausa (P-GEN-05).
 
 ### HZ-29 · Devolver una empresa aprobada a correcciones no pausa sus vacantes
 - **Severidad:** 🟠 Alto · **Verificado**
 - **Evidencia:** `adminEmpresas.ts:255-303` no toca vacantes; siguen en recomendaciones
   (`vacantes/recomendaciones.ts:51-52`), perfil público y comunidad con un botón "Postular" que falla.
 - **Decisión:** DEC-019: sus vacantes abiertas pasan a PAUSADA; al reaprobarla, la empresa las reabre.
+- **Resuelto (2026-11-19, KAN-37):** «Solicitar nuevos cambios» pausa sus vacantes abiertas en la misma operación
+  (`pausarVacantesAbiertas`).
 
 ### HZ-30 · Perfil público de empresa visible en cualquier estado
 - **Severidad:** 🟠 Alto · **Verificado**
@@ -1167,9 +1182,13 @@ cuando el PM lo pida (DEC-077).
   - "Rechazo Definitivo… veredicto final" (`:535-537`): el admin puede reactivarla. **Resuelto (KAN-36):**
     «Rechazar solicitud» aclara que la escuela puede reabrirla (texto provisional).
   - "Cuenta Suspendida Temporalmente" (`empresa/(dashboard)/inicio/page.tsx:210`): no existe un plazo.
+    **Resuelto (KAN-37):** «Tu cuenta está suspendida», qué implica y el día en que se cierran sus postulaciones
+    (texto provisional).
   - "Tu cuenta corporativa está siendo revisada…" para cualquier estado no aprobado
-    (`src/components/empresa/VacantesClient.tsx:115`), incluida la suspensión.
+    (`src/components/empresa/VacantesClient.tsx:115`), incluida la suspensión. **Resuelto (KAN-37):** el aviso
+    cambia según el estado (`avisoVacantesEmpresa`, textos provisionales).
   - "Penalizadas sin acceso" en el panel admin (`admin/(dashboard)/page.tsx:54`): sí tienen acceso.
+    **Resuelto (KAN-37):** «Sin candidatos y con vacantes pausadas» (texto provisional).
   - "Los alumnos de los últimos cuatrimestres aplican…" (`src/app/acerca-de/AcercaDeClient.tsx:160`):
     cualquier estudiante puede postular (D-03, DEC-044). **Resuelto (KAN-51):** dice «Cualquier estudiante
     o egresado con su cuenta verificada se postula a las vacantes que le interesan, sin importar su
@@ -1184,6 +1203,8 @@ cuando el PM lo pida (DEC-077).
 - **Resuelto en parte (KAN-41):** ningún aviso ni correo de una decisión muestra el nombre interno de un estado;
   el modal de decisión, el expediente y la tabla de candidatos usan las etiquetas. Los demás textos son de
   KAN-36 y KAN-37.
+- **Resuelto (KAN-36 y KAN-37):** los textos del rechazo y de la suspensión (admin, panel de la empresa, «Mis
+  Vacantes» y Dashboard) dicen lo que pasa.
 
 ### HZ-62 · El estudiante ve la vacante actual, no las condiciones con las que postuló
 - **Severidad:** 🟡 Medio · **Verificado**

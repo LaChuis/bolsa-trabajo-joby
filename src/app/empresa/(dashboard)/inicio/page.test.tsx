@@ -23,7 +23,7 @@ const empresa: Empresa = {
     nombre: "Ana", apellidoPaterno: "Perez", apellidoMaterno: null,
     cargo_contacto: "Reclutadora", telefono_contacto: null,
     contactoAutorizado: true, contactoAutorizadoAt: new Date("2026-09-01"),
-    fotos_empresa: [], estatus_verificacion: "SIN_ENVIAR", motivo_rechazo: null, primeraAprobacionAt: null, estatusAntesDeSuspension: null,
+    fotos_empresa: [], estatus_verificacion: "SIN_ENVIAR", motivo_rechazo: null, primeraAprobacionAt: null, estatusAntesDeSuspension: null, suspendidaAt: null,
     createdAt: new Date("2026-09-01"), updatedAt: new Date("2026-09-01"),
 };
 
@@ -118,6 +118,28 @@ describe("RN-EMP-05 la aprobada ve por qué se levantó su suspensión (DEC-022)
         vi.mocked(prisma.empresa.findUnique).mockResolvedValue(conMensaje("Se levantó la suspensión", new Date(Date.now() - 31 * 86_400_000)));
         render(await EmpresaInicioPage());
         expect(screen.queryByText("La escuela levantó la suspensión de tu cuenta")).not.toBeInTheDocument();
+    });
+
+    it("HZ-54 RN-EMP-09 la suspendida ya no lee «Temporalmente»: ve qué implica y el día en que se cierran sus postulaciones", async () => {
+        const suspendidaAt = new Date(Date.now() - 2 * 86_400_000);
+        const datos = { ...empresa, estatus_verificacion: EstatusEmpresa.SUSPENDIDA,
+            primeraAprobacionAt: new Date("2026-09-01"), suspendidaAt, vacantes: [], constanciaFiscal: null, comunicaciones: [] };
+        vi.mocked(prisma.empresa.findUnique).mockResolvedValue(datos);
+        render(await EmpresaInicioPage());
+        expect(screen.getByText("Tu cuenta está suspendida")).toBeInTheDocument();
+        expect(screen.queryByText(/Temporalmente/)).not.toBeInTheDocument();
+        expect(screen.getByText(/no puedes ver a tus candidatos ni comentar/)).toBeInTheDocument();
+        expect(screen.getByText(/^Si la suspensión sigue el .+, ese día se cerrarán tus vacantes/)).toBeInTheDocument();
+    });
+
+    it("RN-EMP-19 la rechazada no puede reenviar su solicitud y su panel enlaza al Centro de ayuda (DEC-023)", async () => {
+        const datos = { ...empresa, estatus_verificacion: EstatusEmpresa.RECHAZADA,
+            motivo_rechazo: "El RFC no corresponde", vacantes: [], constanciaFiscal: null, comunicaciones: [] };
+        vi.mocked(prisma.empresa.findUnique).mockResolvedValue(datos);
+        render(await EmpresaInicioPage());
+        expect(screen.getByText(/no puedes volver a enviarla/)).toBeInTheDocument();
+        expect(screen.getByRole("link", { name: "Ir al Centro de ayuda" })).toHaveAttribute("href", "/centro-de-ayuda");
+        expect(screen.getByText("El RFC no corresponde")).toBeInTheDocument();
     });
 
     it("si el último mensaje es otro, tampoco lo muestra", async () => {

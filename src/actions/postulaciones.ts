@@ -19,6 +19,7 @@ import { AVISO_CANCELADA_CON_LA_CUENTA, canceladaConLaCuenta, validarMensajePost
 import { bloquearCuentaActor, bloquearPostulacion, bloquearVacante, ejecutarTransaccionSeleccion, ErrorProcesoSeleccion } from "@/lib/postulaciones/transaccion";
 import { z } from "zod";
 import { AVISO_CUENTA_NO_DISPONIBLE } from "@/lib/cuentas/visibilidad";
+import { motivoSinPermiso, permisosEmpresa } from "@/lib/empresas/permisosEmpresa";
 
 const CINCO_MINUTOS_MS = 5 * 60 * 1000;
 const identificadorSchema = z.number().int().positive();
@@ -473,8 +474,10 @@ export async function marcarPostulacionVistaAction(
 
         if (!usuario?.empresa) return { success: false, error: "No autorizado" };
         const empresa = usuario.empresa;
-        if (empresa.estatus_verificacion !== "APROBADA") {
-            return { success: false, error: "Solo las empresas aprobadas pueden registrar la apertura del expediente." };
+        // RN-EMP-07 (PM, 2026-11-19): la aprobada y la que está en correcciones tras haber sido aprobada; en revisión
+        // o suspendida, abrir el expediente no cambia nada
+        if (!permisosEmpresa(empresa).avanzarCandidatos) {
+            return { success: false, error: motivoSinPermiso(empresa, "avanzar") };
         }
 
         const resultado = await ejecutarTransaccionSeleccion(async (tx): Promise<
@@ -483,8 +486,12 @@ export async function marcarPostulacionVistaAction(
         > => {
             const actor = await bloquearCuentaActor(tx, { usuarioId: usuario.id, rol: RolUsuario.EMPRESA });
             const vacante = await bloquearPostulacion(tx, postulacionId);
-            if (!vacante || vacante.empresaId !== actor.empresa?.id || vacante.empresa.estatus_verificacion !== "APROBADA") {
+            if (!vacante || vacante.empresaId !== actor.empresa?.id) {
                 return { success: false, error: "Postulación no encontrada o no pertenece a tu empresa" };
+            }
+            // La empresa ya está bloqueada: su estado no cambia mientras dura la transacción
+            if (!permisosEmpresa(vacante.empresa).avanzarCandidatos) {
+                return { success: false, error: motivoSinPermiso(vacante.empresa, "avanzar") };
             }
             const postulacion = await tx.postulacion.findUnique({ where: { id: postulacionId, vacanteId: vacante.id } });
             if (!postulacion) return { success: false, error: "Postulación no encontrada o no pertenece a tu empresa" };
@@ -568,8 +575,12 @@ export async function cambiarEstatusPostulacionAction({
 
         if (!usuario?.empresa) return { error: "Acceso denegado: Solo empresas aprobadas pueden calificar candidatos." };
         const empresa = usuario.empresa;
-        if (empresa.estatus_verificacion !== "APROBADA") {
-            return { error: "Acceso denegado: Solo empresas aprobadas pueden calificar candidatos." };
+        // RN-POS-06 (DEC-019, DEC-029): seleccionar exige empresa aprobada; «En revisión» y rechazar, también la que
+        // está en correcciones tras haber sido aprobada
+        const accion = nuevoEstatus === EstatusPostulacion.ACEPTADA ? "seleccionar" : "avanzar";
+        const permisos = permisosEmpresa(empresa);
+        if (!(accion === "seleccionar" ? permisos.seleccionar : permisos.avanzarCandidatos)) {
+            return { error: motivoSinPermiso(empresa, accion) };
         }
 
         // RN-POS-11 (DEC-030, DEC-040): obligatorio al seleccionar; en «En revisión» y al rechazar es opcional y,
@@ -602,8 +613,11 @@ export async function cambiarEstatusPostulacionAction({
         const resultado = await ejecutarTransaccionSeleccion(async (tx): Promise<{ vacanteId: number } | { error: string }> => {
             const actor = await bloquearCuentaActor(tx, { usuarioId: usuario.id, rol: RolUsuario.EMPRESA });
             const vacante = await bloquearPostulacion(tx, postulacionId);
-            if (!vacante || vacante.empresaId !== actor.empresa?.id || vacante.empresa.estatus_verificacion !== "APROBADA") {
+            if (!vacante || vacante.empresaId !== actor.empresa?.id) {
                 return { error: "Candidatura no encontrada o no pertenece a tu empresa." };
+            }
+            if (!permisosEmpresa(vacante.empresa).avanzarCandidatos) {
+                return { error: motivoSinPermiso(vacante.empresa, "avanzar") };
             }
             if (vacante.procesoConcluidoAt !== null) {
                 return { error: "El proceso de selección ya concluyó. Solo puedes consultar el expediente." };

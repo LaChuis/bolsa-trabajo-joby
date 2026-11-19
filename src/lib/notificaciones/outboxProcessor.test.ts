@@ -68,7 +68,7 @@ beforeEach(() => {
         }
         return { count };
     });
-    mocks.bloquear.mockResolvedValue({ empresa: { usuarioId: 90 }, titulo: "Volatile title" });
+    mocks.bloquear.mockResolvedValue({ empresa: { usuarioId: 90, estatus_verificacion: "APROBADA", primeraAprobacionAt: null }, titulo: "Volatile title" });
     mocks.post.mockResolvedValue({ estatus: "ENVIADA", editableHasta: new Date(0) });
     mocks.marker.mockResolvedValue(null);
     mocks.send.mockResolvedValue({ success: true, id: "provider-1" });
@@ -196,6 +196,16 @@ describe("procesarOutboxEventos", () => {
     it("RN-VAC-06 no anuncia a la empresa una postulación nueva que ya recibió «No seleccionada»", async () => {
         rows = [evento({ tipo: "POSTULACION_DISPONIBLE", postulacionId: 8 })];
         mocks.post.mockResolvedValue({ estatus: "RECHAZADA", editableHasta: new Date(0) });
+        expect((await procesarOutboxEventos()).omitidos).toBe(1);
+        expect(rows[0].estado).toBe("OMITIDO");
+        expect(mocks.send).not.toHaveBeenCalled();
+        expect(mocks.create).not.toHaveBeenCalled();
+    });
+
+    it("RN-EMP-07 no anuncia una postulación nueva a una empresa suspendida, que no puede ver a sus candidatos", async () => {
+        rows = [evento({ tipo: "POSTULACION_DISPONIBLE", postulacionId: 8 })];
+        mocks.post.mockResolvedValue({ estatus: "ENVIADA", editableHasta: new Date(0) });
+        mocks.bloquear.mockResolvedValue({ empresa: { usuarioId: 90, estatus_verificacion: "SUSPENDIDA", primeraAprobacionAt: new Date(0) }, titulo: "T" });
         expect((await procesarOutboxEventos()).omitidos).toBe(1);
         expect(rows[0].estado).toBe("OMITIDO");
         expect(mocks.send).not.toHaveBeenCalled();

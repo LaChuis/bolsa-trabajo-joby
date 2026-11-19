@@ -20,7 +20,7 @@ import type { TarjetaPostulacion } from "@/lib/postulaciones/misPostulaciones";
 function postulacion(tipo_contrato: string, extra: Partial<TarjetaPostulacion> = {}): TarjetaPostulacion {
     const ahora = Date.now();
     return {
-        id: 5, vacanteId: 3, estatus: "ENVIADA", motivoResolucion: null,
+        id: 5, vacanteId: 3, estatus: "ENVIADA", canceladaConLaCuenta: false,
         createdAt: new Date(ahora - 60_000), editableHasta: new Date(ahora + 4 * 60_000),
         vacante: {
             id: 3, empresaId: 4, titulo: "Estadía en soporte", estatus: "ABIERTA", descripcion: "", tipo_contrato,
@@ -28,7 +28,7 @@ function postulacion(tipo_contrato: string, extra: Partial<TarjetaPostulacion> =
             habilidades_req: [], idiomas_req: [], createdAt: new Date(ahora - 86_400_000),
             empresa: { id: 4, nombre_comercial: "Empresa Uno", logo_url: null, disponible: true },
         },
-        tieneInvitacionChat: false, mensaje: null, envio: { bio: null, habilidades: [], idiomas: [], urlCV: null },
+        tieneInvitacionChat: false, mensaje: null, avisoEmpresa: null, envio: { bio: null, habilidades: [], idiomas: [], urlCV: null },
         ...extra,
     } as TarjetaPostulacion;
 }
@@ -54,6 +54,26 @@ describe("PostulacionCard: Seleccionada es el final (RN-POS-08, RN-POS-09)", () 
         for (const texto of [/oferta de plaza/i, /Confirmar Plaza/, /Declinar/, /Plaza Confirmada/, /Reserva Vencida/]) {
             expect(screen.queryByText(texto)).not.toBeInTheDocument();
         }
+    });
+});
+
+describe("PostulacionCard: lo cancelado con la cuenta no se reactiva (RN-POS-03)", () => {
+    it("RN-POS-03 decide con el booleano del servidor, sin recibir la causa del cierre", () => {
+        const cancelada = (canceladaConLaCuenta: boolean) => postulacion("TIEMPO_COMPLETO", { estatus: "CANCELADA", canceladaConLaCuenta });
+        const { rerender } = render(<PostulacionCard postulacion={cancelada(false)} />);
+        expect(screen.getByRole("button", { name: /Reactivar/ })).toBeInTheDocument();
+        rerender(<PostulacionCard postulacion={cancelada(true)} />);
+        expect(screen.queryByRole("button", { name: /Reactivar/ })).not.toBeInTheDocument();
+    });
+});
+
+describe("PostulacionCard: aviso neutro cuando la empresa no puede avanzar (RN-EMP-17)", () => {
+    it("RN-EMP-17 muestra el aviso que manda el servidor y nada si no hay", () => {
+        const aviso = "La empresa no está disponible por ahora. Si no se resuelve en 30 días, tu postulación se cerrará y te avisaremos.";
+        const { rerender } = render(<PostulacionCard postulacion={postulacion("TIEMPO_COMPLETO", { avisoEmpresa: aviso })} />);
+        expect(screen.getByRole("status")).toHaveTextContent(aviso);
+        rerender(<PostulacionCard postulacion={postulacion("TIEMPO_COMPLETO", { avisoEmpresa: null })} />);
+        expect(screen.queryByText(aviso)).not.toBeInTheDocument();
     });
 });
 

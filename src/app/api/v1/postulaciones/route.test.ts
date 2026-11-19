@@ -9,10 +9,11 @@ vi.mock("@/lib/prisma", () => ({
 vi.mock("@/actions/postulaciones", () => ({ postularVacanteAction: mocks.postular }));
 
 import { GET, POST } from "./route";
+import { AVISO_EMPRESA_EN_CORRECCIONES, AVISO_EMPRESA_SUSPENDIDA } from "@/lib/empresas/permisosEmpresa";
 
-function postulacion(id: number, estadoCuenta: EstadoCuenta, estatus_verificacion: EstatusEmpresa = EstatusEmpresa.APROBADA) {
+function postulacion(id: number, estadoCuenta: EstadoCuenta, estatus_verificacion: EstatusEmpresa = EstatusEmpresa.APROBADA, estatus = "ACEPTADA") {
     return {
-        id, estatus: "ACEPTADA", editableHasta: new Date("2026-10-01T12:05:00Z"), createdAt: new Date("2026-10-01T12:00:00Z"),
+        id, estatus, editableHasta: new Date("2026-10-01T12:05:00Z"), createdAt: new Date("2026-10-01T12:00:00Z"),
         vacante: {
             id: 3, titulo: "Practicas", modalidad: "REMOTO", tipo_contrato: "ESTADIA", estado: null, municipio: null,
             sueldo_min: null, sueldo_max: null, fecha_limite: null, estatus: "CERRADA",
@@ -48,6 +49,25 @@ describe("GET /api/v1/postulaciones (RN-GEN-05)", () => {
             { id: 4, nombre_comercial: "Empresa Real", logo_url: "/logo.png", disponible: true },
         ]);
         expect(data[0]).toMatchObject({ id: 1, estatus: "ACEPTADA", vacante: { titulo: "Practicas" } });
+    });
+});
+
+describe("GET /api/v1/postulaciones (RN-EMP-17)", () => {
+    it("RN-EMP-17 la app recibe el mismo aviso neutro que la web, sin el motivo del admin (DEC-064)", async () => {
+        const conMotivo = (fila: ReturnType<typeof postulacion>) =>
+            ({ ...fila, vacante: { ...fila.vacante, empresa: { ...fila.vacante.empresa, motivo_rechazo: "Reporte de fraude" } } });
+        mocks.postulaciones.mockResolvedValue([
+            postulacion(1, EstadoCuenta.ACTIVA, EstatusEmpresa.REQUIERE_CAMBIOS, "ENVIADA"),
+            postulacion(2, EstadoCuenta.ACTIVA, EstatusEmpresa.SUSPENDIDA, "VISTA"),
+            postulacion(3, EstadoCuenta.ACTIVA, EstatusEmpresa.SUSPENDIDA, "RECHAZADA"),
+            postulacion(4, EstadoCuenta.ACTIVA, EstatusEmpresa.APROBADA, "EN_REVISION"),
+        ].map(conMotivo));
+        const cuerpo = await (await GET(new Request("http://localhost/api/v1/postulaciones"))).json();
+        const { data } = cuerpo;
+        expect(JSON.stringify(cuerpo)).not.toContain("Reporte de fraude");
+        expect(data.map((p: { avisoEmpresa: string | null }) => p.avisoEmpresa)).toEqual([
+            AVISO_EMPRESA_EN_CORRECCIONES, AVISO_EMPRESA_SUSPENDIDA, null, null,
+        ]);
     });
 });
 

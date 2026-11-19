@@ -141,19 +141,22 @@ const decisiones = [
         mensaje: 'El administrador ha revisado tu perfil y solicita realizar los siguientes cambios para poder aprobar tu cuenta:\n\n"Mensaje"\n\nPor favor, ingresa a tu panel para realizar las correcciones solicitadas.', historial: true },
     { nombre: "corregir aprobada", estado: "APROBADA", accion: () => enviarCambioDesdeAprobada(19, "Mensaje"), asunto: "Acción Requerida: Cambios en tu cuenta",
         titulo: "Necesitamos que actualices tu información", tipoColor: "WARNING",
-        mensaje: 'Tu cuenta verificada debe pasar nuevamente por revisión.\n\n"Mensaje"\n\nRealiza los ajustes solicitados y vuelve a enviar tu solicitud. Tu constancia fiscal sigue validada, salvo que cambies tu RFC o tu razón social: en ese caso tendrás que adjuntar una nueva.', historial: true },
+        mensaje: 'Tu cuenta verificada debe pasar nuevamente por revisión.\n\n"Mensaje"\n\nRealiza los ajustes solicitados y vuelve a enviar tu solicitud. Tu constancia fiscal sigue validada, salvo que cambies tu RFC o tu razón social: en ese caso tendrás que adjuntar una nueva.\n\nMientras tanto tus vacantes abiertas quedan pausadas. Puedes marcar candidatos «En revisión», rechazarlos o cerrar una vacante, pero no seleccionar. Cuando la escuela apruebe tu cuenta, reabre tus vacantes desde «Mis Vacantes».', historial: true },
     { nombre: "suspender", estado: "APROBADA", accion: () => suspenderEmpresa(19, "Motivo"), asunto: "AVISO IMPORTANTE: Cuenta suspendida",
         titulo: "Tu cuenta fue suspendida", tipoColor: "DANGER",
-        mensaje: 'La escuela suspendió tu cuenta por el siguiente motivo:\n\n"Motivo"\n\nTus vacantes abiertas se pausaron y no reciben postulaciones. Si tienes dudas, comunícate con Vinculación de la UT Chetumal.', historial: true },
+        mensaje: 'La escuela suspendió tu cuenta por el siguiente motivo:\n\n"Motivo"\n\nTus vacantes abiertas se pausaron y no reciben postulaciones, y mientras tanto no puedes ver a tus candidatos. Si la suspensión no se levanta en 30 días, tus vacantes se cerrarán y Joby avisará a cada candidato en proceso. Si tienes dudas, comunícate con Vinculación de la UT Chetumal.', historial: true },
     { nombre: "reactivar", estado: "SUSPENDIDA", accion: () => reactivarEmpresa(19, "Motivo"), asunto: "Se levantó la suspensión de tu cuenta - Joby",
         titulo: "Tu cuenta vuelve a estar activa", tipoColor: "SUCCESS",
         mensaje: 'Motivo\n\nTu empresa vuelve a estar verificada. Tus vacantes siguen pausadas: reábrelas desde «Mis Vacantes» cuando quieras.', historial: true },
 ] satisfies { nombre: string; estado: EstatusEmpresa; accion: () => Promise<{ success: boolean } | { error: string }>;
     asunto: string; titulo: string; tipoColor: string; mensaje: string; historial: boolean }[];
 
+/** DEC-084: solo se rechaza a una empresa que nunca fue aprobada. */
+const nuncaAprobadaSi = (nombre: string) => (nombre === "rechazar" ? { primeraAprobacionAt: null } : {});
+
 describe("notificaciones administrativas durables", () => {
     it.each(decisiones)("$nombre confirma estado/historial/outbox juntos sin enviar correo", async (decision) => {
-        mocks.empresa.mockResolvedValue({ ...empresa, estatus_verificacion: decision.estado });
+        mocks.empresa.mockResolvedValue({ ...empresa, estatus_verificacion: decision.estado, ...nuncaAprobadaSi(decision.nombre) });
         if (decision.nombre === "aprobar") mocks.documento.mockResolvedValue({ archivoBase64: null, archivoSubidoAt: fecha, resultado: "VALIDADA" });
         expect(await decision.accion()).toEqual({ success: true });
         expect(mocks.transaccion).toHaveBeenCalledTimes(1);
@@ -180,16 +183,17 @@ describe("notificaciones administrativas durables", () => {
             { sql: 'SELECT id FROM "Vacante" WHERE id = ? AND "empresaId" = ? FOR UPDATE', valores: [5, 19] },
             { sql: 'SELECT id FROM "Vacante" WHERE id = ? AND "empresaId" = ? FOR UPDATE', valores: [9, 19] },
         ]);
-        expect(mocks.vacantes).toHaveBeenCalledWith({ where: { empresaId: 19 }, select: { id: true }, orderBy: { id: "asc" } });
+        expect(mocks.vacantes).toHaveBeenCalledWith({ where: { empresaId: 19, estatus: "ABIERTA" }, select: { id: true }, orderBy: { id: "asc" } });
+        // RN-EMP-09 (DEC-026): se guarda desde cuándo está suspendida
         expect(mocks.estado).toHaveBeenCalledWith({ where: { id: 19, updatedAt: fecha, estatus_verificacion: "APROBADA" },
-            data: { estatus_verificacion: "SUSPENDIDA", motivo_rechazo: "Motivo", estatusAntesDeSuspension: "APROBADA" } });
+            data: { estatus_verificacion: "SUSPENDIDA", motivo_rechazo: "Motivo", estatusAntesDeSuspension: "APROBADA", suspendidaAt: expect.any(Date) } });
         expect(mocks.estadoVacante).toHaveBeenNthCalledWith(1, { where: { id: 5, empresaId: 19, updatedAt: fecha,
             estatus: "ABIERTA", procesoConcluidoAt: null }, data: { estatus: "PAUSADA" } });
         expect(mocks.commit).toHaveBeenCalledWith(["empresa", "documentos", "vacante", "vacante", "historial", "outbox"]);
     });
 
     it.each(decisiones)("$nombre aborta si falla outbox y no responde success", async (decision) => {
-        mocks.empresa.mockResolvedValue({ ...empresa, estatus_verificacion: decision.estado });
+        mocks.empresa.mockResolvedValue({ ...empresa, estatus_verificacion: decision.estado, ...nuncaAprobadaSi(decision.nombre) });
         if (decision.nombre === "aprobar") mocks.documento.mockResolvedValue({ archivoBase64: null, archivoSubidoAt: fecha, resultado: "VALIDADA" });
         mocks.outbox.mockRejectedValue(new Error("Prisma SECRET"));
         expect(await decision.accion()).toEqual({ error: expect.not.stringContaining("SECRET") });
@@ -264,7 +268,46 @@ describe("autorizacion y politicas existentes", () => {
     it("RN-EMP-04 pedir cambios a una aprobada conserva la CSF validada si el admin no pide otra (PM, 2026-11-19)", async () => {
         expect(await enviarCambioDesdeAprobada(19, "Mensaje")).toEqual({ success: true });
         expect(mocks.documentos).not.toHaveBeenCalled();
-        expect(mocks.commit).toHaveBeenCalledWith(["empresa", "historial", "outbox"]);
+        expect(mocks.commit).toHaveBeenCalledWith(["empresa", "vacante", "vacante", "historial", "outbox"]);
+    });
+
+    it("RN-EMP-08 pedir cambios a una aprobada pausa sus vacantes abiertas en la misma operación (DEC-019)", async () => {
+        mocks.vacante.mockImplementation(async (args) => ({ ...vacante, id: args.where.id ?? 5,
+            estatus: args.where.id === 9 ? "VENCIDA" : "ABIERTA" }));
+        expect(await enviarCambioDesdeAprobada(19, "Mensaje")).toEqual({ success: true });
+        expect(mocks.vacantes).toHaveBeenCalledWith({ where: { empresaId: 19, estatus: "ABIERTA" }, select: { id: true }, orderBy: { id: "asc" } });
+        expect(mocks.estadoVacante).toHaveBeenCalledTimes(1);
+        expect(mocks.estadoVacante).toHaveBeenCalledWith({ where: { id: 5, empresaId: 19, updatedAt: fecha,
+            estatus: "ABIERTA", procesoConcluidoAt: null }, data: { estatus: "PAUSADA" } });
+        expect(mocks.postulaciones).not.toHaveBeenCalled();
+        // La empresa se bloquea antes que sus vacantes
+        expect(mocks.raw.mock.calls.map(([sql]) => sql.join("?"))).toEqual([
+            'SELECT id FROM "User" WHERE id = ? FOR SHARE',
+            'SELECT id FROM "Empresa" WHERE id = ? FOR UPDATE',
+            'SELECT id FROM "Vacante" WHERE id = ? AND "empresaId" = ? FOR UPDATE',
+            'SELECT id FROM "Vacante" WHERE id = ? AND "empresaId" = ? FOR UPDATE',
+        ]);
+        expect(mocks.revalidar).toHaveBeenCalledWith("/mis-postulaciones");
+        expect(mocks.revalidar).toHaveBeenCalledWith("/empresa/vacantes");
+    });
+
+    it("RN-EMP-08 si una vacante cambió mientras se pausaba, no cambia nada", async () => {
+        mocks.estadoVacante.mockResolvedValue({ count: 0 });
+        expect(await enviarCambioDesdeAprobada(19, "Mensaje")).toEqual({ error: expect.stringContaining("cambió") });
+        expect(mocks.commit).not.toHaveBeenCalled();
+        expect(mocks.outbox).not.toHaveBeenCalled();
+    });
+
+    it("RN-EMP-19 DEC-084 a una empresa que ya fue aprobada no se le rechaza: dice qué hacer y no cambia nada", async () => {
+        mocks.empresa.mockResolvedValue({ ...empresa, estatus_verificacion: "PENDIENTE", primeraAprobacionAt: fecha });
+        expect(await rechazarEmpresa(19, "Motivo")).toEqual({
+            error: "Esta empresa ya fue aprobada antes: no se rechaza. Regrésala a correcciones y suspéndela, o desactiva su cuenta.",
+        });
+        expect(mocks.estado).not.toHaveBeenCalled();
+        expect(mocks.outbox).not.toHaveBeenCalled();
+
+        mocks.empresa.mockResolvedValue({ ...empresa, estatus_verificacion: "PENDIENTE", primeraAprobacionAt: null });
+        expect(await rechazarEmpresa(19, "Motivo")).toEqual({ success: true });
     });
 
     it("RN-EMP-04 si el admin pide una CSF nueva, se reinicia y el correo lo dice (DEC-021)", async () => {
@@ -273,7 +316,7 @@ describe("autorizacion y politicas existentes", () => {
             archivoBase64: null, archivoSubidoAt: null, resultado: "PENDIENTE", revisadaAt: null, revisadaPorId: null,
         } });
         expect(mocks.outbox.mock.calls[0][0].data.mensaje).toContain("adjunta una Constancia de Situación Fiscal nueva");
-        expect(mocks.commit).toHaveBeenCalledWith(["empresa", "documentos", "historial", "outbox"]);
+        expect(mocks.commit).toHaveBeenCalledWith(["empresa", "documentos", "vacante", "vacante", "historial", "outbox"]);
     });
 
     it("correccion desde PENDIENTE conserva dictamen VALIDADA y solo limpia documentos pendientes", async () => {
@@ -323,6 +366,8 @@ describe("autorizacion y politicas existentes", () => {
             expect(await reactivarEmpresa(19, "Ya se aclaró")).toEqual({ success: true });
             expect(mocks.estado).toHaveBeenCalledWith({ where: { id: 19, updatedAt: fecha, estatus_verificacion: "SUSPENDIDA" }, data: {
                 estatus_verificacion: origen, motivo_rechazo: origen === "REQUIERE_CAMBIOS" ? "Ya se aclaró" : null, estatusAntesDeSuspension: null,
+                // RN-EMP-09: la siguiente suspensión contará su propio plazo
+                suspendidaAt: null,
             } });
             expect(mocks.documentos).not.toHaveBeenCalled();
             expect(mocks.historial).toHaveBeenCalledWith({ data: expect.objectContaining({ mensaje: "Ya se aclaró", tipo: "AVISO_GENERAL" }) });
@@ -333,7 +378,7 @@ describe("autorizacion y politicas existentes", () => {
         mocks.empresa.mockResolvedValue({ ...empresa, estatus_verificacion: "RECHAZADA", primeraAprobacionAt: null });
         expect(await reactivarEmpresa(19, "Reabrimos tu caso")).toEqual({ success: true });
         expect(mocks.estado).toHaveBeenCalledWith(expect.objectContaining({ data: {
-            estatus_verificacion: "REQUIERE_CAMBIOS", motivo_rechazo: "Reabrimos tu caso", estatusAntesDeSuspension: null,
+            estatus_verificacion: "REQUIERE_CAMBIOS", motivo_rechazo: "Reabrimos tu caso", estatusAntesDeSuspension: null, suspendidaAt: null,
         } }));
         expect(mocks.documentos).toHaveBeenCalledWith({ where: { empresaId: 19 }, data: {
             archivoBase64: null, archivoSubidoAt: null, resultado: "PENDIENTE", revisadaAt: null, revisadaPorId: null,

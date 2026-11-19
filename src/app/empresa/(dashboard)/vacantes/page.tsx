@@ -9,6 +9,7 @@ import { idsRetiradas, motivosDeRetiro } from "@/lib/vacanteRetiro";
 import { ordenarVacantesPorEstatus } from "@/lib/vacanteEstatus";
 import { sincronizarVacantesVencidas } from "@/lib/vacanteEstatus.server";
 import VacantesClient, { type FiltroVacantes } from "@/components/empresa/VacantesClient";
+import { avisoVacantesEmpresa, permisosEmpresa } from "@/lib/empresas/permisosEmpresa";
 
 const FILTROS_VALIDOS: FiltroVacantes[] = ["activas", "vencidas", "cerradas"];
 
@@ -54,7 +55,7 @@ export default async function VacantesPage({
     ]);
     // RN-VAC-08: el botón «Eliminar Vacante» usa la misma revisión que el servidor, en una sola tanda. Una
     // empresa no aprobada no puede eliminar (RN-VAC-01), así que no se consulta.
-    const eliminables = empresa.estatus_verificacion === "APROBADA"
+    const eliminables = permisosEmpresa(empresa).gestionarVacantes
         ? await vacantesEliminables(prisma, filas)
         : new Set<number>();
     // RN-VAC-12: el motivo de las que retiró la escuela, en una sola consulta
@@ -65,7 +66,8 @@ export default async function VacantesPage({
         <VacantesClient
             vacantes={ordenarVacantesPorEstatus(vacantes)}
             totalVacantes={totalVacantes}
-            estatusEmpresa={empresa.estatus_verificacion}
+            permisos={permisosEmpresa(empresa)}
+            aviso={avisoVacantesEmpresa(empresa)}
             filtroTab={filtroTab}
         />
     );

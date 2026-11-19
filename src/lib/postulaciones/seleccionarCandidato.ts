@@ -5,6 +5,7 @@ import { AVISO_CUENTA_NO_DISPONIBLE } from "@/lib/cuentas/visibilidad";
 import { validarMensajePostulacion } from "@/lib/reglasPostulacion";
 import { AVISO_SELECCION, CONFIRMACION_SELECCION, TITULO_SELECCION } from "./textosDecision";
 import { ETIQUETA_ESTATUS_POSTULACION } from "@/lib/vacanteEstatus";
+import { motivoSinPermiso, permisosEmpresa } from "@/lib/empresas/permisosEmpresa";
 
 export interface SeleccionarCandidatoInput {
     postulacionId: number;
@@ -52,8 +53,9 @@ export async function seleccionarCandidatoService(
             if (!actor.empresa || vacanteFila.empresaId !== actor.empresa.id) {
                 throw new ErrorProcesoSeleccion("Acceso denegado: Esta postulación pertenece a otra empresa.");
             }
-            if (vacanteFila.empresa.estatus_verificacion !== "APROBADA") {
-                throw new ErrorProcesoSeleccion("No autorizado: Solo empresas aprobadas pueden seleccionar candidatos.");
+            // RN-POS-06 (DEC-019): «Seleccionada» es definitiva; solo una empresa aprobada, con la empresa ya bloqueada
+            if (!permisosEmpresa(vacanteFila.empresa).seleccionar) {
+                throw new ErrorProcesoSeleccion(motivoSinPermiso(vacanteFila.empresa, "seleccionar"));
             }
             const ahora = new Date();
             const postulacion = await tx.postulacion.findUnique({

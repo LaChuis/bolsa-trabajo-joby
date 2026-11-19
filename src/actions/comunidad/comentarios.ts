@@ -9,6 +9,7 @@ import {
 } from "@/actions/comunidad/helpers";
 import { revalidatePath } from "next/cache";
 import { checkRateLimit } from "@/lib/rateLimit";
+import { AVISO_SUSPENDIDA_EN_COMUNIDAD, permisosEmpresa } from "@/lib/empresas/permisosEmpresa";
 import { crearNotificacion } from "@/lib/notificaciones/crearNotificacion";
 import {
     AVISO_CUENTA_NO_DISPONIBLE,
@@ -88,6 +89,11 @@ export async function crearComentarioAction(input: {
     const usuario = await getUsuarioAutenticado();
     if (!usuario) {
         return { success: false, error: "Inicia sesión para comentar en la comunidad." };
+    }
+
+    // RN-EMP-07 (DEC-026, DEC-064): una empresa suspendida no comenta
+    if (usuario.empresa && !permisosEmpresa(usuario.empresa).interactuarEnComunidad) {
+        return { success: false, error: AVISO_SUSPENDIDA_EN_COMUNIDAD };
     }
 
     const rate = checkRateLimit(usuario.id, "comentario");

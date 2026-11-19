@@ -45,7 +45,7 @@ interface DetalleVacanteModalProps {
     onClose: () => void
     onUpdate: () => void
     onExtender?: () => void
-    /** RN-VAC-06: solo una empresa aprobada cierra vacantes (los permisos por estado son del ticket 12). */
+    /** RN-VAC-06, RN-POS-06: la aprobada y la que está en correcciones tras haber sido aprobada (`permisosEmpresa`). */
     puedeCerrarVacante?: boolean
     /** RN-VAC-01: solo una empresa aprobada reactiva, extiende o elimina vacantes. Pausar no lo exige. */
     puedeGestionarVacante?: boolean

@@ -59,14 +59,15 @@ No hay tarjeta de empresas SIN_ENVIAR.
 | Origen | Destino | Actor |
 |---|---|---|
 | SIN_ENVIAR / REQUIERE_CAMBIOS | PENDIENTE | Empresa |
-| PENDIENTE | REQUIERE_CAMBIOS, APROBADA, RECHAZADA | Admin |
+| PENDIENTE | REQUIERE_CAMBIOS, APROBADA, RECHAZADA (solo si nunca fue aprobada, DEC-084) | Admin |
 | APROBADA | REQUIERE_CAMBIOS, SUSPENDIDA | Admin |
 | REQUIERE_CAMBIOS | SUSPENDIDA, si ya fue aprobada | Admin |
 | SUSPENDIDA | el estado desde el que se la suspendió (APROBADA o REQUIERE_CAMBIOS) | Admin |
 | RECHAZADA | REQUIERE_CAMBIOS | Admin |
 
 - **Botones por estado:** la ficha y la lista solo muestran lo que el servidor acepta (RN-ADM-03, KAN-36):
-  en revisión «Prevenir / Regresar», «Rechazar» y «Aprobar» (deshabilitado con la lista de lo que falta);
+  en revisión «Prevenir / Regresar», «Rechazar» (solo si nunca fue aprobada, DEC-084; si no, la ficha dice por qué)
+  y «Aprobar» (deshabilitado con la lista de lo que falta);
   aprobada «Solicitar nuevos cambios» y «Suspender»; en correcciones «Suspender» si ya fue aprobada;
   rechazada o suspendida «Activar de Nuevo»; sin enviar, ninguno.
 - Cada acción, salvo aprobar, pide motivo y deja historial (`HistorialComunicacion`). Ver §1.6.
@@ -162,8 +163,8 @@ Decisión: 🟢 Aprobada (DEC-048; ratifica D-09) · Código: ❌ No cumple (HZ-
 - Un admin normal no entra a "Personal y Config" ni ve la lista de admins.
 
 ### RN-ADM-03 · El admin rechaza solo en revisión y suspende a empresas aprobadas o en correcciones
-Decisión: 🟢 Aprobada (DEC-047, DEC-063) · Código: ✅ Cumple (KAN-36: `accionesAdminEmpresa` en `src/lib/transicionesEmpresa.ts`, usado por las acciones, la ficha y la lista)
-- Rechazar: solo desde PENDIENTE.
+Decisión: 🟢 Aprobada (DEC-047, DEC-063, DEC-084) · Código: ✅ Cumple (KAN-36: `accionesAdminEmpresa` en `src/lib/transicionesEmpresa.ts`, usado por las acciones, la ficha y la lista)
+- Rechazar: solo desde PENDIENTE y si la empresa nunca fue aprobada (DEC-084, KAN-37).
 - Suspender: desde APROBADA y desde REQUIERE_CAMBIOS si la empresa ya había sido aprobada. Se guarda el
   estado de origen; al levantar la suspensión, la empresa vuelve a él (DEC-063, RN-EMP-10).
 - Pedir correcciones: desde PENDIENTE y APROBADA.
@@ -171,9 +172,14 @@ Decisión: 🟢 Aprobada (DEC-047, DEC-063) · Código: ✅ Cumple (KAN-36: `acc
 - La pantalla solo muestra los botones válidos en cada estado.
 
 ### RN-ADM-04 · Al suspender una empresa, sus postulaciones abiertas se resuelven según una regla definida
-Decisión: 🟢 Aprobada (DEC-026; regla completa en RN-EMP-09) · Código: ⬜ No existe (HZ-27)
+Decisión: 🟢 Aprobada (DEC-026; regla completa en RN-EMP-09) · Código: ✅ Cumple (KAN-37)
 Quedan congeladas con aviso; si la suspensión no se levanta en 30 días, el sistema las cierra con
 mensaje neutro. El admin no tiene que resolverlas a mano.
+- La tarea diaria (`suspensionesVencidas`) las cierra en la corrida del día 30 de Chetumal, junto con sus vacantes
+  (PM, 2026-11-19).
+- El modal de suspender dice que la empresa no verá a sus candidatos y lo de los 30 días; el de levantarla, que las
+  vacantes ya cerradas siguen cerradas (textos provisionales).
+- La tarjeta «Cuentas Suspendidas» del Dashboard dice «Sin candidatos y con vacantes pausadas» (HZ-54).
 
 ### RN-ADM-05 · La escuela puede desactivar cuentas de estudiantes y empresas
 Decisión: 🟢 Aprobada (DEC-011; qué significa en RN-CTA-11; pantalla: DEC-045) · Código: ✅ Cumple (KAN-45)
