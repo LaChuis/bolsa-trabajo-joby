@@ -249,15 +249,58 @@ describe("/perfil-publico-empresa/[id]", () => {
         expect(where.estudiante).toEqual({ ...ESTUDIANTE_VISIBLE, perfil_publico: true });
     });
 
-    it("HZ-63 (provisional) con sesión aparecen todos los que compartieron su experiencia en el muro", async () => {
+    const empresaVisitante = (estatus_verificacion: EstatusEmpresa) => ({
+        id: 50, rol: RolUsuario.EMPRESA, estadoCuenta: EstadoCuenta.ACTIVA, estudiante: null,
+        empresa: { estatus_verificacion, usuario: { estadoCuenta: EstadoCuenta.ACTIVA } },
+    });
+    it.each([
+        { caso: "una empresa aprobada", visitante: empresaVisitante(EstatusEmpresa.APROBADA), todos: true },
+        { caso: "un estudiante activo", visitante: { id: 50, rol: RolUsuario.ESTUDIANTE, estadoCuenta: EstadoCuenta.ACTIVA, estudiante: { id: 2 }, empresa: null }, todos: true },
+        { caso: "un admin activo", visitante: { id: 50, rol: RolUsuario.ADMIN, estadoCuenta: EstadoCuenta.ACTIVA, estudiante: null, empresa: null }, todos: true },
+        { caso: "una empresa recién registrada, sin revisar", visitante: empresaVisitante(EstatusEmpresa.SIN_ENVIAR), todos: false },
+        { caso: "una empresa suspendida", visitante: empresaVisitante(EstatusEmpresa.SUSPENDIDA), todos: false },
+        { caso: "un estudiante sin verificar su correo", visitante: { id: 50, rol: RolUsuario.ESTUDIANTE, estadoCuenta: EstadoCuenta.PENDIENTE, estudiante: { id: 2 }, empresa: null }, todos: false },
+    ])("HZ-63 (provisional) con la sesión de $caso, ¿ve a todos los que compartieron en el muro? $todos", async ({ visitante, todos }) => {
         mocks.findEmpresa.mockResolvedValue(empresaFixture(EstatusEmpresa.APROBADA, EstadoCuenta.ACTIVA));
         mocks.getSession.mockResolvedValue({ userId: 50 });
-        mocks.findUsuario.mockResolvedValue({ id: 50, rol: RolUsuario.EMPRESA, estadoCuenta: EstadoCuenta.ACTIVA, estudiante: null });
+        mocks.findUsuario.mockResolvedValue(visitante);
 
         await abrirPerfil();
 
         const { where } = mocks.findExperiencias.mock.calls[0][0];
-        expect(where.estudiante).toEqual(ESTUDIANTE_VISIBLE);
+        expect(where.estudiante).toEqual(todos ? ESTUDIANTE_VISIBLE : { ...ESTUDIANTE_VISIBLE, perfil_publico: true });
+    });
+
+    it("RN-EMP-14 solo se listan experiencias confirmadas, porque la tarjeta dice «Confirmada»", async () => {
+        mocks.findEmpresa.mockResolvedValue(empresaFixture(EstatusEmpresa.APROBADA, EstadoCuenta.ACTIVA));
+
+        await abrirPerfil();
+
+        const { where } = mocks.findExperiencias.mock.calls[0][0];
+        expect(where.estatusConfirmacion).toEqual({ in: ["CONFIRMADA_EMPRESA", "CONFIRMADA_INSTITUCION", "ACREDITACION_AUTOMATICA"] });
+    });
+
+    it("RN-EMP-14 un admin con la cuenta desactivada no ve la vista previa", async () => {
+        mocks.findEmpresa.mockResolvedValue(empresaFixture(EstatusEmpresa.PENDIENTE, EstadoCuenta.ACTIVA));
+        mocks.getSession.mockResolvedValue({ userId: 1 });
+        mocks.findUsuario.mockResolvedValue({ id: 1, rol: RolUsuario.ADMIN, estadoCuenta: EstadoCuenta.DESACTIVADA, estudiante: null, empresa: null });
+
+        const pagina = await abrirPerfil();
+
+        expect(isValidElement(pagina) && pagina.type).toBe(EmpresaNoDisponible);
+    });
+
+    it("RN-EMP-14 en la vista previa sus publicaciones no se reportan ni se comparten", async () => {
+        mocks.findEmpresa.mockResolvedValue(empresaFixture(EstatusEmpresa.PENDIENTE, EstadoCuenta.ACTIVA));
+        mocks.getSession.mockResolvedValue({ userId: USUARIO_EMPRESA_ID });
+        mocks.findPublicaciones.mockResolvedValue([{
+            id: 1, contenido: "Hola", audiencia: "PUBLICA", createdAt: new Date(), vacante: null, _count: { reacciones: 0 }, reacciones: false,
+        }]);
+
+        const pagina = await abrirPerfil();
+
+        const tarjeta = propsDe(pagina, (await import("@/components/comunidad/PublicacionCard")).default);
+        expect(tarjeta?.soloLectura).toBe(true);
     });
 
     it("DEC-085 con el interruptor de testimonios apagado (por defecto) no se consultan ni se muestran", async () => {
@@ -391,6 +434,16 @@ describe("/perfil-publico-empresa/[id]", () => {
         ])("RN-EMP-14 ni el título ni la vista previa del enlace muestran a una empresa %s", async (_caso, estatus, estadoCuenta) => {
             mocks.findEmpresa.mockResolvedValue(empresaFixture(estatus, estadoCuenta));
 
+            await expect(pedirMetadata()).resolves.toEqual({ title: "Empresa no disponible | Joby", robots: { index: false } });
+        });
+
+        it("RN-EMP-14 un admin activo, que ve la vista previa, sí ve el nombre en la pestaña", async () => {
+            mocks.findEmpresa.mockResolvedValue(empresaFixture(EstatusEmpresa.PENDIENTE, EstadoCuenta.ACTIVA));
+            mocks.getSession.mockResolvedValue({ userId: 1 });
+            mocks.findUsuario.mockResolvedValue({ rol: RolUsuario.ADMIN, estadoCuenta: EstadoCuenta.ACTIVA });
+            await expect(pedirMetadata()).resolves.toMatchObject({ title: "Empresa Uno | Perfil Corporativo" });
+
+            mocks.findUsuario.mockResolvedValue({ rol: RolUsuario.EMPRESA, estadoCuenta: EstadoCuenta.ACTIVA });
             await expect(pedirMetadata()).resolves.toEqual({ title: "Empresa no disponible | Joby", robots: { index: false } });
         });
 

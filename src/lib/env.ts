@@ -17,7 +17,8 @@ export const SECRETOS_OBLIGATORIOS = [
 
 export type SecretoObligatorio = (typeof SECRETOS_OBLIGATORIOS)[number];
 
-// AES-256 usa una clave de 32 bytes; con caracteres ASCII son 32 caracteres.
+// RN-CTA-15: 32 bytes (32 caracteres ASCII). Desde KAN-39 firma el enlace de `/p` con HMAC-SHA256; cambiarla deja sin
+// servir los enlaces y QR de perfiles ya compartidos.
 export const LONGITUD_ENCRYPTION_KEY = 32;
 
 type Entorno = Record<string, string | undefined>;
@@ -45,11 +46,11 @@ function describirProblemaSecreto(nombre: SecretoObligatorio, entorno: Entorno):
     if (!valor?.trim()) {
         return `Falta la variable de entorno ${nombre}. Joby no arranca sin ella (RN-CTA-15); defínela en .env (ver .env.example) o en Vercel.`;
     }
-    const esClaveAes256 =
+    const tieneLongitudValida =
         valor.length === LONGITUD_ENCRYPTION_KEY &&
         new TextEncoder().encode(valor).length === LONGITUD_ENCRYPTION_KEY;
-    if (nombre === "ENCRYPTION_KEY" && !esClaveAes256) {
-        return `ENCRYPTION_KEY debe tener exactamente ${LONGITUD_ENCRYPTION_KEY} caracteres ASCII (tiene ${valor.length}); el cifrado AES-256 no funciona con otra longitud. Genera una con: openssl rand -hex 16`;
+    if (nombre === "ENCRYPTION_KEY" && !tieneLongitudValida) {
+        return `ENCRYPTION_KEY debe tener exactamente ${LONGITUD_ENCRYPTION_KEY} caracteres ASCII (tiene ${valor.length}). Genera una con: openssl rand -hex 16`;
     }
     return null;
 }

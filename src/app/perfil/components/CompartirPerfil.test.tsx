@@ -51,11 +51,24 @@ describe("«Compartir mi Perfil» (RN-GEN-03)", () => {
         pintar();
 
         expect(screen.queryByText(/CV verificado/)).not.toBeInTheDocument();
-        expect(screen.getByText(/Nunca muestra tu matrícula ni tus datos de contacto/)).toBeInTheDocument();
+        expect(screen.getByText(/No muestra tu matrícula ni tus datos de contacto, salvo los que vengan en tu CV/)).toBeInTheDocument();
         expect(screen.getByText("Escanea para ver mi perfil")).toBeInTheDocument();
     });
 
-    it("con el perfil privado no muestra secciones, enlace ni QR", () => {
+    it("RN-GEN-03 al compartir el CV avisa que puede incluir su correo (HZ-103)", () => {
+        const { rerender } = pintar();
+        expect(screen.queryByRole("note")).not.toBeInTheDocument();
+
+        rerender(
+            <CompartirPerfil
+                enlace={ENLACE} publicoInicial compartirExperienciaInicial compartirProyectosInicial compartirHabilidadesInicial
+                compartirIdiomasInicial compartirEducacionInicial compartirCvInicial
+            />,
+        );
+        expect(screen.getByRole("note")).toHaveTextContent("Tu CV puede incluir tu correo u otros datos de contacto");
+    });
+
+    it("RN-GEN-03 con el perfil privado no muestra secciones, enlace ni QR", () => {
         pintar({ publicoInicial: false });
 
         expect(screen.queryByText("Mi CV en PDF")).not.toBeInTheDocument();

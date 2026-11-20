@@ -54,7 +54,7 @@ describe("GET /api/cv/publico/[enlace] (RN-GEN-03, DEC-059)", () => {
         expect(mocks.estudiante).not.toHaveBeenCalled();
     });
 
-    it("si el archivo ya no existe, responde «no encontrado»", async () => {
+    it("RN-GEN-03 si el archivo ya no existe, responde «no encontrado»", async () => {
         mocks.archivo.mockResolvedValue(null);
         expect((await pedir(enlacePerfilPublico(3))).status).toBe(404);
     });

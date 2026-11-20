@@ -77,7 +77,7 @@ export async function leerContenidoCV(archivoId: number): Promise<Uint8Array | n
     return archivo?.contenido ?? null;
 }
 
-/** Data URL del PDF, para lo que todavía lo incrusta: el perfil público `/p` (hasta KAN-39) y `/api/v1/cv`. */
+/** Data URL del PDF, para lo que todavía lo incrusta: `/api/v1/cv`. El perfil público `/p` usa `/api/cv/publico` (KAN-39). */
 export function dataUrlPdf(contenido: Uint8Array): string {
     return `data:application/pdf;base64,${Buffer.from(contenido).toString("base64")}`;
 }

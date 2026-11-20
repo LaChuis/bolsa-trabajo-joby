@@ -56,7 +56,7 @@ describe("getSecreto con ENCRYPTION_KEY", () => {
         );
     });
 
-    it("RN-CTA-15 rechaza 32 caracteres que no son ASCII (AES-256 necesita 32 bytes)", () => {
+    it("RN-CTA-15 rechaza 32 caracteres que no son ASCII (la clave debe tener 32 bytes)", () => {
         const entorno = entornoSin("ENCRYPTION_KEY", "ñ".repeat(32));
         expect(() => getSecreto("ENCRYPTION_KEY", entorno)).toThrow("ENCRYPTION_KEY debe tener exactamente 32");
     });

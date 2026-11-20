@@ -127,15 +127,15 @@ describe.skipIf(!runtime.url)("perfil público en PostgreSQL (RN-GEN-03, RN-EMP-
         expect((await pedirCv(estudianteId)).status).toBe(404);
     });
 
-    it("la lista de campos de «Compartir mi Perfil» no deja cambiar otros datos del estudiante", async () => {
+    it("RN-GEN-03 la lista de campos de «Compartir mi Perfil» no deja cambiar otros datos del estudiante", async () => {
         const { usuarioId, estudianteId } = await crearEstudianteConCV();
 
         await expect(como(usuarioId, () => updateOpcionesCompartir({ matricula: "0000000000" } as never))).rejects.toThrow();
         expect((await db().estudiante.findUniqueOrThrow({ where: { id: estudianteId } })).matricula).toBe("9939000001");
     });
 
-    it("RN-EMP-14 (HZ-48) aprobar a la empresa crea su perfil de comunidad una sola vez", async () => {
-        const cuenta = await db().user.create({ data: {
+    async function crearEmpresaPendiente() {
+        return db().user.create({ data: {
             correo: correo("empresa"), password_hash: "solo-prueba", rol: "EMPRESA", estadoCuenta: "ACTIVA" as const, verifiedAt: new Date(),
             empresa: { create: {
                 nombre_comercial: "Hotel Caribe", nombre: "Rita", apellidoPaterno: "Prueba", cargo_contacto: "RH",
@@ -145,6 +145,10 @@ describe.skipIf(!runtime.url)("perfil público en PostgreSQL (RN-GEN-03, RN-EMP-
                 constanciaFiscal: { create: { resultado: "VALIDADA" } },
             } },
         }, include: { empresa: true } });
+    }
+
+    it("RN-EMP-14 (HZ-48) aprobar a la empresa crea su perfil de comunidad", async () => {
+        const cuenta = await crearEmpresaPendiente();
         const empresaId = cuenta.empresa!.id;
         expect(await db().perfilComunidad.findUnique({ where: { empresaId } })).toBeNull();
 
@@ -153,6 +157,19 @@ describe.skipIf(!runtime.url)("perfil público en PostgreSQL (RN-GEN-03, RN-EMP-
         expect(await db().perfilComunidad.findUnique({ where: { empresaId } })).toMatchObject({
             presenciaSocialActiva: true, permitirPropuestas: true, mostrarEnInternet: true,
         });
-        expect(await db().perfilComunidad.count({ where: { empresaId } })).toBe(1);
+    });
+
+    it("RN-EMP-14 si la empresa ya tenía perfil de comunidad, aprobarla no lo cambia", async () => {
+        const cuenta = await crearEmpresaPendiente();
+        const empresaId = cuenta.empresa!.id;
+        const previo = await db().perfilComunidad.create({ data: {
+            empresaId, presenciaSocialActiva: false, permitirPropuestas: false, mostrarEnInternet: false, biografiaCorta: "Hola",
+        } });
+
+        expect(await comoAdmin(() => aprobarEmpresa(empresaId))).toEqual({ success: true });
+
+        expect(await db().perfilComunidad.findUniqueOrThrow({ where: { empresaId } })).toMatchObject({
+            id: previo.id, presenciaSocialActiva: false, permitirPropuestas: false, biografiaCorta: "Hola",
+        });
     });
 });

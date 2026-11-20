@@ -21,7 +21,7 @@ describe("updateOpcionesCompartir («Compartir mi Perfil»)", () => {
         expect(mocks.revalidar).toHaveBeenCalledWith("/perfil");
     });
 
-    it("guarda el perfil público y las secciones", async () => {
+    it("RN-GEN-03 guarda el perfil público y las secciones", async () => {
         await updateOpcionesCompartir({ perfil_publico: false, compartir_proyectos: true });
         expect(mocks.update).toHaveBeenCalledWith({ where: { id: 3 }, data: { perfil_publico: false, compartir_proyectos: true } });
     });
@@ -31,12 +31,12 @@ describe("updateOpcionesCompartir («Compartir mi Perfil»)", () => {
         ["un interruptor junto con otro campo", { compartir_cv: true, cvArchivoId: 99 }],
         ["un valor que no es booleano", { perfil_publico: "true" }],
         ["un objeto vacío", {}],
-    ])("rechaza %s sin escribir nada", async (_caso, datos) => {
+    ])("RN-GEN-03 rechaza %s sin escribir nada", async (_caso, datos) => {
         await expect(updateOpcionesCompartir(datos as never)).rejects.toThrow("Opciones de privacidad inválidas");
         expect(mocks.update).not.toHaveBeenCalled();
     });
 
-    it("rechaza sin sesión de estudiante activo", async () => {
+    it("RN-GEN-03 rechaza sin sesión de estudiante activo", async () => {
         mocks.usuario.mockResolvedValue(null);
         await expect(updateOpcionesCompartir({ compartir_cv: true })).rejects.toThrow("No autorizado");
         expect(mocks.update).not.toHaveBeenCalled();

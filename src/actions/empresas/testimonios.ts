@@ -45,6 +45,8 @@ async function getCatalogoFrasesSafe(filter?: { activo?: boolean; id?: { in: str
 }
 
 export async function obtenerCatalogoFrasesAction() {
+    // DEC-085: con el interruptor apagado no se consulta nada
+    if (!estaEncendido("testimonios")) return { success: false, error: MENSAJE_FUNCION_APAGADA, frases: [] };
     try {
         const frases = await getCatalogoFrasesSafe();
         return { success: true, frases };
@@ -54,6 +56,7 @@ export async function obtenerCatalogoFrasesAction() {
 }
 
 export async function obtenerMiTestimonioParaEmpresaAction(empresaId: number) {
+    if (!estaEncendido("testimonios")) return { success: false, testimonio: null };
     const usuario = await getUsuarioAutenticado();
     if (!usuario || !usuario.estudiante) {
         return { success: false, testimonio: null };
@@ -322,6 +325,7 @@ export async function obtenerTestimoniosEmpresaAction(empresaId: number) {
 }
 
 export async function obtenerMisExperienciasParaEvaluarAction() {
+    if (!estaEncendido("testimonios")) return { success: false, error: MENSAJE_FUNCION_APAGADA };
     const usuario = await getUsuarioAutenticado();
     if (!usuario || !usuario.estudiante) {
         return { success: false, error: "No autenticado." };

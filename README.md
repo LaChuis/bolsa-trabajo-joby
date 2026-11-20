@@ -46,7 +46,7 @@ cp .env.example .env
 | Variable | Para qué sirve | Cómo generarla |
 |---|---|---|
 | `SESSION_SECRET` | Firma la cookie de sesión | `openssl rand -hex 32` |
-| `ENCRYPTION_KEY` | Cifra el enlace del perfil público del estudiante. **Exactamente 32 caracteres** | `openssl rand -hex 16` |
+| `ENCRYPTION_KEY` | Firma el enlace del perfil público del estudiante (`/p`). **Exactamente 32 caracteres.** Cambiarla deja sin servir todos los enlaces y QR de perfiles ya compartidos | `openssl rand -hex 16` |
 | `POSTULAR_INTENT_SECRET` | Firma la vacante a la que alguien quería postularse. Distinta de `SESSION_SECRET` | `openssl rand -hex 32` |
 
 **Las demás variables de la app:**

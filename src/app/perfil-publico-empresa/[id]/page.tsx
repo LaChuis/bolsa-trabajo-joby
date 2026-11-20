@@ -50,10 +50,35 @@ import EmpresaNoDisponible, {
     AVISO_VISTA_PREVIA_ADMIN,
     AVISO_VISTA_PREVIA_EMPRESA,
 } from "@/components/empresa/EmpresaNoDisponible";
-import { EstadoCuenta, RolUsuario } from "@prisma/client";
+import { EstadoCuenta, EstatusEmpresa, RolUsuario } from "@prisma/client";
 
 // RN-EMP-14 (DEC-072): el perfil público de la empresa se comparte por enlace o QR; los buscadores no lo indexan
 const NO_INDEXAR = { index: false } as const;
+
+// La etiqueta «Confirmada» de las experiencias compartidas solo es cierta con estos estados
+const EXPERIENCIA_CONFIRMADA = ["CONFIRMADA_EMPRESA", "CONFIRMADA_INSTITUCION", "ACREDITACION_AUTOMATICA"] as const;
+
+type Visitante = {
+    rol: RolUsuario;
+    estadoCuenta: EstadoCuenta;
+    empresa?: { estatus_verificacion: EstatusEmpresa; usuario: { estadoCuenta: EstadoCuenta } | null } | null;
+} | null;
+
+/** RN-EMP-14: además de la propia empresa, solo un admin con la cuenta activa ve la vista previa. */
+function esAdminActivo(visitante: Visitante): boolean {
+    return visitante?.rol === RolUsuario.ADMIN && visitante.estadoCuenta === EstadoCuenta.ACTIVA;
+}
+
+/**
+ * HZ-63 (provisional, KAN-39): quién ve a los estudiantes que compartieron su experiencia en el muro aunque no hayan
+ * compartido su perfil. Es la comunidad de Joby: un estudiante o un admin activos, o una empresa que se muestra. Una
+ * empresa recién registrada, que nadie ha revisado, ve lo mismo que un visitante sin sesión.
+ */
+function esDeLaComunidad(visitante: Visitante): boolean {
+    if (!visitante || visitante.estadoCuenta !== EstadoCuenta.ACTIVA) return false;
+    if (visitante.rol === RolUsuario.EMPRESA) return empresaVisible(visitante.empresa);
+    return visitante.rol === RolUsuario.ESTUDIANTE || visitante.rol === RolUsuario.ADMIN;
+}
 
 interface Params {
     params: Promise<{ id: string }>;
@@ -83,9 +108,12 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
     if (!empresa) return { title: "Empresa no encontrada", robots: NO_INDEXAR };
 
     // RN-EMP-14 (DEC-027): ni el título ni la vista previa del enlace muestran a una empresa que no se muestra; su
-    // dueña sí ve su nombre en la pestaña.
+    // dueña y los admins, que ven la vista previa, sí ven su nombre en la pestaña.
     if (!empresaVisible(empresa) && session?.userId !== empresa.usuarioId) {
-        return { title: "Empresa no disponible | Joby", robots: NO_INDEXAR };
+        const visitante = session
+            ? await prisma.user.findUnique({ where: { id: session.userId }, select: { rol: true, estadoCuenta: true } })
+            : null;
+        if (!esAdminActivo(visitante)) return { title: "Empresa no disponible | Joby", robots: NO_INDEXAR };
     }
 
     return {
@@ -167,14 +195,17 @@ export default async function EmpresaPublicPage({ params, searchParams }: Params
 
     const session = await getSession();
     const usuarioInfo = session
-        ? await prisma.user.findUnique({ where: { id: session.userId }, include: { estudiante: true } })
+        ? await prisma.user.findUnique({
+            where: { id: session.userId },
+            include: { estudiante: true, empresa: { select: SELECT_VISIBILIDAD_EMPRESA } },
+        })
         : null;
 
     // RN-EMP-14 (DEC-027), RN-GEN-05: solo se muestra una empresa aprobada y activa. La propia empresa y los admins la
     // ven como vista previa; los demás, «Esta empresa no está disponible por ahora».
     const visible = empresaVisible(empresa);
     const esDuena = !!session && session.userId === empresa.usuarioId;
-    const esAdmin = usuarioInfo?.rol === RolUsuario.ADMIN && usuarioInfo.estadoCuenta === EstadoCuenta.ACTIVA;
+    const esAdmin = esAdminActivo(usuarioInfo);
     if (!visible && !esDuena && !esAdmin) return <EmpresaNoDisponible />;
     const vistaPrevia = !visible;
 
@@ -348,14 +379,15 @@ export default async function EmpresaPublicPage({ params, searchParams }: Params
         esMio: esDuena,
     }));
 
-    // Experiencias que los estudiantes compartieron en el muro. RN-GEN-05: solo cuentas activas. HZ-63 (PM 2026-11-20,
-    // provisional): con sesión se ven todas, porque se compartieron con la comunidad; sin sesión, solo las de quien
+    // Experiencias confirmadas que los estudiantes compartieron en el muro. RN-GEN-05: solo cuentas activas. HZ-63
+    // (provisional): la comunidad de Joby ve todas, porque se compartieron con ella; los demás, solo las de quien
     // activó «Compartir mi Perfil».
     const experienciasCompartidas = await prisma.experienciaEstudiante.findMany({
         where: {
             empresaId: empresa.id,
             compartidaEnMuro: true,
-            estudiante: session ? ESTUDIANTE_VISIBLE : { ...ESTUDIANTE_VISIBLE, perfil_publico: true },
+            estatusConfirmacion: { in: [...EXPERIENCIA_CONFIRMADA] },
+            estudiante: esDeLaComunidad(usuarioInfo) ? ESTUDIANTE_VISIBLE : { ...ESTUDIANTE_VISIBLE, perfil_publico: true },
         },
         include: {
             estudiante: {
@@ -381,7 +413,7 @@ export default async function EmpresaPublicPage({ params, searchParams }: Params
             where: {
                 estudianteId: usuarioInfo.estudiante.id,
                 empresaId: empresa.id,
-                estatusConfirmacion: { in: ["CONFIRMADA_EMPRESA", "CONFIRMADA_INSTITUCION", "ACREDITACION_AUTOMATICA"] as any }
+                estatusConfirmacion: { in: [...EXPERIENCIA_CONFIRMADA] }
             }
         });
     }
@@ -632,7 +664,7 @@ export default async function EmpresaPublicPage({ params, searchParams }: Params
                                 </h3>
                                 <div className="space-y-4">
                                     {publicacionesEmpresa.map(pub => (
-                                        <PublicacionCard key={pub.id} publicacion={pub as any} />
+                                        <PublicacionCard key={pub.id} publicacion={pub as any} soloLectura={vistaPrevia} />
                                     ))}
                                 </div>
                             </div>

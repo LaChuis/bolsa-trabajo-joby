@@ -8,6 +8,7 @@ import { z } from "zod";
 import { obtenerOCrearPerfilComunidad } from "./helpers";
 import { TipoReporte, TipoDestinoReporte, AccionModeracion, EstatusReporte } from "@prisma/client";
 import { puedeAcceder } from "@/lib/permisosAdmin";
+import { estaEncendido, MENSAJE_FUNCION_APAGADA } from "@/lib/interruptores";
 
 const crearReporteSchema = z.object({
     tipoDestino: z.nativeEnum(TipoDestinoReporte),
@@ -57,6 +58,10 @@ export async function crearReporteAction(input: {
         const parsed = crearReporteSchema.safeParse(input);
         if (!parsed.success) {
             return { error: "Datos del reporte inválidos: " + parsed.error.issues[0]?.message };
+        }
+        // DEC-085: con los testimonios apagados no se reportan (no se muestran); la moderación de lo ya reportado sigue
+        if (parsed.data.tipoDestino === "TESTIMONIO_EMPRESA" && !estaEncendido("testimonios")) {
+            return { error: MENSAJE_FUNCION_APAGADA };
         }
 
         const denunciantePerfilId = resolved.perfil.id;

@@ -33,7 +33,15 @@ describe("PublicacionCard", () => {
         expect(screen.queryByRole("link", { name: "Ana Paz" })).not.toBeInTheDocument();
     });
 
-    it("RN-EMP-14 (HZ-46) «Validada» solo aparece si la empresa está aprobada", () => {
+    it("RN-EMP-14 en solo lectura (vista previa) no se reporta ni se comparte", () => {
+        const { rerender } = render(<PublicacionCard publicacion={{ ...base, empresa: empresa("PENDIENTE") }} />);
+        expect(screen.getByRole("button", { name: /Compartir/ })).toBeInTheDocument();
+
+        rerender(<PublicacionCard publicacion={{ ...base, empresa: empresa("PENDIENTE") }} soloLectura />);
+        expect(screen.queryByRole("button", { name: /Compartir/ })).not.toBeInTheDocument();
+    });
+
+    it("RN-EMP-14 (HZ-46) «Validada» solo aparece si la empresa está aprobada, y ya no hay subtítulo «Empresa Validada»", () => {
         const { rerender } = render(<PublicacionCard publicacion={{ ...base, empresa: empresa("APROBADA") }} />);
         expect(screen.getByText("Validada")).toBeInTheDocument();
 

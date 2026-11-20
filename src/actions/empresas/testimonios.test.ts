@@ -29,6 +29,8 @@ vi.mock("@/lib/prisma", () => ({
 
 import {
     crearTestimonioEstadiaAction,
+    obtenerCatalogoFrasesAction,
+    obtenerMiTestimonioParaEmpresaAction,
     obtenerMisExperienciasParaEvaluarAction,
     obtenerTestimoniosEmpresaAction,
 } from "./testimonios";
@@ -118,6 +120,18 @@ describe("testimonios de empresa", () => {
         expect(resultado).toEqual({ success: false, error: "Esta función no está disponible." });
         expect(mocks.getUsuarioAutenticado).not.toHaveBeenCalled();
         expect(mocks.crearTestimonio).not.toHaveBeenCalled();
+    });
+
+    it("DEC-085 con el interruptor apagado las demás acciones de testimonios no consultan la base", async () => {
+        vi.stubEnv("INTERRUPTOR_TESTIMONIOS", undefined);
+
+        expect(await obtenerCatalogoFrasesAction()).toEqual({ success: false, error: "Esta función no está disponible.", frases: [] });
+        expect(await obtenerMiTestimonioParaEmpresaAction(4)).toEqual({ success: false, testimonio: null });
+        expect(await obtenerMisExperienciasParaEvaluarAction()).toEqual({ success: false, error: "Esta función no está disponible." });
+        expect(mocks.getUsuarioAutenticado).not.toHaveBeenCalled();
+        expect(mocks.findFrases).not.toHaveBeenCalled();
+        expect(mocks.findTestimonio).not.toHaveBeenCalled();
+        expect(mocks.findExperiencias).not.toHaveBeenCalled();
     });
 
     it("DEC-085 con el interruptor apagado no se lee ni se muestra ningún testimonio", async () => {

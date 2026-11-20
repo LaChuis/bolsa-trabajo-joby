@@ -49,9 +49,11 @@ interface PublicacionCardProps {
         esMio: boolean;
     };
     onRetirada?: (id: number) => void;
+    /** RN-EMP-14: en la vista previa de un perfil que no es público no se reporta ni se comparte. */
+    soloLectura?: boolean;
 }
 
-export default function PublicacionCard({ publicacion, onRetirada }: PublicacionCardProps) {
+export default function PublicacionCard({ publicacion, onRetirada, soloLectura = false }: PublicacionCardProps) {
     const [dioLike, setDioLike] = useState(publicacion.dioLike);
     const [likes, setLikes] = useState(publicacion.conteoLikes);
     const [comentariosCount, setComentariosCount] = useState(publicacion.conteoComentarios || 0);
@@ -241,11 +243,13 @@ export default function PublicacionCard({ publicacion, onRetirada }: Publicacion
                 </div>
 
                 <div className="flex items-center gap-2">
-                    <ModalReportar
-                        tipoDestino="PUBLICACION"
-                        targetId={publicacion.id}
-                        tituloElemento={`Publicación de ${autorNombre}`}
-                    />
+                    {!soloLectura && (
+                        <ModalReportar
+                            tipoDestino="PUBLICACION"
+                            targetId={publicacion.id}
+                            tituloElemento={`Publicación de ${autorNombre}`}
+                        />
+                    )}
                     {publicacion.esMio && (
                         <button
                             type="button"
@@ -338,6 +342,7 @@ export default function PublicacionCard({ publicacion, onRetirada }: Publicacion
                         <span className="hidden sm:inline">comentario{comentariosCount !== 1 ? "s" : ""}</span>
                     </button>
 
+                    {!soloLectura && (
                     <Popover open={compartirAbierto} onOpenChange={setCompartirAbierto}>
                         <PopoverTrigger asChild>
                             <button
@@ -396,6 +401,7 @@ export default function PublicacionCard({ publicacion, onRetirada }: Publicacion
                             </div>
                         </PopoverContent>
                     </Popover>
+                    )}
                 </div>
 
                 <div className="text-xs text-stone-400">

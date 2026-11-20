@@ -272,7 +272,7 @@ export default function CompartirPerfil({
         <JobySection
             icon={<QrCode className="size-5" />}
             title="Compartir mi Perfil"
-            description="Crea un enlace o código QR para compartir tu perfil con quien quieras, sin que tenga que iniciar sesión. Nunca muestra tu matrícula ni tus datos de contacto."
+            description="Crea un enlace o código QR para compartir tu perfil con quien quieras, sin que tenga que iniciar sesión. No muestra tu matrícula ni tus datos de contacto, salvo los que vengan en tu CV si decides compartirlo."
             badge={
                 perfilPublico ? (
                     <JobyBadge tone="emerald" pulse>
@@ -355,6 +355,13 @@ export default function CompartirPerfil({
                             </div>
                         );
                     })}
+
+                    {/* RN-GEN-03: el CV que genera Joby lleva el correo (HZ-103); el estudiante decide sabiéndolo */}
+                    {cv && (
+                        <p role="note" className="text-[11px] text-muted-foreground leading-relaxed px-1">
+                            Tu CV puede incluir tu correo u otros datos de contacto: quien tenga tu enlace podrá verlos.
+                        </p>
+                    )}
                 </div>
             )}
 
