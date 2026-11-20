@@ -79,7 +79,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-60 | ⚪ Bajo | 2 | GEN | Una empresa no aprobada puede comentar y dar "me gusta" en comunidad | DEC-058 (se define después) · DEC-026, DEC-064 | KAN-37 ✅ (la suspendida); lo demás se define después |
 | HZ-61 | 🟡 Medio | 2 | POS | Seleccionar a un candidato le crea una experiencia laboral "actual" en su perfil | ✅ DEC-030 · DEC-065 (se elimina la creación automática) | KAN-41 ✅ |
 | HZ-62 | 🟡 Medio | 3-4 | VAC/POS | El estudiante ve la vacante actual, no las condiciones con las que postuló | ✅ DEC-034 | KAN-42 ✅ |
-| HZ-63 | 🟠 Alto | 0 | GEN | El perfil público de la empresa muestra nombre y foto de estudiantes sin respetar su visibilidad en Internet | DEC-059 (precisión 2026-11-20) | KAN-39 ✅ |
+| HZ-63 | 🟠 Alto | 0 | GEN | El perfil público de la empresa muestra nombre y foto de estudiantes sin respetar su visibilidad en Internet | DEC-059 (precisión 2026-11-20) | KAN-39 ✅ (la regla para quien tiene sesión es provisional) |
 | HZ-64 | 🟠 Alto | 3-4 | POS | La empresa no tiene ningún dato de contacto del estudiante fuera del chat | ✅ DEC-037 | KAN-41 ✅ |
 | HZ-65 | 🟠 Alto | 0 | CTA | El borrado definitivo de un estudiante con chat o invitaciones fallaría (duplicado de HZ-37) | DEC-080 | KAN-28 🟠, KAN-34 ✅ |
 | HZ-66 | ⚪ Bajo | 0 | POS | Con una postulación cancelada, la vacante muestra "Solicitud Enviada con Éxito" | ✅ DEC-038 | KAN-54 ✅ |
@@ -124,6 +124,8 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-105 | ⚪ Bajo | latente | EMP/ADM | Si algún día se borra una empresa, su bitácora y su cola conservarían los correos y nombres de sus responsables | — | — |
 | HZ-106 | ⚪ Bajo | 2 | GEN | El aviso de una solicitud de seguimiento enlaza a un perfil que no existe | — (comunidad, DEC-058) | — |
 | HZ-107 | ⚪ Bajo | 0 | GEN | En `/p`, una experiencia en una empresa de Joby dice «Empresa externa» | — | KAN-39 ✅ |
+| HZ-108 | 🟡 Medio | 2 | GEN | Se puede publicar en el muro una experiencia sin confirmar o rechazada | — (comunidad, DEC-058) | — |
+| HZ-109 | ⚪ Bajo | 2 | GEN | El interruptor de comunidad de la app borra la presentación y las propuestas | — (comunidad, DEC-058) | — |
 
 ---
 
@@ -488,9 +490,10 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 - **Impacto:** datos personales de estudiantes publicados en Internet sin su consentimiento; el detalle de
   cada vacante pública vive en esa página (DEC-036).
 - **Ticket:** `[HZ-63] El perfil público solo muestra estudiantes con visibilidad en Internet activada`
-- **Resuelto (2026-11-20, KAN-39):** sin sesión solo aparecen los estudiantes que activaron «Compartir mi Perfil»; con
-  sesión, los que compartieron su experiencia en el muro (provisional, en espera del PM). Los testimonios están
-  apagados (DEC-085). «Visibilidad Pública en Internet» se quitó de Configuración (precisión de DEC-059).
+- **Resuelto (2026-11-20, KAN-39):** solo se listan experiencias confirmadas. La comunidad de Joby (un estudiante o
+  un admin activos, o una empresa aprobada y activa) ve a todos los que compartieron en el muro; los demás, solo a los
+  que activaron «Compartir mi Perfil» (provisional, en espera del PM). Los testimonios están apagados (DEC-085).
+  «Visibilidad Pública en Internet» se quitó de Configuración (precisión de DEC-059).
 
 ### HZ-65 · El borrado definitivo de un estudiante con chat o invitaciones fallaría
 - **Severidad:** 🟠 Alto · **Sospecha** (no probado contra la base real; no hay migración de las tablas de
@@ -1363,3 +1366,22 @@ cuando el PM lo pida (DEC-077).
   empresa de la experiencia, así que una estadía en una empresa registrada sale como «Empresa externa».
 - **Resuelto (2026-11-20, KAN-39):** `/p` lee la empresa de la experiencia: su nombre comercial, o «Usuario no
   disponible» si ya no se muestra (RN-GEN-05).
+
+### HZ-108 · Se puede publicar en el muro una experiencia sin confirmar o rechazada
+- **Severidad:** 🟡 Medio · **Verificado** (lectura del código, revisión de KAN-39)
+- **Evidencia:** `publicarTarjetaLogroAction` (`src/actions/experiencias/publicacion.ts:37-101`) no revisa
+  `estatusConfirmacion` antes de poner `compartidaEnMuro`. La pantalla solo ofrece «Presumir en Muro» con las
+  confirmadas, pero llamando la acción a mano se publica una DECLARADA o RECHAZADA_EMPRESA.
+- **Impacto:** la tarjeta de logro del muro la presenta como acreditada. En el perfil público de la empresa ya no
+  aparece: desde KAN-39 solo se listan las confirmadas.
+- **Sugerencia:** exigir en el servidor los mismos estados que la pantalla. Parecido a HZ-79; es de comunidad
+  (DEC-058).
+
+### HZ-109 · El interruptor de comunidad de la app borra la presentación y las propuestas
+- **Severidad:** ⚪ Bajo · **Verificado** (lectura del código, revisión de KAN-39)
+- **Evidencia:** `src/components/mobile/ToggleComunidad.tsx:35-39` llama `actualizarConfiguracionComunidadAction` con
+  `permitirPropuestas: false` y `biografiaCorta: null`, porque la acción pide todos los campos.
+- **Impacto:** cada vez que el estudiante usa ese interruptor en `/m` pierde su presentación y vuelve a
+  «no recibir propuestas».
+- **Sugerencia:** que la acción acepte solo los campos que cambian, o que el interruptor mande los valores actuales.
+  Es de comunidad (DEC-058).

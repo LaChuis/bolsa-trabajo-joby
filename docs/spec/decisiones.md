@@ -443,9 +443,9 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 - **Implementada (KAN-39):** página «Esta empresa no está disponible por ahora» y vista previa para la propia
   empresa y los admins; «Empresa Verificada» y «Validada» con el estado real; el perfil de comunidad se crea al
   aprobar a la empresa, no al abrir su perfil. La vacante destacada ya cumplía el punto 2 (RN-VAC-04).
-- **Precisión (KAN-39, provisional, en espera del PM):** en el perfil de la empresa, las experiencias que los
-  estudiantes compartieron en el muro se ven con sesión; sin sesión, solo las de quien activó «Compartir mi Perfil»
-  (HZ-63).
+- **Precisión (KAN-39, provisional, en espera del PM):** en el perfil de la empresa solo se listan las experiencias
+  confirmadas que los estudiantes compartieron en el muro. Las ve todas la comunidad de Joby (un estudiante o un admin
+  activos, o una empresa aprobada y activa); los demás, solo las de quien activó «Compartir mi Perfil» (HZ-63).
 - **Reglas afectadas:** RN-EMP-14. Corrige HZ-30 y los hallazgos de perfil público (HZ-46 a HZ-48).
 
 ### DEC-028 · Perfil completo para enviar y para aprobar (como hoy, afinado)
@@ -977,8 +977,9 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 - **Reglas afectadas:** RN-NOT-07. Corrige HZ-73.
 
 ### DEC-058 · Funciones extra: cuáles siguen, cuáles se congelan y cuáles se definen después
-- **Fecha:** 2026-10-21 · **Decidió:** PM · **Estado:** Vigente (precisada por DEC-064, DEC-065 y el
-  PM el 2026-11-03: interruptores encendidos por defecto)
+- **Fecha:** 2026-10-21 · **Decidió:** PM · **Estado:** Vigente (precisada por DEC-064, DEC-065, el
+  PM el 2026-11-03: interruptores encendidos por defecto, y DEC-085: los testimonios se apagan con un interruptor
+  que viene apagado)
 - **Pregunta:** P-GEN-02
 - **Decisión:**
   - **Activas en el MVP:** perfil público del estudiante `/p` (con DEC-059), generador de CV sin IA
@@ -1452,7 +1453,10 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
   en Vercel.
 - **Alternativas descartadas:** dejarlos como están y mostrar como anónimo el testimonio de quien no compartió su
   perfil; encendido por defecto, como los demás interruptores.
-- **Implementada (KAN-39):** `APAGADOS_SI_NO_EXISTEN` en `src/lib/interruptores.ts`.
+- **Implementada (KAN-39):** `APAGADOS_SI_NO_EXISTEN` en `src/lib/interruptores.ts`; las acciones de testimonios y
+  el reporte de un testimonio se niegan sin consultar la base.
+- **Antes de encenderlos:** los testimonios que no son anónimos muestran el nombre y la carrera también sin sesión;
+  hay que aplicarles la misma regla que a las experiencias compartidas (HZ-63) y resolver HZ-83.
 - **Reglas afectadas:** RN-GEN-01, RN-EMP-14. Precisa DEC-058 y D-07.
 
 ## Acuerdos heredados por ratificar

@@ -52,8 +52,9 @@ Fuente: ticket KAN-39 (ticket 14 de `docs/spec/tickets.md`).
    real de la empresa.
 3. **Abrir el perfil no escribe en la base.** El perfil de comunidad de la empresa se crea al aprobarla; si no lo
    tiene, no salen «Seguir» ni «Reportar».
-4. **Experiencias compartidas en el muro:** sin sesión, solo las de estudiantes con «Compartir mi Perfil» activado;
-   con sesión, todas las de cuentas activas (respuesta 2).
+4. **Experiencias compartidas en el muro:** solo las confirmadas. La comunidad de Joby (un estudiante o un admin
+   activos, o una empresa aprobada y activa) ve todas; los demás, solo las de estudiantes con «Compartir mi Perfil»
+   activado (respuesta 2; ajustado en la revisión).
 5. **Testimonios:** con el interruptor apagado no salen la sección, el botón «Evaluar Empresa» del estudiante ni la
    evaluación desde el perfil, y el servidor no acepta testimonios nuevos.
 6. **Las direcciones no cambian de forma.** Con el punto 1, recorrerlas solo muestra empresas aprobadas (HZ-49,

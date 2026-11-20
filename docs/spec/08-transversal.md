@@ -47,7 +47,7 @@ interruptor (§3).
 
 | Función | Qué es y cómo se llega | Costo externo | Defectos |
 |---|---|---|---|
-| **Perfil público `/p`** | CV público por enlace y QR; tarjeta "Compartir mi Perfil" en `/perfil`. Apagado por defecto (`Estudiante.perfil_publico`). ~1,000 líneas | Ninguno (QR en el servidor) | Publica matrícula y CV (HZ-75); enlace falsificable (HZ-76, sospecha); perfil de alumno dado de baja visible (HZ-41). No hay que quitar `/api/qr`, que usan las vacantes |
+| **Perfil público `/p`** | Perfil por enlace firmado y QR; tarjeta "Compartir mi Perfil" en `/perfil`. Apagado por defecto (`Estudiante.perfil_publico`); el CV, con su propio interruptor (`compartir_cv`). ~1,000 líneas | Ninguno (QR en el servidor) | Corregidos en KAN-39 (HZ-75, HZ-76, HZ-107) y KAN-45 (HZ-41). No hay que quitar `/api/qr`, que usan las vacantes |
 | **Generador de CV** ("Magic Resume", sin IA) | Arma un PDF desde el perfil; botones en "Mi Perfil" > Currículum. ~3,600 líneas | Ninguno | Guarda cualquier archivo como CV (HZ-81); no lee las experiencias importadas |
 | **CV con IA** | Importar CV, asistente y "optimizar" con MiniMax (`MiniMax-M3`). Se apaga con `INTERRUPTOR_CV_IA` (RN-GEN-02). ~1,900 líneas | 2 llamadas por CV subido, 1 por mensaje; sin límite | HZ-77 |
 | **App móvil y `/api/v1`** | App Android (Capacitor) con comunidad, chat, perfil y ajustes; API para clientes nativos. Solo por dirección directa. ~3,400 líneas + `android/` | Resend (OTP, recuperación) | HZ-25 |
@@ -65,7 +65,7 @@ interruptor (§3).
 
 | Función | Qué es y cómo se llega | Costo externo | Acoplamiento con el núcleo | Defectos |
 |---|---|---|---|---|
-| **Comunidad** | Muro, comentarios, "me gusta", seguir, conexiones y grupos por carrera; menú "Comunidad". ~7,500 líneas, 14 modelos | Ninguno | El panel del estudiante crea su perfil de comunidad en cada carga (HZ-22); chat, experiencias e importación con IA usan `PerfilComunidad` | Moderación (HZ-26, DEC-049), HZ-60, HZ-63, HZ-69 |
+| **Comunidad** | Muro, comentarios, "me gusta", seguir, conexiones y grupos por carrera; menú "Comunidad". ~7,500 líneas, 14 modelos | Ninguno | El panel del estudiante crea su perfil de comunidad en cada carga (HZ-22); chat, experiencias e importación con IA usan `PerfilComunidad` | Moderación (HZ-26, DEC-049), HZ-60, HZ-69, HZ-106, HZ-108, HZ-109 |
 | **Chat** | Mensajes empresa–estudiante con invitación ("Invitar a Conversar") y documentos con permiso; menú "Mensajes" y chat flotante. ~4,700 líneas, 6 modelos | Un correo por mensaje (HZ-70); conexión abierta en Vercel y consulta cada 20 s; se define al completar el MVP si entra en la versión final (P-GEN-05) | El panel del estudiante lo consulta en cada carga (HZ-22); seleccionar crea una invitación (HZ-23, DEC-037 la retira); borrar una vacante con chats falla | HZ-24, HZ-65, HZ-71, HZ-74, HZ-80 |
 | **Experiencias e insignias** | Estadías creadas al seleccionar o al abrir `/perfil`, acreditación por la empresa, insignias y tarjeta de logro; menú "Acreditaciones" (empresa). ~4,000 líneas | Correos en cola | `ExperienciaEstudiante` también es la "Trayectoria laboral" del CV, la copia al postular y la importación con IA: el modelo no se puede quitar | HZ-59, HZ-61, HZ-79. Se elimina la creación y la acreditación automática de experiencias (DEC-065) |
 | **Recomendaciones de vacantes** | Widget de vacantes afines en `/inicio` del estudiante. ~300 líneas | Ninguno | Solo lee | Muestra vacantes de empresas no aprobadas (HZ-29, HZ-50) |
@@ -90,11 +90,14 @@ Código: ✅ Cumple
   comentado en `importar-ia`, solo puede volver a correr con el interruptor encendido.
 - Testimonios (`INTERRUPTOR_TESTIMONIOS`, DEC-085): **viene apagado** aunque la variable no exista o esté vacía; se
   enciende con cualquier valor que no sea de apagado (por ejemplo, `true`). Apagado, el perfil público de la empresa
-  no consulta ni muestra testimonios, el estudiante no ve «Evaluar Empresa» y `crearTestimonioEstadiaAction` responde
-  «Esta función no está disponible.». La moderación del admin sigue igual (KAN-39).
+  no consulta ni muestra testimonios, el estudiante no ve «Evaluar Empresa», sus acciones responden «Esta función no
+  está disponible.» sin consultar la base y no se pueden reportar. La moderación del admin de lo ya reportado sigue
+  igual (KAN-39).
 Evidencia: `src/lib/interruptores.ts`, `src/app/(dashboard)/configuracion/page.tsx`,
 `src/app/(dashboard)/reloj/page.tsx`, `src/actions/smartwatch.ts`, `src/app/api/smartwatch/*`,
-`src/app/api/perfil/importar-ia/route.ts`
+`src/app/api/perfil/importar-ia/route.ts`; testimonios: `src/actions/empresas/testimonios.ts`,
+`src/actions/comunidad/moderacion.ts` (no se reportan), `src/app/perfil-publico-empresa/[id]/page.tsx` y
+`src/app/(dashboard)/perfil/page.tsx`
 
 ### RN-GEN-02 · El CV con IA se puede apagar con un interruptor
 Decisión: 🟢 Aprobada (DEC-060; encendido por defecto, 2026-11-03) · límite de uso: se decide al
@@ -132,12 +135,17 @@ Decisión: 🟢 Aprobada (DEC-059, DEC-069, DEC-072) · Código: ✅ Cumple (KAN
   - **`updateOpcionesCompartir`** acepta solo los interruptores de compartir; antes guardaba cualquier campo del
     estudiante que le mandaran.
   - **Enlaces internos:** el nombre del autor en el muro lleva a su `/p` solo si compartió su perfil.
-  - **En el perfil de una empresa** (HZ-63, provisional): sin sesión solo aparecen los estudiantes con «Compartir
-    mi Perfil»; con sesión, todos los que compartieron su experiencia en el muro (RN-EMP-14).
+  - **En el perfil de una empresa** (HZ-63, provisional): la comunidad de Joby ve a todos los que compartieron su
+    experiencia confirmada en el muro; los demás, solo a los que activaron «Compartir mi Perfil» (RN-EMP-14).
+  - **`/p` nombra a la empresa de Joby de cada experiencia** (HZ-107), o «Usuario no disponible» si ya no se
+    muestra.
+  - **`ENCRYPTION_KEY`** firma los enlaces: cambiarla deja sin servir todos los enlaces y QR ya compartidos.
   - **Provisionales:** el encabezado de `/p` («Perfil compartido por el estudiante»), «Currículum en PDF»,
     «Compartido por el estudiante» y «Ver CV»; en «Compartir mi Perfil», la descripción («Crea un enlace o código QR
-    para compartir tu perfil con quien quieras, sin que tenga que iniciar sesión. Nunca muestra tu matrícula ni tus
-    datos de contacto.»), «Mi CV en PDF», «Quien tenga tu enlace podrá abrirlo», «Escanea para ver mi perfil» y el
+    para compartir tu perfil con quien quieras, sin que tenga que iniciar sesión. No muestra tu matrícula ni tus
+    datos de contacto, salvo los que vengan en tu CV si decides compartirlo.»), «Mi CV en PDF», «Quien tenga tu enlace
+    podrá abrirlo», la nota al compartir el CV («Tu CV puede incluir tu correo u otros datos de contacto: quien tenga
+    tu enlace podrá verlos.», porque el CV que genera Joby lleva el correo, HZ-103), «Escanea para ver mi perfil» y el
     aviso al hacerlo público («Tu perfil ahora es público: cualquiera con tu enlace puede verlo.»).
 
 ### RN-GEN-04 · Todas las fechas se calculan en hora de Chetumal

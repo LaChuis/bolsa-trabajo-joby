@@ -103,7 +103,7 @@ comparan `updatedAt` (`adminEmpresas.ts:24,36-39`). Los correos de cambio de est
 | Enviar invitaciones de chat nuevas | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ |
 | Publicar en comunidad / acreditar experiencias | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ |
 | Comentar y dar "me gusta" en comunidad | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ (KAN-37, DEC-026) |
-| Perfil público visible con "Empresa Verificada" | ✅ ⚠️ | ✅ ⚠️ | ✅ ⚠️ | ✅ | ✅ ⚠️ | ✅ ⚠️ |
+| Perfil público visible, con "Empresa Verificada" (KAN-39) | ❌ vista previa | ❌ vista previa | ❌ vista previa | ✅ | ❌ vista previa | ❌ vista previa |
 
 ⚠️ = no debería poder según las decisiones de este dominio (HZ-28, HZ-46, HZ-60; DEC-016, DEC-019, DEC-026,
 DEC-027).
@@ -353,14 +353,17 @@ Decisión: 🟢 Aprobada (DEC-027, DEC-072, DEC-085) · Código: ✅ Cumple (KAN
     «Esta empresa no está disponible por ahora», sin ningún dato de la empresa, con título «Empresa no disponible» y
     sin vista previa del enlace.
   - **Vista previa:** la propia empresa y los admins con la cuenta activa ven el perfil con un aviso, sin
-    «Compartir», «Seguir» ni «Reportar».
+    «Compartir», «Seguir» ni «Reportar», y sus publicaciones no se reportan ni se comparten. En la pestaña ven el
+    nombre de la empresa.
   - **Insignias:** «Empresa Verificada» solo si se muestra; sus publicaciones llevan su estado real, así que
     «Validada» solo sale si está aprobada.
   - **Sin escribir en la base:** el perfil de comunidad de la empresa se crea al aprobarla (`aprobarEmpresa`, y la
     migración `kan39_perfil_publico` para las aprobadas que no lo tenían). Si no lo tiene, no hay «Seguir» ni
     «Reportar».
-  - **Estudiantes (HZ-63, provisional):** las experiencias compartidas en el muro se ven con sesión; sin sesión, solo
-    las de quien activó «Compartir mi Perfil».
+  - **Estudiantes (HZ-63, provisional):** solo se listan las experiencias confirmadas (la tarjeta dice
+    «Confirmada»). La comunidad de Joby (un estudiante o un admin activos, o una empresa aprobada y activa) ve todas las
+    compartidas en el muro; los demás, también una empresa recién registrada, solo las de quien activó «Compartir mi
+    Perfil».
   - **Testimonios:** apagados con `INTERRUPTOR_TESTIMONIOS` (DEC-085).
   - **`noindex`** en todo el perfil (DEC-072).
   - **Las direcciones no cambian;** recorrerlas solo muestra empresas aprobadas (HZ-49, mitigado).
