@@ -438,7 +438,14 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
   Verificada" y un QR para compartir; con A, recorrer IDs solo revela empresas aprobadas.
 - **Alternativas descartadas:** visible con aviso; como hoy.
 - **Pendiente:** ocultar o desactivar los enlaces internos (muro, tarjetas de logro) a empresas no
-  aprobadas.
+  aprobadas. **Ya se cumple (KAN-45):** en el muro solo aparecen publicaciones de empresas que se muestran, y en una
+  tarjeta de logro la empresa que no se muestra sale como «Usuario no disponible», sin logo ni enlace.
+- **Implementada (KAN-39):** página «Esta empresa no está disponible por ahora» y vista previa para la propia
+  empresa y los admins; «Empresa Verificada» y «Validada» con el estado real; el perfil de comunidad se crea al
+  aprobar a la empresa, no al abrir su perfil. La vacante destacada ya cumplía el punto 2 (RN-VAC-04).
+- **Precisión (KAN-39, provisional, en espera del PM):** en el perfil de la empresa, las experiencias que los
+  estudiantes compartieron en el muro se ven con sesión; sin sesión, solo las de quien activó «Compartir mi Perfil»
+  (HZ-63).
 - **Reglas afectadas:** RN-EMP-14. Corrige HZ-30 y los hallazgos de perfil público (HZ-46 a HZ-48).
 
 ### DEC-028 · Perfil completo para enviar y para aprobar (como hoy, afinado)
@@ -1012,6 +1019,11 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 - **Detalle (2026-10-21):** el CV del perfil público se sirve por la misma ruta con permiso de DEC-042
   (el permiso es "Compartir mi CV" activado y la cuenta ACTIVA, DEC-069), no incrustado en la página.
   `/p` no se indexa (DEC-072).
+- **Precisión (PM, 2026-11-20, KAN-39):** lo público del estudiante lo decide un solo interruptor, «Compartir mi
+  Perfil». «Visibilidad Pública en Internet», en Configuración, sobraba y se quita (la columna
+  `PerfilComunidad.mostrarEnInternet` queda sin uso).
+- **Implementada (KAN-39):** `/p` usa un enlace firmado, no muestra la matrícula y abre el CV en
+  `/api/cv/publico/<enlace>` con «Compartir mi CV» (apagado) y la cuenta activa.
 
 ### DEC-060 · El CV con IA entra al MVP entre lo último y necesita un interruptor
 - **Fecha:** 2026-10-21 · **Decidió:** PM · **Estado:** Vigente
@@ -1224,6 +1236,8 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
   (`noindex`), igual que las vacantes (DEC-036). Se comparten por enlace o QR.
 - **Motivo:** son datos de estudiantes y de empresas que solo interesan a la comunidad UT.
 - **Alternativas descartadas:** permitir que aparezcan en Google.
+- **Implementada (KAN-39):** `/p`, el perfil público de la empresa y el CV compartido (`X-Robots-Tag`) piden no
+  indexarlos; la portada sí se indexa.
 - **Reglas afectadas:** RN-VAC-03, RN-GEN-03.
 
 ### DEC-073 · Se ratifican las reglas que estaban por ratificar
@@ -1424,6 +1438,23 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
   servidor lo revisa y, si ya fue aprobada, dice qué hacer. La ficha lo explica.
 - **Reglas afectadas:** RN-EMP-04, RN-EMP-07, RN-EMP-09, RN-EMP-19, RN-ADM-03. Ajusta DEC-023 y DEC-029.
 
+### DEC-085 · Los testimonios se apagan con un interruptor que viene apagado
+- **Fecha:** 2026-11-20 · **Decidió:** PM · **Estado:** Vigente
+- **Pregunta:** — (fila 14 de «Detalles por definir», KAN-39: qué se muestra del testimonio de un estudiante que no
+  compartió su perfil)
+- **Decisión:** los testimonios de empresas se apagan con `INTERRUPTOR_TESTIMONIOS`. A diferencia de los otros
+  interruptores (DEC-058), este viene **apagado** aunque la variable no exista; se enciende con un valor explícito.
+  Apagado, no se muestran en el perfil público de la empresa, el estudiante no ve «Evaluar Empresa» y el servidor no
+  acepta testimonios nuevos. El código se conserva.
+- **Motivo:** al lanzar casi nadie tiene una experiencia confirmada, así que la sección saldría vacía durante meses;
+  una calificación pública puede espantar a una empresa que la escuela acaba de sumar y alguien tendría que
+  moderarla; el catálogo de frases puede estar vacío (HZ-83). Apagado por defecto, no salen por olvidar la variable
+  en Vercel.
+- **Alternativas descartadas:** dejarlos como están y mostrar como anónimo el testimonio de quien no compartió su
+  perfil; encendido por defecto, como los demás interruptores.
+- **Implementada (KAN-39):** `APAGADOS_SI_NO_EXISTEN` en `src/lib/interruptores.ts`.
+- **Reglas afectadas:** RN-GEN-01, RN-EMP-14. Precisa DEC-058 y D-07.
+
 ## Acuerdos heredados por ratificar
 
 Acuerdos registrados por el equipo antes de este spec, en `LINEA_BASE_UX.md` y `LINEA_BASE_EMPRESA.md`
@@ -1441,7 +1472,7 @@ Resultado: ✅ ratificado · ✏️ modificado · ⚫ retirado · ❓ pendiente 
 | D-04 | Verificación con razón social, RFC, ubicación, contacto autorizado y CSF; logo, descripción y fotos son "información pública, no de verificación"; CSF privada y temporal | ✏️ **Modificado:** logo, descripción y una foto pasan a ser requisito para enviar y aprobar (DEC-028) · ✅ CSF ratificada y ampliada con retención y bitácora (DEC-021) |
 | D-05 | Matriz de estados; editar en SIN_ENVIAR, PENDIENTE y REQUIERE_CAMBIOS; APROBADA bloqueada; reactivar → PENDIENTE | ✏️ **Modificado:** no se edita en PENDIENTE (DEC-016); la aprobada edita sus datos públicos (DEC-017); reactivar → estado de origen de la suspensión (DEC-063) o REQUIERE_CAMBIOS (rechazada) (DEC-022); se puede suspender desde REQUIERE_CAMBIOS (DEC-026) · ✅ orígenes de rechazar y suspender definidos (DEC-047) |
 | D-06 | Gracia de 5 min; mensajes de 1000 caracteres; ocultar terminadas a 30 días; snapshot | ✅ gracia ratificada (DEC-038) · ✅ 1000 caracteres (DEC-040) · ✏️ **Modificado:** a los 30 días salen de "Todas" pero siguen en su pestaña (DEC-041) · ✅ snapshot ratificado, con el CV guardado una sola vez (DEC-042) |
-| D-07 | Solo cifras verificables en portada; testimonios diferidos | ⚪ Fuera del núcleo · hoy la portada muestra cifras fijas (HZ-82); los testimonios siguen como están (DEC-058) |
+| D-07 | Solo cifras verificables en portada; testimonios diferidos | ⚪ Fuera del núcleo · hoy la portada muestra cifras fijas (HZ-82; se quitan después, PM 2026-11-19) · los testimonios se apagan con un interruptor que viene apagado (DEC-085) |
 | D-08 | Formulario de ayuda conectado a notificaciones de admin | ✏️ **Modificado:** las consultas llegan a una bandeja del panel admin, con campana y correo a los admins (DEC-056); hoy no le llegan a nadie (HZ-68) |
 | D-09 | Roles ADMIN y SUPERADMIN | ✅ Ratificado; el superadmin crea y desactiva admins desde el panel (DEC-048) |
 | Fase 3 (2026-10-05) | Solo la empresa aprobada evalúa candidatos y concluye la selección; PAUSADA y VENCIDA solo bloquean postulaciones nuevas; "Cerrar recepción" y "Concluir selección" separados; reservas confirmables hasta su plazo tras concluir o suspender; suspender no altera vacantes cerradas o vencidas | ✏️ **Mayormente reemplazado:** se retiran las reservas (DEC-024); la suspensión congela todos los procesos y los cierra a los 30 días (DEC-026); en correcciones la empresa marca EN_REVISION, rechaza y concluye, pero no selecciona (DEC-019), y tras reenviar solo ve (DEC-029); se retira "Cerrar recepción" y "Concluir selección" pasa a ser "Cerrar vacante", que resuelve a los pendientes en el momento (DEC-033) · ✅ PAUSADA y VENCIDA siguen bloqueando solo postulaciones nuevas, con cierre de pendientes a 30 días de la fecha límite (DEC-031) |

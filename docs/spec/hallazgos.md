@@ -46,7 +46,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-27 | 🔴 Crítico | 3-4 | POS/EMP | Postulaciones que nunca reciben respuesta | ✅ DEC-019, DEC-023, DEC-026, DEC-031, DEC-033, DEC-084 | KAN-28 ✅, KAN-37 ✅, KAN-50 ✅, KAN-46 ✅ |
 | HZ-28 | 🟠 Alto | 3-4 | EMP | Empresa suspendida o rechazada sigue viendo CVs y escribiendo por chat | ✅ DEC-019, DEC-026, DEC-029, DEC-064 | KAN-37 ✅ (el chat sigue en pausa, P-GEN-05) |
 | HZ-29 | 🟠 Alto | 3-4 | EMP | Devolver una empresa aprobada a correcciones no pausa sus vacantes | ✅ DEC-019 | KAN-37 ✅ |
-| HZ-30 | 🟠 Alto | 3-4 | EMP | Perfil público de empresa visible en cualquier estado | ✅ DEC-027 | KAN-39 |
+| HZ-30 | 🟠 Alto | 3-4 | EMP | Perfil público de empresa visible en cualquier estado | ✅ DEC-027 | KAN-39 ✅ |
 | HZ-31 | 🟠 Alto | 3-4 | CTA | La baja del estudiante borra sus postulaciones | ✅ DEC-009 | KAN-34 ✅ |
 | HZ-32 | 🟠 Alto | 3-4 | CTA/ADM | No hay desactivación de cuentas ni corte de sesiones | ✅ DEC-007, DEC-011 · pantalla: DEC-045 | KAN-45 ✅ |
 | HZ-33 | 🟠 Alto | 3-4 | POS | La reserva de plaza es opaca para ambos lados | ✅ DEC-024 (se retira) | KAN-41 ✅ |
@@ -62,10 +62,10 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-43 | 🟡 Medio | 3-4 | POS | El estudiante no puede retirarse pasados 5 minutos | ✅ DEC-038 (no se corrige) | — |
 | HZ-44 | 🟡 Medio | 3-4 | ADM | La escuela no puede administrar estudiantes ni vacantes | ✅ DEC-045, DEC-046 | KAN-45 ✅ (estudiantes), KAN-46 ✅ (vacantes) |
 | HZ-45 | ⚪ Bajo | 0 | GEN | El límite de frecuencia vive en la memoria del servidor y no funciona en Vercel | ✅ DEC-007 | KAN-52 🟠 |
-| HZ-46 | 🟠 Alto | 0 | EMP | El perfil público dice "Empresa Verificada" en cualquier estado | ✅ DEC-027 | KAN-39 |
+| HZ-46 | 🟠 Alto | 0 | EMP | El perfil público dice "Empresa Verificada" en cualquier estado | ✅ DEC-027 | KAN-39 ✅ |
 | HZ-47 | 🟡 Medio | 0 | EMP/VAC | La vacante de un enlace o QR se muestra en cualquier estado con "Postular" | ✅ DEC-027 | KAN-27 ✅, KAN-45 ✅ (comprobado en KAN-37) |
-| HZ-48 | ⚪ Bajo | 0 | EMP | Abrir el perfil público crea un perfil de comunidad activo | ✅ DEC-027 | KAN-39 |
-| HZ-49 | 🟡 Medio | 3-4 | GEN | Las direcciones públicas se pueden recorrer (ID reversible o numérico) | ✅ DEC-027 (mitiga) | KAN-39 |
+| HZ-48 | ⚪ Bajo | 0 | EMP | Abrir el perfil público crea un perfil de comunidad activo | ✅ DEC-027 | KAN-39 ✅ |
+| HZ-49 | 🟡 Medio | 3-4 | GEN | Las direcciones públicas se pueden recorrer (ID reversible o numérico) | ✅ DEC-027 (mitiga) | KAN-39 ✅ (mitigado) |
 | HZ-50 | 🟡 Medio | 0 | VAC | Las recomendaciones muestran vacantes de empresas no aprobadas y vencidas | — | KAN-45 ✅ (comprobado en KAN-37) |
 | HZ-51 | ⚪ Bajo | 3-4 | EMP | La ubicación cuenta como capturada por valores por defecto | ✅ DEC-028 | KAN-36 ✅ |
 | HZ-52 | 🟡 Medio | 3-4 | EMP/CTA | Nadie puede cambiar el nombre comercial ni el correo de una cuenta | ✅ DEC-018, DEC-045 | KAN-38 ✅ |
@@ -79,7 +79,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-60 | ⚪ Bajo | 2 | GEN | Una empresa no aprobada puede comentar y dar "me gusta" en comunidad | DEC-058 (se define después) · DEC-026, DEC-064 | KAN-37 ✅ (la suspendida); lo demás se define después |
 | HZ-61 | 🟡 Medio | 2 | POS | Seleccionar a un candidato le crea una experiencia laboral "actual" en su perfil | ✅ DEC-030 · DEC-065 (se elimina la creación automática) | KAN-41 ✅ |
 | HZ-62 | 🟡 Medio | 3-4 | VAC/POS | El estudiante ve la vacante actual, no las condiciones con las que postuló | ✅ DEC-034 | KAN-42 ✅ |
-| HZ-63 | 🟠 Alto | 0 | GEN | El perfil público de la empresa muestra nombre y foto de estudiantes sin respetar su visibilidad en Internet | — | KAN-39 |
+| HZ-63 | 🟠 Alto | 0 | GEN | El perfil público de la empresa muestra nombre y foto de estudiantes sin respetar su visibilidad en Internet | DEC-059 (precisión 2026-11-20) | KAN-39 ✅ |
 | HZ-64 | 🟠 Alto | 3-4 | POS | La empresa no tiene ningún dato de contacto del estudiante fuera del chat | ✅ DEC-037 | KAN-41 ✅ |
 | HZ-65 | 🟠 Alto | 0 | CTA | El borrado definitivo de un estudiante con chat o invitaciones fallaría (duplicado de HZ-37) | DEC-080 | KAN-28 🟠, KAN-34 ✅ |
 | HZ-66 | ⚪ Bajo | 0 | POS | Con una postulación cancelada, la vacante muestra "Solicitud Enviada con Éxito" | ✅ DEC-038 | KAN-54 ✅ |
@@ -91,14 +91,14 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-72 | 🟡 Medio | 3-4 | NOT | La empresa y el admin no tienen campana | ✅ DEC-053, DEC-055 | KAN-43 |
 | HZ-73 | ⚪ Bajo | 3-4 | NOT | Interruptor de alertas activado por defecto que no hace nada | ✅ DEC-057 | KAN-43 |
 | HZ-74 | 🟠 Alto | 0 | GEN | El chat entrega el documento compartido aunque el permiso esté revocado | DEC-058 (se define después) | — |
-| HZ-75 | 🟠 Alto | 0 | GEN | El perfil público publica matrícula y CV contra lo que promete | ✅ DEC-059 | KAN-39 |
-| HZ-76 | 🟡 Medio | 0 | GEN | El enlace del perfil público se podría falsificar | — | KAN-39 |
+| HZ-75 | 🟠 Alto | 0 | GEN | El perfil público publica matrícula y CV contra lo que promete | ✅ DEC-059 | KAN-39 ✅ |
+| HZ-76 | 🟡 Medio | 0 | GEN | El enlace del perfil público se podría falsificar | — | KAN-39 ✅ |
 | HZ-77 | 🟠 Alto | 3-4 | GEN | CV con IA sin límite de uso, sin control de rol y con borrado de datos del perfil | DEC-060 (pendiente al trabajarlo) | KAN-48 |
 | HZ-78 | 🟡 Medio | 2 | GEN | El reloj no funciona y sus APIs públicas permiten probar códigos | ✅ DEC-058 (se congela) | KAN-30 🟠 |
 | HZ-79 | 🟡 Medio | 2 | GEN | Insignias y tarjetas de logro que no reflejan una acreditación real | DEC-058 (se define después) · DEC-065 (sin acreditación automática) | KAN-41 🟠 |
 | HZ-80 | ⚪ Bajo | 2 | GEN | Detalles del chat: descarga rota, invitación sin aviso y texto de monitoreo falso | DEC-058 (se define después) | — |
 | HZ-81 | 🟡 Medio | 0 | GEN | El generador de CV guarda cualquier archivo como CV | — | KAN-42 ✅ |
-| HZ-82 | ⚪ Bajo | 0 | GEN | La portada muestra cifras fijas o que incluyen cuentas sin verificar | — (D-07) | KAN-39 |
+| HZ-82 | ⚪ Bajo | 0 | GEN | La portada muestra cifras fijas o que incluyen cuentas sin verificar | — (D-07) | — (se quita después, PM 2026-11-19; el conteo ya no incluye cuentas sin verificar desde KAN-45) |
 | HZ-83 | ⚪ Bajo | 2 | GEN | El catálogo de frases de testimonios podría estar vacío | DEC-058 (se define después) | — |
 | HZ-84 | 🟡 Medio | 0 | CTA | El login acepta cualquier valor de `tipo` y deja entrar a cualquier rol | — | KAN-52 ✅ |
 | HZ-85 | ⚪ Bajo | 0 | POS | El aviso de estadía solo lo exige el navegador | ✅ DEC-044, DEC-064 | KAN-51 ✅ |
@@ -122,6 +122,8 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-103 | ⚪ Bajo | 3-4 | POS | El CV que genera Joby lleva el correo del estudiante, así que la empresa lo ve antes de seleccionarlo | ✅ DEC-037 (precisión 2026-11-12) | KAN-42 ✅ |
 | HZ-104 | 🟡 Medio | 0 | GEN | Un interbloqueo en una escritura de Prisma no se reintenta, y cerrar una vacante puede cruzarse con la baja o la desactivación de un candidato | — | — |
 | HZ-105 | ⚪ Bajo | latente | EMP/ADM | Si algún día se borra una empresa, su bitácora y su cola conservarían los correos y nombres de sus responsables | — | — |
+| HZ-106 | ⚪ Bajo | 2 | GEN | El aviso de una solicitud de seguimiento enlaza a un perfil que no existe | — (comunidad, DEC-058) | — |
+| HZ-107 | ⚪ Bajo | 0 | GEN | En `/p`, una experiencia en una empresa de Joby dice «Empresa externa» | — | KAN-39 ✅ |
 
 ---
 
@@ -409,6 +411,8 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
   muestran "Validada". Una cuenta recién creada, incluso sin verificar su correo, ya tiene ese perfil.
 - **Impacto:** cualquiera puede presentarse como empresa verificada por la UT (nombre y logo sin revisar).
 - **Ticket:** `[HZ-46] Mostrar "Empresa Verificada" y "Validada" solo para empresas aprobadas`
+- **Resuelto (2026-11-20, KAN-39):** «Empresa Verificada» solo sale si la empresa se muestra, y sus publicaciones
+  llevan su estado real.
 
 ### HZ-47 · La vacante de un enlace o QR se muestra en cualquier estado con "Postular"
 - **Severidad:** 🟡 Medio · **Verificado**
@@ -428,6 +432,8 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
   `presenciaSocialActiva` y `mostrarEnInternet` en `true` al recibir una visita, en cualquier estado.
   Contradice `src/actions/comunidad/helpers.ts:33-41`.
 - **Ticket:** `[HZ-48] El perfil público no escribe en la base de datos`
+- **Resuelto (2026-11-20, KAN-39):** abrir el perfil no escribe en la base. El perfil de comunidad se crea al aprobar a
+  la empresa; la migración `kan39_perfil_publico` se lo crea a las aprobadas que no lo tenían.
 
 ### HZ-50 · Las recomendaciones muestran vacantes de empresas no aprobadas y vencidas
 - **Severidad:** 🟡 Medio · **Verificado**
@@ -482,6 +488,9 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 - **Impacto:** datos personales de estudiantes publicados en Internet sin su consentimiento; el detalle de
   cada vacante pública vive en esa página (DEC-036).
 - **Ticket:** `[HZ-63] El perfil público solo muestra estudiantes con visibilidad en Internet activada`
+- **Resuelto (2026-11-20, KAN-39):** sin sesión solo aparecen los estudiantes que activaron «Compartir mi Perfil»; con
+  sesión, los que compartieron su experiencia en el muro (provisional, en espera del PM). Los testimonios están
+  apagados (DEC-085). «Visibilidad Pública en Internet» se quitó de Configuración (precisión de DEC-059).
 
 ### HZ-65 · El borrado definitivo de un estudiante con chat o invitaciones fallaría
 - **Severidad:** 🟠 Alto · **Sospecha** (no probado contra la base real; no hay migración de las tablas de
@@ -566,6 +575,8 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
   (`src/components/comunidad/SeccionComunidadConfiguracion.tsx:94`). El ajuste `mostrarEnInternet` solo
   se guarda; nada lo lee para bloquear la página.
 - **Decisión:** DEC-059: nunca la matrícula; el CV solo con "Compartir mi CV".
+- **Resuelto (2026-11-20, KAN-39):** `/p` no muestra la matrícula; el CV se abre en `/api/cv/publico/<enlace>` solo con
+  «Compartir mi CV» y la cuenta activa. El texto de Configuración se quitó junto con su interruptor.
 
 ### HZ-76 · El enlace del perfil público se podría falsificar
 - **Severidad:** 🟡 Medio · **Sospecha** (análisis del código, no probado)
@@ -575,6 +586,8 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
   estudiantes con perfil público. Además, el enlace cambia en cada visita a `/perfil`.
 - **Ticket:** `[HZ-76] Usar un identificador firmado o aleatorio para el perfil público`
 - **Relacionado:** HZ-49 (IDs reversibles del perfil de empresa).
+- **Resuelto (2026-11-20, KAN-39):** el enlace es el id firmado con HMAC-SHA256 (`src/lib/perfilPublico/enlace.ts`):
+  siempre el mismo y no se puede alterar para llegar a otro estudiante.
 
 ### HZ-81 · El generador de CV guarda cualquier archivo como CV
 - **Severidad:** 🟡 Medio · **Verificado en código**
@@ -593,6 +606,8 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
   fijo (`:235,282`); el conteo de estudiantes incluye cuentas sin verificar o dadas de baja
   (`src/lib/indicadoresPublicos.ts:12`). Contradice D-07 ("solo cifras verificables en portada").
 - **Ticket:** `[HZ-82] Mostrar en la portada solo cifras reales`
+- **Estado (2026-11-20):** el conteo de estudiantes ya solo cuenta cuentas activas (KAN-45). Las cifras fijas
+  («1,200 estudiantes», el «100%» de «Convenio institucional») se quitan después (PM, 2026-11-19); salió de KAN-39.
 
 ### HZ-84 · El login acepta cualquier valor de `tipo` y deja entrar a cualquier rol
 - **Severidad:** 🟡 Medio · **Verificado en código** (no se ejecutó)
@@ -991,6 +1006,9 @@ cuando el PM lo pida (DEC-077).
   (`src/app/e/[id]/page.tsx:8-17`, `src/app/v/[id]/page.tsx:23-38`), que es el formato de los QR. Ver
   también HZ-46 a HZ-49.
 - **Decisión:** DEC-027: solo se muestra si la empresa está APROBADA.
+- **Resuelto (2026-11-20, KAN-39):** solo se muestra una empresa aprobada y activa; las demás dicen «Esta empresa no
+  está disponible por ahora», sin sus datos. La propia empresa y los admins la ven como vista previa. Lo mismo por
+  `/e/…`, `/v/…` y el QR, que solo redirigen.
 
 ### HZ-31 · La baja del estudiante borra sus postulaciones
 - **Severidad:** 🟠 Alto · **Verificado**
@@ -1138,6 +1156,8 @@ cuando el PM lo pida (DEC-077).
 - **Impacto:** hoy revela todas las empresas, incluidas rechazadas y sin enviar. Con DEC-027 solo
   quedarían visibles las aprobadas.
 - **Relacionado:** HZ-76 (el enlace cifrado de `/p` también se podría recorrer).
+- **Mitigado (2026-11-20, KAN-39):** las direcciones no cambian, pero recorrerlas solo muestra empresas aprobadas.
+  Mientras `decodeId` acepte números, se pueden seguir recorriendo.
 
 ### HZ-51 · La ubicación cuenta como capturada por valores por defecto
 - **Severidad:** ⚪ Bajo · **Verificado**
@@ -1326,3 +1346,20 @@ cuando el PM lo pida (DEC-077).
   cuenta que cambió de correo.
 - **Sugerencia:** cuando exista la baja o el borrado de empresas, vaciar `antes` y `despues` de la bitácora con
   objetivo EMPRESA y borrar la cola por los correos que aparecen en ella.
+
+### HZ-106 · El aviso de una solicitud de seguimiento enlaza a un perfil que no existe
+- **Severidad:** ⚪ Bajo · **Verificado** (lectura del código, KAN-39)
+- **Evidencia:** `src/actions/comunidad/solicitudesSeguimiento.ts:115` arma el enlace de la notificación con
+  `/p/${receptorPerfilId}`: el id del perfil de comunidad de quien recibe la solicitud, no un enlace de `/p` (antes,
+  el id cifrado; desde KAN-39, el firmado). Abrirlo da 404. Los `revalidatePath("/p/…")` de las líneas 123 y 233
+  tampoco corresponden a ninguna página.
+- **Impacto:** quien recibe una solicitud de seguimiento no llega desde el aviso a ver quién la mandó.
+- **Sugerencia:** enlazar a donde se aceptan las solicitudes, o al perfil de quien la mandó con
+  `urlPerfilPublico` si compartió su perfil. Es de comunidad (DEC-058, se define después).
+
+### HZ-107 · En `/p`, una experiencia en una empresa de Joby dice «Empresa externa»
+- **Severidad:** ⚪ Bajo · **Verificado** (en Chrome, KAN-39)
+- **Evidencia:** `src/app/p/[id]/page.tsx` muestra `exp.empresaNombreExterno ?? "Empresa externa"` y no lee la
+  empresa de la experiencia, así que una estadía en una empresa registrada sale como «Empresa externa».
+- **Resuelto (2026-11-20, KAN-39):** `/p` lee la empresa de la experiencia: su nombre comercial, o «Usuario no
+  disponible» si ya no se muestra (RN-GEN-05).
