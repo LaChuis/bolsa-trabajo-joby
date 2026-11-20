@@ -70,8 +70,10 @@ cp .env.example .env
 
 #### Interruptores de funciones extra (opcionales)
 Apagan una función completa sin cambiar código (RN-GEN-01, RN-GEN-02 en `docs/spec/08-transversal.md`).
-Todos vienen **encendidos**: si la variable no existe, está vacía o tiene otro valor, la función se
-comporta como siempre. Solo la apagan `false`, `0`, `off`, `no` o `apagado` (sin distinguir mayúsculas).
+Vienen **encendidos**, salvo los testimonios: si la variable no existe, está vacía o tiene otro valor, la
+función se comporta como siempre. Solo la apagan `false`, `0`, `off`, `no` o `apagado` (sin distinguir
+mayúsculas). Los testimonios vienen **apagados** aunque la variable no exista (DEC-085); se encienden con
+cualquier otro valor, por ejemplo `true`.
 En Vercel, el cambio se aplica en el siguiente despliegue.
 
 | Variable | Apagada |
@@ -79,6 +81,7 @@ En Vercel, el cambio se aplica en el siguiente despliegue.
 | `INTERRUPTOR_RELOJ` | Oculta "Reloj Inteligente" en Configuración; `/reloj` responde "no encontrado"; vincular y desvincular se niegan; `/api/smartwatch/code` y `/api/smartwatch/poll` responden 404 |
 | `INTERRUPTOR_SUSCRIPCIONES` | El límite gratis/premium de la IA (hoy comentado en `/api/perfil/importar-ia`) no puede correr |
 | `INTERRUPTOR_CV_IA` | Oculta "Importar datos desde mi CV con IA", "Importar datos desde CV" y "Asistente"; `/api/cv-upload`, `/api/cv-assistant`, `/api/cv-optimize` y `/api/perfil/importar-ia` responden 404. Subir un PDF y el Magic Resume siguen funcionando |
+| `INTERRUPTOR_TESTIMONIOS` | Apagado por defecto. Oculta la sección de testimonios del perfil público de la empresa y el botón "Evaluar Empresa" del estudiante; el servidor no acepta testimonios nuevos. La moderación del admin sigue funcionando |
 
 ```env
 # Ejemplo: congelar el reloj y las suscripciones (DEC-058)
@@ -87,7 +90,7 @@ INTERRUPTOR_SUSCRIPCIONES=false
 ```
 
 Se leen en `src/lib/interruptores.ts`; para agregar otro interruptor basta una línea en
-`VARIABLES_INTERRUPTOR`.
+`VARIABLES_INTERRUPTOR` (y, si debe venir apagado, en `APAGADOS_SI_NO_EXISTEN`).
 
 ### 4. Configurar la Base de Datos (Prisma)
 La estructura de la base se crea **solo con migraciones** (`prisma/migrations/`). No uses `npx prisma db push`:

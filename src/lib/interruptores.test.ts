@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+    APAGADOS_SI_NO_EXISTEN,
     VARIABLES_INTERRUPTOR,
     estaEncendido,
     interpretarInterruptor,
@@ -29,6 +30,16 @@ describe("interpretarInterruptor", () => {
             expect(interpretarInterruptor(valor)).toBe(true);
         },
     );
+
+    it.each([undefined, "", "   "])("DEC-085 sin valor (%j) toma el valor por defecto que se le pida", (valor) => {
+        expect(interpretarInterruptor(valor, false)).toBe(false);
+        expect(interpretarInterruptor(valor, true)).toBe(true);
+    });
+
+    it("DEC-085 con valor, el valor por defecto no cuenta", () => {
+        expect(interpretarInterruptor("true", false)).toBe(true);
+        expect(interpretarInterruptor("apagado", true)).toBe(false);
+    });
 });
 
 describe("estaEncendido", () => {
@@ -39,7 +50,23 @@ describe("estaEncendido", () => {
     ];
 
     it("RN-GEN-01 / RN-GEN-02 lee una variable por función", () => {
-        expect(VARIABLES_INTERRUPTOR).toEqual(Object.fromEntries(casos));
+        expect(VARIABLES_INTERRUPTOR).toEqual({ ...Object.fromEntries(casos), testimonios: "INTERRUPTOR_TESTIMONIOS" });
+        expect(APAGADOS_SI_NO_EXISTEN).toEqual(["testimonios"]);
+    });
+
+    it.each([undefined, ""])("DEC-085 los testimonios vienen apagados si INTERRUPTOR_TESTIMONIOS es %j", (valor) => {
+        vi.stubEnv("INTERRUPTOR_TESTIMONIOS", valor);
+        expect(estaEncendido("testimonios")).toBe(false);
+    });
+
+    it.each(["true", "1", "encendido"])("DEC-085 los testimonios se encienden con INTERRUPTOR_TESTIMONIOS=%s", (valor) => {
+        vi.stubEnv("INTERRUPTOR_TESTIMONIOS", valor);
+        expect(estaEncendido("testimonios")).toBe(true);
+    });
+
+    it("DEC-085 los testimonios se apagan con un valor de apagado, como los demás", () => {
+        vi.stubEnv("INTERRUPTOR_TESTIMONIOS", "false");
+        expect(estaEncendido("testimonios")).toBe(false);
     });
 
     it.each(casos)("RN-GEN-01 / RN-GEN-02 %s viene encendido si %s no existe", (interruptor, variable) => {

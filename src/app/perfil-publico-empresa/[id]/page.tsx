@@ -16,7 +16,8 @@ import {
     CheckCircle2,
     Award,
     BellRing,
-    CalendarClock
+    CalendarClock,
+    EyeOff
 } from "lucide-react";
 import Link from "next/link";
 import ShareButton from "@/components/ShareButton";
@@ -44,6 +45,15 @@ import {
     SELECT_VISIBILIDAD_EMPRESA,
     empresaVisible,
 } from "@/lib/cuentas/visibilidad";
+import { estaEncendido } from "@/lib/interruptores";
+import EmpresaNoDisponible, {
+    AVISO_VISTA_PREVIA_ADMIN,
+    AVISO_VISTA_PREVIA_EMPRESA,
+} from "@/components/empresa/EmpresaNoDisponible";
+import { EstadoCuenta, RolUsuario } from "@prisma/client";
+
+// RN-EMP-14 (DEC-072): el perfil público de la empresa se comparte por enlace o QR; los buscadores no lo indexan
+const NO_INDEXAR = { index: false } as const;
 
 interface Params {
     params: Promise<{ id: string }>;
@@ -54,23 +64,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
     const { id: hashId } = await params;
     const empresaId = decodeId(hashId);
 
-    if (!empresaId) {
-        // Verificar si hashId era de una vacante
-        const potentialVacanteId = decodeId(hashId);
-        if (potentialVacanteId) {
-            const vacante = await prisma.vacante.findUnique({
-                where: { id: potentialVacanteId },
-                include: { empresa: true }
-            });
-            if (vacante?.empresa) {
-                return {
-                    title: `${vacante.titulo} en ${vacante.empresa.nombre_comercial} | Joby`,
-                    description: vacante.descripcion?.substring(0, 160),
-                };
-            }
-        }
-        return { title: "Empresa no encontrada" };
-    }
+    if (!empresaId) return { title: "Empresa no encontrada", robots: NO_INDEXAR };
 
     const [empresa, session] = await Promise.all([
         prisma.empresa.findUnique({
@@ -86,12 +80,16 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
         getSession(),
     ]);
 
-    // RN-GEN-05: igual que la página, solo su dueño ve una empresa inactiva o sin aprobar.
-    if (!empresa || (!empresaVisible(empresa) && session?.userId !== empresa.usuarioId)) {
-        return { title: "Empresa no encontrada" };
+    if (!empresa) return { title: "Empresa no encontrada", robots: NO_INDEXAR };
+
+    // RN-EMP-14 (DEC-027): ni el título ni la vista previa del enlace muestran a una empresa que no se muestra; su
+    // dueña sí ve su nombre en la pestaña.
+    if (!empresaVisible(empresa) && session?.userId !== empresa.usuarioId) {
+        return { title: "Empresa no disponible | Joby", robots: NO_INDEXAR };
     }
 
     return {
+        robots: NO_INDEXAR,
         title: `${empresa.nombre_comercial} | Perfil Corporativo`,
         description: empresa.descripcion?.substring(0, 160),
         openGraph: {
@@ -168,9 +166,17 @@ export default async function EmpresaPublicPage({ params, searchParams }: Params
     if (!empresa) notFound();
 
     const session = await getSession();
+    const usuarioInfo = session
+        ? await prisma.user.findUnique({ where: { id: session.userId }, include: { estudiante: true } })
+        : null;
 
-    // RN-GEN-05: a los demás no se muestra una empresa inactiva o sin aprobar; su dueño sí la ve.
-    if (!empresaVisible(empresa) && session?.userId !== empresa.usuarioId) notFound();
+    // RN-EMP-14 (DEC-027), RN-GEN-05: solo se muestra una empresa aprobada y activa. La propia empresa y los admins la
+    // ven como vista previa; los demás, «Esta empresa no está disponible por ahora».
+    const visible = empresaVisible(empresa);
+    const esDuena = !!session && session.userId === empresa.usuarioId;
+    const esAdmin = usuarioInfo?.rol === RolUsuario.ADMIN && usuarioInfo.estadoCuenta === EstadoCuenta.ACTIVA;
+    if (!visible && !esDuena && !esAdmin) return <EmpresaNoDisponible />;
+    const vistaPrevia = !visible;
 
     let highlightedVacante = highlightedVacanteId
         ? empresa.vacantes.find(v => v.id === highlightedVacanteId)
@@ -225,11 +231,6 @@ export default async function EmpresaPublicPage({ params, searchParams }: Params
     let panelPath = "/inicio";
 
     if (session) {
-        const usuarioInfo = await prisma.user.findUnique({
-            where: { id: session.userId },
-            include: { estudiante: true },
-        });
-
         if (usuarioInfo) {
             esEstudiante = usuarioInfo.rol === "ESTUDIANTE";
             if (usuarioInfo.rol === "ADMIN") {
@@ -261,49 +262,34 @@ export default async function EmpresaPublicPage({ params, searchParams }: Params
         }
     }
 
-    // Resolver PerfilComunidad de la empresa para seguidores y comunidad
-    let perfilEmpresa = await prisma.perfilComunidad.findUnique({
+    // RN-EMP-14 (DEC-027, HZ-48): abrir el perfil no escribe en la base. El perfil de comunidad se crea al aprobar a
+    // la empresa; si no lo tiene, no hay «Seguir» ni «Reportar».
+    const perfilEmpresa = await prisma.perfilComunidad.findUnique({
         where: { empresaId: empresa.id }
     });
-    if (!perfilEmpresa) {
-        perfilEmpresa = await prisma.perfilComunidad.create({
-            data: {
-                empresaId: empresa.id,
-                presenciaSocialActiva: true,
-                permitirPropuestas: true,
-                mostrarEnInternet: true,
-            }
-        });
-    }
 
     // RN-GEN-05: solo cuentan los seguidores que se pueden mostrar.
-    const conteoSeguidores = await prisma.seguimiento.count({
-        where: { seguidoPerfilId: perfilEmpresa.id, seguidor: PERFIL_VISIBLE }
-    });
+    const conteoSeguidores = perfilEmpresa
+        ? await prisma.seguimiento.count({ where: { seguidoPerfilId: perfilEmpresa.id, seguidor: PERFIL_VISIBLE } })
+        : 0;
 
     let siguiendoEmpresa = false;
     let miPerfilId: number | null = null;
-    if (session) {
-        const usuarioActual = await prisma.user.findUnique({
-            where: { id: session.userId },
-            include: { estudiante: true, empresa: true }
+    if (usuarioInfo?.estudiante) {
+        const perfilEstudiante = await prisma.perfilComunidad.findUnique({
+            where: { estudianteId: usuarioInfo.estudiante.id }
         });
-        if (usuarioActual?.estudiante) {
-            const perfilEstudiante = await prisma.perfilComunidad.findUnique({
-                where: { estudianteId: usuarioActual.estudiante.id }
-            });
-            if (perfilEstudiante) {
-                miPerfilId = perfilEstudiante.id;
-                const seg = await prisma.seguimiento.findUnique({
-                    where: {
-                        seguidorPerfilId_seguidoPerfilId: {
-                            seguidorPerfilId: perfilEstudiante.id,
-                            seguidoPerfilId: perfilEmpresa.id
-                        }
+        if (perfilEstudiante) {
+            miPerfilId = perfilEstudiante.id;
+            const seg = perfilEmpresa ? await prisma.seguimiento.findUnique({
+                where: {
+                    seguidorPerfilId_seguidoPerfilId: {
+                        seguidorPerfilId: perfilEstudiante.id,
+                        seguidoPerfilId: perfilEmpresa.id
                     }
-                });
-                siguiendoEmpresa = !!seg;
-            }
+                }
+            }) : null;
+            siguiendoEmpresa = !!seg;
         }
     }
 
@@ -346,7 +332,8 @@ export default async function EmpresaPublicPage({ params, searchParams }: Params
             id: empresa.id,
             nombre_comercial: empresa.nombre_comercial,
             logo_url: empresa.logo_url,
-            estatus_verificacion: "APROBADA",
+            // RN-EMP-14 (HZ-46): «Validada» solo con el estado real; antes se forzaba a aprobada
+            estatus_verificacion: empresa.estatus_verificacion,
         },
         vacante: p.vacante ? {
             id: p.vacante.id,
@@ -358,15 +345,17 @@ export default async function EmpresaPublicPage({ params, searchParams }: Params
         } : null,
         conteoLikes: p._count.reacciones,
         dioLike: miPerfilId ? (Array.isArray(p.reacciones) && p.reacciones.length > 0) : false,
-        esMio: session?.userId === empresa.id,
+        esMio: esDuena,
     }));
 
-    // Experiencias de estudiantes compartidas voluntariamente vinculadas a esta empresa (Fase 4)
+    // Experiencias que los estudiantes compartieron en el muro. RN-GEN-05: solo cuentas activas. HZ-63 (PM 2026-11-20,
+    // provisional): con sesión se ven todas, porque se compartieron con la comunidad; sin sesión, solo las de quien
+    // activó «Compartir mi Perfil».
     const experienciasCompartidas = await prisma.experienciaEstudiante.findMany({
         where: {
             empresaId: empresa.id,
             compartidaEnMuro: true,
-            estudiante: ESTUDIANTE_VISIBLE // RN-GEN-05
+            estudiante: session ? ESTUDIANTE_VISIBLE : { ...ESTUDIANTE_VISIBLE, perfil_publico: true },
         },
         include: {
             estudiante: {
@@ -383,23 +372,18 @@ export default async function EmpresaPublicPage({ params, searchParams }: Params
         take: 6
     });
 
-    // Testimonios estructurados sobre estadías (Fase 5)
-    const testimoniosRes = await obtenerTestimoniosEmpresaAction(empresa.id);
+    // Testimonios sobre estadías. DEC-085: con el interruptor apagado ni se consultan ni se muestran.
+    const testimoniosDisponibles = estaEncendido("testimonios");
+    const testimoniosRes = testimoniosDisponibles ? await obtenerTestimoniosEmpresaAction(empresa.id) : null;
     let experienciaParaEvaluar = null;
-    if (session && esEstudiante) {
-        const usuarioActual = await prisma.user.findUnique({
-            where: { id: session.userId },
-            include: { estudiante: true }
+    if (testimoniosDisponibles && usuarioInfo?.estudiante) {
+        experienciaParaEvaluar = await prisma.experienciaEstudiante.findFirst({
+            where: {
+                estudianteId: usuarioInfo.estudiante.id,
+                empresaId: empresa.id,
+                estatusConfirmacion: { in: ["CONFIRMADA_EMPRESA", "CONFIRMADA_INSTITUCION", "ACREDITACION_AUTOMATICA"] as any }
+            }
         });
-        if (usuarioActual?.estudiante) {
-            experienciaParaEvaluar = await prisma.experienciaEstudiante.findFirst({
-                where: {
-                    estudianteId: usuarioActual.estudiante.id,
-                    empresaId: empresa.id,
-                    estatusConfirmacion: { in: ["CONFIRMADA_EMPRESA", "CONFIRMADA_INSTITUCION", "ACREDITACION_AUTOMATICA"] as any }
-                }
-            });
-        }
     }
 
     const getSocialIcon = (platform: string) => {
@@ -461,9 +445,12 @@ export default async function EmpresaPublicPage({ params, searchParams }: Params
 
                         <div className="flex-1 text-center md:text-left space-y-4">
                             <div className="flex flex-wrap items-center justify-center md:justify-start gap-3">
-                                <span className="inline-flex items-center gap-1.5 px-4 py-1.5 bg-teal-500/20 text-teal-300 backdrop-blur-md rounded-full text-xs font-black uppercase tracking-wider border border-teal-500/30">
-                                    Empresa Verificada
-                                </span>
+                                {/* RN-EMP-14 (HZ-46): solo una empresa aprobada se presenta como verificada */}
+                                {visible && (
+                                    <span className="inline-flex items-center gap-1.5 px-4 py-1.5 bg-teal-500/20 text-teal-300 backdrop-blur-md rounded-full text-xs font-black uppercase tracking-wider border border-teal-500/30">
+                                        Empresa Verificada
+                                    </span>
+                                )}
                                 {(empresa.municipio || empresa.estado) && (
                                     <span className="inline-flex items-center gap-1.5 px-4 py-1.5 bg-white/10 text-white backdrop-blur-md rounded-full text-xs font-bold">
                                         <MapPin className="w-3.5 h-3.5" />
@@ -477,24 +464,31 @@ export default async function EmpresaPublicPage({ params, searchParams }: Params
                             </h1>
 
                             <div className="pt-2 flex flex-wrap items-center gap-3 justify-center md:justify-start">
-                                <ShareButton
-                                    title={empresa.nombre_comercial}
-                                    text={`¡Mira las vacantes de ${empresa.nombre_comercial} en Joby!`}
-                                    url={shortUrl}
-                                    variant="premium"
-                                    showQR={true}
-                                />
-                                <BotonSeguirEmpresa
-                                    destinoPerfilId={perfilEmpresa.id}
-                                    inicialSiguiendo={siguiendoEmpresa}
-                                    inicialConteoSeguidores={conteoSeguidores}
-                                    nombreEmpresa={empresa.nombre_comercial}
-                                />
-                                <ModalReportar
-                                    tipoDestino="PERFIL_EMPRESA"
-                                    targetId={perfilEmpresa.id}
-                                    tituloElemento={`Empresa ${empresa.nombre_comercial}`}
-                                />
+                                {/* En vista previa no se comparte, sigue ni reporta: nadie más puede abrirlo */}
+                                {!vistaPrevia && (
+                                    <ShareButton
+                                        title={empresa.nombre_comercial}
+                                        text={`¡Mira las vacantes de ${empresa.nombre_comercial} en Joby!`}
+                                        url={shortUrl}
+                                        variant="premium"
+                                        showQR={true}
+                                    />
+                                )}
+                                {!vistaPrevia && perfilEmpresa && (
+                                    <>
+                                        <BotonSeguirEmpresa
+                                            destinoPerfilId={perfilEmpresa.id}
+                                            inicialSiguiendo={siguiendoEmpresa}
+                                            inicialConteoSeguidores={conteoSeguidores}
+                                            nombreEmpresa={empresa.nombre_comercial}
+                                        />
+                                        <ModalReportar
+                                            tipoDestino="PERFIL_EMPRESA"
+                                            targetId={perfilEmpresa.id}
+                                            tituloElemento={`Empresa ${empresa.nombre_comercial}`}
+                                        />
+                                    </>
+                                )}
                                 {highlightedVacante && (
                                     <a 
                                         href="#vacante-seleccionada"
@@ -511,6 +505,12 @@ export default async function EmpresaPublicPage({ params, searchParams }: Params
 
             {/* CONTENIDO PRINCIPAL */}
             <main className="max-w-6xl mx-auto px-6 pt-10 pb-24">
+                {vistaPrevia && (
+                    <div role="status" className="mb-6 flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 text-sm text-amber-900">
+                        <EyeOff className="w-5 h-5 mt-0.5 shrink-0" aria-hidden="true" />
+                        <p className="font-semibold">{esDuena ? AVISO_VISTA_PREVIA_EMPRESA : AVISO_VISTA_PREVIA_ADMIN}</p>
+                    </div>
+                )}
                 {intentParaEstaVacante && estadoPostulacion === "PUEDE_POSTULAR" && (
                     <div className="mb-6 flex items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-4 text-sm text-emerald-900">
                         <BellRing className="w-5 h-5 mt-0.5 shrink-0" />
@@ -679,7 +679,8 @@ export default async function EmpresaPublicPage({ params, searchParams }: Params
                             </div>
                         )}
 
-                        {/* Testimonios Estructurados de Estadías (Fase 5) */}
+                        {/* Testimonios de estadías: DEC-085, solo con el interruptor encendido */}
+                        {testimoniosRes && (
                         <SeccionTestimoniosEmpresa
                             empresaId={empresa.id}
                             empresaNombre={empresa.nombre_comercial}
@@ -695,6 +696,7 @@ export default async function EmpresaPublicPage({ params, searchParams }: Params
                             }}
                             experienciaConfirmadaParaEvaluar={experienciaParaEvaluar}
                         />
+                        )}
 
                         {/* Instalaciones y Equipo */}
                         {empresa.fotos_empresa && empresa.fotos_empresa.length > 0 && (

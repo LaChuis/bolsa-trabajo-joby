@@ -22,7 +22,7 @@ function estudianteFixture(): EstudianteParaSnapshot {
         habilidades: [], idiomas: [], enlaces: null, cvArchivoId: null,
         perfil_completado_at: null, perfil_publico: false,
         compartir_experiencia: false, compartir_proyectos: false,
-        compartir_habilidades: false, compartir_idiomas: false, compartir_educacion: false,
+        compartir_habilidades: false, compartir_idiomas: false, compartir_educacion: false, compartir_cv: false,
         cambio_carrera_usado: false, nombre_modificado_at: null,
         createdAt: FECHA, updatedAt: FECHA,
         universidad: { id: 1, nombre: "Universidad historica", siglas: "UH", tipo_periodo: "CUATRIMESTRE" },

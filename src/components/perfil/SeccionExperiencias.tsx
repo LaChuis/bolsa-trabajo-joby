@@ -85,12 +85,15 @@ interface SeccionExperienciasProps {
     experienciasIniciales: ExperienciaItem[];
     estadiasJobyIniciales?: EstadiaAcreditadaItem[];
     empresasDisponibles?: EmpresaMin[];
+    /** DEC-085: con el interruptor de testimonios apagado no se ofrece «Evaluar Empresa». */
+    testimoniosDisponibles?: boolean;
 }
 
 export function SeccionExperiencias({
     experienciasIniciales,
     estadiasJobyIniciales = [],
     empresasDisponibles = [],
+    testimoniosDisponibles = false,
 }: SeccionExperienciasProps) {
     // Estado derivado del prop: se sincroniza al recibir nuevas referencias tras revalidación.
     const [experienciasExternas, setExperienciasExternas] = useDerivedState(
@@ -526,7 +529,7 @@ export function SeccionExperiencias({
                                                     </JobyButton>
                                                 )}
 
-                                                {estadia.empresa.disponible && (
+                                                {estadia.empresa.disponible && testimoniosDisponibles && (
                                                     <JobyButton
                                                         variant="outline"
                                                         size="sm"

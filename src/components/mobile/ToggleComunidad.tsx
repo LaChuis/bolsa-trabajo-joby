@@ -35,7 +35,6 @@ export function ToggleComunidad({ initialValue }: ToggleComunidadProps) {
                 const res = await actualizarConfiguracionComunidadAction({
                     presenciaSocialActiva: next,
                     permitirPropuestas: false,
-                    mostrarEnInternet: false,
                     biografiaCorta: null,
                 });
                 if (!res?.success) {

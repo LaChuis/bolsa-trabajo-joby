@@ -1,16 +1,19 @@
 import { NextResponse } from "next/server";
 
 /**
- * Interruptores de las funciones extra (RN-GEN-01, RN-GEN-02; DEC-058, DEC-060).
+ * Interruptores de las funciones extra (RN-GEN-01, RN-GEN-02; DEC-058, DEC-060, DEC-085).
  *
  * Solo para el servidor: no se importa desde un componente "use client" (en el navegador estas
  * variables no existen y todo se vería encendido). Las páginas pasan el valor a sus componentes
  * cliente como prop, y las acciones y las APIs lo revisan antes de hacer nada, para que la pantalla
  * y la API nunca se contradigan.
  *
- * Todos vienen encendidos (PM, 2026-11-03): la función se apaga solo con un valor de apagado
- * explícito (`VALORES_APAGADO`, sin distinguir mayúsculas ni espacios). Si la variable no existe,
- * está vacía o tiene cualquier otro valor, la función sigue como hoy.
+ * El reloj, las suscripciones y el CV con IA vienen encendidos (PM, 2026-11-03): la función se apaga
+ * solo con un valor de apagado explícito (`VALORES_APAGADO`, sin distinguir mayúsculas ni espacios).
+ * Si la variable no existe, está vacía o tiene cualquier otro valor, la función sigue como hoy.
+ *
+ * Los testimonios vienen apagados (DEC-085, PM 2026-11-20): si la variable no existe o está vacía
+ * quedan apagados; se encienden con cualquier valor que no sea de apagado (por ejemplo, `true`).
  *
  * Para agregar un interruptor (por ejemplo, el chat) basta una línea en `VARIABLES_INTERRUPTOR`.
  */
@@ -19,23 +22,34 @@ export const VARIABLES_INTERRUPTOR = {
     reloj: "INTERRUPTOR_RELOJ",
     suscripciones: "INTERRUPTOR_SUSCRIPCIONES",
     cvIa: "INTERRUPTOR_CV_IA",
+    testimonios: "INTERRUPTOR_TESTIMONIOS",
 } as const;
 
 export type Interruptor = keyof typeof VARIABLES_INTERRUPTOR;
+
+/** DEC-085: los que quedan apagados si la variable no existe o está vacía. */
+export const APAGADOS_SI_NO_EXISTEN: readonly Interruptor[] = ["testimonios"];
 
 export const VALORES_APAGADO: readonly string[] = ["false", "0", "off", "no", "apagado"];
 
 export const MENSAJE_FUNCION_APAGADA = "Esta función no está disponible.";
 
-/** `true` salvo que el valor sea uno de `VALORES_APAGADO`. */
-export function interpretarInterruptor(valor: string | undefined): boolean {
-    if (valor === undefined) return true;
-    return !VALORES_APAGADO.includes(valor.trim().toLowerCase());
+/**
+ * Sin valor (no existe o está vacía) toma `porDefecto`; con un valor de `VALORES_APAGADO` se apaga y con
+ * cualquier otro se enciende.
+ */
+export function interpretarInterruptor(valor: string | undefined, porDefecto = true): boolean {
+    const limpio = valor?.trim().toLowerCase();
+    if (!limpio) return porDefecto;
+    return !VALORES_APAGADO.includes(limpio);
 }
 
 /** Se lee en cada llamada: en Vercel, un cambio de variable se aplica en el siguiente despliegue. */
 export function estaEncendido(interruptor: Interruptor): boolean {
-    return interpretarInterruptor(process.env[VARIABLES_INTERRUPTOR[interruptor]]);
+    return interpretarInterruptor(
+        process.env[VARIABLES_INTERRUPTOR[interruptor]],
+        !APAGADOS_SI_NO_EXISTEN.includes(interruptor),
+    );
 }
 
 /** Respuesta de una API cuya función está apagada: "no encontrado", como sus páginas. */

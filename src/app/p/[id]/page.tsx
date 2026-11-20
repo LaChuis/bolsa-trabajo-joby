@@ -1,37 +1,48 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { decryptId, encryptId } from "@/lib/utils/encryption";
+import { leerEnlacePerfilPublico, urlCvPublico } from "@/lib/perfilPublico/enlace";
 import { getUsuarioAutenticado } from "@/lib/auth/requireUser";
 import { getSession } from "@/lib/session";
-import { PERFIL_VISIBLE, SELECT_VISIBILIDAD_ESTUDIANTE, estudianteVisible } from "@/lib/cuentas/visibilidad";
+import {
+    PERFIL_VISIBLE,
+    SELECT_VISIBILIDAD_EMPRESA,
+    SELECT_VISIBILIDAD_ESTUDIANTE,
+    USUARIO_NO_DISPONIBLE,
+    empresaVisible,
+    estudianteVisible,
+} from "@/lib/cuentas/visibilidad";
 import { obtenerEstadoRelacionCompletoAction } from "@/actions/comunidad/solicitudesSeguimiento";
 import BotonSeguirEstudiante from "@/components/comunidad/BotonSeguirEstudiante";
 import PublicacionCard from "@/components/comunidad/PublicacionCard";
 import {
     FileText,
-    Mail,
     MapPin,
     Calendar,
     Briefcase,
     Cpu,
     Globe,
-    Download,
     UserCircle,
     GraduationCap,
     ExternalLink,
     Lock
 } from "lucide-react";
 import { formatearFechaGuardada } from "@/lib/fechasChetumal";
-import { dataUrlPdf } from "@/lib/cv/archivoCV";
 
 interface PublicProfileProps {
     params: Promise<{ id: string }>;
 }
 
+// RN-GEN-03 (DEC-072): se comparte por enlace o QR; los buscadores no lo indexan
+export const metadata: Metadata = { robots: { index: false } };
+
 export default async function PublicProfilePage({ params }: PublicProfileProps) {
     const { id } = await params;
+    // El enlace solo usa letras, números, «-» y «_»: no hace falta decodificarlo (y un «%» suelto no rompe la página)
+    const enlace = id;
 
-    const estudianteId = decryptId(decodeURIComponent(id));
+    // RN-GEN-03 (HZ-76): el enlace es el id firmado; uno alterado no abre otro perfil
+    const estudianteId = leerEnlacePerfilPublico(enlace);
 
     if (!estudianteId) {
         notFound();
@@ -46,7 +57,9 @@ export default async function PublicProfilePage({ params }: PublicProfileProps) 
                 carrera: true,
                 experienciasAcreditadas: {
                     where: { postulacionId: null },
-                    orderBy: { fechaInicio: 'desc' }
+                    orderBy: { fechaInicio: 'desc' },
+                    // HZ-107: el nombre de la empresa de Joby; RN-GEN-05, «Usuario no disponible» si ya no se muestra
+                    include: { empresa: { select: { nombre_comercial: true, ...SELECT_VISIBILIDAD_EMPRESA } } },
                 },
                 proyectos: {
                     orderBy: { fechaInicio: 'desc' }
@@ -54,9 +67,6 @@ export default async function PublicProfilePage({ params }: PublicProfileProps) 
                 educacion_extra: {
                     orderBy: { año: 'desc' }
                 },
-                // RN-POS-05 (DEC-042): como hasta ahora, el CV va incrustado; KAN-39 lo cambia a su dirección
-                // con el permiso «Compartir mi CV» (DEC-059)
-                cvArchivo: { select: { contenido: true } },
             }
         }),
         getUsuarioAutenticado({ incluirDetalles: false }),
@@ -179,7 +189,8 @@ export default async function PublicProfilePage({ params }: PublicProfileProps) 
         audiencia: p.audiencia,
         createdAt: p.createdAt,
         empresa: p.empresa,
-        autorEstudiante: p.autorPerfil?.estudiante ?? null,
+        // El autor es el dueño de este perfil, que ya está compartido: su nombre lleva a este mismo enlace
+        autorEstudiante: p.autorPerfil?.estudiante ? { ...p.autorPerfil.estudiante, enlacePerfil: enlace } : null,
         vacante: null,
         experiencia: null,
         conteoLikes: p.conteoReacciones,
@@ -193,6 +204,8 @@ export default async function PublicProfilePage({ params }: PublicProfileProps) 
     const showHabilidades = estudiante.compartir_habilidades && estudiante.habilidades.length > 0;
     const showIdiomas = estudiante.compartir_idiomas && estudiante.idiomas.length > 0;
     const showEducacion = estudiante.compartir_educacion && estudiante.educacion_extra.length > 0;
+    // RN-GEN-03 (DEC-059): el CV solo con «Compartir mi CV»; la ruta vuelve a revisar el permiso
+    const showCv = estudiante.compartir_cv && estudiante.cvArchivoId !== null;
 
     return (
         <div className="min-h-screen bg-slate-50/50 flex flex-col font-sans text-slate-900 pb-20">
@@ -204,7 +217,7 @@ export default async function PublicProfilePage({ params }: PublicProfileProps) 
                         <span className="font-black text-base tracking-tight text-slate-800">Joby</span>
                     </div>
                     <span className="text-[10px] bg-slate-100 border border-slate-200 text-slate-500 px-3 py-1 rounded-full font-black uppercase tracking-widest">
-                        Currículum Digital verificado
+                        Perfil compartido por el estudiante
                     </span>
                 </div>
             </header>
@@ -242,10 +255,6 @@ export default async function PublicProfilePage({ params }: PublicProfileProps) 
                             <span className="flex items-center gap-1.5">
                                 <MapPin className="w-4 h-4 text-slate-400" />
                                 {estudiante.municipio ? `${estudiante.municipio}, ${estudiante.estado}` : "Ubicación"}
-                            </span>
-                            <span className="flex items-center gap-1.5">
-                                <Mail className="w-4 h-4 text-slate-400" />
-                                {estudiante.matricula}
                             </span>
                         </div>
 
@@ -369,7 +378,11 @@ export default async function PublicProfilePage({ params }: PublicProfileProps) 
                                                 {formatearFechaGuardada(exp.fechaInicio, "mesAnio")} - {exp.fechaFin ? formatearFechaGuardada(exp.fechaFin, "mesAnio") : 'Actualidad'}
                                             </span>
                                         </div>
-                                        <p className="text-xs text-slate-500 font-bold uppercase">{exp.empresaNombreExterno ?? "Empresa externa"}</p>
+                                        <p className="text-xs text-slate-500 font-bold uppercase">
+                                            {exp.empresa
+                                                ? (empresaVisible(exp.empresa) ? exp.empresa.nombre_comercial : USUARIO_NO_DISPONIBLE)
+                                                : (exp.empresaNombreExterno ?? "Empresa externa")}
+                                        </p>
                                         {logrosItems.length > 0 && (
                                             <ul className="list-disc pl-4 space-y-1 mt-2">
                                                 {logrosItems.map((logro, idx) => (
@@ -450,26 +463,26 @@ export default async function PublicProfilePage({ params }: PublicProfileProps) 
                     </div>
                 )}
 
-                {/* Enlace de Descarga de CV en PDF si está cargado */}
-                {estudiante.cvArchivo && (
+                {/* RN-GEN-03: el CV compartido se abre por su dirección con permiso */}
+                {showCv && (
                     <div className="bg-slate-900 rounded-[24px] p-6 text-white flex flex-col sm:flex-row items-center justify-between gap-6 shadow-xl">
                         <div className="flex items-center gap-4">
                             <div className="p-3 bg-white/10 rounded-xl">
                                 <FileText className="w-6 h-6 text-primary" />
                             </div>
                             <div className="text-center sm:text-left">
-                                <h4 className="font-black text-base">Currículum PDF Adicional</h4>
-                                <p className="text-white/50 text-[10px] font-bold uppercase tracking-widest mt-1">Cargado por el estudiante</p>
+                                <h4 className="font-black text-base">Currículum en PDF</h4>
+                                <p className="text-white/50 text-[10px] font-bold uppercase tracking-widest mt-1">Compartido por el estudiante</p>
                             </div>
                         </div>
                         <a
-                            href={dataUrlPdf(estudiante.cvArchivo.contenido)}
+                            href={urlCvPublico(enlace)}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="px-6 py-3 bg-primary hover:bg-emerald-700 text-white rounded-xl font-black text-xs uppercase tracking-wide transition-all shadow-md shadow-primary/20 hover:shadow-lg flex items-center gap-2"
                         >
-                            <Download className="w-4 h-4" />
-                            Descargar Archivo CV
+                            <FileText className="w-4 h-4" />
+                            Ver CV
                         </a>
                     </div>
                 )}

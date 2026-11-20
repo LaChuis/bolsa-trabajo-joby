@@ -31,6 +31,8 @@ interface PublicacionCardProps {
             apellidoPaterno: string;
             foto_perfil_url: string | null;
             carrera?: { nombre: string };
+            /** RN-GEN-03 (HZ-76): su enlace firmado `/p/<enlace>`, solo si compartió su perfil. */
+            enlacePerfil?: string | null;
         } | null;
         vacante: {
             id: number;
@@ -63,9 +65,8 @@ export default function PublicacionCard({ publicacion, onRetirada }: Publicacion
     const autorNombre = esEmpresa
         ? publicacion.empresa?.nombre_comercial
         : `${publicacion.autorEstudiante?.nombre || "Estudiante"} ${publicacion.autorEstudiante?.apellidoPaterno || ""}`.trim();
-    const autorSubtitulo = esEmpresa
-        ? "Empresa Validada"
-        : publicacion.autorEstudiante?.carrera?.nombre || "Comunidad Universitaria";
+    // La insignia «Validada» de la empresa sale aparte y solo si está aprobada (RN-EMP-14); esto es la carrera del estudiante
+    const autorSubtitulo = publicacion.autorEstudiante?.carrera?.nombre || "Comunidad Universitaria";
     const autorAvatar = esEmpresa ? publicacion.empresa?.logo_url : publicacion.autorEstudiante?.foto_perfil_url;
 
     const handleLike = async () => {
@@ -202,9 +203,9 @@ export default function PublicacionCard({ publicacion, onRetirada }: Publicacion
                                 >
                                     {autorNombre}
                                 </Link>
-                            ) : publicacion.autorEstudiante?.id ? (
+                            ) : publicacion.autorEstudiante?.enlacePerfil ? (
                                 <Link
-                                    href={`/p/${encodeId(publicacion.autorEstudiante.id)}`}
+                                    href={`/p/${publicacion.autorEstudiante.enlacePerfil}`}
                                     className="font-semibold text-stone-900 dark:text-stone-100 hover:text-teal-600 dark:hover:text-teal-400 transition-colors text-sm sm:text-base"
                                 >
                                     {autorNombre}

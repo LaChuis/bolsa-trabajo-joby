@@ -57,7 +57,6 @@ export default async function ConfiguracionPage() {
     const perfilComunidadData = {
         presenciaSocialActiva: perfilComunidadDb?.presenciaSocialActiva ?? false,
         permitirPropuestas: perfilComunidadDb?.permitirPropuestas ?? false,
-        mostrarEnInternet: perfilComunidadDb?.mostrarEnInternet ?? false,
         biografiaCorta: perfilComunidadDb?.biografiaCorta ?? null,
     };
 
