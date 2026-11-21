@@ -225,6 +225,8 @@ model Estudiante {
   compartir_habilidades Boolean   @default(true)
   compartir_idiomas     Boolean   @default(true)
   compartir_educacion   Boolean   @default(true)
+  // RN-GEN-03 (DEC-059): el CV solo se abre desde el perfil público si el estudiante lo activa
+  compartir_cv          Boolean   @default(false)
 
   // Reglas de negocio de configuración
   cambio_carrera_usado Boolean   @default(false)

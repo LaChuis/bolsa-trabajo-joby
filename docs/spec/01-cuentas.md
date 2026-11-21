@@ -390,7 +390,8 @@ Sin `SESSION_SECRET`, `ENCRYPTION_KEY` o `POSTULAR_INTENT_SECRET` la aplicación
   detienen con un error que nombra la variable que falta. Solo las pruebas usan valores ficticios.
 - No hay claves de respaldo en el código y cada clave sirve solo para lo suyo:
   `POSTULAR_INTENT_SECRET` no toma el valor de `SESSION_SECRET`.
-- `ENCRYPTION_KEY` debe tener exactamente 32 caracteres (AES-256), con su propio error.
+- `ENCRYPTION_KEY` debe tener exactamente 32 caracteres, con su propio error. Desde KAN-39 firma el enlace del
+  perfil público (`/p`, HMAC-SHA256); cambiarla deja sin servir los enlaces y QR de perfiles ya compartidos.
 - Se revisa al cargar `next.config.ts`, al iniciar el servidor (`src/instrumentation.ts`) y en cada uso
   (`src/lib/env.ts`).
 

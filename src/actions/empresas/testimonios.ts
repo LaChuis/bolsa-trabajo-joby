@@ -3,6 +3,7 @@
 import { prisma } from "@/lib/prisma";
 import { getUsuarioAutenticado } from "@/lib/auth/requireUser";
 import { revalidatePath } from "next/cache";
+import { estaEncendido, MENSAJE_FUNCION_APAGADA } from "@/lib/interruptores";
 import {
     AVISO_CUENTA_NO_DISPONIBLE,
     EMPRESA_VISIBLE,
@@ -44,6 +45,8 @@ async function getCatalogoFrasesSafe(filter?: { activo?: boolean; id?: { in: str
 }
 
 export async function obtenerCatalogoFrasesAction() {
+    // DEC-085: con el interruptor apagado no se consulta nada
+    if (!estaEncendido("testimonios")) return { success: false, error: MENSAJE_FUNCION_APAGADA, frases: [] };
     try {
         const frases = await getCatalogoFrasesSafe();
         return { success: true, frases };
@@ -53,6 +56,7 @@ export async function obtenerCatalogoFrasesAction() {
 }
 
 export async function obtenerMiTestimonioParaEmpresaAction(empresaId: number) {
+    if (!estaEncendido("testimonios")) return { success: false, testimonio: null };
     const usuario = await getUsuarioAutenticado();
     if (!usuario || !usuario.estudiante) {
         return { success: false, testimonio: null };
@@ -79,6 +83,11 @@ export async function crearTestimonioEstadiaAction(input: {
     tagsSeleccionados: string[];
     esAnonimo?: boolean;
 }) {
+    // DEC-085: con el interruptor apagado no se aceptan testimonios nuevos
+    if (!estaEncendido("testimonios")) {
+        return { success: false, error: MENSAJE_FUNCION_APAGADA };
+    }
+
     const usuario = await getUsuarioAutenticado();
     if (!usuario || !usuario.estudiante) {
         return { success: false, error: "Solo los estudiantes pueden emitir evaluaciones de estadías." };
@@ -206,7 +215,24 @@ export async function crearTestimonioEstadiaAction(input: {
     };
 }
 
+const SIN_TESTIMONIOS = {
+    success: true,
+    testimonios: [],
+    estadisticas: {
+        total: 0,
+        promedioGeneral: 0,
+        promedioAprendizaje: 0,
+        promedioTutor: 0,
+        promedioAmbiente: 0,
+        promedioApoyos: 0,
+        porcentajeRecomienda: 0
+    }
+};
+
 export async function obtenerTestimoniosEmpresaAction(empresaId: number) {
+    // DEC-085: con el interruptor apagado no se muestra ningún testimonio
+    if (!estaEncendido("testimonios")) return SIN_TESTIMONIOS;
+
     const [testimonios, catalogo] = await Promise.all([
         prisma.testimonioEmpresa.findMany({
             where: {
@@ -242,21 +268,7 @@ export async function obtenerTestimoniosEmpresaAction(empresaId: number) {
     const mapaFrases = new Map(catalogo.map(f => [f.id, { id: f.id, texto: f.texto, polaridad: f.polaridad }]));
 
     const total = testimonios.length;
-    if (total === 0) {
-        return {
-            success: true,
-            testimonios: [],
-            estadisticas: {
-                total: 0,
-                promedioGeneral: 0,
-                promedioAprendizaje: 0,
-                promedioTutor: 0,
-                promedioAmbiente: 0,
-                promedioApoyos: 0,
-                porcentajeRecomienda: 0
-            }
-        };
-    }
+    if (total === 0) return SIN_TESTIMONIOS;
 
     const sumAprendizaje = testimonios.reduce((acc, t) => acc + t.calidadAprendizaje, 0);
     const sumTutor = testimonios.reduce((acc, t) => acc + t.apoyoTutorEmpresarial, 0);
@@ -313,6 +325,7 @@ export async function obtenerTestimoniosEmpresaAction(empresaId: number) {
 }
 
 export async function obtenerMisExperienciasParaEvaluarAction() {
+    if (!estaEncendido("testimonios")) return { success: false, error: MENSAJE_FUNCION_APAGADA };
     const usuario = await getUsuarioAutenticado();
     if (!usuario || !usuario.estudiante) {
         return { success: false, error: "No autenticado." };

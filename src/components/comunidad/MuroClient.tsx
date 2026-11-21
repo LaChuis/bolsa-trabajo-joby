@@ -24,6 +24,7 @@ interface PublicacionItem {
         apellidoPaterno: string;
         foto_perfil_url: string | null;
         carrera?: { nombre: string };
+        enlacePerfil?: string | null;
     } | null;
     vacante: {
         id: number;

@@ -16,6 +16,7 @@ import { checkRateLimit } from "@/lib/rateLimit";
 import { AVISO_SUSPENDIDA_EN_COMUNIDAD, permisosEmpresa } from "@/lib/empresas/permisosEmpresa";
 import { crearNotificacion } from "@/lib/notificaciones/crearNotificacion";
 import { logger } from "@/lib/logger";
+import { enlacePerfilPublico } from "@/lib/perfilPublico/enlace";
 
 const crearPublicacionSchema = z.object({
     contenido: z.string().min(5, "El contenido debe tener al menos 5 caracteres").max(2000, "Máximo 2,000 caracteres"),
@@ -325,6 +326,25 @@ function formatearLogro(experiencia: LogroLeido) {
     };
 }
 
+type AutorEstudianteLeido = {
+    id: number;
+    nombre: string;
+    apellidoPaterno: string;
+    foto_perfil_url: string | null;
+    carrera: { nombre: string };
+    perfil_publico: boolean;
+};
+
+/**
+ * RN-GEN-03 (HZ-76): el nombre del autor lleva a su perfil público con el enlace firmado, solo si lo compartió; si no,
+ * sería «Acceso Restringido». No se envía si compartió o no, solo el enlace.
+ */
+function autorEstudianteDelMuro(estudiante: AutorEstudianteLeido | null | undefined) {
+    if (!estudiante) return null;
+    const { perfil_publico, ...autor } = estudiante;
+    return { ...autor, enlacePerfil: perfil_publico ? enlacePerfilPublico(estudiante.id) : null };
+}
+
 /**
  * Consulta el muro comunitario paginado por cursor aplicando la política común de lectura y exclusión de bloqueos.
  */
@@ -423,7 +443,8 @@ export async function obtenerMuroComunidadAction(input?: {
                                 nombre: true,
                                 apellidoPaterno: true,
                                 foto_perfil_url: true,
-                                carrera: { select: { nombre: true } }
+                                carrera: { select: { nombre: true } },
+                                perfil_publico: true,
                             }
                         }
                     }
@@ -457,7 +478,7 @@ export async function obtenerMuroComunidadAction(input?: {
             audiencia: p.audiencia,
             createdAt: p.createdAt,
             empresa: p.empresa,
-            autorEstudiante: p.autorPerfil?.estudiante || null,
+            autorEstudiante: autorEstudianteDelMuro(p.autorPerfil?.estudiante),
             vacante: p.vacante ? {
                 id: p.vacante.id,
                 titulo: p.vacante.titulo,

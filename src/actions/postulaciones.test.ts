@@ -79,7 +79,7 @@ const estudiante: EstudianteParaSnapshot = {
     reubicacion: "NO_DISPONIBLE", bio: "Estudiante de software", estatus_academico: "ACTIVO", periodo_academico: 6,
     habilidades: ["React"], idiomas: [], enlaces: null, cvArchivoId: 55, perfil_completado_at: fecha,
     perfil_publico: false, compartir_experiencia: true, compartir_proyectos: true,
-    compartir_habilidades: true, compartir_idiomas: true, compartir_educacion: true,
+    compartir_habilidades: true, compartir_idiomas: true, compartir_educacion: true, compartir_cv: false,
     cambio_carrera_usado: false, nombre_modificado_at: null, createdAt: fecha, updatedAt: fecha,
     universidad: { id: 1, nombre: "UT", siglas: "UT", tipo_periodo: "CUATRIMESTRE" },
     carrera: { id: 1, nombre: "Software" }, experiencias: [], experienciasAcreditadas: [], proyectos: [], educacion_extra: [],

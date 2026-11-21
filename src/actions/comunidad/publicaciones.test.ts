@@ -101,6 +101,26 @@ describe("obtenerMuroComunidadAction", () => {
         expect(JSON.stringify(logro)).not.toContain("Empresa Oculta");
         expect(JSON.stringify(logro)).not.toContain("logo.test");
     });
+
+    it.each([
+        { caso: "compartió su perfil", perfil_publico: true, enlace: true },
+        { caso: "no compartió su perfil", perfil_publico: false, enlace: false },
+    ])("RN-GEN-03 (HZ-76) el autor estudiante que $caso lleva el enlace firmado: $enlace", async ({ perfil_publico, enlace }) => {
+        const { enlacePerfilPublico } = await import("@/lib/perfilPublico/enlace");
+        vi.mocked(prisma.publicacion.findMany).mockResolvedValue([{
+            id: 1, contenido: "Hola", audiencia: "PUBLICA", createdAt: new Date(), autorPerfilId: 9, empresa: null,
+            vacante: null, experiencia: null, conteoReacciones: 0, conteoComentarios: 0, reacciones: [],
+            autorPerfil: { estudiante: { id: 3, nombre: "Ana", apellidoPaterno: "Paz", foto_perfil_url: null, carrera: { nombre: "TI" }, perfil_publico } },
+        }] as never);
+
+        const res = await obtenerMuroComunidadAction();
+        const autor = res.publicaciones![0].autorEstudiante!;
+
+        expect(autor.enlacePerfil).toBe(enlace ? enlacePerfilPublico(3) : null);
+        expect(autor).not.toHaveProperty("perfil_publico");
+        const consulta = vi.mocked(prisma.publicacion.findMany).mock.calls[0][0] as { include: { autorPerfil: { include: { estudiante: { select: object } } } } };
+        expect(consulta.include.autorPerfil.include.estudiante.select).toMatchObject({ perfil_publico: true });
+    });
 });
 
 describe("interacciones con una publicación", () => {

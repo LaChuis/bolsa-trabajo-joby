@@ -23,7 +23,7 @@ import CompartirPerfil from "@/app/perfil/components/CompartirPerfil";
 import { SeccionExperiencias } from "@/components/perfil/SeccionExperiencias";
 import { obtenerMisExperienciasAction } from "@/actions/experiencias/gestion";
 import { obtenerEstadiasYPostulacionesAceptadasAction } from "@/actions/experiencias/acreditaciones";
-import { encryptId } from "@/lib/utils/encryption";
+import { enlacePerfilPublico } from "@/lib/perfilPublico/enlace";
 import { calcularProgresoEstudiante } from "@/lib/perfilEstudiante";
 import { estaEncendido } from "@/lib/interruptores";
 import { EMPRESA_VISIBLE } from "@/lib/cuentas/visibilidad";
@@ -314,6 +314,7 @@ export default async function PerfilPage() {
                         experienciasIniciales={experienciasAcreditadas as unknown as Parameters<typeof SeccionExperiencias>[0]["experienciasIniciales"]}
                         estadiasJobyIniciales={estadiasJoby as unknown as Parameters<typeof SeccionExperiencias>[0]["estadiasJobyIniciales"]}
                         empresasDisponibles={empresasDisponibles as EmpresaDisponible[]}
+                        testimoniosDisponibles={estaEncendido("testimonios")}
                     />
 
                     <JobyCard variant="default" padding="default">
@@ -420,13 +421,14 @@ export default async function PerfilPage() {
 
                     {/* Compartir Perfil */}
                     <CompartirPerfil
-                        idEncriptado={encryptId(estudiante.id)}
+                        enlace={enlacePerfilPublico(estudiante.id)}
                         publicoInicial={estudiante.perfil_publico}
                         compartirExperienciaInicial={estudiante.compartir_experiencia}
                         compartirProyectosInicial={estudiante.compartir_proyectos}
                         compartirHabilidadesInicial={estudiante.compartir_habilidades}
                         compartirIdiomasInicial={estudiante.compartir_idiomas}
                         compartirEducacionInicial={estudiante.compartir_educacion}
+                        compartirCvInicial={estudiante.compartir_cv}
                     />
                 </div>
             </div>

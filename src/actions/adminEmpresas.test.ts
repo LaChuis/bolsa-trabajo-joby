@@ -35,6 +35,7 @@ type TxPrueba = {
     postulacionEvento: { create: (args: Prisma.PostulacionEventoCreateArgs) => Promise<void> };
     trabajoCierre: { create: (args: Prisma.TrabajoCierreCreateArgs) => Promise<void> };
     bitacoraAdmin: { create: (args: Prisma.BitacoraAdminCreateArgs) => Promise<void> };
+    perfilComunidad: { upsert: (args: Prisma.PerfilComunidadUpsertArgs) => Promise<void> };
 };
 type TransaccionPrueba = (callback: (tx: TxPrueba) => Promise<unknown>, opciones?: {
     isolationLevel?: Prisma.TransactionIsolationLevel; maxWait?: number; timeout?: number;
@@ -59,6 +60,7 @@ const mocks = vi.hoisted(() => ({
     historial: vi.fn<TxPrueba["historialComunicacion"]["create"]>(),
     outbox: vi.fn<TxPrueba["outboxEvento"]["create"]>(),
     bitacora: vi.fn<TxPrueba["bitacoraAdmin"]["create"]>(),
+    perfilComunidad: vi.fn<TxPrueba["perfilComunidad"]["upsert"]>(),
     commit: vi.fn<(escrituras: string[]) => void>(),
     abort: vi.fn<(escrituras: string[]) => void>(),
     email: vi.fn<typeof sendEmail>(),
@@ -115,6 +117,7 @@ beforeEach(() => {
         postulacionEvento: { create: mocks.eventos },
         trabajoCierre: { create: mocks.trabajos },
         bitacoraAdmin: { create: mocks.bitacora },
+        perfilComunidad: { upsert: mocks.perfilComunidad },
     };
     mocks.transaccion.mockImplementation(async (callback) => {
         escrituras = [];
@@ -429,6 +432,28 @@ describe("autorizacion y politicas existentes", () => {
         mocks.empresa.mockResolvedValue({ ...empresa, estatus_verificacion: "PENDIENTE", primeraAprobacionAt: fecha });
         expect(await aprobarEmpresa(19)).toEqual({ success: true });
         expect(mocks.estado.mock.calls[0][0].data.primeraAprobacionAt).toBe(fecha);
+    });
+
+    it("RN-EMP-14 (HZ-48) aprobar crea el perfil de comunidad de la empresa, en la misma operación, si no lo tiene", async () => {
+        mocks.documento.mockResolvedValue({ archivoBase64: null, archivoSubidoAt: fecha, resultado: "VALIDADA" });
+        mocks.empresa.mockResolvedValue({ ...empresa, estatus_verificacion: "PENDIENTE", primeraAprobacionAt: null });
+
+        expect(await aprobarEmpresa(19)).toEqual({ success: true });
+
+        expect(mocks.perfilComunidad).toHaveBeenCalledWith({
+            where: { empresaId: 19 },
+            create: { empresaId: 19, presenciaSocialActiva: true, permitirPropuestas: true, mostrarEnInternet: true },
+            update: {},
+        });
+        expect(mocks.transaccion).toHaveBeenCalledTimes(1);
+    });
+
+    it("RN-EMP-14 si no se puede aprobar, no se crea el perfil de comunidad", async () => {
+        mocks.empresa.mockResolvedValue({ ...empresa, estatus_verificacion: "PENDIENTE", logo_url: null });
+        mocks.documento.mockResolvedValue({ archivoBase64: null, archivoSubidoAt: fecha, resultado: "VALIDADA" });
+
+        expect(await aprobarEmpresa(19)).toEqual({ error: expect.any(String) });
+        expect(mocks.perfilComunidad).not.toHaveBeenCalled();
     });
 
     it("CAS de vacante abierta fallido aborta suspension antes de historial y outbox", async () => {

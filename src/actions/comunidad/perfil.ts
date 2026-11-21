@@ -8,10 +8,11 @@ import { z } from "zod";
 import { obtenerOCrearPerfilComunidad } from "./helpers";
 import { PERFIL_VISIBLE } from "@/lib/cuentas/visibilidad";
 
+// RN-GEN-03 (PM, 2026-11-20): lo público del estudiante lo decide solo «Compartir mi Perfil»; Configuración ya no tiene
+// «Visibilidad Pública en Internet» y `mostrarEnInternet` deja de escribirse.
 const actualizarPerfilSchema = z.object({
     presenciaSocialActiva: z.boolean(),
     permitirPropuestas: z.boolean(),
-    mostrarEnInternet: z.boolean(),
     biografiaCorta: z.string().max(280).optional().nullable(),
 });
 
@@ -45,7 +46,6 @@ export async function obtenerMiPerfilComunidadAction() {
                 tipo,
                 presenciaSocialActiva: perfil.presenciaSocialActiva,
                 permitirPropuestas: perfil.permitirPropuestas,
-                mostrarEnInternet: perfil.mostrarEnInternet,
                 biografiaCorta: perfil.biografiaCorta,
                 conteoSeguidores,
                 conteoSeguidos,
@@ -60,7 +60,6 @@ export async function obtenerMiPerfilComunidadAction() {
 export async function actualizarConfiguracionComunidadAction(formData: FormData | {
     presenciaSocialActiva: boolean;
     permitirPropuestas: boolean;
-    mostrarEnInternet: boolean;
     biografiaCorta?: string | null;
 }) {
     try {
@@ -77,7 +76,6 @@ export async function actualizarConfiguracionComunidadAction(formData: FormData 
         const dataToValidate = formData instanceof FormData ? {
             presenciaSocialActiva: formData.get("presenciaSocialActiva") === "true",
             permitirPropuestas: formData.get("permitirPropuestas") === "true",
-            mostrarEnInternet: formData.get("mostrarEnInternet") === "true",
             biografiaCorta: formData.get("biografiaCorta")?.toString() || null,
         } : formData;
 
@@ -91,7 +89,6 @@ export async function actualizarConfiguracionComunidadAction(formData: FormData 
             data: {
                 presenciaSocialActiva: parsed.data.presenciaSocialActiva,
                 permitirPropuestas: parsed.data.permitirPropuestas,
-                mostrarEnInternet: parsed.data.mostrarEnInternet,
                 biografiaCorta: parsed.data.biografiaCorta?.trim() || null,
             }
         });

@@ -9,13 +9,14 @@ decide).
 - **Zona horaria (DEC-061):** todo se calcula en hora de Chetumal (`America/Cancun`) y la fecha límite
   incluye el día completo. Desde KAN-27 el código lo cumple con un solo módulo de fechas (RN-GEN-04).
 - **Funciones extra (DEC-058):** el reloj, las suscripciones y el CV con IA tienen un interruptor
-  (variable de entorno) que viene encendido; las demás no tienen (RN-GEN-01, RN-GEN-02).
+  (variable de entorno) que viene encendido; los testimonios tienen uno que viene apagado (DEC-085); las
+  demás no tienen (RN-GEN-01, RN-GEN-02).
 
 | Estado | Funciones |
 |---|---|
 | Activas en el MVP | Perfil público `/p` (DEC-059), generador de CV sin IA, app móvil con `/api/v1`, pantalla TV, CV con IA (entre lo último, DEC-060) |
-| Se congelan con interruptor | Reloj, suscripciones |
-| Se quedan como están; se definen después | Comunidad, chat, testimonios, experiencias e insignias, recomendaciones de vacantes |
+| Se congelan con interruptor | Reloj, suscripciones; testimonios, apagados por defecto (DEC-085) |
+| Se quedan como están; se definen después | Comunidad, chat, experiencias e insignias, recomendaciones de vacantes |
 
 ## 1. Zona horaria — cómo funciona hoy
 
@@ -46,7 +47,7 @@ interruptor (§3).
 
 | Función | Qué es y cómo se llega | Costo externo | Defectos |
 |---|---|---|---|
-| **Perfil público `/p`** | CV público por enlace y QR; tarjeta "Compartir mi Perfil" en `/perfil`. Apagado por defecto (`Estudiante.perfil_publico`). ~1,000 líneas | Ninguno (QR en el servidor) | Publica matrícula y CV (HZ-75); enlace falsificable (HZ-76, sospecha); perfil de alumno dado de baja visible (HZ-41). No hay que quitar `/api/qr`, que usan las vacantes |
+| **Perfil público `/p`** | Perfil por enlace firmado y QR; tarjeta "Compartir mi Perfil" en `/perfil`. Apagado por defecto (`Estudiante.perfil_publico`); el CV, con su propio interruptor (`compartir_cv`). ~1,000 líneas | Ninguno (QR en el servidor) | Corregidos en KAN-39 (HZ-75, HZ-76, HZ-107) y KAN-45 (HZ-41). No hay que quitar `/api/qr`, que usan las vacantes |
 | **Generador de CV** ("Magic Resume", sin IA) | Arma un PDF desde el perfil; botones en "Mi Perfil" > Currículum. ~3,600 líneas | Ninguno | Guarda cualquier archivo como CV (HZ-81); no lee las experiencias importadas |
 | **CV con IA** | Importar CV, asistente y "optimizar" con MiniMax (`MiniMax-M3`). Se apaga con `INTERRUPTOR_CV_IA` (RN-GEN-02). ~1,900 líneas | 2 llamadas por CV subido, 1 por mensaje; sin límite | HZ-77 |
 | **App móvil y `/api/v1`** | App Android (Capacitor) con comunidad, chat, perfil y ajustes; API para clientes nativos. Solo por dirección directa. ~3,400 líneas + `android/` | Resend (OTP, recuperación) | HZ-25 |
@@ -58,21 +59,22 @@ interruptor (§3).
 |---|---|---|
 | **Reloj** | Vincular un reloj con un código de 6 dígitos (Configuración > "Reloj Inteligente", `/reloj`, `/api/smartwatch/*`). Se congela con `INTERRUPTOR_RELOJ` apagado. ~430 líneas, modelo `DeviceLinkCode` | No funciona y sus APIs públicas permiten probar códigos (HZ-78) |
 | **Suscripciones** | Plan gratis o premium para limitar la IA. `INTERRUPTOR_SUSCRIPCIONES` | Solo existe el modelo `Subscription` y el límite comentado en `importar-ia`, que solo puede correr con el interruptor encendido |
+| **Testimonios** | Reseña con estrellas y frases de catálogo en el perfil público de la empresa. `INTERRUPTOR_TESTIMONIOS`, que viene apagado (DEC-085, KAN-39). ~950 líneas | Depende de una experiencia acreditada; HZ-83 |
 
 ### 2.3 Se quedan como están; se definen después
 
 | Función | Qué es y cómo se llega | Costo externo | Acoplamiento con el núcleo | Defectos |
 |---|---|---|---|---|
-| **Comunidad** | Muro, comentarios, "me gusta", seguir, conexiones y grupos por carrera; menú "Comunidad". ~7,500 líneas, 14 modelos | Ninguno | El panel del estudiante crea su perfil de comunidad en cada carga (HZ-22); chat, experiencias e importación con IA usan `PerfilComunidad` | Moderación (HZ-26, DEC-049), HZ-60, HZ-63, HZ-69 |
+| **Comunidad** | Muro, comentarios, "me gusta", seguir, conexiones y grupos por carrera; menú "Comunidad". ~7,500 líneas, 14 modelos | Ninguno | El panel del estudiante crea su perfil de comunidad en cada carga (HZ-22); chat, experiencias e importación con IA usan `PerfilComunidad` | Moderación (HZ-26, DEC-049), HZ-60, HZ-69, HZ-106, HZ-108, HZ-109 |
 | **Chat** | Mensajes empresa–estudiante con invitación ("Invitar a Conversar") y documentos con permiso; menú "Mensajes" y chat flotante. ~4,700 líneas, 6 modelos | Un correo por mensaje (HZ-70); conexión abierta en Vercel y consulta cada 20 s; se define al completar el MVP si entra en la versión final (P-GEN-05) | El panel del estudiante lo consulta en cada carga (HZ-22); seleccionar crea una invitación (HZ-23, DEC-037 la retira); borrar una vacante con chats falla | HZ-24, HZ-65, HZ-71, HZ-74, HZ-80 |
-| **Testimonios** | Reseña con estrellas y frases de catálogo en el perfil público de la empresa. ~950 líneas | Ninguno | Depende de una experiencia acreditada | HZ-63, HZ-83 |
 | **Experiencias e insignias** | Estadías creadas al seleccionar o al abrir `/perfil`, acreditación por la empresa, insignias y tarjeta de logro; menú "Acreditaciones" (empresa). ~4,000 líneas | Correos en cola | `ExperienciaEstudiante` también es la "Trayectoria laboral" del CV, la copia al postular y la importación con IA: el modelo no se puede quitar | HZ-59, HZ-61, HZ-79. Se elimina la creación y la acreditación automática de experiencias (DEC-065) |
 | **Recomendaciones de vacantes** | Widget de vacantes afines en `/inicio` del estudiante. ~300 líneas | Ninguno | Solo lee | Muestra vacantes de empresas no aprobadas (HZ-29, HZ-50) |
 
 ## 3. Reglas
 
 ### RN-GEN-01 · Cada función congelada tiene un interruptor que la oculta por completo
-Decisión: 🟢 Aprobada (DEC-058; encendido por defecto, 2026-11-03) · Código: ✅ Cumple
+Decisión: 🟢 Aprobada (DEC-058; encendido por defecto, 2026-11-03; testimonios apagados por defecto, DEC-085) ·
+Código: ✅ Cumple
 - **Dado** una función que se congela (reloj, suscripciones) con su interruptor apagado
 - **Entonces** sus menús y botones no aparecen, sus páginas responden "no encontrado" y sus acciones y
   APIs se niegan sin tocar la base de datos
@@ -86,9 +88,16 @@ Decisión: 🟢 Aprobada (DEC-058; encendido por defecto, 2026-11-03) · Código
   y `/api/smartwatch/poll` responden 404 sin crear ni consultar códigos.
 - Suscripciones (`INTERRUPTOR_SUSCRIPCIONES`): no tienen pantallas ni APIs; el límite gratis o premium,
   comentado en `importar-ia`, solo puede volver a correr con el interruptor encendido.
+- Testimonios (`INTERRUPTOR_TESTIMONIOS`, DEC-085): **viene apagado** aunque la variable no exista o esté vacía; se
+  enciende con cualquier valor que no sea de apagado (por ejemplo, `true`). Apagado, el perfil público de la empresa
+  no consulta ni muestra testimonios, el estudiante no ve «Evaluar Empresa», sus acciones responden «Esta función no
+  está disponible.» sin consultar la base y no se pueden reportar. La moderación del admin de lo ya reportado sigue
+  igual (KAN-39).
 Evidencia: `src/lib/interruptores.ts`, `src/app/(dashboard)/configuracion/page.tsx`,
 `src/app/(dashboard)/reloj/page.tsx`, `src/actions/smartwatch.ts`, `src/app/api/smartwatch/*`,
-`src/app/api/perfil/importar-ia/route.ts`
+`src/app/api/perfil/importar-ia/route.ts`; testimonios: `src/actions/empresas/testimonios.ts`,
+`src/actions/comunidad/moderacion.ts` (no se reportan), `src/app/perfil-publico-empresa/[id]/page.tsx` y
+`src/app/(dashboard)/perfil/page.tsx`
 
 ### RN-GEN-02 · El CV con IA se puede apagar con un interruptor
 Decisión: 🟢 Aprobada (DEC-060; encendido por defecto, 2026-11-03) · límite de uso: se decide al
@@ -107,12 +116,37 @@ Evidencia: `src/lib/interruptores.ts`, `src/app/perfil/components/GestionCV.tsx`
 `src/app/api/{cv-upload,cv-assistant,cv-optimize,perfil/importar-ia}/route.ts`
 
 ### RN-GEN-03 · El perfil público nunca muestra la matrícula; el CV solo si el estudiante lo elige
-Decisión: 🟢 Aprobada (DEC-059, DEC-069, DEC-072) · Código: ❌ No cumple (HZ-75)
+Decisión: 🟢 Aprobada (DEC-059, DEC-069, DEC-072) · Código: ✅ Cumple (KAN-39)
 - El interruptor "Compartir mi CV" viene apagado.
 - El CV se sirve por la ruta con permiso de DEC-042, no incrustado en la página; el permiso es
   "Compartir mi CV" activado y la cuenta ACTIVA (DEC-069).
 - `/p` lleva `noindex` (DEC-072).
 - El texto de Configuración describe lo que de verdad se publica.
+- **Precisión (PM, 2026-11-20):** lo público del estudiante lo decide un solo interruptor, «Compartir mi Perfil»
+  (en «Mi Perfil»). «Visibilidad Pública en Internet», en Configuración, sobraba y se quita.
+- **Cómo quedó (KAN-39):**
+  - **Enlace firmado (HZ-76):** `/p/<id en base 36>-<firma>`, con HMAC-SHA256 y `ENCRYPTION_KEY`
+    (`src/lib/perfilPublico/enlace.ts`). Siempre es el mismo; uno alterado da 404. Los enlaces anteriores dejaron de
+    servir.
+  - **Sin matrícula.**
+  - **CV:** «Mi CV en PDF» entre las secciones de «Compartir mi Perfil», apagado (`Estudiante.compartir_cv`,
+    migración `kan39_perfil_publico`). El CV se abre en `/api/cv/publico/<enlace>`, que lo entrega solo con el
+    perfil compartido, «Compartir mi CV» y la cuenta ACTIVA, y responde con `X-Robots-Tag: noindex`.
+  - **`updateOpcionesCompartir`** acepta solo los interruptores de compartir; antes guardaba cualquier campo del
+    estudiante que le mandaran.
+  - **Enlaces internos:** el nombre del autor en el muro lleva a su `/p` solo si compartió su perfil.
+  - **En el perfil de una empresa** (HZ-63, provisional): la comunidad de Joby ve a todos los que compartieron su
+    experiencia confirmada en el muro; los demás, solo a los que activaron «Compartir mi Perfil» (RN-EMP-14).
+  - **`/p` nombra a la empresa de Joby de cada experiencia** (HZ-107), o «Usuario no disponible» si ya no se
+    muestra.
+  - **`ENCRYPTION_KEY`** firma los enlaces: cambiarla deja sin servir todos los enlaces y QR ya compartidos.
+  - **Provisionales:** el encabezado de `/p` («Perfil compartido por el estudiante»), «Currículum en PDF»,
+    «Compartido por el estudiante» y «Ver CV»; en «Compartir mi Perfil», la descripción («Crea un enlace o código QR
+    para compartir tu perfil con quien quieras, sin que tenga que iniciar sesión. No muestra tu matrícula ni tus
+    datos de contacto, salvo los que vengan en tu CV si decides compartirlo.»), «Mi CV en PDF», «Quien tenga tu enlace
+    podrá abrirlo», la nota al compartir el CV («Tu CV puede incluir tu correo u otros datos de contacto: quien tenga
+    tu enlace podrá verlos.», porque el CV que genera Joby lleva el correo, HZ-103), «Escanea para ver mi perfil» y el
+    aviso al hacerlo público («Tu perfil ahora es público: cualquiera con tu enlace puede verlo.»).
 
 ### RN-GEN-04 · Todas las fechas se calculan en hora de Chetumal
 Decisión: 🟢 Aprobada (DEC-061) · Código: ✅ Cumple (KAN-27; `src/lib/fechasChetumal.ts`)
@@ -128,7 +162,7 @@ las fechas en pantallas y correos, y la tarea diaria. La fecha límite incluye e
   ciudad; junto a la fecha límite se indica «hora de Chetumal» (por confirmar con el PM).
 
 ### RN-GEN-05 · Una cuenta desactivada o dada de baja no se muestra en ninguna pantalla
-Decisión: 🟢 Aprobada (DEC-069) · Código: ✅ Cumple (KAN-45; HZ-63 va en KAN-39)
+Decisión: 🟢 Aprobada (DEC-069) · Código: ✅ Cumple (KAN-45; HZ-63, KAN-39)
 - **Dado** una cuenta que no está ACTIVA (desactivada o dada de baja), o una empresa que no está
   APROBADA
 - **Cuando** alguien abre el perfil público del estudiante, el perfil público de la empresa, la

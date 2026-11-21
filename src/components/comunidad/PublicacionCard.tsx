@@ -31,6 +31,8 @@ interface PublicacionCardProps {
             apellidoPaterno: string;
             foto_perfil_url: string | null;
             carrera?: { nombre: string };
+            /** RN-GEN-03 (HZ-76): su enlace firmado `/p/<enlace>`, solo si compartió su perfil. */
+            enlacePerfil?: string | null;
         } | null;
         vacante: {
             id: number;
@@ -47,9 +49,11 @@ interface PublicacionCardProps {
         esMio: boolean;
     };
     onRetirada?: (id: number) => void;
+    /** RN-EMP-14: en la vista previa de un perfil que no es público no se reporta ni se comparte. */
+    soloLectura?: boolean;
 }
 
-export default function PublicacionCard({ publicacion, onRetirada }: PublicacionCardProps) {
+export default function PublicacionCard({ publicacion, onRetirada, soloLectura = false }: PublicacionCardProps) {
     const [dioLike, setDioLike] = useState(publicacion.dioLike);
     const [likes, setLikes] = useState(publicacion.conteoLikes);
     const [comentariosCount, setComentariosCount] = useState(publicacion.conteoComentarios || 0);
@@ -63,9 +67,8 @@ export default function PublicacionCard({ publicacion, onRetirada }: Publicacion
     const autorNombre = esEmpresa
         ? publicacion.empresa?.nombre_comercial
         : `${publicacion.autorEstudiante?.nombre || "Estudiante"} ${publicacion.autorEstudiante?.apellidoPaterno || ""}`.trim();
-    const autorSubtitulo = esEmpresa
-        ? "Empresa Validada"
-        : publicacion.autorEstudiante?.carrera?.nombre || "Comunidad Universitaria";
+    // La insignia «Validada» de la empresa sale aparte y solo si está aprobada (RN-EMP-14); esto es la carrera del estudiante
+    const autorSubtitulo = publicacion.autorEstudiante?.carrera?.nombre || "Comunidad Universitaria";
     const autorAvatar = esEmpresa ? publicacion.empresa?.logo_url : publicacion.autorEstudiante?.foto_perfil_url;
 
     const handleLike = async () => {
@@ -202,9 +205,9 @@ export default function PublicacionCard({ publicacion, onRetirada }: Publicacion
                                 >
                                     {autorNombre}
                                 </Link>
-                            ) : publicacion.autorEstudiante?.id ? (
+                            ) : publicacion.autorEstudiante?.enlacePerfil ? (
                                 <Link
-                                    href={`/p/${encodeId(publicacion.autorEstudiante.id)}`}
+                                    href={`/p/${publicacion.autorEstudiante.enlacePerfil}`}
                                     className="font-semibold text-stone-900 dark:text-stone-100 hover:text-teal-600 dark:hover:text-teal-400 transition-colors text-sm sm:text-base"
                                 >
                                     {autorNombre}
@@ -240,11 +243,13 @@ export default function PublicacionCard({ publicacion, onRetirada }: Publicacion
                 </div>
 
                 <div className="flex items-center gap-2">
-                    <ModalReportar
-                        tipoDestino="PUBLICACION"
-                        targetId={publicacion.id}
-                        tituloElemento={`Publicación de ${autorNombre}`}
-                    />
+                    {!soloLectura && (
+                        <ModalReportar
+                            tipoDestino="PUBLICACION"
+                            targetId={publicacion.id}
+                            tituloElemento={`Publicación de ${autorNombre}`}
+                        />
+                    )}
                     {publicacion.esMio && (
                         <button
                             type="button"
@@ -337,6 +342,7 @@ export default function PublicacionCard({ publicacion, onRetirada }: Publicacion
                         <span className="hidden sm:inline">comentario{comentariosCount !== 1 ? "s" : ""}</span>
                     </button>
 
+                    {!soloLectura && (
                     <Popover open={compartirAbierto} onOpenChange={setCompartirAbierto}>
                         <PopoverTrigger asChild>
                             <button
@@ -395,6 +401,7 @@ export default function PublicacionCard({ publicacion, onRetirada }: Publicacion
                             </div>
                         </PopoverContent>
                     </Popover>
+                    )}
                 </div>
 
                 <div className="text-xs text-stone-400">

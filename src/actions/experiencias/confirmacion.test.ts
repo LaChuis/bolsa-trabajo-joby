@@ -60,7 +60,7 @@ const estudiante: Estudiante = {
     reubicacion: "NO_DISPONIBLE", bio: null, estatus_academico: "ACTIVO", periodo_academico: 6,
     habilidades: [], idiomas: [], enlaces: null, cvArchivoId: null, perfil_completado_at: null,
     perfil_publico: false, compartir_experiencia: true, compartir_proyectos: true,
-    compartir_habilidades: true, compartir_idiomas: true, compartir_educacion: true,
+    compartir_habilidades: true, compartir_idiomas: true, compartir_educacion: true, compartir_cv: false,
     cambio_carrera_usado: false, nombre_modificado_at: null, createdAt: fecha, updatedAt: fecha,
 };
 const experiencia: ExperienciaEstudiante = {

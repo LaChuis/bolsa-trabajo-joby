@@ -143,6 +143,13 @@ export async function aprobarEmpresa(empresaId: number) {
                 // DEC-047: queda que ya fue aprobada (KAN-47 registrará qué admin lo hizo)
                 primeraAprobacionAt: empresa.primeraAprobacionAt ?? new Date(),
             });
+            // RN-EMP-14 (DEC-027, HZ-48): su perfil de comunidad se crea al aprobarla, no al abrir su perfil público.
+            // Si ya lo tiene (por ejemplo, la aprobaron antes), no se toca.
+            await tx.perfilComunidad.upsert({
+                where: { empresaId },
+                create: { empresaId, presenciaSocialActiva: true, permitirPropuestas: true, mostrarEnInternet: true },
+                update: {},
+            });
             await encolarNotificacionEmpresa(tx, empresa, {
                 asunto: "¡Felicidades! Cuenta Aprobada en Joby",
                 titulo: "¡Tu empresa ha sido verificada!",

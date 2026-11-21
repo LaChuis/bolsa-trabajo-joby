@@ -103,7 +103,7 @@ comparan `updatedAt` (`adminEmpresas.ts:24,36-39`). Los correos de cambio de est
 | Enviar invitaciones de chat nuevas | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ |
 | Publicar en comunidad / acreditar experiencias | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ |
 | Comentar y dar "me gusta" en comunidad | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ (KAN-37, DEC-026) |
-| Perfil público visible con "Empresa Verificada" | ✅ ⚠️ | ✅ ⚠️ | ✅ ⚠️ | ✅ | ✅ ⚠️ | ✅ ⚠️ |
+| Perfil público visible, con "Empresa Verificada" (KAN-39) | ❌ vista previa | ❌ vista previa | ❌ vista previa | ✅ | ❌ vista previa | ❌ vista previa |
 
 ⚠️ = no debería poder según las decisiones de este dominio (HZ-28, HZ-46, HZ-60; DEC-016, DEC-019, DEC-026,
 DEC-027).
@@ -117,7 +117,7 @@ RN-EMP-07 (KAN-37); el resto de la comunidad se define después (DEC-058).
 |---|---|
 | `/vacantes`, `/inicio`, `/tv`, `/api/vacantes`, cifras de la portada | ✅ Sí (y vacante ABIERTA y vigente) |
 | Recomendaciones del estudiante | ✅ Sí, el mismo filtro que el catálogo (`filtroVacanteVisibleParaEstudiantes`; HZ-50) |
-| Perfil público y su vacante destacada (`/e/…`, `/v/…`, QR) | ✅ El perfil solo se muestra si la empresa está aprobada y activa (RN-GEN-05); la vacante del enlace muestra «Postular» solo si recibe postulaciones y, si no, «Esta vacante ya no recibe postulaciones» (RN-VAC-04, HZ-47). Lo demás del perfil es de KAN-39 (HZ-30, HZ-46) |
+| Perfil público y su vacante destacada (`/e/…`, `/v/…`, QR) | ✅ El perfil solo se muestra si la empresa está aprobada y activa; si no, «Esta empresa no está disponible por ahora», y la propia empresa y los admins lo ven como vista previa (RN-EMP-14, KAN-39). La vacante del enlace muestra «Postular» solo si recibe postulaciones y, si no, «Esta vacante ya no recibe postulaciones» (RN-VAC-04, HZ-47) |
 | Muro de comunidad (publicaciones, comentarios) | ❌ No |
 | Postular | ✅ Sí, en el servidor (`src/lib/vacanteEstatus.ts:23-29`) |
 
@@ -339,7 +339,7 @@ Decisión: 🟢 Aprobada (DEC-016) · Código: ✅ Cumple (KAN-36: `ESTADOS_EDIT
 - **Si** necesita corregir algo, el admin la regresa a REQUIERE_CAMBIOS
 
 ### RN-EMP-14 · El perfil público de una empresa solo se muestra si está aprobada
-Decisión: 🟢 Aprobada (DEC-027) · Código: ❌ No cumple (HZ-30, HZ-46, HZ-47, HZ-48)
+Decisión: 🟢 Aprobada (DEC-027, DEC-072, DEC-085) · Código: ✅ Cumple (KAN-39)
 - **Dado** una empresa que no está APROBADA
 - **Cuando** alguien abre su perfil público (directo, por `/e/…`, `/v/…` o QR)
 - **Entonces** ve "Esta empresa no está disponible por ahora", salvo la propia empresa y los admins, que
@@ -348,6 +348,29 @@ Decisión: 🟢 Aprobada (DEC-027) · Código: ❌ No cumple (HZ-30, HZ-46, HZ-4
 - La vacante destacada muestra "Postular" solo si está ABIERTA; si no, "Esta vacante ya no recibe
   postulaciones" (también para empresas aprobadas)
 - Abrir el perfil no escribe en la base de datos
+- **Cómo quedó (KAN-39):**
+  - **Visible:** solo si la empresa está APROBADA y su cuenta ACTIVA (`empresaVisible`). Para los demás, la página
+    «Esta empresa no está disponible por ahora», sin ningún dato de la empresa, con título «Empresa no disponible» y
+    sin vista previa del enlace.
+  - **Vista previa:** la propia empresa y los admins con la cuenta activa ven el perfil con un aviso, sin
+    «Compartir», «Seguir» ni «Reportar», y sus publicaciones no se reportan ni se comparten. En la pestaña ven el
+    nombre de la empresa.
+  - **Insignias:** «Empresa Verificada» solo si se muestra; sus publicaciones llevan su estado real, así que
+    «Validada» solo sale si está aprobada.
+  - **Sin escribir en la base:** el perfil de comunidad de la empresa se crea al aprobarla (`aprobarEmpresa`, y la
+    migración `kan39_perfil_publico` para las aprobadas que no lo tenían). Si no lo tiene, no hay «Seguir» ni
+    «Reportar».
+  - **Estudiantes (HZ-63, provisional):** solo se listan las experiencias confirmadas (la tarjeta dice
+    «Confirmada»). La comunidad de Joby (un estudiante o un admin activos, o una empresa aprobada y activa) ve todas las
+    compartidas en el muro; los demás, también una empresa recién registrada, solo las de quien activó «Compartir mi
+    Perfil».
+  - **Testimonios:** apagados con `INTERRUPTOR_TESTIMONIOS` (DEC-085).
+  - **`noindex`** en todo el perfil (DEC-072).
+  - **Las direcciones no cambian;** recorrerlas solo muestra empresas aprobadas (HZ-49, mitigado).
+  - **Provisionales:** «Mientras tanto, puedes explorar las vacantes de otras empresas en Joby.» y «Ver vacantes»
+    en la página de no disponible; los avisos de la vista previa («Vista previa: tu perfil todavía no es público.
+    Solo tú y la escuela pueden verlo hasta que tu cuenta esté aprobada.» y «Vista previa de la escuela: este perfil
+    no es público porque la empresa no está aprobada o su cuenta no está activa.»).
 
 ### RN-EMP-15 · Para publicar vacantes la empresa debe tener logo y descripción
 Decisión: ⚫ Retirada (DEC-028: ya se exigen para aprobar; DEC-017: no se pueden quitar después) · Código: —

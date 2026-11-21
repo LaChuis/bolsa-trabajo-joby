@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EstadoCuenta, EstatusEmpresa } from "@prisma/client";
 import { AVISO_CUENTA_NO_DISPONIBLE, EMPRESA_VISIBLE, ESTUDIANTE_VISIBLE } from "@/lib/cuentas/visibilidad";
 
@@ -29,6 +29,8 @@ vi.mock("@/lib/prisma", () => ({
 
 import {
     crearTestimonioEstadiaAction,
+    obtenerCatalogoFrasesAction,
+    obtenerMiTestimonioParaEmpresaAction,
     obtenerMisExperienciasParaEvaluarAction,
     obtenerTestimoniosEmpresaAction,
 } from "./testimonios";
@@ -56,8 +58,14 @@ const ENTRADA_TESTIMONIO = {
 };
 
 describe("testimonios de empresa", () => {
+    afterEach(() => {
+        vi.unstubAllEnvs();
+    });
+
     beforeEach(() => {
         vi.clearAllMocks();
+        // Las pruebas de visibilidad corren con los testimonios encendidos (DEC-085: vienen apagados)
+        vi.stubEnv("INTERRUPTOR_TESTIMONIOS", "true");
         mocks.getUsuarioAutenticado.mockResolvedValue({ id: 1, estudiante: { id: ESTUDIANTE_ID } });
         mocks.findTestimonios.mockResolvedValue([]);
         mocks.findExperiencias.mockResolvedValue([]);
@@ -102,5 +110,36 @@ describe("testimonios de empresa", () => {
 
         expect(resultado).toMatchObject({ success: true, testimonioId: 99 });
         expect(mocks.crearTestimonio).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([undefined, "false"])("DEC-085 con INTERRUPTOR_TESTIMONIOS=%j no se acepta un testimonio nuevo", async (valor) => {
+        vi.stubEnv("INTERRUPTOR_TESTIMONIOS", valor);
+
+        const resultado = await crearTestimonioEstadiaAction(ENTRADA_TESTIMONIO);
+
+        expect(resultado).toEqual({ success: false, error: "Esta función no está disponible." });
+        expect(mocks.getUsuarioAutenticado).not.toHaveBeenCalled();
+        expect(mocks.crearTestimonio).not.toHaveBeenCalled();
+    });
+
+    it("DEC-085 con el interruptor apagado las demás acciones de testimonios no consultan la base", async () => {
+        vi.stubEnv("INTERRUPTOR_TESTIMONIOS", undefined);
+
+        expect(await obtenerCatalogoFrasesAction()).toEqual({ success: false, error: "Esta función no está disponible.", frases: [] });
+        expect(await obtenerMiTestimonioParaEmpresaAction(4)).toEqual({ success: false, testimonio: null });
+        expect(await obtenerMisExperienciasParaEvaluarAction()).toEqual({ success: false, error: "Esta función no está disponible." });
+        expect(mocks.getUsuarioAutenticado).not.toHaveBeenCalled();
+        expect(mocks.findFrases).not.toHaveBeenCalled();
+        expect(mocks.findTestimonio).not.toHaveBeenCalled();
+        expect(mocks.findExperiencias).not.toHaveBeenCalled();
+    });
+
+    it("DEC-085 con el interruptor apagado no se lee ni se muestra ningún testimonio", async () => {
+        vi.stubEnv("INTERRUPTOR_TESTIMONIOS", undefined);
+
+        const resultado = await obtenerTestimoniosEmpresaAction(4);
+
+        expect(resultado).toMatchObject({ success: true, testimonios: [], estadisticas: { total: 0 } });
+        expect(mocks.findTestimonios).not.toHaveBeenCalled();
     });
 });
