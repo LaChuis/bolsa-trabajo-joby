@@ -6,8 +6,9 @@ import { Prisma } from "@prisma/client";
  *   (una acción automática) o EMPRESA (el cambio de su correo, KAN-38; el envío de su solicitud, KAN-47).
  * - `actorNombre`: el nombre del admin en la fecha (KAN-47); el historial no muestra el de hoy.
  * - `objetivoTipo` y `objetivoId`: sobre qué. ESTUDIANTE → `Estudiante.id`; EMPRESA → `Empresa.id`;
- *   VACANTE → `Vacante.id`; ADMIN → `Admin.id`; REPORTE → `Reporte.id`; CUENTA → `User.id` de una cuenta que ya
- *   se borró.
+ *   VACANTE → `Vacante.id`; ADMIN → `Admin.id`; REPORTE → `Reporte.id`; PUBLICACION → `Publicacion.id`;
+ *   PUBLICACION_GRUPO → `PublicacionGrupoCarrera.id`; CUENTA → `User.id` de una cuenta que ya se borró y no era de un
+ *   estudiante (el borrado de la baja de un estudiante usa ESTUDIANTE).
  * - `antes` y `despues` pueden tener datos personales (por ejemplo, la matrícula): se vacían cuando se
  *   borra la cuenta del estudiante, en cualquiera de los tres borrados. El `motivo` lo escribe la escuela
  *   y se conserva: no debe llevar datos personales.
@@ -23,6 +24,8 @@ export const OBJETIVO_VACANTE = "VACANTE";
 export const OBJETIVO_ADMIN = "ADMIN";
 export const OBJETIVO_REPORTE = "REPORTE";
 export const OBJETIVO_CUENTA = "CUENTA";
+export const OBJETIVO_PUBLICACION = "PUBLICACION";
+export const OBJETIVO_PUBLICACION_GRUPO = "PUBLICACION_GRUPO";
 
 // Acciones sobre cuentas, admins y moderación (las de una empresa están en `src/lib/empresas/accionesBitacora.ts`)
 export const ACCION_CUENTA_DESACTIVADA = "CUENTA_DESACTIVADA";
@@ -31,6 +34,9 @@ export const ACCION_CUENTA_BORRADA = "CUENTA_BORRADA";
 export const ACCION_ADMIN_CREADO = "ADMIN_CREADO";
 export const ACCION_ADMIN_DESACTIVADO = "ADMIN_DESACTIVADO";
 export const ACCION_ADMIN_REACTIVADO = "ADMIN_REACTIVADO";
+export const ACCION_ADMIN_DATOS_CAMBIADOS = "ADMIN_DATOS_CAMBIADOS";
+export const ACCION_PUBLICACION_RETIRADA = "PUBLICACION_RETIRADA";
+export const ACCION_PUBLICACION_GRUPO_ELIMINADA = "PUBLICACION_GRUPO_ELIMINADA";
 export const ACCION_REPORTE_RESUELTO = "REPORTE_RESUELTO";
 export const ACCION_VACANTE_VENCIDA = "VACANTE_VENCIDA";
 export const ACCION_VACANTE_CERRADA_POR_SUSPENSION = "VACANTE_CERRADA_POR_SUSPENSION";

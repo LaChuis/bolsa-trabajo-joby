@@ -271,8 +271,9 @@ export async function obtenerReportesAdminAction(filtro?: {
             orderBy: { createdAt: "desc" },
             include: {
                 evidencia: true,
+                // HZ-36 (KAN-47): del admin solo su nombre; su teléfono y lo demás no llegan al navegador
                 eventos: {
-                    include: { admin: true },
+                    include: { admin: { select: { nombre: true, apellidoPaterno: true } } },
                     orderBy: { createdAt: "desc" }
                 },
                 publicacion: {

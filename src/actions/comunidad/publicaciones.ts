@@ -17,6 +17,7 @@ import { AVISO_SUSPENDIDA_EN_COMUNIDAD, permisosEmpresa } from "@/lib/empresas/p
 import { crearNotificacion } from "@/lib/notificaciones/crearNotificacion";
 import { logger } from "@/lib/logger";
 import { enlacePerfilPublico } from "@/lib/perfilPublico/enlace";
+import { ACCION_PUBLICACION_RETIRADA, ACTOR_ADMIN, OBJETIVO_PUBLICACION, registrarEnBitacora } from "@/lib/cuentas/bitacora";
 
 const crearPublicacionSchema = z.object({
     contenido: z.string().min(5, "El contenido debe tener al menos 5 caracteres").max(2000, "Máximo 2,000 caracteres"),
@@ -122,12 +123,19 @@ export async function retirarPublicacionAction(input: {
             return { error: "No tienes permisos para retirar esta publicación." };
         }
 
-        await prisma.publicacion.update({
-            where: { id: input.publicacionId },
-            data: {
-                activa: false,
-                retiradaAt: new Date(),
-                motivoRetirada: input.motivo || (esAdmin ? "Retirada por administración" : "Retirada por el autor"),
+        const motivoRetirada = input.motivo || (esAdmin ? "Retirada por administración" : "Retirada por el autor");
+        await prisma.$transaction(async (tx) => {
+            await tx.publicacion.update({
+                where: { id: input.publicacionId },
+                data: { activa: false, retiradaAt: new Date(), motivoRetirada },
+            });
+            // RN-ADM-07 (DEC-050, KAN-47): lo que un admin retira de la comunidad queda en la bitácora
+            if (esAdmin && !esDueno && usuario.admin) {
+                await registrarEnBitacora(tx, {
+                    actor: { tipo: ACTOR_ADMIN, adminId: usuario.admin.id }, accion: ACCION_PUBLICACION_RETIRADA,
+                    objetivoTipo: OBJETIVO_PUBLICACION, objetivoId: publicacion.id, motivo: motivoRetirada,
+                    antes: { activa: publicacion.activa }, despues: { activa: false },
+                });
             }
         });
 

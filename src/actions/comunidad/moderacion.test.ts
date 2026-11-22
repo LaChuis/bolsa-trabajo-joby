@@ -89,6 +89,14 @@ describe.each(acciones)("$nombre", ({ ejecutar }) => {
     });
 });
 
+describe("obtenerReportesAdminAction", () => {
+    it("HZ-36 (KAN-47) de quien resolvió solo llega su nombre, no su teléfono ni su registro", async () => {
+        await obtenerReportesAdminAction();
+        const consulta = vi.mocked(prisma.reporte.findMany).mock.calls[0][0] as { include: { eventos: { include: unknown } } };
+        expect(consulta.include.eventos.include).toEqual({ admin: { select: { nombre: true, apellidoPaterno: true } } });
+    });
+});
+
 describe("resolverReporteAction", () => {
     it("registra el admin capturado en la bitacora transaccional", async () => {
         expect(await resolverReporteAction({ reporteId: 13, accion: "DESCARTE", motivo: "Caso verificado" })).toMatchObject({ success: true });

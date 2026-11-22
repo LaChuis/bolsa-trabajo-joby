@@ -114,6 +114,18 @@ describe.skipIf(!runtime.url)("admins y superadmin en PostgreSQL (RN-ADM-02)", (
         await db().bitacoraAdmin.deleteMany({ where: { objetivoId: 999_999 } });
     });
 
+    it("RN-ADM-02 si lo desactivan antes de que use su enlace, el enlace ya no sirve y la cuenta no se activa", async () => {
+        const superAdmin = await crearSuperAdmin("Laura");
+        await crearAdmin(superAdmin.id, { correo: correo("luis"), nombre: "Luis", apellidoPaterno: "Mora", esSuperAdmin: false });
+        const nuevo = await db().admin.findFirstOrThrow({ where: { usuario: { correo: correo("luis") } } });
+        const token = new URL(correos.enviados[0].buttonUrl!).searchParams.get("token")!;
+
+        await desactivarAdmin(superAdmin.id, nuevo.id, "Ya no entra a Vinculación");
+        expect(await restablecerConEnlace(token, "Segura1234")).toEqual({ ok: false, error: "El enlace es inválido o ya ha sido utilizado." });
+        expect(await db().user.findUniqueOrThrow({ where: { correo: correo("luis") } }))
+            .toMatchObject({ estadoCuenta: "DESACTIVADA", verifiedAt: null });
+    });
+
     it("RN-ADM-02 dos superadmins que se desactivan uno al otro a la vez: solo uno lo logra y queda un superadmin activo", async () => {
         const a = await crearSuperAdmin("Ana");
         const b = await crearSuperAdmin("Beto");

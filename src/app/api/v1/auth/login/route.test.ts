@@ -47,6 +47,14 @@ describe("POST /api/v1/auth/login (HZ-10)", () => {
 });
 
 describe("POST /api/v1/auth/login: las mismas reglas que la web (RN-CTA-08, RN-CTA-18)", () => {
+    it("RN-ADM-02 un admin que todavía no crea su contraseña tampoco entra desde la app (DEC-048)", async () => {
+        mocks.credenciales.mockResolvedValue({ ok: true, usuario: usuario({ rol: "ADMIN", estadoCuenta: "PENDIENTE", verifiedAt: null }) });
+        const respuesta = await POST(peticion({ email: ANA, password: "Segura123", tipo: "admin" }));
+        expect(respuesta.status).toBe(403);
+        expect(await respuesta.json()).toEqual({ error: "Primero crea tu contraseña con el enlace que te enviamos por correo." });
+        expect(mocks.firmar).not.toHaveBeenCalled();
+    });
+
     it("RN-CTA-08 HZ-84 rechaza un tipo de acceso desconocido", async () => {
         const respuesta = await POST(peticion({ email: ANA, password: "x", tipo: "superadmin" }));
         expect(respuesta.status).toBe(400);

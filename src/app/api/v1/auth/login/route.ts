@@ -4,7 +4,7 @@ import { signSessionToken } from "@/lib/session";
 import { comprobarCredenciales } from "@/lib/auth/credenciales";
 import { ipDeEncabezados } from "@/lib/auth/conexion";
 import { firmarAcceso } from "@/lib/registro/accesoPendiente";
-import { AVISO_CUENTA_DESACTIVADA } from "@/lib/auth/estadoCuenta";
+import { AVISO_ADMIN_SIN_CONTRASENA, AVISO_CUENTA_DESACTIVADA } from "@/lib/auth/estadoCuenta";
 
 export const dynamic = "force-dynamic";
 
@@ -58,6 +58,11 @@ export async function POST(request: Request) {
 
         if (user.rol !== ROL_DEL_ACCESO[tipo]) {
             return NextResponse.json({ error: AVISO_ACCESO_EQUIVOCADO[tipo] }, { status: 403 });
+        }
+
+        // RN-ADM-02 (DEC-048): igual que en la web, un admin entra hasta que crea su contraseña con el enlace
+        if (user.rol === "ADMIN" && user.estadoCuenta === "PENDIENTE") {
+            return NextResponse.json({ error: AVISO_ADMIN_SIN_CONTRASENA }, { status: 403 });
         }
 
         if (user.estadoCuenta === "BAJA_SOLICITADA") {

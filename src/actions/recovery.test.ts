@@ -110,6 +110,15 @@ describe("restablecer la contraseña (RN-CTA-18)", () => {
         expect(mocks.updateUser.mock.calls[0][0].data).toEqual({ password_hash: "hash-nuevo", sesionVersion: { increment: 1 } });
     });
 
+    it("RN-ADM-02 un admin desactivado que nunca creó su contraseña queda verificado, pero sigue desactivado", async () => {
+        mocks.findToken.mockResolvedValue({ id: 1, email: "rosa@utchetumal.edu.mx", expiresAt: new Date(Date.now() + 60_000) });
+        mocks.findUser.mockResolvedValue({ rol: "ADMIN", estadoCuenta: "DESACTIVADA", verifiedAt: null });
+        await resetPasswordAction("token", "NuevaClave1");
+        expect(mocks.updateUser.mock.calls[0][0].data).toEqual({
+            password_hash: "hash-nuevo", sesionVersion: { increment: 1 }, verifiedAt: expect.any(Date),
+        });
+    });
+
     it("RN-CTA-14 el enlace de un correo que ya no tiene cuenta no sirve", async () => {
         mocks.findToken.mockResolvedValue({ id: 1, email: "nadie@utchetumal.edu.mx", expiresAt: new Date(Date.now() + 60_000) });
         mocks.findUser.mockResolvedValue(null);

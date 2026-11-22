@@ -186,29 +186,31 @@ describe("reactivarAdmin (propuesta, KAN-47)", () => {
     });
 });
 
-describe("reenviarEnlaceAdmin (PM, 2026-11-22)", () => {
+describe("reenviarEnlaceAdmin (RN-ADM-02, PM 2026-11-22)", () => {
     it("RN-ADM-02 reenvía el enlace a quien todavía no crea su contraseña", async () => {
         mocks.tx.admin.findUnique.mockResolvedValue(objetivo({}, { estadoCuenta: "PENDIENTE", verifiedAt: null }));
         expect(await reenviarEnlaceAdmin(SUPER, 9, AHORA)).toEqual({ correo: "luis@utchetumal.edu.mx", enlaceEnviado: true });
         expect(mocks.upsertToken).toHaveBeenCalledTimes(1);
     });
 
-    it("no lo reenvía a quien ya entra o está desactivado", async () => {
+    it("RN-ADM-02 no lo reenvía a quien ya entra o está desactivado", async () => {
         await expect(reenviarEnlaceAdmin(SUPER, 9, AHORA)).rejects.toThrow("Este admin ya creó su contraseña o está desactivado.");
         mocks.tx.admin.findUnique.mockResolvedValue(objetivo({}, { estadoCuenta: "DESACTIVADA", verifiedAt: null }));
         await expect(reenviarEnlaceAdmin(SUPER, 9, AHORA)).rejects.toThrow("Este admin ya creó su contraseña o está desactivado.");
         expect(mocks.correo).not.toHaveBeenCalled();
     });
 
-    it("espera 2 minutos entre un enlace y otro", async () => {
+    it("RN-ADM-02 si el correo anterior falló, se reenvía al momento: el enlace nuevo reemplaza al anterior", async () => {
         mocks.tx.admin.findUnique.mockResolvedValue(objetivo({}, { estadoCuenta: "PENDIENTE", verifiedAt: null }));
-        mocks.tx.passwordResetToken.findUnique.mockResolvedValue({ createdAt: new Date(AHORA.getTime() - 60_000) });
-        await expect(reenviarEnlaceAdmin(SUPER, 9, AHORA)).rejects.toThrow("Espera 2 minutos");
-        expect(mocks.correo).not.toHaveBeenCalled();
+        await reenviarEnlaceAdmin(SUPER, 9, AHORA);
+        await reenviarEnlaceAdmin(SUPER, 9, AHORA);
+        expect(mocks.correo).toHaveBeenCalledTimes(2);
+        const [primero, segundo] = mocks.upsertToken.mock.calls.map(([args]) => args.update.tokenHash);
+        expect(primero).not.toBe(segundo);
     });
 });
 
-describe("listarAdmins", () => {
+describe("listarAdmins (RN-ADM-02)", () => {
     it("RN-ADM-02 dice el estado de cada admin y cuál es uno mismo, sin teléfonos", async () => {
         const usuario = (estadoCuenta: string, verifiedAt: Date | null, motivo: string | null = null) => ({
             correo: "x@utchetumal.edu.mx", estadoCuenta, verifiedAt, estadoCuentaAt: AHORA, estadoCuentaMotivo: motivo,

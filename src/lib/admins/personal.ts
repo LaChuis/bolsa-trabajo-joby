@@ -9,7 +9,6 @@ import { urlDeLaApp } from "@/lib/urlApp";
 import { toTitleCase } from "@/lib/toTitleCase";
 import { normalizarCorreo } from "@/lib/registro/esquemas";
 import { puedeAcceder, type AccionAdministrativa } from "@/lib/permisosAdmin";
-import { ESPERA_ENTRE_ENLACES_MINUTOS } from "@/lib/auth/recuperacion";
 import { ErrorProcesoSeleccion, bloquearCuentaActor, ejecutarTransaccionSeleccion } from "@/lib/postulaciones/transaccion";
 import {
     ACCION_ADMIN_CREADO, ACCION_ADMIN_DESACTIVADO, ACCION_ADMIN_REACTIVADO, ACTOR_ADMIN, OBJETIVO_ADMIN, nombreDeAdmin,
@@ -158,7 +157,10 @@ function sigueSinContrasena(usuario: { estadoCuenta: EstadoCuenta; verifiedAt: D
     return usuario.estadoCuenta === EstadoCuenta.PENDIENTE && usuario.verifiedAt === null;
 }
 
-/** Reenvía el enlace a un admin que todavía no crea su contraseña. El enlace anterior deja de servir. */
+/**
+ * Reenvía el enlace a un admin que todavía no crea su contraseña. El enlace anterior deja de servir. Sin espera entre
+ * envíos: lo pide el superadmin, y si el correo anterior falló, debe poder mandarlo de nuevo al momento.
+ */
 export async function reenviarEnlaceAdmin(superUsuarioId: number, adminId: number, ahora = new Date()): Promise<ResultadoAltaAdmin> {
     const objetivo = await ejecutarTransaccionSeleccion(async (tx) => {
         await bloquearSuperAdmin(tx, superUsuarioId, "admin.configuracion.admin.crear");
@@ -168,10 +170,6 @@ export async function reenviarEnlaceAdmin(superUsuarioId: number, adminId: numbe
         });
         if (!admin) throw new ErrorProcesoSeleccion("No encontramos a ese admin.");
         if (!sigueSinContrasena(admin.usuario)) throw new ErrorProcesoSeleccion("Este admin ya creó su contraseña o está desactivado.");
-        const anterior = await tx.passwordResetToken.findUnique({ where: { email: admin.usuario.correo }, select: { createdAt: true } });
-        if (anterior && ahora.getTime() - anterior.createdAt.getTime() < ESPERA_ENTRE_ENLACES_MINUTOS * 60_000) {
-            throw new ErrorProcesoSeleccion(`Ya le enviamos un enlace hace un momento. Espera ${ESPERA_ENTRE_ENLACES_MINUTOS} minutos para reenviarlo.`);
-        }
         return admin;
     });
     const enlaceEnviado = await enviarEnlaceAdmin(objetivo.usuario.correo, objetivo.nombre, objetivo.esSuperAdmin, ahora);

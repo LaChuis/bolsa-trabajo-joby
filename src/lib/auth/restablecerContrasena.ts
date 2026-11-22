@@ -10,7 +10,8 @@ import { quitarBloqueosLogin } from "@/lib/auth/limiteIntentos";
  * - RN-CTA-14: el enlace sirve una sola vez y vence.
  * - RN-CTA-17: cierra todas las sesiones abiertas. RN-CTA-18: quita los bloqueos del login de esa cuenta.
  * - RN-ADM-02 (DEC-048, KAN-47): un admin nuevo crea aquí su contraseña; su correo queda verificado y su cuenta,
- *   activa. Si lo desactivaron mientras tanto, su enlace ya se borró y nada cambia.
+ *   activa. Si lo desactivaron mientras tanto, su enlace ya se borró y nada cambia. Un admin desactivado que pide
+ *   otro enlace queda verificado pero sigue desactivado: si lo reactivan, vuelve activo.
  */
 
 export const LONGITUD_MINIMA_CONTRASENA = 8;
@@ -39,7 +40,8 @@ export async function restablecerConEnlace(token: string, passwordNueva: string)
     const salt = await bcrypt.genSalt(10);
     const password_hash = await bcrypt.hash(passwordNueva, salt);
     const ahora = new Date();
-    const activaAdmin = usuario.rol === RolUsuario.ADMIN && usuario.estadoCuenta === EstadoCuenta.PENDIENTE;
+    const esAdmin = usuario.rol === RolUsuario.ADMIN;
+    const activaAdmin = esAdmin && usuario.estadoCuenta === EstadoCuenta.PENDIENTE;
 
     // Todo o nada: si el enlace ya no existe (se usó o desactivaron la cuenta), el borrado falla y no cambia nada
     await prisma.$transaction([
@@ -48,9 +50,8 @@ export async function restablecerConEnlace(token: string, passwordNueva: string)
             data: {
                 password_hash,
                 sesionVersion: { increment: 1 },
-                ...(activaAdmin
-                    ? { estadoCuenta: EstadoCuenta.ACTIVA, estadoCuentaAt: ahora, verifiedAt: usuario.verifiedAt ?? ahora }
-                    : {}),
+                ...(esAdmin && !usuario.verifiedAt ? { verifiedAt: ahora } : {}),
+                ...(activaAdmin ? { estadoCuenta: EstadoCuenta.ACTIVA, estadoCuentaAt: ahora } : {}),
             },
         }),
         prisma.passwordResetToken.delete({ where: { id: registro.id } }),

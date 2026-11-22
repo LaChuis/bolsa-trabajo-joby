@@ -29,7 +29,7 @@ beforeEach(() => {
 describe("«Personal y Config» (RN-ADM-02, DEC-048)", () => {
     it("RN-ADM-02 un admin normal no entra, aunque escriba la dirección, y no se leen los admins", async () => {
         mocks.usuario.mockResolvedValue({ id: 2, rol: "ADMIN", admin: { esSuperAdmin: false } });
-        await expect(AdminConfiguracionPage()).rejects.toThrow("REDIRECT:/admin");
+        await expect(AdminConfiguracionPage()).rejects.toThrow(/^REDIRECT:\/admin$/);
         expect(mocks.admins).not.toHaveBeenCalled();
     });
 
