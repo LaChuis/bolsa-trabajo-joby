@@ -10,6 +10,8 @@ const mocks = vi.hoisted(() => ({
     actualizarExperiencia: vi.fn(),
     experiencia: vi.fn(),
     transaction: vi.fn(),
+    notificacion: vi.fn(),
+    outbox: vi.fn(),
 }));
 vi.mock("@/lib/auth/requireUser", () => ({ getUsuarioAutenticado: mocks.usuario }));
 vi.mock("@/actions/comunidad/helpers", () => ({ obtenerOCrearPerfilComunidad: mocks.perfil }));
@@ -21,11 +23,13 @@ vi.mock("@/lib/prisma", () => ({
             update: mocks.actualizarExperiencia, findUnique: mocks.experiencia,
         },
         $transaction: mocks.transaction,
+        notificacion: { create: mocks.notificacion },
+        outboxEvento: { create: mocks.outbox },
     },
 }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
-import { obtenerEstadiasYPostulacionesAceptadasAction, otorgarInsigniaEmpresaAction } from "./acreditaciones";
+import { obtenerEstadiasYPostulacionesAceptadasAction, otorgarInsigniaEmpresaAction, recordarAcreditacionEmpresaAction } from "./acreditaciones";
 
 const AHORA = new Date();
 
@@ -132,5 +136,35 @@ describe("otorgarInsigniaEmpresaAction (RN-GEN-05)", () => {
         mocks.experiencia.mockResolvedValue(experienciaParaEmpresa("ACTIVA"));
         const resultado = await otorgarInsigniaEmpresaAction({ experienciaId: 50, competencias: ["Excel"] });
         expect(resultado).toEqual({ success: true, mensaje: "Insignia oficial otorgada con éxito a Diego Perez." });
+    });
+});
+
+describe("RN-NOT-03 los avisos de la acreditación van solo a la campana (PM, 2026-11-22, KAN-43)", () => {
+    it("RN-NOT-03 el recordatorio del estudiante deja aviso a la empresa y no le manda correo", async () => {
+        mocks.experiencia.mockResolvedValue({
+            ...experienciaDe(null), fechaInicio: new Date(Date.now() - 90 * 24 * 60 * 60 * 1000), fechaFin: new Date(Date.now() - 1000),
+            empresa: { id: 4, nombre_comercial: "Empresa Real", usuario: { id: 70, correo: "rh@empresa.test" } },
+            estudiante: { nombre: "Ana", apellidoPaterno: "Pérez" },
+        });
+        expect(await recordarAcreditacionEmpresaAction({ experienciaId: 50 })).toMatchObject({ success: true });
+        expect(mocks.notificacion).toHaveBeenCalledExactlyOnceWith({ data: expect.objectContaining({ usuarioId: 70, enlace: "/empresa/experiencias" }) });
+        expect(mocks.outbox).not.toHaveBeenCalled();
+    });
+
+    it("RN-NOT-03 la insignia deja aviso al estudiante y no le manda correo", async () => {
+        const tx = {
+            experienciaEstudiante: { update: vi.fn() }, confirmacionExperiencia: { create: vi.fn() },
+            notificacion: { create: vi.fn() }, outboxEvento: { create: vi.fn() },
+        };
+        mocks.usuario.mockResolvedValue({ id: 7, estudiante: null, empresa: { id: 1, nombre_comercial: "Empresa", estatus_verificacion: "APROBADA" } });
+        mocks.perfil.mockResolvedValue({ perfil: { id: 61 } });
+        mocks.transaction.mockImplementation(async (callback: (cliente: typeof tx) => Promise<unknown>) => callback(tx));
+        mocks.experiencia.mockResolvedValue({
+            ...experienciaDe(null), empresaId: 1,
+            estudiante: { nombre: "Diego", apellidoPaterno: "Perez", usuario: { id: 9, correo: "d@example.test", estadoCuenta: "ACTIVA" } },
+        });
+        expect(await otorgarInsigniaEmpresaAction({ experienciaId: 50, competencias: ["Excel"] })).toMatchObject({ success: true });
+        expect(tx.notificacion.create).toHaveBeenCalledExactlyOnceWith({ data: expect.objectContaining({ usuarioId: 9, enlace: "/perfil" }) });
+        expect(tx.outboxEvento.create).not.toHaveBeenCalled();
     });
 });

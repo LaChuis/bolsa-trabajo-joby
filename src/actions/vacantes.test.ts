@@ -40,7 +40,11 @@ type TxPrueba = {
     publicacion: { count: (args: Prisma.PublicacionCountArgs) => Promise<number> };
     solicitudContacto: { count: (args: Prisma.SolicitudContactoCountArgs) => Promise<number> };
     conversacion: { count: (args: Prisma.ConversacionCountArgs) => Promise<number> };
-    notificacion: { count: (args: Prisma.NotificacionCountArgs) => Promise<number> };
+    notificacion: {
+        count: (args: Prisma.NotificacionCountArgs) => Promise<number>;
+        createMany: (args: Prisma.NotificacionCreateManyArgs) => Promise<Prisma.BatchPayload>;
+    };
+    bandejaEstado: { upsert: (args: Prisma.BandejaEstadoUpsertArgs) => Promise<void> };
     outboxEvento: {
         count: (args: Prisma.OutboxEventoCountArgs) => Promise<number>;
         updateMany: (args: Prisma.OutboxEventoUpdateManyArgs) => Promise<Prisma.BatchPayload>;
@@ -129,7 +133,9 @@ vi.mock("@/lib/postulaciones/transaccion", async (importOriginal) => {
         publicacion: { count: mocks.publicaciones },
         solicitudContacto: { count: mocks.solicitudes },
         conversacion: { count: mocks.conversaciones },
-        notificacion: { count: mocks.notificaciones },
+        // KAN-43: el aviso en la campana de la empresa
+        notificacion: { count: mocks.notificaciones, createMany: async () => ({ count: 1 }) },
+        bandejaEstado: { upsert: async () => {} },
         outboxEvento: { count: mocks.correos, updateMany: mocks.outbox, create: mocks.crearOutbox },
         documentoVerificacionEmpresa: { findUnique: mocks.documento, updateMany: mocks.documentos },
         historialComunicacion: { create: mocks.historial },

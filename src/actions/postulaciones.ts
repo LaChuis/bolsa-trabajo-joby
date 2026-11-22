@@ -217,34 +217,8 @@ export async function postularVacanteAction(formData: FormData) {
                 }
             });
 
-            // Crear o actualizar Outbox para avisar a la empresa cuando venza la gracia (Regla D01)
-            const destinatario = await tx.user.findUnique({ where: { id: vacante.empresa.usuarioId }, select: { correo: true } });
-            if (!destinatario) throw new ErrorProcesoSeleccion("La empresa ya no está disponible.");
-            const deduplicationKey = `postulacion-disponible:${post.id}`;
-            await tx.outboxEvento.upsert({
-                where: { claveDeduplicacion: deduplicationKey },
-                create: {
-                    tipo: "POSTULACION_DISPONIBLE",
-                    postulacionId: post.id,
-                    destinatarioEmail: destinatario.correo,
-                    destinatarioNombre: vacante.empresa.nombre_comercial,
-                    asunto: `Nueva postulación para: ${vacante.titulo}`,
-                    titulo: "¡Tienes una nueva postulación!",
-                    mensaje: `Un alumno ha completado su postulación para la vacante "${vacante.titulo}". Ya puedes revisar su expediente completo en tu panel.`,
-                    enlace: `/empresa/candidatos/${encodeId(vacante.id)}`,
-                    enlaceTexto: "Ver Candidatos",
-                    tipoColor: "SUCCESS",
-                    claveDeduplicacion: deduplicationKey,
-                    notBefore: editableHasta,
-                    estado: "PENDIENTE",
-                },
-                update: {
-                    notBefore: editableHasta,
-                    estado: "PENDIENTE",
-                    intentos: 0,
-                    ultimoError: null,
-                }
-            });
+            // RN-NOT-02, RN-NOT-03 (KAN-43, DEC-053, DEC-068): ni aviso ni correo por cada postulación. La campana de la
+            // empresa la cuenta al terminar la gracia y la tarea diaria le manda el resumen
             return postulacion !== null;
         });
 
@@ -333,18 +307,6 @@ export async function cancelarPostulacionAction(postulacionId: number): Promise<
                     autorMensaje: AutorMensaje.ESTUDIANTE,
                 }
             });
-
-            // Si había un Outbox pendiente para avisar a la empresa, marcarlo como OMITIDO
-            await tx.outboxEvento.updateMany({
-                where: {
-                    claveDeduplicacion: `postulacion-disponible:${postulacionId}`,
-                    estado: "PENDIENTE",
-                },
-                data: {
-                    estado: "OMITIDO",
-                    ultimoError: "Cancelada por el estudiante antes del fin de gracia.",
-                }
-            });
             return { vacanteId: postulacion.vacanteId };
         });
         if ("error" in resultado) return { error: resultado.error };
@@ -431,17 +393,6 @@ export async function reactivarPostulacionAction(postulacionId: number): Promise
                     estatusNuevo: EstatusPostulacion.ENVIADA,
                     mensajePublico: "Postulación reactivada por el estudiante.",
                     autorMensaje: AutorMensaje.ESTUDIANTE,
-                }
-            });
-
-            // Reactivar evento de Outbox
-            await tx.outboxEvento.updateMany({
-                where: {
-                    claveDeduplicacion: `postulacion-disponible:${postulacionId}`,
-                },
-                data: {
-                    estado: "PENDIENTE",
-                    ultimoError: null,
                 }
             });
             return { success: true };
@@ -717,7 +668,9 @@ export async function cambiarEstatusPostulacionAction({
                 DO UPDATE SET "revision" = "BandejaEstado"."revision" + 1, "updatedAt" = NOW()
             `;
 
-            // 3. Crear Outbox para enviar correo al estudiante
+            // 3. Correo al estudiante solo con «No seleccionada»: «En revisión» va solo a la campana (RN-NOT-03, DEC-053,
+            // KAN-43)
+            if (!esResolucionFinal) return { vacanteId: vacante.id };
             const dedupKey = `postulacion-estatus:${postulacionId}:${nuevoEstatus}:${postulacion.version + 1}`;
             await tx.outboxEvento.create({
                 data: {

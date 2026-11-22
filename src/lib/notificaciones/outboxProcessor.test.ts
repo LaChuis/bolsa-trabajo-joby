@@ -105,7 +105,7 @@ describe("procesarOutboxEventos", () => {
     });
 
     it("renews distinct fencing tokens and sends only the stored payload", async () => {
-        expect(await procesarOutboxEventos()).toEqual({ procesados: 1, omitidos: 0, errores: 0, diferidos: 0 });
+        expect(await procesarOutboxEventos()).toEqual({ procesados: 1, omitidos: 0, errores: 0 });
         expect(mocks.send).toHaveBeenCalledWith({
             to: "snapshot@example.test", subject: "Asunto guardado", title: "Titulo guardado",
             message: "Mensaje guardado", buttonText: "Abrir", buttonUrl: "https://joby.example.test/empresa/vacantes",
@@ -166,7 +166,7 @@ describe("procesarOutboxEventos", () => {
     });
 
     it("commits preparation before calling the provider", async () => {
-        rows = [evento({ tipo: "POSTULACION_DISPONIBLE", postulacionId: 8 })];
+        rows = [evento({ tipo: "CAMBIO_ESTATUS", postulacionId: 8 })];
         let transactionActive = false;
         mocks.transaction.mockImplementation(async (callback: (client: typeof tx) => Promise<unknown>) => {
             transactionActive = true;
@@ -175,8 +175,7 @@ describe("procesarOutboxEventos", () => {
         });
         mocks.send.mockImplementationOnce(async () => {
             expect(transactionActive).toBe(false);
-            expect(mocks.create).toHaveBeenCalledTimes(1);
-            expect(mocks.revision).toHaveBeenCalledTimes(1);
+            expect(mocks.bloquear).toHaveBeenCalledTimes(1);
             return { success: true, id: "provider" };
         });
         expect((await procesarOutboxEventos()).procesados).toBe(1);
@@ -193,23 +192,20 @@ describe("procesarOutboxEventos", () => {
         expect(mocks.create).not.toHaveBeenCalled();
     });
 
-    it("RN-VAC-06 no anuncia a la empresa una postulación nueva que ya recibió «No seleccionada»", async () => {
+    it.each([
+        ["con la gracia terminada", { estatus: "ENVIADA", editableHasta: new Date(0) }],
+        ["todavía en su gracia", { estatus: "ENVIADA", editableHasta: new Date("2026-10-05T12:01:00Z") }],
+        ["que ya recibió «No seleccionada»", { estatus: "RECHAZADA", editableHasta: new Date(0) }],
+    ])("RN-NOT-03 descarta el correo de una postulación nueva que quedó en la cola, %s, sin aviso (DEC-053, KAN-43)", async (_caso, post) => {
         rows = [evento({ tipo: "POSTULACION_DISPONIBLE", postulacionId: 8 })];
-        mocks.post.mockResolvedValue({ estatus: "RECHAZADA", editableHasta: new Date(0) });
-        expect((await procesarOutboxEventos()).omitidos).toBe(1);
-        expect(rows[0].estado).toBe("OMITIDO");
+        mocks.post.mockResolvedValue(post);
+        expect(await procesarOutboxEventos()).toEqual({ procesados: 0, omitidos: 1, errores: 0 });
+        expect(rows[0]).toMatchObject({
+            estado: "OMITIDO", intentos: 0, ultimoError: "Las postulaciones nuevas se avisan en la campana y en el resumen diario.",
+        });
         expect(mocks.send).not.toHaveBeenCalled();
         expect(mocks.create).not.toHaveBeenCalled();
-    });
-
-    it("RN-EMP-07 no anuncia una postulación nueva a una empresa suspendida, que no puede ver a sus candidatos", async () => {
-        rows = [evento({ tipo: "POSTULACION_DISPONIBLE", postulacionId: 8 })];
-        mocks.post.mockResolvedValue({ estatus: "ENVIADA", editableHasta: new Date(0) });
-        mocks.bloquear.mockResolvedValue({ empresa: { usuarioId: 90, estatus_verificacion: "SUSPENDIDA", primeraAprobacionAt: new Date(0) }, titulo: "T" });
-        expect((await procesarOutboxEventos()).omitidos).toBe(1);
-        expect(rows[0].estado).toBe("OMITIDO");
-        expect(mocks.send).not.toHaveBeenCalled();
-        expect(mocks.create).not.toHaveBeenCalled();
+        expect(mocks.revision).not.toHaveBeenCalled();
     });
 
     it.each(["POSTULACION_DISPONIBLE", "CAMBIO_ESTATUS"])("omits %s when the application has disappeared", async (tipo) => {
@@ -219,44 +215,23 @@ describe("procesarOutboxEventos", () => {
         expect(mocks.send).not.toHaveBeenCalled();
     });
 
-    it("defers to the actual grace deadline without attempts or notification", async () => {
-        rows = [evento({ tipo: "POSTULACION_DISPONIBLE", postulacionId: 8 })];
-        const deadline = new Date(Date.now() + 60000);
-        mocks.post.mockResolvedValue({ estatus: "ENVIADA", editableHasta: deadline });
-        expect(await procesarOutboxEventos()).toMatchObject({ diferidos: 1, errores: 0, omitidos: 0 });
-        expect(rows[0]).toMatchObject({ notBefore: deadline, bloqueadoHasta: null, intentos: 0, estado: "PENDIENTE" });
-        expect(mocks.send).not.toHaveBeenCalled();
-        expect(mocks.create).not.toHaveBeenCalled();
-    });
-
-    it("reuses the notification marker and provider key after an email failure", async () => {
-        rows = [evento({ tipo: "POSTULACION_DISPONIBLE", postulacionId: 8 })];
-        mocks.create.mockImplementation(async () => { mocks.marker.mockResolvedValue({ id: 99 }); });
+    it("reuses the provider key after an email failure", async () => {
+        rows = [evento({ tipo: "CAMBIO_ESTATUS", postulacionId: 8 })];
         mocks.send.mockResolvedValueOnce({ success: false, error: "Provider unavailable" });
         expect((await procesarOutboxEventos()).errores).toBe(1);
         vi.setSystemTime(rows[0].notBefore);
         expect((await procesarOutboxEventos()).procesados).toBe(1);
-        expect(mocks.create).toHaveBeenCalledTimes(1);
-        expect(mocks.create.mock.calls[0][0].data).toMatchObject({
-            usuarioId: 90, datos: { outboxId: 1 }, titulo: "Titulo guardado", mensaje: "Mensaje guardado",
-        });
-        expect(mocks.revision).toHaveBeenCalledTimes(1);
-        expect(mocks.revision.mock.calls[0][0].update.revision.increment).toBe(BigInt(1));
         expect(mocks.send.mock.calls[0][0].idempotencyKey).toBe(mocks.send.mock.calls[1][0].idempotencyKey);
-        expect(mocks.marker).toHaveBeenCalledWith({ where: { datos: { path: ["outboxId"], equals: 1 } }, select: { id: true } });
     });
 
-    it("a crash after preparation does not duplicate notification or revision on reclaim", async () => {
-        rows = [evento({ tipo: "POSTULACION_DISPONIBLE", postulacionId: 8 })];
-        mocks.create.mockImplementation(async () => { mocks.marker.mockResolvedValue({ id: 99 }); });
+    it("a crash after preparation does not count an attempt on reclaim", async () => {
+        rows = [evento({ tipo: "CAMBIO_ESTATUS", postulacionId: 8 })];
         mocks.send.mockImplementationOnce(async () => {
             if (rows[0].bloqueadoHasta) vi.setSystemTime(rows[0].bloqueadoHasta);
             throw new Error("worker interrupted");
         });
         expect((await procesarOutboxEventos()).omitidos).toBe(1);
         expect((await procesarOutboxEventos()).procesados).toBe(1);
-        expect(mocks.create).toHaveBeenCalledTimes(1);
-        expect(mocks.revision).toHaveBeenCalledTimes(1);
         expect(rows[0].intentos).toBe(0);
     });
 
@@ -278,13 +253,13 @@ describe("procesarOutboxEventos", () => {
     it("RN-NOT-09 un correo que falló se reenvía en la siguiente corrida diaria, no en la misma", async () => {
         rows = [evento({ tipo: "RECORDATORIO_SIN_RESPUESTA", claveDeduplicacion: "sin-respuesta:3:d15:2026-10-19" })];
         mocks.send.mockResolvedValueOnce({ success: false, error: "Provider unavailable" });
-        expect(await procesarOutboxEventos(100)).toEqual({ procesados: 0, omitidos: 0, errores: 1, diferidos: 0 });
+        expect(await procesarOutboxEventos(100)).toEqual({ procesados: 0, omitidos: 0, errores: 1 });
         expect(rows[0]).toMatchObject({ estado: "PENDIENTE", intentos: 1, ultimoError: "Provider unavailable" });
 
-        expect(await procesarOutboxEventos(100)).toEqual({ procesados: 0, omitidos: 0, errores: 0, diferidos: 0 });
+        expect(await procesarOutboxEventos(100)).toEqual({ procesados: 0, omitidos: 0, errores: 0 });
 
         vi.setSystemTime(new Date("2026-10-06T06:00:00Z"));
-        expect(await procesarOutboxEventos(100)).toEqual({ procesados: 1, omitidos: 0, errores: 0, diferidos: 0 });
+        expect(await procesarOutboxEventos(100)).toEqual({ procesados: 1, omitidos: 0, errores: 0 });
         expect(rows[0]).toMatchObject({ estado: "ENVIADO", ultimoError: null });
         expect(mocks.send).toHaveBeenCalledTimes(2);
         expect(mocks.send.mock.calls[0][0].idempotencyKey).toBe(mocks.send.mock.calls[1][0].idempotencyKey);

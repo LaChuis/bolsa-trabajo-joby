@@ -6,7 +6,7 @@ type Trabajo = (contexto: ContextoTrabajo) => Promise<ResultadoTrabajo>;
 const mocks = vi.hoisted(() => ({
     contadores: vi.fn<Trabajo>(), registros: vi.fn<Trabajo>(), cuentas: vi.fn<Trabajo>(), vencidas: vi.fn<Trabajo>(), cierresLotes: vi.fn<Trabajo>(),
     recordatorios: vi.fn<Trabajo>(), cierresSinRespuesta: vi.fn<Trabajo>(), correos: vi.fn<Trabajo>(),
-    constancias: vi.fn<Trabajo>(), cambiosCorreo: vi.fn<Trabajo>(), suspensiones: vi.fn<Trabajo>(),
+    constancias: vi.fn<Trabajo>(), cambiosCorreo: vi.fn<Trabajo>(), suspensiones: vi.fn<Trabajo>(), resumen: vi.fn<Trabajo>(),
 }));
 vi.mock("./contadoresVencidos", () => ({ borrarContadoresDeIntentosVencidos: mocks.contadores }));
 vi.mock("./registrosSinVerificar", () => ({ purgarRegistrosSinVerificar: mocks.registros }));
@@ -15,6 +15,7 @@ vi.mock("./vacantesVencidas", () => ({ vencerVacantes: mocks.vencidas }));
 vi.mock("./constanciasSinEnviar", () => ({ borrarConstanciasSinEnviar: mocks.constancias }));
 vi.mock("./cambiosCorreoVencidos", () => ({ borrarCambiosCorreoVencidos: mocks.cambiosCorreo }));
 vi.mock("./suspensionesVencidas", () => ({ cerrarVacantesDeSuspendidas: mocks.suspensiones }));
+vi.mock("./resumenPostulaciones", () => ({ enviarResumenesDePostulaciones: mocks.resumen }));
 vi.mock("./colas", () => ({
     procesarCierresPorLotes: mocks.cierresLotes, reintentarCorreos: mocks.correos,
 }));
@@ -31,7 +32,9 @@ const ORDEN = [
     // KAN-38: la CSF sin enviar a los 30 días (RN-EMP-12) y los cambios de correo sin confirmar (RN-EMP-16)
     "contadoresVencidos", "registrosSinVerificar", "cuentasProgramadas", "constanciasSinEnviar", "cambiosCorreoVencidos",
     // KAN-37: las postulaciones de una empresa con 30 días de suspensión (RN-EMP-09)
-    "vacantesVencidas", "cierresPorLotes", "suspensionesVencidas", "recordatoriosSinRespuesta", "cierresSinRespuesta", "correos",
+    "vacantesVencidas", "cierresPorLotes", "suspensionesVencidas", "recordatoriosSinRespuesta", "cierresSinRespuesta",
+    // KAN-43: el resumen de postulaciones nuevas, después de los cierres y antes de los correos (RN-NOT-03)
+    "resumenPostulaciones", "correos",
 ];
 
 beforeEach(() => {

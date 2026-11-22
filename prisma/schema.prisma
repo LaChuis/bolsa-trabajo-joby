@@ -299,6 +299,9 @@ model Empresa {
   suspendidaAt             DateTime?
   // RN-ADM-10 (KAN-47, DEC-051): cuándo envió o reenvió su solicitud a revisión; editar la empresa no la cambia
   solicitudEnviadaAt       DateTime?
+  // RN-NOT-03 (KAN-43, DEC-053): hasta qué instante ya contó el resumen diario de postulaciones nuevas. La tarea
+  // diaria lo cambia con SQL directo para no mover `updatedAt`
+  resumenPostulacionesHasta DateTime?
 
   // Relaciones
   usuario                   User                          @relation(fields: [usuarioId], references: [id], onDelete: Cascade)

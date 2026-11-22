@@ -9,6 +9,7 @@ import { toTitleCase } from "@/lib/toTitleCase";
 import { calcularProgresoEmpresa } from "@/lib/perfilEmpresa";
 import { empresaEditaPerfilPublico, empresaEditable, esTransicionValida, exigePerfilPublicoCompleto } from "@/lib/transicionesEmpresa";
 import { encodeId } from "@/lib/hash";
+import { avisarSolicitudAAdmins } from "@/lib/notificaciones/solicitudEmpresa";
 import { z } from "zod";
 import { ACTOR_EMPRESA, OBJETIVO_EMPRESA, registrarEnBitacora } from "@/lib/cuentas/bitacora";
 import { ACCION_SOLICITUD_ENVIADA } from "@/lib/empresas/accionesBitacora";
@@ -551,18 +552,24 @@ export async function enviarSolicitudVerificacion() {
 
         // RN-ADM-10 (DEC-051): la fecha del envío o reenvío; RN-ADM-07 (DEC-050): el envío queda en la bitácora
         const enviada = await prisma.$transaction(async (tx) => {
+            const enviadaAt = new Date();
             const actualizacion = await tx.empresa.updateMany({
                 where: condicionEmpresaActual(empresa, usuario.id),
                 data: {
                     estatus_verificacion: "PENDIENTE",
                     motivo_rechazo: null, // Limpiar el motivo de rechazo anterior si existía
-                    solicitudEnviadaAt: new Date(),
+                    solicitudEnviadaAt: enviadaAt,
                 }
             });
             if (actualizacion.count !== 1) return false;
             await registrarEnBitacora(tx, {
                 actor: { tipo: ACTOR_EMPRESA }, accion: ACCION_SOLICITUD_ENVIADA, objetivoTipo: OBJETIVO_EMPRESA,
                 objetivoId: empresa.id, antes: { estatus: empresa.estatus_verificacion }, despues: { estatus: "PENDIENTE" },
+            });
+            // RN-NOT-05, RN-ADM-08 (DEC-055, KAN-43): cada admin activo recibe aviso en su campana y correo
+            await avisarSolicitudAAdmins(tx, {
+                empresaId: empresa.id, nombreComercial: empresa.nombre_comercial,
+                reenvio: empresa.estatus_verificacion !== "SIN_ENVIAR", enviadaAt,
             });
             return true;
         });

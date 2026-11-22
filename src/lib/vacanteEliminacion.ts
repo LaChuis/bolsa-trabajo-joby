@@ -1,7 +1,6 @@
 import type { Prisma } from "@prisma/client";
-import { encodeId } from "@/lib/hash";
 import { urlDeLaApp } from "@/lib/urlApp";
-import { urlCortaVacante, urlPerfilPublicoVacante } from "@/lib/vacanteUrls";
+import { rutaCandidatosVacante, urlCortaVacante, urlPerfilPublicoVacante } from "@/lib/vacanteUrls";
 
 /**
  * RN-VAC-08 (DEC-035): una vacante se elimina solo si no tiene historial. La acción de eliminar y la página
@@ -31,7 +30,7 @@ export function estadoPermiteEliminar(vacante: EstadoVacanteParaEliminar): boole
 
 /** Enlaces exactos que guardan los avisos de una vacante (sin FK): relativos y con el origen de la app. */
 function enlacesDeVacante(vacante: { id: number; empresaId: number }): string[] {
-    const rutas = [`/empresa/candidatos/${encodeId(vacante.id)}`, `/vacantes/${vacante.id}`,
+    const rutas = [rutaCandidatosVacante(vacante.id), `/vacantes/${vacante.id}`,
         urlCortaVacante(vacante.empresaId, vacante.id), urlPerfilPublicoVacante(vacante.empresaId, vacante.id)];
     const origen = urlDeLaApp();
     return [...rutas, ...rutas.map((ruta) => `${origen}${ruta}`)];

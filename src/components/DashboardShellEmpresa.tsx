@@ -3,6 +3,7 @@
 
 import { useState } from "react";
 import SidebarEmpresa from "./SidebarEmpresa";
+import { NotificacionesBellRoot, NotificacionesBellButton } from "@/components/notificaciones/CampanaNotificaciones";
 
 export default function DashboardShellEmpresa({ children, perfil }: { children: React.ReactNode, perfil: any }) {
     const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -22,7 +23,9 @@ export default function DashboardShellEmpresa({ children, perfil }: { children: 
                 <SidebarEmpresa perfil={perfil} onClose={() => setSidebarOpen(false)} />
             </div>
 
-            <main className="flex-1 flex flex-col w-full md:w-auto">
+            <main className="flex-1 flex flex-col w-full md:w-auto min-w-0">
+                {/* RN-NOT-08 (KAN-43): la campana de la empresa, en celular y en computadora */}
+                <NotificacionesBellRoot rutaTodas="/empresa/notificaciones">
                 {/* Header móvil */}
                 <header className="md:hidden bg-white border-b border-gray-200 p-4 flex justify-between items-center sticky top-0 z-10 shadow-sm">
                     <div className="flex items-center gap-2">
@@ -32,10 +35,18 @@ export default function DashboardShellEmpresa({ children, perfil }: { children: 
                             <span className="text-xs text-slate-500 font-medium">· UT Chetumal</span>
                         </div>
                     </div>
-                    <button onClick={() => setSidebarOpen(true)} className="text-gray-500 hover:bg-gray-100 p-2 rounded-md">
-                        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" /></svg>
-                    </button>
+                    <div className="flex items-center gap-1">
+                        <NotificacionesBellButton />
+                        <button onClick={() => setSidebarOpen(true)} className="text-gray-500 hover:bg-gray-100 p-2 rounded-md" aria-label="Abrir navegación">
+                            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" /></svg>
+                        </button>
+                    </div>
                 </header>
+
+                <header className="hidden md:flex sticky top-0 z-20 bg-white/80 backdrop-blur border-b border-gray-200 px-8 py-3 items-center justify-end">
+                    <NotificacionesBellButton />
+                </header>
+                </NotificacionesBellRoot>
 
                 <div className="p-4 md:p-8 flex-1 overflow-y-auto">
                     <div className="max-w-4xl mx-auto">

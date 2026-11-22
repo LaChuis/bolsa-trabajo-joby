@@ -9,6 +9,7 @@ import {
 } from "@/actions/notificaciones";
 import { toast } from "sonner";
 import { formatearInstante } from "@/lib/fechasChetumal";
+import { abrirEnlaceNotificacion } from "@/lib/notificaciones/enlace";
 
 interface NotificacionItem {
     id: number;
@@ -66,9 +67,7 @@ export default function NotificacionesCliente({
                 );
             }
         }
-        if (n.enlace) {
-            router.push(n.enlace);
-        }
+        abrirEnlaceNotificacion(n.enlace, (ruta) => router.push(ruta));
     }
 
     const handleCargarMas = async () => {
@@ -114,7 +113,7 @@ export default function NotificacionesCliente({
                     No hay notificaciones {tipoFiltro ? "de este tipo" : ""}
                 </p>
                 <p className="text-xs text-stone-500 dark:text-stone-400 mt-1">
-                    Las nuevas reacciones, comentarios y solicitudes aparecerán aquí.
+                    Tus avisos nuevos aparecerán aquí.
                 </p>
             </div>
         );

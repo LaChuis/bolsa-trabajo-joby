@@ -96,6 +96,7 @@ import { suspenderEmpresa, reactivarEmpresa } from "@/actions/adminEmpresas";
 import { suspenderCuentaEstudiante } from "@/actions/perfil/cuenta";
 import { procesarLoteCierreVacante } from "@/lib/trabajos/procesarCierreVacante";
 import { procesarOutboxEventos } from "@/lib/notificaciones/outboxProcessor";
+import { contarPostulacionesSinAbrir } from "@/lib/notificaciones/postulacionesNuevas";
 import { obtenerSolicitudesValidacionEmpresaAction } from "@/actions/experiencias/confirmacion";
 import { obtenerEstadiasYPostulacionesAceptadasAction } from "@/actions/experiencias/acreditaciones";
 import { MENSAJES_PREDETERMINADOS } from "./textosDecision";
@@ -361,17 +362,16 @@ suite("Phase2/Phase3 PostgreSQL real: locks, CAS, worker and outbox", () => {
         expect((await assertTransition(f.posts[0].id, 2)).estatus).toBe("VISTA");
     });
 
-    it("student cancel/reactivate preserves the original grace and outbox deadline", async () => {
+    it("student cancel/reactivate preserves the original grace and never queues an email to the company (RN-NOT-03, KAN-43)", async () => {
         const f = await fixture();
         const deadline = new Date(Date.now() + 60000);
         await prisma.postulacion.update({ where: { id: f.posts[0].id }, data: { editableHasta: deadline } });
         expect((await apply(f)).success).toBe(true);
         expect((await as(f.students[0].id, () => cancelarPostulacionAction(f.posts[0].id))).success).toBe(true);
-        expect((await outboxes(f.posts[0].id))[0].estado).toBe("OMITIDO");
         expect((await as(f.students[0].id, () => reactivarPostulacionAction(f.posts[0].id))).success).toBe(true);
         const post = await assertTransition(f.posts[0].id, 4);
         expect(post.editableHasta).toEqual(deadline);
-        expect(await outboxes(post.id)).toEqual([expect.objectContaining({ estado: "PENDIENTE", notBefore: deadline })]);
+        expect(await outboxes(post.id)).toEqual([]);
     });
 
     it("concurrent application edits read one version and only one commits", async () => {
@@ -382,7 +382,7 @@ suite("Phase2/Phase3 PostgreSQL real: locks, CAS, worker and outbox", () => {
         expect(results.filter((result) => result.success)).toHaveLength(1);
         expect(results.find((result) => !result.success)?.error).toMatch(/cambi/i);
         expect((await assertTransition(f.posts[0].id, 2)).editableHasta).toEqual(deadline);
-        expect(await outboxes(f.posts[0].id)).toHaveLength(1);
+        expect(await outboxes(f.posts[0].id)).toHaveLength(0);
     });
 
     it("concurrent first applications create one candidature, one event and one grace deadline", async () => {
@@ -397,7 +397,8 @@ suite("Phase2/Phase3 PostgreSQL real: locks, CAS, worker and outbox", () => {
         expect(await prisma.postulacionEvento.findMany({ where: { postulacionId: posts[0].id } })).toEqual([
             expect.objectContaining({ tipo: "CREADA", secuencia: 1, actorId: f.students[0].id }),
         ]);
-        expect(await outboxes(posts[0].id)).toEqual([expect.objectContaining({ notBefore: posts[0].editableHasta })]);
+        // RN-NOT-02, RN-NOT-03 (KAN-43): ni aviso ni correo por postulación; la campana la cuenta al terminar la gracia
+        expect(await outboxes(posts[0].id)).toEqual([]);
     });
 
     it("suspension committed while selection/decision wait invalidates their stale initial authentication", async () => {
@@ -599,13 +600,11 @@ suite("Phase2/Phase3 PostgreSQL real: locks, CAS, worker and outbox", () => {
         const f = await fixture();
         await prisma.postulacion.update({ where: { id: f.posts[0].id }, data: { editableHasta: new Date(Date.now() + 60000) } });
         expect((await apply(f)).success).toBe(true);
-        const notice = (await outboxes(f.posts[0].id)).find((box) => box.tipo === "POSTULACION_DISPONIBLE");
-        expect(notice).toMatchObject({ estado: "PENDIENTE", destinatarioEmail: f.company.correo });
+        expect((await outboxes(f.posts[0].id)).filter((box) => box.tipo === "POSTULACION_DISPONIBLE")).toEqual([]);
         expect(await close(f)).toMatchObject({ success: true });
-        // Pasada la gracia, la cola procesaría el aviso de «nueva postulación»
-        await prisma.outboxEvento.update({ where: { id: notice!.id }, data: { notBefore: new Date(Date.now() - 1000) } });
+        // Pasada la gracia, la campana de la empresa no la cuenta: ya tiene respuesta (RN-NOT-02, KAN-43)
+        expect((await contarPostulacionesSinAbrir(f.empresaId, new Date(Date.now() + 120000))).total).toBe(0);
         await procesarOutboxEventos();
-        expect(await prisma.outboxEvento.findUniqueOrThrow({ where: { id: notice!.id } })).toMatchObject({ estado: "OMITIDO" });
         expect(await prisma.notificacion.count({ where: { usuarioId: f.company.id } })).toBe(0);
         expect(runtime.sendEmail).not.toHaveBeenCalledWith(expect.objectContaining({ to: f.company.correo }));
         // La vacante cerrada ya no recibe postulaciones
@@ -913,24 +912,23 @@ suite("Phase2/Phase3 PostgreSQL real: locks, CAS, worker and outbox", () => {
 
     async function queue(f: Fixture, standalone = false) {
         const row = await prisma.outboxEvento.create({ data: {
-            tipo: standalone ? "ESTATUS_EMPRESA" : "POSTULACION_DISPONIBLE",
+            tipo: standalone ? "ESTATUS_EMPRESA" : "CAMBIO_ESTATUS",
             postulacionId: standalone ? null : f.posts[0].id, destinatarioEmail: f.company.correo,
             asunto: "Artificial processor test", titulo: "Artificial processor test", mensaje: "Artificial processor test",
-            claveDeduplicacion: standalone ? `${runtime.runKey}:processor:${randomUUID()}` : `postulacion-disponible:${f.posts[0].id}`,
+            claveDeduplicacion: `${runtime.runKey}:processor:${randomUUID()}`,
             notBefore: new Date(Date.now() - 1000),
         } });
         queueIds.add(row.id);
         return row;
     }
 
-    async function assertInbox(f: Fixture, outboxId: number) {
-        expect(await prisma.notificacion.findMany({ where: { usuarioId: f.company.id } })).toEqual([
-            expect.objectContaining({ datos: { outboxId } }),
-        ]);
-        expect((await prisma.bandejaEstado.findUniqueOrThrow({ where: { usuarioId: f.company.id } })).revision).toBe(BigInt(1));
+    /** KAN-43: el procesador de la cola solo envía correos; los avisos de la campana los crea cada acción. */
+    async function assertSinAviso(f: Fixture) {
+        expect(await prisma.notificacion.count({ where: { usuarioId: f.company.id } })).toBe(0);
+        expect(await prisma.bandejaEstado.findUnique({ where: { usuarioId: f.company.id } })).toBeNull();
     }
 
-    it("a standalone admin-produced company event is delivered without a post or inbox mutation", async () => {
+    it("a standalone admin-produced company event is delivered without a post; the worker adds no inbox mutation", async () => {
         const f = await fixture();
         const admin = await adminFixture();
         expect(await as(admin.id, () => suspenderEmpresa(f.empresaId, "Artificial standalone producer"))).toMatchObject({ success: true });
@@ -938,16 +936,19 @@ suite("Phase2/Phase3 PostgreSQL real: locks, CAS, worker and outbox", () => {
         queueIds.add(row.id);
         expect(row).toMatchObject({ tipo: "ESTATUS_EMPRESA", estado: "PENDIENTE" });
         expect(runtime.sendEmail).not.toHaveBeenCalled();
-        expect(await procesarOutboxEventos()).toEqual({ procesados: 1, omitidos: 0, errores: 0, diferidos: 0 });
+        // RN-EMP-06 (KAN-43): la suspensión dejó su aviso en la campana de la empresa, en la misma operación
+        expect(await prisma.notificacion.count({ where: { usuarioId: f.company.id } })).toBe(1);
+        const revision = (await prisma.bandejaEstado.findUniqueOrThrow({ where: { usuarioId: f.company.id } })).revision;
+        expect(await procesarOutboxEventos()).toEqual({ procesados: 1, omitidos: 0, errores: 0 });
         expect(runtime.sendEmail).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ to: f.company.correo, idempotencyKey: expect.stringMatching(/^joby-outbox-[a-f0-9]{64}$/) }));
         expect(await prisma.outboxEvento.findUniqueOrThrow({ where: { id: row.id } })).toMatchObject({ estado: "ENVIADO", bloqueadoHasta: null });
-        expect(await prisma.notificacion.count({ where: { usuarioId: f.company.id } })).toBe(0);
-        expect(await prisma.bandejaEstado.findUnique({ where: { usuarioId: f.company.id } })).toBeNull();
+        expect(await prisma.notificacion.count({ where: { usuarioId: f.company.id } })).toBe(1);
+        expect((await prisma.bandejaEstado.findUniqueOrThrow({ where: { usuarioId: f.company.id } })).revision).toBe(revision);
         await procesarOutboxEventos();
         expect(runtime.sendEmail).toHaveBeenCalledTimes(1);
     });
 
-    it("two actual processors sharing a batch send at most once per key and create one inbox marker/revision", async () => {
+    it("two actual processors sharing a batch send at most once per key", async () => {
         const f = await fixture();
         const post = await queue(f);
         const standalone = await queue(f, true);
@@ -958,7 +959,7 @@ suite("Phase2/Phase3 PostgreSQL real: locks, CAS, worker and outbox", () => {
         try {
             await Promise.race([entered.promise, first.then(() => { throw new Error("Processor exited before reaching transport."); })]);
             expect(runtime.sendEmail).toHaveBeenCalledTimes(1);
-            expect(await procesarOutboxEventos(2)).toEqual({ procesados: 0, omitidos: 0, errores: 0, diferidos: 0 });
+            expect(await procesarOutboxEventos(2)).toEqual({ procesados: 0, omitidos: 0, errores: 0 });
             expect(runtime.sendEmail).toHaveBeenCalledTimes(1);
             release.resolve();
             expect(await first).toMatchObject({ procesados: 2, errores: 0 });
@@ -968,13 +969,13 @@ suite("Phase2/Phase3 PostgreSQL real: locks, CAS, worker and outbox", () => {
         expect(new Set(keys).size).toBe(2);
         for (const key of keys) expect(key).toMatch(/^joby-outbox-[a-f0-9]{64}$/);
         for (const row of [post, standalone]) expect(await prisma.outboxEvento.findUniqueOrThrow({ where: { id: row.id } })).toMatchObject({ estado: "ENVIADO", bloqueadoHasta: null, proveedorId: "artificial-provider" });
-        await assertInbox(f, post.id);
+        await assertSinAviso(f);
         await procesarOutboxEventos();
         expect(runtime.sendEmail).toHaveBeenCalledTimes(2);
-        await assertInbox(f, post.id);
+        await assertSinAviso(f);
     });
 
-    it("failed email schedules a retry with the same transport key and one notification/revision", async () => {
+    it("failed email schedules a retry with the same transport key", async () => {
         const f = await fixture();
         const row = await queue(f);
         const now = Date.now();
@@ -986,7 +987,7 @@ suite("Phase2/Phase3 PostgreSQL real: locks, CAS, worker and outbox", () => {
             const retry = await prisma.outboxEvento.findUniqueOrThrow({ where: { id: row.id } });
             expect(retry).toMatchObject({ estado: "PENDIENTE", intentos: 1, bloqueadoHasta: null, ultimoError: "Artificial first failure" });
             expect(retry.notBefore.getTime()).toBe(now + 3 * 60000);
-            await assertInbox(f, row.id);
+            await assertSinAviso(f);
             expect(await procesarOutboxEventos()).toMatchObject({ procesados: 0, errores: 0 });
             expect(runtime.sendEmail).toHaveBeenCalledTimes(1);
             vi.setSystemTime(retry.notBefore);
@@ -994,31 +995,22 @@ suite("Phase2/Phase3 PostgreSQL real: locks, CAS, worker and outbox", () => {
             expect(runtime.sendEmail).toHaveBeenCalledTimes(2);
             expect(runtime.sendEmail.mock.calls[1][0].idempotencyKey).toBe(runtime.sendEmail.mock.calls[0][0].idempotencyKey);
             expect(await prisma.outboxEvento.findUniqueOrThrow({ where: { id: row.id } })).toMatchObject({ estado: "ENVIADO", intentos: 1, ultimoError: null });
-            await assertInbox(f, row.id);
+            await assertSinAviso(f);
         } finally { vi.useRealTimers(); }
     });
 
-    it("a grace post defers transport and inbox until its original deadline", async () => {
+    it("RN-NOT-03 a legacy new-application email left in the queue is discarded without transport or inbox (KAN-43)", async () => {
         const f = await fixture();
-        const row = await queue(f);
-        const now = Date.now();
-        const deadline = new Date(now + 60000);
-        await prisma.postulacion.update({ where: { id: f.posts[0].id }, data: { editableHasta: deadline } });
-        vi.useFakeTimers({ toFake: ["Date"] });
-        vi.setSystemTime(now);
-        try {
-            expect(await procesarOutboxEventos()).toMatchObject({ diferidos: 1, procesados: 0 });
-            expect(await prisma.outboxEvento.findUniqueOrThrow({ where: { id: row.id } })).toMatchObject({ estado: "PENDIENTE", notBefore: deadline, bloqueadoHasta: null });
-            expect(runtime.sendEmail).not.toHaveBeenCalled();
-            expect(await prisma.notificacion.count({ where: { usuarioId: f.company.id } })).toBe(0);
-            expect(await prisma.bandejaEstado.findUnique({ where: { usuarioId: f.company.id } })).toBeNull();
-            await procesarOutboxEventos();
-            expect(runtime.sendEmail).not.toHaveBeenCalled();
-            vi.setSystemTime(deadline);
-            expect(await procesarOutboxEventos()).toMatchObject({ procesados: 1 });
-            expect(runtime.sendEmail).toHaveBeenCalledTimes(1);
-            await assertInbox(f, row.id);
-        } finally { vi.useRealTimers(); }
+        const row = await prisma.outboxEvento.create({ data: {
+            tipo: "POSTULACION_DISPONIBLE", postulacionId: f.posts[0].id, destinatarioEmail: f.company.correo,
+            asunto: "Nueva postulación", titulo: "Nueva postulación", mensaje: "Legacy",
+            claveDeduplicacion: `postulacion-disponible:${f.posts[0].id}`, notBefore: new Date(Date.now() - 1000),
+        } });
+        queueIds.add(row.id);
+        expect(await procesarOutboxEventos()).toEqual({ procesados: 0, omitidos: 1, errores: 0 });
+        expect(await prisma.outboxEvento.findUniqueOrThrow({ where: { id: row.id } })).toMatchObject({ estado: "OMITIDO", intentos: 0 });
+        expect(runtime.sendEmail).not.toHaveBeenCalled();
+        await assertSinAviso(f);
     });
 
     it("an expired owner finishing after a new claim cannot clear the new lease or overwrite cancellation", async () => {
@@ -1051,15 +1043,15 @@ suite("Phase2/Phase3 PostgreSQL real: locks, CAS, worker and outbox", () => {
             release[0].resolve();
             expect(await first).toMatchObject({ procesados: 0, omitidos: 1 });
             expect(await prisma.outboxEvento.findUniqueOrThrow({ where: { id: row.id } })).toEqual(claimed);
-            // Admit the real cancellation action after delivery preparation (which required expired grace).
-            await prisma.postulacion.update({ where: { id: f.posts[0].id }, data: { editableHasta: new Date(Date.now() + 60000) } });
-            expect(await as(f.students[0].id, () => cancelarPostulacionAction(f.posts[0].id))).toMatchObject({ success: true });
-            const cancelled = await prisma.outboxEvento.findUniqueOrThrow({ where: { id: row.id } });
+            // Otro proceso descarta el correo mientras el segundo dueño sigue enviando
+            const cancelled = await prisma.outboxEvento.update({
+                where: { id: row.id }, data: { estado: "OMITIDO", bloqueadoHasta: null, ultimoError: "Artificial cancellation" },
+            });
             expect(cancelled.estado).toBe("OMITIDO");
             release[1].resolve();
             expect(await second).toMatchObject({ procesados: 0, omitidos: 1 });
             expect(await prisma.outboxEvento.findUniqueOrThrow({ where: { id: row.id } })).toEqual(cancelled);
-            await assertInbox(f, row.id);
+            await assertSinAviso(f);
         } finally {
             release.forEach((barrier) => barrier.resolve());
             await Promise.allSettled([first, ...(second ? [second] : [])]);

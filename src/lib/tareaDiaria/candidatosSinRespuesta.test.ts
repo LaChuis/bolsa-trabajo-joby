@@ -6,7 +6,8 @@ const mocks = vi.hoisted(() => {
         user: { findUnique: vi.fn() },
         outboxEvento: { createMany: vi.fn(), create: vi.fn() },
         postulacionEvento: { create: vi.fn() },
-        notificacion: { create: vi.fn() },
+        notificacion: { create: vi.fn(), createMany: vi.fn() },
+        bandejaEstado: { upsert: vi.fn() },
         solicitudContacto: { updateMany: vi.fn() },
         $executeRaw: vi.fn(),
     };
@@ -23,7 +24,7 @@ vi.mock("@/lib/postulaciones/transaccion", () => ({
     bloquearVacante: mocks.bloquearVacante, bloquearPostulacion: mocks.bloquearPostulacion,
 }));
 
-import { encodeId } from "@/lib/hash";
+import { encodeId } from "@/lib/utils/hash";
 import {
     MENSAJE_CIERRE_SIN_RESPUESTA, cerrarPostulacionesSinRespuesta, claveRecordatorio, enviarRecordatoriosSinRespuesta,
     marcaRecordatorio,
@@ -125,6 +126,11 @@ describe("RN-VAC-07 recordatorios a la empresa por candidatos sin respuesta", ()
         });
         expect(correo.mensaje).toContain("19 de octubre de 2026");
         expect(correo.mensaje).toContain("18 de noviembre de 2026");
+        // DEC-053 (KAN-43): también en la campana de la empresa, una sola vez aunque la tarea corra otra vez
+        expect(mocks.tx.notificacion.createMany).toHaveBeenCalledExactlyOnceWith({ data: [{
+            usuarioId: 70, tipo: "GENERAL", titulo: "Candidatos sin respuesta", enlace: `/empresa/candidatos/${encodeId(3)}`,
+            mensaje: 'Tienes 4 candidatos sin respuesta en «Desarrollador Junior». Si no les respondes, el 18 de noviembre de 2026 Joby cerrará esas postulaciones como "No seleccionada".',
+        }] });
         expect(mocks.tx.postulacion.count).toHaveBeenCalledWith({
             where: { vacanteId: 3, estatus: { in: ["ENVIADA", "VISTA", "EN_REVISION"] }, editableHasta: { lte: ahora } },
         });

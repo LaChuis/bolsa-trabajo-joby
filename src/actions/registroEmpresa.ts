@@ -74,7 +74,6 @@ export async function registrarEmpresa(entrada: DatosRegistroEmpresa): Promise<R
                 rol: "EMPRESA",
                 aceptaTerminos: true,
                 terminosAceptadosAt: new Date(),
-                aceptaNotificacionesEmpleo: Boolean(datos.aceptaNotificacionesEmpleo),
                 ...codigo,
                 ultimo_reenvio_at: new Date(),
                 intentos_reenvio: 0,

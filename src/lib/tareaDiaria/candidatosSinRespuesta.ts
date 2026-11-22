@@ -1,6 +1,7 @@
 import { ActorEvento, AutorMensaje, EstatusPostulacion, EstatusVacante, Prisma, type Vacante } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { encodeId } from "@/lib/hash";
+import { rutaCandidatosVacante } from "@/lib/vacanteUrls";
+import { avisarEnCampana } from "@/lib/notificaciones/avisos";
 import {
     diasEntre, fechaGuardadaComoCalendario, formatearFechaCalendario, instanteDeFechaGuardada, sumarDias,
     type FechaCalendario,
@@ -74,6 +75,7 @@ async function encolarRecordatorio(vacanteId: number, hoy: FechaCalendario): Pro
 
         const asunto = textoRecordatorio(pendientes, vacante.titulo);
         const fechaCierre = sumarDias(fechaLimite, DIAS_CIERRE_SIN_RESPUESTA);
+        const enlace = rutaCandidatosVacante(vacante.id);
         // La clave única hace que una segunda corrida del mismo día no encole otro correo.
         const creado = await tx.outboxEvento.createMany({
             data: [{
@@ -84,13 +86,20 @@ async function encolarRecordatorio(vacanteId: number, hoy: FechaCalendario): Pro
                     `Si no les respondes, el ${formatearFechaCalendario(fechaCierre)} Joby cerrará esas postulaciones ` +
                     `como "No seleccionada" y avisará a cada candidato.\n\n` +
                     "Si sigues buscando, puedes extender la fecha límite de la vacante.",
-                enlace: `/empresa/candidatos/${encodeId(vacante.id)}`, enlaceTexto: "Revisar candidatos",
+                enlace, enlaceTexto: "Revisar candidatos",
                 tipoColor: "WARNING", claveDeduplicacion: claveRecordatorio(vacante.id, marca, fechaLimite),
                 notBefore: new Date(), estado: "PENDIENTE",
             }],
             skipDuplicates: true,
         });
-        return creado.count === 1;
+        if (creado.count !== 1) return false;
+        // DEC-053 (KAN-43): la campana de la empresa tiene todos sus avisos, también los que le llegan por correo
+        await avisarEnCampana(tx, {
+            usuarioId: vacante.empresa.usuarioId, titulo: "Candidatos sin respuesta",
+            mensaje: `${asunto}. Si no les respondes, el ${formatearFechaCalendario(fechaCierre)} Joby cerrará esas postulaciones como "No seleccionada".`,
+            enlace,
+        });
+        return true;
     });
     return encolado ? "procesado" : "omitido";
 }

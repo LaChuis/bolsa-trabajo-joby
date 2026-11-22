@@ -13,6 +13,7 @@ import {
     avisoRechazo, avisoSuspension, type AvisoRevision,
 } from "@/lib/empresas/textosRevision"
 import { ACTOR_ADMIN, OBJETIVO_EMPRESA, nombreDeAdmin, registrarEnBitacora } from "@/lib/cuentas/bitacora"
+import { avisarEnCampana } from "@/lib/notificaciones/avisos"
 import {
     ACCION_CSF_REVISADA, ACCION_EMPRESA_APROBADA, ACCION_EMPRESA_CORRECCIONES_PEDIDAS, ACCION_EMPRESA_REACTIVADA,
     ACCION_EMPRESA_RECHAZADA, ACCION_EMPRESA_SUSPENDIDA,
@@ -127,6 +128,10 @@ function mensajeError(error: unknown, alternativa: string) {
     return error instanceof ErrorProcesoSeleccion ? error.message : alternativa;
 }
 
+/**
+ * RN-EMP-06 (DEC-053): cada cambio de la cuenta de la empresa le llega por correo y le deja un aviso en su campana, en
+ * la misma operación (KAN-43).
+ */
 async function encolarNotificacionEmpresa(tx: Prisma.TransactionClient, empresa: Empresa, notificacion: {
     asunto: string;
     titulo: string;
@@ -148,6 +153,9 @@ async function encolarNotificacionEmpresa(tx: Prisma.TransactionClient, empresa:
             notBefore: new Date(),
             estado: "PENDIENTE",
         },
+    });
+    await avisarEnCampana(tx, {
+        usuarioId: empresa.usuarioId, titulo: notificacion.titulo, mensaje: notificacion.mensaje, enlace: "/empresa/inicio",
     });
 }
 

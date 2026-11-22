@@ -100,7 +100,6 @@ export async function registrarEstudiante(datos: DatosRegistroEstudiante, redire
                 rol: "ESTUDIANTE",
                 aceptaTerminos: true,
                 terminosAceptadosAt: new Date(),
-                aceptaNotificacionesEmpleo: Boolean(registro.aceptaNotificacionesEmpleo),
                 ...codigo,
                 ultimo_reenvio_at: new Date(),
                 intentos_reenvio: 0,

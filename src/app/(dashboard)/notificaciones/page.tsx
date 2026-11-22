@@ -1,10 +1,9 @@
 import { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { prisma } from "@/lib/prisma";
 import { getUsuarioAutenticado } from "@/lib/auth/requireUser";
 import { TipoNotificacion } from "@prisma/client";
 import NotificacionesCliente from "@/components/notificaciones/NotificacionesCliente";
-import { SELECT_ACTOR_NOTIFICACION, describirActorNotificacion } from "@/lib/notificaciones/actorNotificacion";
+import { leerNotificaciones, leerTipoNotificacion } from "@/lib/notificaciones/listaNotificaciones";
 
 export const metadata: Metadata = {
     title: "Notificaciones | Joby UTCH",
@@ -24,48 +23,9 @@ export default async function NotificacionesPage({ searchParams }: Props) {
     }
 
     const { tipo, cursor } = await searchParams;
-    const tipoFiltro = tipo && Object.values(TipoNotificacion).includes(tipo as TipoNotificacion)
-        ? (tipo as TipoNotificacion)
-        : null;
-
-    const limite = 20;
-    const where = {
-        usuarioId: usuario.id,
-        ...(tipoFiltro ? { tipo: tipoFiltro } : {}),
-    };
-
-    const [notificaciones, total, noLeidas] = await Promise.all([
-        prisma.notificacion.findMany({
-            where,
-            take: limite + 1,
-            cursor: cursor ? { id: parseInt(cursor, 10) } : undefined,
-            skip: cursor ? 1 : 0,
-            orderBy: { createdAt: "desc" },
-            include: {
-                actorPerfil: { select: SELECT_ACTOR_NOTIFICACION },
-            },
-        }),
-        prisma.notificacion.count({ where: { usuarioId: usuario.id } }),
-        prisma.notificacion.count({ where: { usuarioId: usuario.id, leidaAt: null } }),
-    ]);
-
-    let siguienteCursor: number | null = null;
-    if (notificaciones.length > limite) {
-        const next = notificaciones.pop();
-        siguienteCursor = next ? next.id : null;
-    }
-
-    const notificacionesFormateadas = notificaciones.map(n => ({
-        id: n.id,
-        tipo: n.tipo,
-        titulo: n.titulo,
-        mensaje: n.mensaje,
-        enlace: n.enlace,
-        datos: n.datos,
-        leidaAt: n.leidaAt?.toISOString() ?? null,
-        createdAt: n.createdAt.toISOString(),
-        actor: describirActorNotificacion(n.actorPerfil),
-    }));
+    const tipoFiltro = leerTipoNotificacion(tipo);
+    const { notificaciones: notificacionesFormateadas, siguienteCursor, total, noLeidas } =
+        await leerNotificaciones(usuario.id, { tipo: tipoFiltro, cursor });
 
     const filtros = [
         { tipo: null, label: "Todas" },

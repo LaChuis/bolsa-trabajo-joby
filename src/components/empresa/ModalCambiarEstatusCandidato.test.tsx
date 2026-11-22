@@ -87,6 +87,16 @@ describe("ModalCambiarEstatusCandidato", () => {
         expect(screen.getByText(`Si no escribes nada, Joby le enviará: «${predeterminado}».`)).toBeInTheDocument();
     });
 
+    it.each([
+        ["En Revisión", "(Visible en su portal)"],
+        ["Seleccionar", "(Visible en su portal y por correo)"],
+        ["Rechazar", "(Visible en su portal y por correo)"],
+    ])("RN-NOT-03 en «%s» dice si el mensaje también le llega por correo (KAN-43)", (opcion, texto) => {
+        render(<ModalCambiarEstatusCandidato {...base} estatusActual={EstatusPostulacion.ENVIADA} />);
+        fireEvent.click(screen.getByRole("button", { name: opcion }));
+        expect(screen.getByText(texto)).toBeInTheDocument();
+    });
+
     it("HZ-54 el estatus actual se muestra con su etiqueta, no con el nombre interno", () => {
         render(<ModalCambiarEstatusCandidato {...base} estatusActual={EstatusPostulacion.EN_REVISION} />);
         expect(screen.getByText("En Revisión", { selector: "span" })).toBeInTheDocument();

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Prisma } from "@prisma/client";
-import { encodeId } from "@/lib/hash";
+import { encodeId as encodeIdPanel } from "@/lib/utils/hash";
 import {
     MOTIVO_HISTORIAL_RELACIONADO, MOTIVO_NOTIFICACIONES, estadoPermiteEliminar, historialQueImpideEliminar,
     vacantesEliminables, type EstadoVacanteParaEliminar,
@@ -61,7 +61,8 @@ describe("RN-VAC-08 una vacante se elimina solo si no tiene historial (DEC-035)"
 
     it("RN-VAC-08 un correo o una notificación con el enlace exacto de la vacante impiden eliminar", async () => {
         mocks.correos.mockResolvedValue([{ enlace: "https://joby.example.test/vacantes/5" }]);
-        mocks.notificaciones.mockResolvedValue([{ enlace: `/empresa/candidatos/${encodeId(6)}`, datos: null }]);
+        // HZ-112: la página de candidatos lee el id con `@/lib/utils/hash`
+        mocks.notificaciones.mockResolvedValue([{ enlace: `/empresa/candidatos/${encodeIdPanel(6)}`, datos: null }]);
 
         expect(await historialQueImpideEliminar(db, [vacante(5), vacante(6), vacante(7)])).toEqual(new Map([
             [5, MOTIVO_NOTIFICACIONES], [6, MOTIVO_NOTIFICACIONES],

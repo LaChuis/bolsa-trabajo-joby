@@ -27,6 +27,10 @@ export default async function DashboardLayout({ children }: { children: React.Re
     ]);
 
     if (!resultado) {
+        // HZ-72 (KAN-43): una empresa o un admin que abre una ruta del estudiante (p. ej. `/notificaciones`) va a su
+        // panel, no a «Error cargando perfil»
+        if (usuarioAuth?.rol === "EMPRESA") redirect('/empresa/inicio');
+        if (usuarioAuth?.rol === "ADMIN") redirect('/admin');
         return <div>Error cargando perfil</div>;
     }
 

@@ -43,8 +43,6 @@ const passwordSchema = z
 
 const apellidoMaternoSchema = z.string({ error: "Apellido materno inválido" }).trim().optional();
 
-const aceptaNotificacionesSchema = z.boolean({ error: "Preferencia de notificaciones inválida" }).optional();
-
 /** Campos del registro de estudiante, sin reglas entre campos: el formulario los extiende. */
 export const camposRegistroEstudiante = z.object({
     correo: correoInstitucionalSchema,
@@ -62,7 +60,6 @@ export const camposRegistroEstudiante = z.object({
     estatus_academico: z.enum(ESTATUS_ACADEMICOS_REGISTRO, { error: "Selecciona un estatus académico válido" }),
     periodo_academico: z.string({ error: "Selecciona en qué cuatrimestre estás" }).trim().optional(),
     aceptaTerminos: aceptacionObligatoria("Debes aceptar el Aviso de Privacidad y Términos para crear tu cuenta"),
-    aceptaNotificacionesEmpleo: aceptaNotificacionesSchema,
 });
 
 type DatosPeriodo = { estatus_academico: string; periodo_academico?: string };
@@ -114,7 +111,6 @@ export const camposRegistroEmpresa = z.object({
     apellidoMaterno: apellidoMaternoSchema,
     cargo_contacto: textoObligatorio("El cargo es requerido"),
     aceptaTerminos: aceptacionObligatoria("La empresa debe aceptar el Aviso de Privacidad y los Términos del Servicio"),
-    aceptaNotificacionesEmpleo: aceptaNotificacionesSchema,
 });
 
 export const registroEmpresaSchema = camposRegistroEmpresa;

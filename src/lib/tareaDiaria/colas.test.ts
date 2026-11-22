@@ -12,7 +12,7 @@ import { procesarCierresPorLotes, reintentarCorreos } from "./colas";
 const hoy = "2026-11-03";
 const sinLimite = { agotado: () => false };
 const lote = (procesados: number, cambios: Record<string, number> = {}) =>
-    ({ procesados, omitidos: 0, errores: 0, diferidos: 0, ...cambios });
+    ({ procesados, omitidos: 0, errores: 0, ...cambios });
 
 beforeEach(() => {
     vi.resetAllMocks();
@@ -22,10 +22,10 @@ afterEach(() => { vi.restoreAllMocks(); });
 
 describe("RN-NOT-09 correos de la cola", () => {
     it("RN-NOT-09 envía toda la cola en lotes de 100, sin el tope de 25", async () => {
-        mocks.outbox.mockResolvedValueOnce(lote(100)).mockResolvedValueOnce(lote(98, { errores: 1, diferidos: 1 })).mockResolvedValueOnce(lote(30));
+        mocks.outbox.mockResolvedValueOnce(lote(100)).mockResolvedValueOnce(lote(98, { errores: 1, omitidos: 1 })).mockResolvedValueOnce(lote(30));
 
         expect(await reintentarCorreos({ hoy, presupuesto: sinLimite })).toEqual({
-            procesados: 228, fallidos: 1, omitidos: 0, diferidos: 1, incompleto: false,
+            procesados: 228, fallidos: 1, omitidos: 1, incompleto: false,
         });
         expect(mocks.outbox.mock.calls).toEqual([[100], [100], [100]]);
     });
@@ -45,7 +45,7 @@ describe("RN-NOT-09 correos de la cola", () => {
     it("RN-NOT-09 si la cola falla conserva lo enviado y no expone el error", async () => {
         mocks.outbox.mockResolvedValueOnce(lote(100)).mockRejectedValueOnce(new Error("Prisma: timeout"));
         expect(await reintentarCorreos({ hoy, presupuesto: sinLimite })).toEqual({
-            procesados: 100, fallidos: 0, omitidos: 0, diferidos: 0, incompleto: true, error: "No se pudo procesar la cola.",
+            procesados: 100, fallidos: 0, omitidos: 0, incompleto: true, error: "No se pudo procesar la cola.",
         });
     });
 });

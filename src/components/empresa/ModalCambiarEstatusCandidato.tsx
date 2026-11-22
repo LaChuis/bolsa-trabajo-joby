@@ -158,7 +158,10 @@ export default function ModalCambiarEstatusCandidato({
                             <span className={cn("font-bold normal-case tracking-normal", obligatorio ? "text-rose-500" : "text-slate-400")}>
                                 ({obligatorio ? "obligatorio" : "opcional"})
                             </span>{" "}
-                            <span className="text-slate-300 font-normal">(Visible en su portal y por email)</span>
+                            {/* RN-NOT-03 (KAN-43): «En revisión» solo va a su campana; seleccionar y rechazar, también por correo */}
+                            <span className="text-slate-300 font-normal">
+                                {nuevoEstatus === EstatusPostulacion.EN_REVISION ? "(Visible en su portal)" : "(Visible en su portal y por correo)"}
+                            </span>
                         </label>
                         <textarea
                             id="mensaje-estudiante"
