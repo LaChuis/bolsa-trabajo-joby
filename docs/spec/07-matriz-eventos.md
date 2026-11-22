@@ -15,7 +15,7 @@ Columnas:
 
 | Evento | Hoy | Aviso | Estado | Propuesta |
 |---|---|---|---|---|
-| Empresa **envía o reenvía** su solicitud | Solo cambia el estado; los admins no reciben aviso y no se guarda la fecha de envío (HZ-36) | — | 🟠 | **Decidido (DEC-055):** todos los admins reciben un correo en el momento y un aviso en la campana nueva del panel admin · se guarda la fecha de envío (DEC-051) |
+| Empresa **envía o reenvía** su solicitud | Desde KAN-47 se guarda la fecha y queda en la bitácora; desde KAN-43 cada admin activo recibe un aviso en su campana y un correo (de la cola; al momento con KAN-29) | Admins | ✅ | **Decidido (DEC-055):** todos los admins reciben un correo en el momento y un aviso en la campana nueva del panel admin · se guarda la fecha de envío (DEC-051) |
 | Admin registra una **discrepancia** de la CSF | Desde KAN-36: con motivo obligatorio, la empresa pasa a REQUIERE_CAMBIOS, ve el motivo y recibe el correo en la misma operación | Correo por cola | ✅ | **Decidido (DEC-020):** el admin escribe qué no coincide (obligatorio); la empresa pasa sola a REQUIERE_CAMBIOS, ve el motivo y recibe aviso |
 | Admin **aprueba** | Puede publicar y decidir; no queda registro de quién aprobó | Correo por cola | 🟠 | **Decidido (DEC-050):** se mantiene y queda en la bitácora quién aprobó |
 | Admin **rechaza** (desde PENDIENTE) | Desde KAN-37 solo a una empresa que nunca fue aprobada, que no tiene vacantes ni candidatos; su panel enlaza al Centro de ayuda | — | ✅ | **Decidido (DEC-023, DEC-084):** definitivo salvo reapertura; a una que ya fue aprobada se la suspende o se la desactiva |
@@ -44,10 +44,10 @@ Columnas:
 
 | Evento | Hoy | Aviso | Estado | Propuesta |
 |---|---|---|---|---|
-| Estudiante **postula** | La empresa la ve a los 5 min; el aviso a la empresa depende del cron | Confirmación en pantalla | 🟠 | **Decidido (DEC-038):** se mantienen los 5 minutos de gracia · al abrir su panel, la campana de la empresa cuenta las postulaciones cuya gracia terminó (DEC-068) y recibe un resumen diario por correo (DEC-053) |
+| Estudiante **postula** | La empresa la ve a los 5 min; desde KAN-43 su campana la cuenta mientras siga sin abrir y la tarea diaria le manda un resumen, sin correo por postulación | Confirmación en pantalla | ✅ | **Decidido (DEC-038):** se mantienen los 5 minutos de gracia · al abrir su panel, la campana de la empresa cuenta las postulaciones cuya gracia terminó (DEC-068) y recibe un resumen diario por correo (DEC-053) |
 | Estudiante **se retira** | Solo dentro de 5 min | — | ✅ | **Decidido (DEC-038):** se mantiene: solo dentro de 5 min |
 | Empresa **abre el expediente** | Pasa a VISTA | Visible en su historial | ✅ | **Decidido (DEC-030):** el estudiante sigue viendo "Vista" |
-| Empresa marca **En revisión** | EN_REVISION; mensaje opcional, con el predeterminado si no escribe; sin nombres internos (KAN-41). El correo de «En revisión» se quita con KAN-43 | En la app | 🟠 | **Decidido (DEC-040, DEC-053):** mensaje opcional; si no escribe, Joby envía "La empresa está revisando tu postulación"; aviso solo en la campana, sin correo |
+| Empresa marca **En revisión** | EN_REVISION; mensaje opcional, con el predeterminado si no escribe; sin nombres internos (KAN-41). Solo aviso en la campana, sin correo (KAN-43) | En la app | ✅ | **Decidido (DEC-040, DEC-053):** mensaje opcional; si no escribe, Joby envía "La empresa está revisando tu postulación"; aviso solo en la campana, sin correo |
 | Empresa **acepta** | ACEPTADA sin reserva, chat ni experiencia; aviso y correo «La empresa quiere continuar contigo…» con el mensaje obligatorio; la empresa ve correo y teléfono en el expediente (KAN-41) | En la app | ✅ | **Decidido (DEC-024, DEC-030):** "Seleccionada" es el final y significa que la empresa quiere continuar; aviso genérico "La empresa quiere continuar contigo y te contactará para los siguientes pasos" + mensaje obligatorio de la empresa; no crea experiencia laboral; la empresa ve correo y teléfono, sin chat automático (DEC-037) |
 | Estudiante **no confirma** la reserva | Ya no existe (KAN-41) | — | ⚫ | Desapareció al retirar las plazas (DEC-024) |
 | Estudiante **declina** la plaza | Ya no existe (KAN-41) | — | ⚫ | Desapareció: si el seleccionado se arrepiente se resuelve fuera de la app (DEC-024) |

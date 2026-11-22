@@ -249,8 +249,9 @@ Decisión: 🟢 Aprobada (DEC-050) · Código: ✅ Cumple (KAN-47: `registrarEnB
 - Solo la ven los admins.
 
 ### RN-ADM-08 · Los admins se enteran de las empresas pendientes de revisión
-Decisión: 🟢 Aprobada (DEC-055; regla completa en RN-NOT-05) · Código: 🟠 Solo como conteo en el panel; sin aviso
-Cada solicitud manda un correo a todos los admins y un aviso a la campana del panel.
+Decisión: 🟢 Aprobada (DEC-055; regla completa en RN-NOT-05) · Código: ✅ Cumple (KAN-43)
+Cada solicitud manda un correo a todos los admins y un aviso a la campana del panel. Solo a los admins activos (PM,
+2026-11-22). El correo sale de la cola con la tarea diaria hasta KAN-29.
 
 ### RN-ADM-09 · La escuela busca estudiantes, corrige su matrícula y desactiva su cuenta
 Decisión: 🟢 Aprobada (DEC-045) · Código: ✅ Cumple (la corrección de la matrícula, desde KAN-35)

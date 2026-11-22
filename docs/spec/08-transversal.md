@@ -67,7 +67,7 @@ interruptor (§3).
 |---|---|---|---|---|
 | **Comunidad** | Muro, comentarios, "me gusta", seguir, conexiones y grupos por carrera; menú "Comunidad". ~7,500 líneas, 14 modelos | Ninguno | El panel del estudiante crea su perfil de comunidad en cada carga (HZ-22); chat, experiencias e importación con IA usan `PerfilComunidad` | Moderación (HZ-26, DEC-049), HZ-60, HZ-69, HZ-106, HZ-108, HZ-109 |
 | **Chat** | Mensajes empresa–estudiante con invitación ("Invitar a Conversar") y documentos con permiso; menú "Mensajes" y chat flotante. ~4,700 líneas, 6 modelos | Un correo por mensaje (HZ-70); conexión abierta en Vercel y consulta cada 20 s; se define al completar el MVP si entra en la versión final (P-GEN-05) | El panel del estudiante lo consulta en cada carga (HZ-22); seleccionar crea una invitación (HZ-23, DEC-037 la retira); borrar una vacante con chats falla | HZ-24, HZ-65, HZ-71, HZ-74, HZ-80 |
-| **Experiencias e insignias** | Estadías creadas al seleccionar o al abrir `/perfil`, acreditación por la empresa, insignias y tarjeta de logro; menú "Acreditaciones" (empresa). ~4,000 líneas | Correos en cola | `ExperienciaEstudiante` también es la "Trayectoria laboral" del CV, la copia al postular y la importación con IA: el modelo no se puede quitar | HZ-59, HZ-61, HZ-79. Se elimina la creación y la acreditación automática de experiencias (DEC-065) |
+| **Experiencias e insignias** | Estadías creadas al seleccionar o al abrir `/perfil`, acreditación por la empresa, insignias y tarjeta de logro; menú "Acreditaciones" (empresa). ~4,000 líneas | Ninguno: desde KAN-43 sus avisos van solo a la campana (PM, 2026-11-22) | `ExperienciaEstudiante` también es la "Trayectoria laboral" del CV, la copia al postular y la importación con IA: el modelo no se puede quitar | HZ-59, HZ-61, HZ-79. Se elimina la creación y la acreditación automática de experiencias (DEC-065) |
 | **Recomendaciones de vacantes** | Widget de vacantes afines en `/inicio` del estudiante. ~300 líneas | Ninguno | Solo lee | Muestra vacantes de empresas no aprobadas (HZ-29, HZ-50) |
 
 ## 3. Reglas
@@ -93,6 +93,9 @@ Código: ✅ Cumple
   no consulta ni muestra testimonios, el estudiante no ve «Evaluar Empresa», sus acciones responden «Esta función no
   está disponible.» sin consultar la base y no se pueden reportar. La moderación del admin de lo ya reportado sigue
   igual (KAN-39).
+- Resumen diario de postulaciones (`INTERRUPTOR_RESUMEN_POSTULACIONES`, KAN-43, DEC-053): no es una función extra,
+  pero usa el mismo mecanismo y viene encendido. Apagado, la tarea diaria no manda el resumen a las empresas; su
+  campana las sigue contando (PM, 2026-11-22).
 Evidencia: `src/lib/interruptores.ts`, `src/app/(dashboard)/configuracion/page.tsx`,
 `src/app/(dashboard)/reloj/page.tsx`, `src/actions/smartwatch.ts`, `src/app/api/smartwatch/*`,
 `src/app/api/perfil/importar-ia/route.ts`; testimonios: `src/actions/empresas/testimonios.ts`,

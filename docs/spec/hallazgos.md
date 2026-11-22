@@ -88,8 +88,8 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-69 | ⚪ Bajo | 2 | GEN | Controles de comunidad que no hacen lo que dicen | DEC-049 · DEC-058 (se define después) | — |
 | HZ-70 | 🟠 Alto | 2 | NOT | Cada mensaje de chat manda un correo, sin límite | P-GEN-05 (chat por definir) · DEC-066 (ZeptoMail) | — |
 | HZ-71 | 🟠 Alto | 0 | NOT | Los correos insertan textos de usuarios sin escapar HTML | — | KAN-29 |
-| HZ-72 | 🟡 Medio | 3-4 | NOT | La empresa y el admin no tienen campana | ✅ DEC-053, DEC-055 | KAN-43 |
-| HZ-73 | ⚪ Bajo | 3-4 | NOT | Interruptor de alertas activado por defecto que no hace nada | ✅ DEC-057 | KAN-43 |
+| HZ-72 | 🟡 Medio | 3-4 | NOT | La empresa y el admin no tienen campana | ✅ DEC-053, DEC-055 | KAN-43 ✅ |
+| HZ-73 | ⚪ Bajo | 3-4 | NOT | Interruptor de alertas activado por defecto que no hace nada | ✅ DEC-057 | KAN-43 ✅ (el aviso de privacidad, con Vinculación) |
 | HZ-74 | 🟠 Alto | 0 | GEN | El chat entrega el documento compartido aunque el permiso esté revocado | DEC-058 (se define después) | — |
 | HZ-75 | 🟠 Alto | 0 | GEN | El perfil público publica matrícula y CV contra lo que promete | ✅ DEC-059 | KAN-39 ✅ |
 | HZ-76 | 🟡 Medio | 0 | GEN | El enlace del perfil público se podría falsificar | — | KAN-39 ✅ |
@@ -128,6 +128,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-109 | ⚪ Bajo | 2 | GEN | El interruptor de comunidad de la app borra la presentación y las propuestas | — (comunidad, DEC-058) | — |
 | HZ-110 | ⚪ Bajo | 0 | POS | El vencimiento de reservas de plaza quedó sin uso | ✅ DEC-024 (sin plazas) | — |
 | HZ-111 | ⚪ Bajo | 0 | CTA | El script del primer superadmin guarda el correo sin normalizar | — | KAN-47 ✅ |
+| HZ-112 | 🟡 Medio | 0 | VAC/NOT | El enlace «Revisar candidatos» del recordatorio no abre la vacante | — | KAN-43 ✅ |
 
 ---
 
@@ -1297,6 +1298,9 @@ cuando el PM lo pida (DEC-077).
   (plaza confirmada o declinada, recordatorio de acreditación, consultas de soporte, postulación nueva)
   se guardan y nadie los ve.
 - **Decisión:** DEC-053 (empresa) y DEC-055 (admin): ambos tienen campana.
+- **Resuelto (2026-11-22, KAN-43):** la empresa y el admin tienen campana en celular y en computadora, con su página
+  «Ver todas» (`/empresa/notificaciones`, `/admin/notificaciones`); una empresa o un admin que abre `/notificaciones`
+  va a su panel.
 
 ### HZ-73 · Interruptor de alertas activado por defecto que no hace nada
 - **Severidad:** ⚪ Bajo · **Verificado en código**
@@ -1306,6 +1310,8 @@ cuando el PM lo pida (DEC-077).
   (`src/lib/empleos/matchingNotificaciones.ts:68-150`), que nadie llama y cuyo enlace `/vacantes/{id}`
   no existe. El aviso de privacidad promete esas alertas (`aviso-de-privacidad/page.tsx:160`).
 - **Decisión:** DEC-057: se quitan los interruptores y, con Vinculación, la promesa del aviso.
+- **Resuelto en parte (2026-11-22, KAN-43):** el registro ya no muestra los interruptores ni guarda la preferencia. La
+  promesa del aviso de privacidad sigue, hasta revisarla con Vinculación (DEC-076).
 
 ### HZ-77 · CV con IA sin límite de uso, sin control de rol y con borrado de datos del perfil
 - **Severidad:** 🟠 Alto · **Verificado en código**
@@ -1429,3 +1435,15 @@ cuando el PM lo pida (DEC-077).
   normaliza el correo a minúsculas (`normalizarCorreo`) y lo busca exacto.
 - **Impacto:** si `ADMIN_EMAIL` lleva mayúsculas, el primer superadmin no puede entrar.
 - **Resuelto (2026-11-22, KAN-47):** el script guarda `ADMIN_EMAIL` sin espacios y en minúsculas, como lo busca el login.
+
+### HZ-112 · El enlace «Revisar candidatos» del recordatorio no abre la vacante
+- **Severidad:** 🟡 Medio · **Verificado** (KAN-43, con una prueba que codifica y decodifica el id)
+- **Evidencia:** el recordatorio de candidatos sin respuesta (`src/lib/tareaDiaria/candidatosSinRespuesta.ts`) armaba
+  `/empresa/candidatos/<id>` con `encodeId` de `@/lib/hash`, pero esa página lee el id con `decodeId` de
+  `@/lib/utils/hash` (sqids), que devuelve `null` para el otro formato. Lo mismo pasaba con el enlace que
+  `vacanteEliminacion.ts` busca en los avisos de una vacante antes de dejarla eliminar.
+- **Impacto:** el botón del correo de los días 15 y 27 no llevaba a los candidatos, y un aviso con el enlace correcto no
+  frenaba la eliminación de su vacante.
+- **Resuelto (2026-11-22, KAN-43):** `rutaCandidatosVacante` (`src/lib/vacanteUrls.ts`) arma ese enlace con el
+  codificador que usa la página, y lo usan el recordatorio, su aviso en la campana, las postulaciones sin abrir y
+  `vacanteEliminacion.ts`.
