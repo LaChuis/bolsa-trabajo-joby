@@ -85,7 +85,7 @@ Qué puede controlar Vinculación desde el panel de administración y qué le fa
 |---|---|---|
 | Buscar y ver estudiantes | ✅ Sección Estudiantes (KAN-45). Desde KAN-47 el admin ya no abre el expediente ni el CV de una postulación escribiendo su dirección (PM, 2026-11-22) | DEC-045 |
 | Corregir matrícula | ✅ Desde la ficha del estudiante, con motivo y registro en la bitácora (KAN-35, RN-CTA-20) | DEC-045 |
-| Desactivar o reactivar cuentas | ❌ Nada escribe `User.activo` | DEC-045 (DEC-011) |
+| Desactivar o reactivar cuentas | ✅ Desde la ficha del estudiante y de la empresa (KAN-45); desde KAN-47, en la bitácora | DEC-045 (DEC-011) |
 | Cambiar correo o nombre comercial de una empresa | ✅ KAN-38: desde la ficha, con motivo; queda en «Historial de la cuenta» | DEC-045 (DEC-018) |
 | Ver todas las vacantes o retirar una | ✅ `/admin/vacantes` y la ficha de la empresa, con «Retirar» (KAN-46) | DEC-046 |
 | Ver o cerrar postulaciones | ❌ (desde KAN-47, tampoco su expediente ni su CV) | No se necesita (DEC-045) |
@@ -134,6 +134,8 @@ Desde KAN-47 todo queda en la bitácora (`BitacoraAdmin`, RN-ADM-07), con el nom
 | Retirar una vacante | Bitácora (KAN-46) |
 | Crear, desactivar y reactivar admins | Bitácora |
 | Moderación | Bitácora y el detalle en `ReporteEvento` |
+| Un admin retira la publicación de una empresa o borra una publicación de grupo de otra persona | Bitácora |
+| El superadmin cambia su nombre en «Mis Datos de Administrador» | Bitácora, con el nombre anterior y el nuevo |
 | Lo automático: vencer una vacante, cerrarla a los 30 días de una suspensión, borrar una cuenta con la baja programada, borrar una CSF que no se envió | Bitácora, como «Sistema» |
 | Cambios de una postulación | `PostulacionEvento`; los cierres automáticos, como SISTEMA (antes, ADMIN sin id) |
 
@@ -177,9 +179,10 @@ Decisión: 🟢 Aprobada (DEC-048; ratifica D-09) · Código: ✅ Cumple (KAN-47
 - **Cómo quedó (KAN-47):**
   - el admin nuevo nace pendiente, con una contraseña al azar que nadie conoce, y no entra hasta crear la suya;
   - el enlace dura 24 horas y sirve una vez; mientras no la cree, el superadmin ve «Sin crear su contraseña» y puede
-    reenviarlo, con 2 minutos entre envíos (PM, 2026-11-22). También sirve «¿Olvidaste tu contraseña?»;
+    reenviarlo (PM, 2026-11-22), sin espera entre envíos. También sirve «¿Olvidaste tu contraseña?», que está en el
+    acceso de administradores;
   - crear la contraseña verifica su correo y activa la cuenta (`restablecerConEnlace`, web y app); después lo manda
-    al acceso de administradores;
+    al acceso de administradores. Un admin pendiente no entra ni por la web ni por la app;
   - desactivar pide motivo, sube `sesionVersion` (sus sesiones dejan de servir) y borra el enlace que no usó;
   - un superadmin no se desactiva a sí mismo, y dos que se desactivan uno al otro a la vez se forman: solo uno lo
     logra;

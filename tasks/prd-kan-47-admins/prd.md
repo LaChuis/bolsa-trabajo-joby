@@ -111,6 +111,12 @@ Fuente: ticket KAN-47 (ticket 22 de `docs/spec/tickets.md`).
 5. **Fecha de envío** (`Empresa.solicitudEnviadaAt`): en el panel de la empresa y en la pestaña «Pendientes».
 6. **Lista de empresas:** pestañas validadas, «Sin enviar», paginación y la tarjeta del Dashboard.
 
+## Preguntas para el PM (revisión)
+
+1. Si el superadmin escribe mal el nombre de un admin al crearlo, nadie lo puede corregir desde el panel (ni el
+   teléfono). ¿El superadmin edita los datos de los demás admins, o se pide el teléfono al crearlo?
+2. ¿Al admin desactivado o reactivado le llega un correo, como a estudiantes y empresas?
+
 ## Out of scope
 
 - Una pantalla general de la bitácora (PM, 2026-11-22: no hace falta por ahora).

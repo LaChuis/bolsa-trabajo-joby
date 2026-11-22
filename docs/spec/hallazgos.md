@@ -1101,12 +1101,14 @@ cuando el PM lo pida (DEC-077).
 - **Resuelto (2026-11-22, KAN-47):**
   - toda acción de un admin queda en `BitacoraAdmin` con quién, cuándo, motivo y estados: aprobar, rechazar, pedir
     correcciones, suspender y reactivar empresas, desactivar y reactivar cuentas, crear, desactivar y reactivar
-    admins, y resolver reportes (`registrarEnBitacora`, `src/lib/cuentas/bitacora.ts`);
+    admins, resolver reportes, quitar de la comunidad una publicación ajena y el cambio de nombre del superadmin
+    (`registrarEnBitacora`, `src/lib/cuentas/bitacora.ts`);
   - el envío de la solicitud queda como de la empresa, con su fecha (`Empresa.solicitudEnviadaAt`);
   - lo automático (vencer una vacante, cerrarla a los 30 días de una suspensión, borrar una cuenta con la baja
     programada) queda como «Sistema»; en el historial de una postulación, los cierres automáticos ya son SISTEMA y no
     ADMIN sin id;
-  - la bitácora y los mensajes guardan el nombre del admin en la fecha, y la ficha solo manda ese nombre al navegador;
+  - la bitácora y los mensajes guardan el nombre del admin en la fecha, y la ficha y la moderación solo mandan ese
+    nombre al navegador;
   - la bitácora no depende de la empresa: si se borra su cuenta, lo registrado se conserva. El historial de mensajes
     (`HistorialComunicacion`) sigue borrándose con ella; lo que importa queda en la bitácora.
   - Las acciones de una empresa se ven en el «Historial de la cuenta» de su ficha; no hay pantalla de toda la

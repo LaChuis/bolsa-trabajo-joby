@@ -23,7 +23,8 @@ La migración va entre `BEGIN` y `COMMIT` y se aplica en el 28. No borra datos.
 - Objetivos nuevos:
   - `ADMIN` → `Admin.id`;
   - `REPORTE` → `Reporte.id`;
-  - `CUENTA` → `User.id`, cuando la cuenta ya no existe.
+  - `PUBLICACION` → `Publicacion.id`; `PUBLICACION_GRUPO` → `PublicacionGrupoCarrera.id`;
+  - `CUENTA` → `User.id`, cuando la cuenta ya no existe y no era de un estudiante.
 - Acciones nuevas:
 
 | Acción | Dónde | Actor y objetivo |
@@ -36,7 +37,9 @@ La migración va entre `BEGIN` y `COMMIT` y se aplica en el 28. No borra datos.
 | `REPORTE_RESUELTO` | `resolverReporteAction`; antes y después, el estatus del reporte; el detalle sigue en `ReporteEvento` | ADMIN · REPORTE |
 | `VACANTE_VENCIDA` | `vacantesVencidas.ts` y `sincronizarVacantesVencidas` | SISTEMA · VACANTE |
 | `VACANTE_CERRADA_POR_SUSPENSION` | `suspensionesVencidas.ts` | SISTEMA · VACANTE |
-| `CUENTA_BORRADA` | `cuentasProgramadas.ts` (la baja de 15 días); sin datos personales | SISTEMA · CUENTA |
+| `CUENTA_BORRADA` | `cuentasProgramadas.ts` (la baja de 15 días); sin datos personales | SISTEMA · ESTUDIANTE (CUENTA si no era de un estudiante) |
+| `ADMIN_DATOS_CAMBIADOS` | `completarPerfilAdmin`, cuando el superadmin cambia su nombre (revisión) | ADMIN · ADMIN |
+| `PUBLICACION_RETIRADA`, `PUBLICACION_GRUPO_ELIMINADA` | Lo que un admin quita de la comunidad fuera de la bandeja de moderación (revisión) | ADMIN · PUBLICACION o PUBLICACION_GRUPO |
 
 - `PostulacionEvento` con `actorRol: SISTEMA`:
   - el cierre a los 30 días sin respuesta (`candidatosSinRespuesta.ts`);
@@ -60,12 +63,13 @@ La migración va entre `BEGIN` y `COMMIT` y se aplica en el 28. No borra datos.
 - **Enlace:**
   - `PasswordResetToken` con vigencia de 24 horas (`VIGENCIA_ENLACE_ADMIN_HORAS`) y un solo uso;
   - la pantalla es la de recuperar la contraseña;
-  - «Reenviar enlace» solo sirve si sigue pendiente.
+  - «Reenviar enlace» solo sirve si sigue pendiente, y no tiene espera entre envíos (revisión).
 - **Crear la contraseña** (`src/lib/auth/restablecerContrasena.ts`):
   - la web (`resetPasswordAction`) y la app (`/api/v1/auth/reset-password`) usan la misma función;
   - si la cuenta es de un admin pendiente, queda ACTIVA con `verifiedAt`;
   - devuelve el rol, y la pantalla manda al admin a `/admin/login`.
-- **Login:** un admin pendiente no entra: «Primero crea tu contraseña con el enlace que te enviamos por correo.»
+- **Login:** un admin pendiente no entra, ni por la web ni por la app: «Primero crea tu contraseña con el enlace que te
+  enviamos por correo.» `/admin/login` tiene «¿Olvidaste tu contraseña?».
 - **Desactivar** (`admin.configuracion.admin.editar`):
   - motivo obligatorio, de hasta 500 caracteres;
   - bloquea las filas de superadmins (`FOR UPDATE`) para que dos superadmins no se desactiven a la vez;
