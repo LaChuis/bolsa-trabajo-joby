@@ -55,6 +55,7 @@ type TxPrueba = {
     historialComunicacion: { create: (args: Prisma.HistorialComunicacionCreateArgs) => Promise<void> };
     bitacoraAdmin: { create: (args: Prisma.BitacoraAdminCreateArgs) => Promise<void> };
     perfilComunidad: { upsert: (args: Prisma.PerfilComunidadUpsertArgs) => Promise<void> };
+    admin: { findUnique: (args: Prisma.AdminFindUniqueArgs) => Promise<{ nombre: string; apellidoPaterno: string } | null> };
 };
 
 const mocks = vi.hoisted(() => ({
@@ -90,6 +91,7 @@ const mocks = vi.hoisted(() => ({
     documento: vi.fn<TxPrueba["documentoVerificacionEmpresa"]["findUnique"]>(),
     documentos: vi.fn<TxPrueba["documentoVerificacionEmpresa"]["updateMany"]>(),
     historial: vi.fn<TxPrueba["historialComunicacion"]["create"]>(),
+    bitacora: vi.fn<TxPrueba["bitacoraAdmin"]["create"]>(),
     email: vi.fn<typeof sendEmail>(),
     revalidar: vi.fn<typeof revalidatePath>(),
     responder: vi.fn<(tx: unknown, vacante: unknown, ahora: Date) => Promise<number>>(),
@@ -132,8 +134,10 @@ vi.mock("@/lib/postulaciones/transaccion", async (importOriginal) => {
         documentoVerificacionEmpresa: { findUnique: mocks.documento, updateMany: mocks.documentos },
         historialComunicacion: { create: mocks.historial },
         // RN-EMP-12 (KAN-38): la revisión de la CSF queda en la bitácora
-        bitacoraAdmin: { create: async () => {} },
+        bitacoraAdmin: { create: mocks.bitacora },
         perfilComunidad: { upsert: async () => {} },
+        // KAN-47: el nombre del admin para la bitácora y el historial
+        admin: { findUnique: async () => ({ nombre: "Rosa", apellidoPaterno: "Díaz" }) },
     };
     return { ...original, bloquearCuentaActor: mocks.actor,
         ejecutarTransaccionSeleccion: async <T>(callback: (tx: TxPrueba) => Promise<T>) => {
@@ -729,5 +733,11 @@ describe("Phase2 vencimiento lazy", () => {
             fecha_limite: { lt: new Date("2026-11-11T00:00:00.000Z") } });
         const filtro = mocks.vacantes.mock.calls[0][0].where?.fecha_limite;
         expect(filtro).toEqual({ lt: new Date("2026-11-11T00:00:00.000Z") });
+        // RN-ADM-07 (DEC-050, KAN-47): también este vencimiento queda en la bitácora como «Sistema»
+        expect(mocks.bitacora).toHaveBeenCalledExactlyOnceWith({ data: {
+            actorTipo: "SISTEMA", adminId: null, actorNombre: null, accion: "VACANTE_VENCIDA", objetivoTipo: "VACANTE",
+            objetivoId: 5, motivo: null, antes: { estatus: "PAUSADA" }, despues: { estatus: "VENCIDA" },
+        } });
+        vi.useRealTimers();
     });
 });

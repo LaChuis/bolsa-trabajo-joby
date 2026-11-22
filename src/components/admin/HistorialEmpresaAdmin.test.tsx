@@ -22,6 +22,6 @@ describe("HistorialEmpresaAdmin (RN-EMP-12, RN-EMP-16)", () => {
 
     it("sin registros lo dice", async () => {
         mocks.historial.mockResolvedValue([]);
-        expect(renderToStaticMarkup(await HistorialEmpresaAdmin({ empresaId: 19 }))).toContain("Todavía no hay cambios");
+        expect(renderToStaticMarkup(await HistorialEmpresaAdmin({ empresaId: 19 }))).toContain("Todavía no hay movimientos");
     });
 });

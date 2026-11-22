@@ -54,8 +54,8 @@ describe("constanciasSinEnviar (RN-EMP-12, DEC-021)", () => {
         expect(mocks.tx.empresa.update).toHaveBeenCalledWith({ where: { id: 19 }, data: { updatedAt: expect.any(Date) } });
         expect(mocks.tx.bitacoraAdmin.create).toHaveBeenCalledWith({
             data: {
-                actorTipo: "SISTEMA", adminId: null, accion: "CSF_BORRADA_SIN_ENVIAR", objetivoTipo: "EMPRESA", objetivoId: 19,
-                antes: { subidaAt: subida.toISOString() },
+                actorTipo: "SISTEMA", adminId: null, actorNombre: null, accion: "CSF_BORRADA_SIN_ENVIAR", objetivoTipo: "EMPRESA",
+                objetivoId: 19, motivo: null, antes: { subidaAt: subida.toISOString() },
             },
         });
     });

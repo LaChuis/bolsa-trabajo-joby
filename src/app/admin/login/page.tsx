@@ -68,7 +68,13 @@ export default function AdminLoginPage() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="password" className="text-gray-700">Clave de Seguridad</Label>
+              <div className="flex items-center justify-between gap-2">
+                <Label htmlFor="password" className="text-gray-700">Clave de Seguridad</Label>
+                {/* RN-ADM-02 (KAN-47): el correo del admin nuevo remite aquí si su enlace venció */}
+                <Link href="/recuperar-contrasena" className="text-xs font-medium text-emerald-700 hover:underline">
+                  ¿Olvidaste tu contraseña?
+                </Link>
+              </div>
               <Input
                 id="password"
                 name="password"

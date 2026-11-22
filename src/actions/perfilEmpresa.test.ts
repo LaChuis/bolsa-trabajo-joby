@@ -14,6 +14,7 @@ type ConstanciaParaEnvio = Pick<DocumentoVerificacionEmpresa, "archivoSubidoAt" 
 type TransaccionPerfil = {
     empresa: { updateMany: ActualizarEmpresa };
     documentoVerificacionEmpresa: { updateMany: ActualizarDocumentos; upsert: GuardarDocumento };
+    bitacoraAdmin: { create: (args: Prisma.BitacoraAdminCreateArgs) => Promise<unknown> };
 };
 
 const mocks = vi.hoisted(() => ({
@@ -26,6 +27,7 @@ const mocks = vi.hoisted(() => ({
     guardarDocumento: vi.fn<GuardarDocumento>(),
     findDocumento: vi.fn<(args: Prisma.DocumentoVerificacionEmpresaFindUniqueArgs) => Promise<ConstanciaParaEnvio | null>>(),
     transaccion: vi.fn<(callback: (tx: TransaccionPerfil) => Promise<boolean>) => Promise<boolean>>(),
+    bitacora: vi.fn<(args: Prisma.BitacoraAdminCreateArgs) => Promise<unknown>>(),
     validarImagen: vi.fn<typeof validarImagenSegura>(),
     validarPdf: vi.fn<typeof validarPdfSeguro>(),
     guardarArchivo: vi.fn<typeof guardarArchivo>(),
@@ -102,7 +104,7 @@ function empresaFixture(estatus: EstatusEmpresa = "SIN_ENVIAR"): Empresa {
         contactoAutorizadoAt: FECHA,
         fotos_empresa: [FOTO_PROPIA],
         estatus_verificacion: estatus,
-        motivo_rechazo: null, primeraAprobacionAt: null, estatusAntesDeSuspension: null, suspendidaAt: null,
+        motivo_rechazo: null, primeraAprobacionAt: null, estatusAntesDeSuspension: null, suspendidaAt: null, solicitudEnviadaAt: null,
         createdAt: FECHA,
         updatedAt: FECHA,
     };
@@ -243,6 +245,7 @@ beforeEach(() => {
     mocks.transaccion.mockImplementation(async (callback) => callback({
         empresa: { updateMany: mocks.actualizarEmpresaEnTx },
         documentoVerificacionEmpresa: { updateMany: mocks.invalidarDocumentos, upsert: mocks.guardarDocumento },
+        bitacoraAdmin: { create: mocks.bitacora },
     }));
     mocks.validarImagen.mockResolvedValue({ valido: true, buffer: Buffer.from("imagen"), mimeType: "image/png" });
     mocks.validarPdf.mockResolvedValue({ valido: true, buffer: Buffer.from("%PDF-") });
@@ -710,10 +713,16 @@ describe("enviarSolicitudVerificacion", () => {
         }
 
         expect(resultado).toEqual({ success: true });
-        expect(mocks.actualizarEmpresa).toHaveBeenCalledExactlyOnceWith({
+        // RN-ADM-10 (DEC-051): guarda la fecha del envío o reenvío
+        expect(mocks.actualizarEmpresaEnTx).toHaveBeenCalledExactlyOnceWith({
             where: { id: 19, usuarioId: 7, estatus_verificacion: estado, updatedAt: FECHA },
-            data: { estatus_verificacion: "PENDIENTE", motivo_rechazo: null },
+            data: { estatus_verificacion: "PENDIENTE", motivo_rechazo: null, solicitudEnviadaAt: expect.any(Date) },
         });
+        // RN-ADM-07 (DEC-050): el envío queda en la bitácora, hecho por la empresa
+        expect(mocks.bitacora).toHaveBeenCalledExactlyOnceWith({ data: {
+            actorTipo: "EMPRESA", adminId: null, actorNombre: null, accion: "SOLICITUD_ENVIADA", objetivoTipo: "EMPRESA",
+            objetivoId: 19, motivo: null, antes: { estatus: estado }, despues: { estatus: "PENDIENTE" },
+        } });
         expectVistasPerfilActualizadas();
     });
 

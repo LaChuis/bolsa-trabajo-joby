@@ -172,7 +172,7 @@ estado: el registro deja de existir.
 
 Junto a la columna se guardan la fecha del último cambio (`estadoCuentaAt`) y, si lo hizo la escuela,
 el motivo y el admin (`estadoCuentaMotivo`, `estadoCuentaPorId`). El historial completo de cambios
-administrativos queda en la bitácora (RN-ADM-07, KAN-47). `verifiedAt`, `deletedAt` y
+administrativos queda en la bitácora (RN-ADM-07): desde KAN-47, desactivar y reactivar también. `verifiedAt`, `deletedAt` y
 `scheduledDeletionAt` quedan como fechas; el estado se lee solo de `estadoCuenta`. La migración
 `20261105001024_kan45_estado_cuenta` pasó las cuentas existentes y quitó `activo`. Si la escuela desactiva una cuenta que estaba en `BAJA_SOLICITADA`, la desactivación
 manda: el borrado del día 15 se cancela y la escuela decide después (DEC-011).
@@ -199,7 +199,7 @@ Evidencia: `correoSchema` en `src/lib/registro/esquemas.ts`, `verificarCorreoDis
 - `src/app/registro/page.test.tsx`
 
 ### RN-CTA-03 · Toda cuenta debe verificar su correo antes de usar la plataforma
-Decisión: 🟢 Aprobada (DEC-073) · Código: ✅ Cumple (login redirige a verificar; las cuentas admin no verifican su correo hasta RN-ADM-02, DEC-048)
+Decisión: 🟢 Aprobada (DEC-073) · Código: ✅ Cumple (login redirige a verificar; desde KAN-47, un admin verifica su correo al crear su contraseña con el enlace que le manda el superadmin, RN-ADM-02, DEC-048; el primer superadmin, el del script, nace verificado)
 
 ### RN-CTA-04 · El código de verificación vence a los 15 minutos y admite 5 intentos fallidos
 Decisión: 🟢 Aprobada (DEC-007, DEC-078) · Código: ✅ Cumple (KAN-52)

@@ -7,6 +7,8 @@ const { tx, transaction } = vi.hoisted(() => {
         reporteEvento: { create: vi.fn() },
         publicacion: { update: vi.fn() },
         comentarioPublicacion: { update: vi.fn() },
+        bitacoraAdmin: { create: vi.fn() },
+        admin: { findUnique: vi.fn(async () => ({ nombre: "Rosa", apellidoPaterno: "Díaz" })) },
     };
     return {
         tx,
@@ -87,6 +89,14 @@ describe.each(acciones)("$nombre", ({ ejecutar }) => {
     });
 });
 
+describe("obtenerReportesAdminAction", () => {
+    it("HZ-36 (KAN-47) de quien resolvió solo llega su nombre, no su teléfono ni su registro", async () => {
+        await obtenerReportesAdminAction();
+        const consulta = vi.mocked(prisma.reporte.findMany).mock.calls[0][0] as { include: { eventos: { include: unknown } } };
+        expect(consulta.include.eventos.include).toEqual({ admin: { select: { nombre: true, apellidoPaterno: true } } });
+    });
+});
+
 describe("resolverReporteAction", () => {
     it("registra el admin capturado en la bitacora transaccional", async () => {
         expect(await resolverReporteAction({ reporteId: 13, accion: "DESCARTE", motivo: "Caso verificado" })).toMatchObject({ success: true });
@@ -96,5 +106,13 @@ describe("resolverReporteAction", () => {
                 estadoAnterior: "PENDIENTE", estadoNuevo: "DESCARTADO", motivoResolucion: "Caso verificado",
             },
         });
+    });
+
+    it("RN-ADM-07 la resolución también queda en la bitácora de la escuela (DEC-050)", async () => {
+        await resolverReporteAction({ reporteId: 13, accion: "DESCARTE", motivo: "Caso verificado" });
+        expect(tx.bitacoraAdmin.create).toHaveBeenCalledExactlyOnceWith({ data: {
+            actorTipo: "ADMIN", adminId: admin.id, actorNombre: "Rosa Díaz", accion: "REPORTE_RESUELTO", objetivoTipo: "REPORTE",
+            objetivoId: 13, motivo: "Caso verificado", antes: { estatus: "PENDIENTE" }, despues: { estatus: "DESCARTADO", medida: "DESCARTE" },
+        } });
     });
 });

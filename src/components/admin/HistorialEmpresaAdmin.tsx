@@ -2,8 +2,8 @@ import { historialEmpresa } from "@/lib/empresas/historialEmpresa"
 import { formatearInstante } from "@/lib/fechasChetumal"
 
 /**
- * RN-EMP-12, RN-EMP-16 (DEC-021, DEC-050): el historial de la cuenta en la ficha de la empresa. Cambios de correo y
- * de nombre comercial, y revisiones, descargas y borrados de la constancia fiscal, con quién y cuándo.
+ * RN-EMP-12, RN-EMP-16, RN-ADM-07 (DEC-021, DEC-050): el historial de la cuenta en la ficha de la empresa. Su solicitud,
+ * los cambios de estado y de su cuenta, de correo y de nombre comercial, y la constancia fiscal, con quién y cuándo.
  */
 export default async function HistorialEmpresaAdmin({ empresaId }: { empresaId: number }) {
     const registros = await historialEmpresa(empresaId)
@@ -13,7 +13,7 @@ export default async function HistorialEmpresaAdmin({ empresaId }: { empresaId: 
             <h2 id="historial-empresa" className="mb-4 text-xl font-bold text-gray-900">Historial de la cuenta</h2>
             {registros.length === 0 ? (
                 <p className="rounded-2xl border border-dashed border-gray-200 bg-white p-6 text-sm text-gray-500">
-                    Todavía no hay cambios de correo, de nombre comercial ni movimientos de la constancia fiscal.
+                    Todavía no hay movimientos en la cuenta de esta empresa.
                 </p>
             ) : (
                 <ol className="divide-y divide-gray-100 rounded-2xl border border-gray-200 bg-white">

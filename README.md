@@ -109,7 +109,8 @@ necesita `ADMIN_PASSWORD` y `SEED_EMPRESAS_PASSWORD` en tu `.env`, y sin ellas s
 
 Para crear el primer superadmin en una base sin datos de prueba (por ejemplo, producción), usa
 `npx tsx --env-file=.env src/scripts/seed-admin.ts` con `ADMIN_EMAIL` y `ADMIN_PASSWORD` definidas.
-La contraseña nunca se muestra en pantalla.
+La contraseña nunca se muestra en pantalla. Los demás admins los crea ese superadmin desde «Personal y Config»: a cada uno le llega
+un enlace para crear su contraseña, que vence en 24 horas (KAN-47).
 
 Si tu base local se creó antes con `db push` o no coincide con las migraciones, `migrate dev` te pedirá
 reiniciarla. Para hacerlo directo (borra los datos de tu base local y vuelve a llenarla):

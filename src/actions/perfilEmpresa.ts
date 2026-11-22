@@ -10,6 +10,8 @@ import { calcularProgresoEmpresa } from "@/lib/perfilEmpresa";
 import { empresaEditaPerfilPublico, empresaEditable, esTransicionValida, exigePerfilPublicoCompleto } from "@/lib/transicionesEmpresa";
 import { encodeId } from "@/lib/hash";
 import { z } from "zod";
+import { ACTOR_EMPRESA, OBJETIVO_EMPRESA, registrarEnBitacora } from "@/lib/cuentas/bitacora";
+import { ACCION_SOLICITUD_ENVIADA } from "@/lib/empresas/accionesBitacora";
 
 const ERROR_EMPRESA_NO_EDITABLE = "No puedes editar el perfil en el estado actual de la empresa.";
 const ERROR_CONFLICTO_EMPRESA = "El perfil o el estado de tu empresa cambió. Recarga la página e intenta de nuevo.";
@@ -547,14 +549,24 @@ export async function enviarSolicitudVerificacion() {
             return { error: `Tu perfil está al ${progreso}%. Complétalo al 100% para poder enviar la solicitud.` };
         }
 
-        const actualizacion = await prisma.empresa.updateMany({
-            where: condicionEmpresaActual(empresa, usuario.id),
-            data: {
-                estatus_verificacion: "PENDIENTE",
-                motivo_rechazo: null, // Limpiar el motivo de rechazo anterior si existía
-            }
+        // RN-ADM-10 (DEC-051): la fecha del envío o reenvío; RN-ADM-07 (DEC-050): el envío queda en la bitácora
+        const enviada = await prisma.$transaction(async (tx) => {
+            const actualizacion = await tx.empresa.updateMany({
+                where: condicionEmpresaActual(empresa, usuario.id),
+                data: {
+                    estatus_verificacion: "PENDIENTE",
+                    motivo_rechazo: null, // Limpiar el motivo de rechazo anterior si existía
+                    solicitudEnviadaAt: new Date(),
+                }
+            });
+            if (actualizacion.count !== 1) return false;
+            await registrarEnBitacora(tx, {
+                actor: { tipo: ACTOR_EMPRESA }, accion: ACCION_SOLICITUD_ENVIADA, objetivoTipo: OBJETIVO_EMPRESA,
+                objetivoId: empresa.id, antes: { estatus: empresa.estatus_verificacion }, despues: { estatus: "PENDIENTE" },
+            });
+            return true;
         });
-        if (actualizacion.count !== 1) return { error: ERROR_CONFLICTO_EMPRESA };
+        if (!enviada) return { error: ERROR_CONFLICTO_EMPRESA };
 
         revalidarPerfilEmpresa(empresa.id);
         return { success: true };

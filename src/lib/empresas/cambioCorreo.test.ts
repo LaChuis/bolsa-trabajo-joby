@@ -27,6 +27,7 @@ const tx = {
     outboxEvento: { updateMany: mocks.outboxRedirigir, create: mocks.outboxCrear },
     passwordResetToken: { deleteMany: mocks.tokenBorrar },
     bitacoraAdmin: { create: mocks.bitacora },
+    admin: { findUnique: async () => ({ nombre: "Rosa", apellidoPaterno: "Díaz" }) },
 } as unknown as Prisma.TransactionClient;
 
 vi.mock("@/lib/prisma", () => ({
@@ -323,7 +324,7 @@ describe("confirmarCambioCorreo (RN-EMP-16, DEC-018)", () => {
         expect(mocks.pendienteBorrar).toHaveBeenCalledWith({ where: { usuarioId: 7 } });
         expect(mocks.bitacora).toHaveBeenCalledWith({
             data: {
-                actorTipo: "EMPRESA", adminId: null, accion: ACCION_CORREO_CAMBIADO, objetivoTipo: "EMPRESA", objetivoId: 19, motivo: null,
+                actorTipo: "EMPRESA", adminId: null, actorNombre: null, accion: ACCION_CORREO_CAMBIADO, objetivoTipo: "EMPRESA", objetivoId: 19, motivo: null,
                 antes: { correo: "anterior@empresa.test", contacto: { nombre: "Ana", apellidoPaterno: "Pérez", apellidoMaterno: null, cargo: "Reclutadora" } },
                 despues: { correo: "nuevo@empresa.test", contacto: { nombre: "Luis", apellidoPaterno: "Gómez", apellidoMaterno: null, cargo: "Gerente De Talento" } },
             },
@@ -403,7 +404,7 @@ describe("cambiarCorreoPorAdmin (RN-EMP-16, DEC-045)", () => {
         const actualizacion = mocks.usuarioUpdate.mock.calls[0][0];
         expect(actualizacion.data).toMatchObject({ correo: "rh@empresa.test", sesionVersion: 4 });
         expect(await bcrypt.compare(PASSWORD, actualizacion.data.password_hash)).toBe(false);
-        expect(mocks.bitacora.mock.calls[0][0].data).toMatchObject({ actorTipo: "ADMIN", adminId: 20, motivo: "El reclutador dejó la empresa" });
+        expect(mocks.bitacora.mock.calls[0][0].data).toMatchObject({ actorTipo: "ADMIN", adminId: 20, actorNombre: "Rosa Díaz", motivo: "El reclutador dejó la empresa" });
         expect(mocks.outboxCrear.mock.calls[0][0].data.mensaje).toContain("La escuela cambió el correo de acceso");
 
         expect(mocks.tokenUpsert).toHaveBeenCalledWith(expect.objectContaining({ where: { email: "rh@empresa.test" } }));

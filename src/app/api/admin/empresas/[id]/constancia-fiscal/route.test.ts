@@ -9,6 +9,7 @@ vi.mock("@/lib/prisma", () => ({
         user: { findUnique: mocks.usuario },
         documentoVerificacionEmpresa: { findUnique: mocks.documento },
         bitacoraAdmin: { create: mocks.bitacora },
+        admin: { findUnique: async () => ({ nombre: "Rosa", apellidoPaterno: "Díaz" }) },
     },
 }));
 
@@ -40,7 +41,10 @@ describe("descarga de la constancia fiscal (RN-EMP-12)", () => {
         expect(respuesta.status).toBe(200);
         expect(respuesta.headers.get("Content-Type")).toBe("application/pdf");
         expect(mocks.bitacora).toHaveBeenCalledExactlyOnceWith({
-            data: { actorTipo: "ADMIN", adminId: 20, accion: "CSF_DESCARGADA", objetivoTipo: "EMPRESA", objetivoId: 19 },
+            data: {
+                actorTipo: "ADMIN", adminId: 20, actorNombre: "Rosa Díaz", accion: "CSF_DESCARGADA", objetivoTipo: "EMPRESA",
+                objetivoId: 19, motivo: null,
+            },
         });
     });
 

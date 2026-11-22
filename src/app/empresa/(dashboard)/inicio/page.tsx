@@ -12,6 +12,7 @@ import { Suspense } from "react";
 import { calcularProgresoEmpresa, debeMostrarBarraProgreso, empresaAprobada } from "@/lib/perfilEmpresa";
 import { avisoSuspensionLevantadaVigente } from "@/lib/empresas/textosRevision";
 import { plazoSuspension } from "@/lib/empresas/permisosEmpresa";
+import { formatearInstante } from "@/lib/fechasChetumal";
 
 export default async function EmpresaInicioPage() {
     const usuario = await getUsuarioAutenticado({
@@ -166,6 +167,12 @@ export default async function EmpresaInicioPage() {
                     </div>
                     <div className="flex-1">
                         <h3 className="font-bold text-amber-900 text-lg">Solicitud en Revisión</h3>
+                        {/* RN-ADM-10 (DEC-051): desde cuándo espera; no se promete plazo. Texto provisional (fila 22) */}
+                        {empresa.solicitudEnviadaAt && (
+                            <p className="text-sm font-semibold text-amber-900 mt-1">
+                                Enviada el {formatearInstante(empresa.solicitudEnviadaAt, "larga")}
+                            </p>
+                        )}
                         <p className="text-sm text-amber-800/80 mt-1 leading-relaxed">
                             Tu solicitud de verificación fue enviada. El equipo de la UTCH está revisando tu información.
                             Te notificaremos cuando tu cuenta sea aprobada.

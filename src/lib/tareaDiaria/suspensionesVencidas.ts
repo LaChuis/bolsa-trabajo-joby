@@ -5,6 +5,7 @@ import { DIAS_CIERRE_SUSPENSION } from "@/lib/empresas/permisosEmpresa";
 import { CAUSA_EMPRESA_SUSPENDIDA, responderPendientesAlCerrar } from "@/lib/postulaciones/cierreVacante";
 import { bloquearVacante, ejecutarTransaccionSeleccion, ErrorProcesoSeleccion } from "@/lib/postulaciones/transaccion";
 import { recorrerPorLotes, type ContextoTrabajo, type ResultadoElemento } from "./lotes";
+import { ACCION_VACANTE_CERRADA_POR_SUSPENSION, ACTOR_SISTEMA, OBJETIVO_VACANTE, registrarEnBitacora } from "@/lib/cuentas/bitacora";
 
 /**
  * Instante antes del cual empezó una suspensión que ya cumplió sus 30 días hoy: suspendida el día D (en Chetumal),
@@ -43,6 +44,11 @@ async function cerrarVacanteDeSuspendida(vacanteId: number, hoy: FechaCalendario
             },
         });
         if (cambio.count !== 1) throw new ErrorProcesoSeleccion("La vacante cambió durante el cierre.");
+        // RN-ADM-07 (DEC-050): el cierre automático queda como «Sistema»
+        await registrarEnBitacora(tx, {
+            actor: { tipo: ACTOR_SISTEMA }, accion: ACCION_VACANTE_CERRADA_POR_SUSPENSION, objetivoTipo: OBJETIVO_VACANTE,
+            objetivoId: vacante.id, antes: { estatus: vacante.estatus }, despues: { estatus: EstatusVacante.CERRADA },
+        });
         await responderPendientesAlCerrar(tx, {
             id: vacante.id, titulo: vacante.titulo, causaConclusion: CAUSA_EMPRESA_SUSPENDIDA,
             empresa: { usuarioId: empresa.usuarioId, nombre_comercial: empresa.nombre_comercial },

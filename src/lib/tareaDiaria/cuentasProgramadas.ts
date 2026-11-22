@@ -5,7 +5,9 @@ import { bloquearCascadasCuenta, bloquearCuentaCascada, omitirOutboxCuenta } fro
 import { ErrorProcesoSeleccion, ejecutarTransaccionSeleccion } from "@/lib/postulaciones/transaccion";
 import { recorrerPorLotes, type ContextoTrabajo, type ResultadoElemento } from "./lotes";
 import { ESTUDIANTE_DADO_DE_BAJA } from "@/lib/cuentas/visibilidad";
-import { anonimizarBitacoraDeEstudiante } from "@/lib/cuentas/bitacora";
+import {
+    ACCION_CUENTA_BORRADA, ACTOR_SISTEMA, OBJETIVO_CUENTA, OBJETIVO_ESTUDIANTE, anonimizarBitacoraDeEstudiante, registrarEnBitacora,
+} from "@/lib/cuentas/bitacora";
 
 /** RN-CTA-19: el texto de una invitación de chat conservada, sin el nombre del estudiante. */
 export const TEXTO_INVITACION_SIN_DESTINATARIO = "Invitación de chat a un estudiante que se dio de baja.";
@@ -126,6 +128,14 @@ async function borrarCuentaProgramada(candidato: CuentaProgramada, corte: Date):
             scheduledDeletionAt: { equals: candidato.scheduledDeletionAt, lt: corte },
         } });
         if (resultado.count !== 1) throw new ErrorProcesoSeleccion("La cuenta cambió durante la limpieza.");
+        // RN-ADM-07 (DEC-050): el borrado automático queda como «Sistema», sin datos personales
+        await registrarEnBitacora(tx, {
+            actor: { tipo: ACTOR_SISTEMA }, accion: ACCION_CUENTA_BORRADA,
+            ...(actual.estudiante
+                ? { objetivoTipo: OBJETIVO_ESTUDIANTE, objetivoId: actual.estudiante.id }
+                : { objetivoTipo: OBJETIVO_CUENTA, objetivoId: candidato.id }),
+            antes: { estadoCuenta: "BAJA_SOLICITADA" },
+        });
         return true;
     });
     return borrada ? "procesado" : "omitido";

@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { EstatusPostulacion, type Prisma } from "@prisma/client";
 import { AutorMensaje, RolUsuario } from "@prisma/client";
-import { CAUSA_CIERRE_EMPRESA, CAUSA_RETIRO_ESCUELA, armarResolucionCierre, responderPendientesAlCerrar } from "./cierreVacante";
+import {
+    CAUSA_CIERRE_EMPRESA, CAUSA_EMPRESA_SUSPENDIDA, CAUSA_RETIRO_ESCUELA, armarResolucionCierre, responderPendientesAlCerrar,
+} from "./cierreVacante";
 
 const ahora = new Date("2026-11-05T18:00:00Z");
 const vacante = { id: 3, titulo: "Prácticas", causaConclusion: CAUSA_CIERRE_EMPRESA, empresa: { usuarioId: 30, nombre_comercial: "Empresa Uno" } };
@@ -181,5 +183,12 @@ describe("responderPendientesAlCerrar con el retiro por la escuela (RN-VAC-12)",
         });
         const [correo] = filas<{ claveDeduplicacion: string }>(mocks.correos);
         expect(correo.claveDeduplicacion).toBe("rechazo-retiro-escuela:1:2");
+    });
+    it("DEC-050 (KAN-47) el cierre a los 30 días de una suspensión es automático: lo firma «Sistema»", async () => {
+        mocks.ids.mockResolvedValue([{ id: 1 }]);
+        mocks.candidaturas.mockResolvedValue([candidatura(1)]);
+        await responderPendientesAlCerrar(tx, { ...vacante, causaConclusion: CAUSA_EMPRESA_SUSPENDIDA }, ahora);
+        const [evento] = filas<{ actorRol: string; actorId: number | null }>(mocks.eventos);
+        expect(evento).toMatchObject({ actorRol: "SISTEMA", actorId: null });
     });
 });

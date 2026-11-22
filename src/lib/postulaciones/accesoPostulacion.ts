@@ -7,23 +7,21 @@ import { permisosEmpresa } from "@/lib/empresas/permisosEmpresa";
 /**
  * RN-POS-05 (KAN-42): quién abre el expediente y el CV de una postulación. La página del expediente y la
  * dirección del CV usan esta misma regla. RN-EMP-07 (KAN-37): la empresa, solo si su estado le deja ver a sus
- * candidatos (una suspendida no).
+ * candidatos (una suspendida no). DEC-045 (PM, 2026-11-22, KAN-47): la escuela no ve postulaciones; el admin
+ * tampoco abre su expediente ni su CV.
  */
 export type LectorPostulacion =
-    | { rol: "ADMIN" }
     | { rol: "EMPRESA"; empresaId: number }
     | { rol: "ESTUDIANTE"; estudianteId: number };
 
 type UsuarioParaAcceso = Pick<UsuarioAutenticado, "id" | "rol" | "estadoCuenta" | "admin" | "empresa" | "estudiante">;
 
 /**
- * Un admin, una empresa que puede ver a sus candidatos o un estudiante, con su cuenta activa; nadie más. Como hasta ahora, el admin entra aunque
- * su cuenta siga pendiente de verificar; la página del expediente manda a verificar a la empresa y al estudiante.
+ * Una empresa que puede ver a sus candidatos o el estudiante de la postulación, con su cuenta activa; nadie más. La
+ * página del expediente manda a verificar a la empresa y al estudiante pendientes.
  */
 export function lectorDePostulacion(usuario: UsuarioParaAcceso): LectorPostulacion | null {
-    const pendienteAdmin = usuario.estadoCuenta === EstadoCuenta.PENDIENTE && usuario.rol === RolUsuario.ADMIN;
-    if (usuario.estadoCuenta !== EstadoCuenta.ACTIVA && !pendienteAdmin) return null;
-    if (usuario.rol === RolUsuario.ADMIN && usuario.admin?.usuarioId === usuario.id) return { rol: "ADMIN" };
+    if (usuario.estadoCuenta !== EstadoCuenta.ACTIVA) return null;
     if (usuario.rol === RolUsuario.EMPRESA && usuario.empresa?.usuarioId === usuario.id) {
         return permisosEmpresa(usuario.empresa).verCandidatos ? { rol: "EMPRESA", empresaId: usuario.empresa.id } : null;
     }
@@ -40,8 +38,6 @@ export function filtroLectorPostulacion(lector: LectorPostulacion, ahora: Date =
             return { vacante: { empresaId: lector.empresaId }, editableHasta: { lte: ahora } };
         case "ESTUDIANTE":
             return { estudianteId: lector.estudianteId };
-        case "ADMIN":
-            return {};
     }
 }
 

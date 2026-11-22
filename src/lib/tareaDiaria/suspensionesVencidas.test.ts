@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => {
-    const tx = { vacante: { updateMany: vi.fn() } };
+    const tx = { vacante: { updateMany: vi.fn() }, bitacoraAdmin: { create: vi.fn() }, admin: { findUnique: vi.fn() } };
     return {
         tx, vacantes: vi.fn(), bloquearVacante: vi.fn(), responder: vi.fn(),
         transaccion: vi.fn(async (operacion: (cliente: typeof tx) => Promise<unknown>) => operacion(tx)),
@@ -92,6 +92,11 @@ describe("RN-EMP-09, RN-ADM-04 cierre de las vacantes de una empresa suspendida 
             empresa: { usuarioId: 70, nombre_comercial: "Hotel Caribe" },
         }, ahora);
         expect(mocks.responder.mock.invocationCallOrder[0]).toBeGreaterThan(mocks.tx.vacante.updateMany.mock.invocationCallOrder[0]);
+        // RN-ADM-07 (DEC-050): el cierre automático queda en la bitácora como «Sistema»
+        expect(mocks.tx.bitacoraAdmin.create).toHaveBeenCalledExactlyOnceWith({ data: {
+            actorTipo: "SISTEMA", adminId: null, actorNombre: null, accion: "VACANTE_CERRADA_POR_SUSPENSION", objetivoTipo: "VACANTE",
+            objetivoId: 3, motivo: null, antes: { estatus: expect.any(String) }, despues: { estatus: "CERRADA" },
+        } });
     });
 
     it("RN-EMP-09 una vacante que ya tenía fecha de cierre la conserva", async () => {

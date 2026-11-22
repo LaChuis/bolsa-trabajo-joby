@@ -202,10 +202,13 @@ describe("PerfilSnapshotPage autorizacion sensible", () => {
         expect(mocks.findPostulacion).not.toHaveBeenCalled();
     });
 
-    it("preserva la excepcion sin OTP del administrador legitimo y usa auth basica", async () => {
-        cuenta = { ...cuentaFixture(RolUsuario.ADMIN), verifiedAt: null, estadoCuenta: "PENDIENTE" as const };
-        expect(await htmlSnapshot()).toContain("Nombre historico");
-        expect(mocks.bar).not.toHaveBeenCalled();
+    it.each([
+        ["con su cuenta activa", "ACTIVA" as const],
+        ["sin verificar", "PENDIENTE" as const],
+    ])("DEC-045 (KAN-47) un admin %s no abre el expediente: la escuela no ve postulaciones", async (_caso, estadoCuenta) => {
+        cuenta = { ...cuentaFixture(RolUsuario.ADMIN), estadoCuenta };
+        await expect(htmlSnapshot()).rejects.toThrow("NOT_FOUND");
+        expect(mocks.findPostulacion).not.toHaveBeenCalled();
         expect(mocks.findUsuario).toHaveBeenCalledWith({
             where: { id: 7 },
             select: {
@@ -213,7 +216,6 @@ describe("PerfilSnapshotPage autorizacion sensible", () => {
                 estudiante: true, empresa: true, admin: true,
             },
         });
-        expect(mocks.findPostulacion.mock.calls[0][0].where).toEqual({ id: 10 });
     });
 
     it.each([RolUsuario.EMPRESA, RolUsuario.ESTUDIANTE, RolUsuario.ADMIN])("no acepta un perfil de otro rol como autorizacion para %s", async (rol) => {
@@ -280,8 +282,8 @@ describe("PerfilSnapshotPage autorizacion sensible", () => {
         await expect(htmlSnapshot()).rejects.toThrow("NOT_FOUND");
     });
 
-    it.each([RolUsuario.ESTUDIANTE, RolUsuario.ADMIN])("conserva la lectura propia/institucional durante gracia o cancelacion para %s", async (rol) => {
-        cuenta = cuentaFixture(rol);
+    it("conserva la lectura propia durante gracia o cancelacion para el estudiante", async () => {
+        cuenta = cuentaFixture(RolUsuario.ESTUDIANTE);
         postulacion.editableHasta = new Date(AHORA.getTime() + 1);
         postulacion.estatus = EstatusPostulacion.CANCELADA;
         expect(await htmlSnapshot()).toContain("Nombre historico");
@@ -426,8 +428,8 @@ describe("PerfilSnapshotPage cuentas que ya no se muestran (RN-GEN-05)", () => {
         expect(mocks.bar).not.toHaveBeenCalled();
     });
 
-    it.each([RolUsuario.ESTUDIANTE, RolUsuario.ADMIN])("RN-GEN-05 no oculta al estudiante cuando mira %s", async (rol) => {
-        cuenta = cuentaFixture(rol);
+    it("RN-GEN-05 no oculta al estudiante cuando se mira a sí mismo", async () => {
+        cuenta = cuentaFixture(RolUsuario.ESTUDIANTE);
         postulacion.estudiante.usuario.estadoCuenta = "DESACTIVADA";
         const html = await htmlSnapshot();
         expect(html).toContain("Nombre historico");
@@ -484,8 +486,8 @@ describe("PerfilSnapshotPage contacto del seleccionado (RN-POS-15)", () => {
         expect(html).not.toContain("ana@example.test");
     });
 
-    it.each([RolUsuario.ESTUDIANTE, RolUsuario.ADMIN])("RN-POS-15 solo la empresa lo ve, no %s", async (rol) => {
-        cuenta = cuentaFixture(rol);
+    it("RN-POS-15 solo la empresa lo ve, no el estudiante", async () => {
+        cuenta = cuentaFixture(RolUsuario.ESTUDIANTE);
         postulacion.estatus = EstatusPostulacion.ACEPTADA;
         await htmlSnapshot();
         expect(mocks.findEstudiante).not.toHaveBeenCalled();

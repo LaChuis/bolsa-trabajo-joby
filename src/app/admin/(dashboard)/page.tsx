@@ -1,12 +1,17 @@
 import { prisma } from "@/lib/prisma";
-import { Users, Building2, Briefcase, FileWarning, Ban } from "lucide-react";
+import { Users, Building2, Briefcase, FileWarning, Ban, FilePen } from "lucide-react";
 import Link from "next/link";
 import { filtroVacanteVisibleParaEstudiantes } from "@/lib/vacanteEstatus";
 import { ESTADO_CATALOGO } from "@/lib/vacantesAdmin";
+import { exigirPermisoAdmin } from "@/lib/auth/exigirPermisoAdmin";
+import { puedeAcceder } from "@/lib/permisosAdmin";
 
 export default async function AdminDashboardPage() {
+    const usuarioId = await exigirPermisoAdmin("admin.dashboard");
     // Consultas concurrentes para métricas
     const [
+        perfilAdmin,
+        empresasSinEnviar,
         empresasPendientes,
         empresasCorreccion,
         empresasActivas,
@@ -14,6 +19,9 @@ export default async function AdminDashboardPage() {
         empresasRechazadas,
         vacantesActivas
     ] = await Promise.all([
+        prisma.admin.findUnique({ where: { usuarioId }, select: { esSuperAdmin: true } }),
+        // HZ-18 (KAN-47): las que se registraron y todavía no envían su solicitud
+        prisma.empresa.count({ where: { estatus_verificacion: "SIN_ENVIAR" } }),
         prisma.empresa.count({ where: { estatus_verificacion: "PENDIENTE" } }),
         prisma.empresa.count({ where: { estatus_verificacion: "REQUIERE_CAMBIOS" } }),
         prisma.empresa.count({ where: { estatus_verificacion: "APROBADA" } }),
@@ -22,6 +30,9 @@ export default async function AdminDashboardPage() {
         // RN-ADM-06 (DEC-046): cuenta lo mismo que ve el estudiante en el catálogo
         prisma.vacante.count({ where: filtroVacanteVisibleParaEstudiantes() })
     ]);
+
+    // RN-ADM-02 (DEC-048): «Configurar sistema» lleva a «Personal y Config», que es solo del superadmin
+    const puedeConfigurar = puedeAcceder({ rol: "ADMIN", esSuperAdmin: perfilAdmin?.esSuperAdmin }, "admin.configuracion.ver");
 
     const stats = [
         {
@@ -71,6 +82,16 @@ export default async function AdminDashboardPage() {
             bg: "bg-gray-200/50"
         },
         {
+            // Texto provisional (fila 22 de «Detalles por definir»)
+            title: "Sin Enviar",
+            value: empresasSinEnviar,
+            description: "Registradas, sin enviar su solicitud",
+            icon: FilePen,
+            href: "/admin/empresas?tab=SIN_ENVIAR",
+            color: "text-slate-600",
+            bg: "bg-slate-100/50"
+        },
+        {
             title: "Vacantes Activas",
             value: vacantesActivas,
             description: "Las que ven hoy los estudiantes en el catálogo",
@@ -118,9 +139,11 @@ export default async function AdminDashboardPage() {
                     <Link href="/admin/empresas" className="px-6 py-3 bg-primary text-white rounded-xl font-bold hover:bg-primary/90 transition shadow-sm shadow-primary/20 flex items-center gap-2">
                         <Users className="w-5 h-5"/> Ver todas las empresas
                     </Link>
-                    <Link href="/admin/configuracion" className="px-6 py-3 bg-gray-100 text-gray-700 rounded-xl font-bold hover:bg-gray-200 transition flex items-center gap-2">
-                        <Building2 className="w-5 h-5"/> Configurar sistema
-                    </Link>
+                    {puedeConfigurar && (
+                        <Link href="/admin/configuracion" className="px-6 py-3 bg-gray-100 text-gray-700 rounded-xl font-bold hover:bg-gray-200 transition flex items-center gap-2">
+                            <Building2 className="w-5 h-5"/> Configurar sistema
+                        </Link>
+                    )}
                 </div>
             </div>
         </div>

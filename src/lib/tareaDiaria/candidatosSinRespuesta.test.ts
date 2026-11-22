@@ -204,7 +204,7 @@ describe("RN-VAC-07 cierre a los 30 días de las postulaciones sin respuesta", (
         });
     });
 
-    it("RN-VAC-07 a los 30 días pasan a No seleccionada con el mensaje de Joby, el aviso y el correo", async () => {
+    it("RN-VAC-07 DEC-050 a los 30 días pasan a No seleccionada con el mensaje de Joby, el aviso y el correo, como «Sistema»", async () => {
         usar(vacante("2026-10-04"), postulacion(11), postulacion(12, { estatus: "EN_REVISION", version: 7 }));
 
         expect(await correr()).toEqual({ procesados: 2, fallidos: 0, omitidos: 0, incompleto: false });
@@ -215,7 +215,7 @@ describe("RN-VAC-07 cierre a los 30 días de las postulaciones sin respuesta", (
             data: { estatus: "RECHAZADA", motivoResolucion: "SIN_RESPUESTA_EMPRESA", resueltaAt: ahora, version: { increment: 1 } },
         });
         expect(mocks.tx.postulacionEvento.create).toHaveBeenCalledWith({ data: {
-            postulacionId: 11, secuencia: 5, tipo: "RECHAZADA", actorRol: "ADMIN", actorId: null,
+            postulacionId: 11, secuencia: 5, tipo: "RECHAZADA", actorRol: "SISTEMA", actorId: null,
             estatusAnterior: "VISTA", estatusNuevo: "RECHAZADA", mensajePublico: MENSAJE_EXACTO,
             // HZ-67: el estudiante lo ve como «Aviso de Joby»
             autorMensaje: "JOBY", createdAt: ahora,

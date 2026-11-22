@@ -15,6 +15,8 @@ const tx = {
     },
     $queryRaw: (sql: TemplateStringsArray, ...valores: unknown[]) => { mocks.orden.push(`raw:${sql.join("?").trim()}:${valores.join(",")}`); return mocks.bloqueo(); },
     bitacoraAdmin: { create: (args: unknown) => { mocks.orden.push("bitacora"); return mocks.bitacora(args); } },
+    // KAN-47: la bitácora guarda el nombre del admin en la fecha
+    admin: { findUnique: async () => ({ nombre: "Rosa", apellidoPaterno: "Díaz" }) },
     notificacion: { create: mocks.notificacion },
     $executeRaw: mocks.bandeja,
     user: { findUnique: mocks.usuario },
@@ -129,7 +131,7 @@ describe("retirarVacante (RN-VAC-12, RN-ADM-06)", () => {
     it("RN-ADM-07 queda en la bitácora quién la retiró, por qué y cuántos candidatos recibieron respuesta", async () => {
         await retirarVacante(7, 3, "  Oferta engañosa  ");
         expect(mocks.bitacora.mock.calls[0][0].data).toEqual({
-            actorTipo: "ADMIN", adminId: 70, accion: ACCION_VACANTE_RETIRADA, objetivoTipo: "VACANTE", objetivoId: 3,
+            actorTipo: "ADMIN", adminId: 70, actorNombre: "Rosa Díaz", accion: ACCION_VACANTE_RETIRADA, objetivoTipo: "VACANTE", objetivoId: 3,
             motivo: "Oferta engañosa", antes: { estatus: "ABIERTA" }, despues: { estatus: "CERRADA", respondidas: 3 },
         });
     });

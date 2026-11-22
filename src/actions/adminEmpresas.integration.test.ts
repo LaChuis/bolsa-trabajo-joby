@@ -37,7 +37,8 @@ vi.mock("@/lib/mail", () => ({ sendEmail: vi.fn(async () => ({ success: true }))
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
 import { aprobarEmpresa, reactivarEmpresa, rechazarEmpresa, revisarConstanciaFiscal, suspenderEmpresa } from "./adminEmpresas";
-import { guardarConstanciaFiscal } from "./perfilEmpresa";
+import { enviarSolicitudVerificacion, guardarConstanciaFiscal } from "./perfilEmpresa";
+import { historialEmpresa } from "@/lib/empresas/historialEmpresa";
 
 const PREFIJO = "kan36-int";
 const correo = (nombre: string) => `${nombre}.${PREFIJO}@empresa.test`;
@@ -51,12 +52,15 @@ describe.skipIf(!runtime.url)("revisión de la empresa en PostgreSQL (RN-EMP-04,
     async function limpiar() {
         await db().outboxEvento.deleteMany({ where: { destinatarioEmail: { contains: PREFIJO } } });
         await db().bitacoraAdmin.deleteMany({ where: { accion: "CSF_REVISADA" } });
+        // KAN-47: lo que estas pruebas dejan en la bitácora sobre sus empresas
+        const empresas = await db().empresa.findMany({ where: { usuario: { correo: { contains: PREFIJO } } }, select: { id: true } });
+        await db().bitacoraAdmin.deleteMany({ where: { objetivoTipo: "EMPRESA", objetivoId: { in: empresas.map((e) => e.id) } } });
         // El historial apunta al admin sin borrado en cascada
         await db().historialComunicacion.deleteMany({ where: { empresa: { usuario: { correo: { contains: PREFIJO } } } } });
         await db().user.deleteMany({ where: { correo: { contains: PREFIJO } } });
     }
 
-    async function crearEmpresa(estatus: "PENDIENTE" | "APROBADA" | "REQUIERE_CAMBIOS" | "RECHAZADA", cambios: Record<string, unknown> = {}) {
+    async function crearEmpresa(estatus: "SIN_ENVIAR" | "PENDIENTE" | "APROBADA" | "REQUIERE_CAMBIOS" | "RECHAZADA", cambios: Record<string, unknown> = {}) {
         secuencia += 1;
         return db().user.create({ data: {
             correo: correo(`empresa${secuencia}`), password_hash: "solo-prueba", rol: "EMPRESA", estadoCuenta: "ACTIVA" as const, verifiedAt: new Date(),
@@ -104,6 +108,37 @@ describe.skipIf(!runtime.url)("revisión de la empresa en PostgreSQL (RN-EMP-04,
             .toMatchObject({ motivo: "La razón social no coincide", despues: { resultado: "CORRECCION_REQUERIDA" } });
     });
 
+    it("RN-ADM-10 RN-ADM-07 el envío guarda su fecha y su registro; aprobar deja quién lo hizo, con su nombre de ese día (DEC-050, DEC-051)", async () => {
+        const cuenta = await crearEmpresa("SIN_ENVIAR");
+        const empresaId = cuenta.empresa!.id;
+        await csf(empresaId, { archivoBase64: PDF, archivoSubidoAt: new Date() });
+
+        expect(await runtime.actores.run(cuenta.id, () => enviarSolicitudVerificacion())).toEqual({ success: true });
+        const enviada = await db().empresa.findUniqueOrThrow({ where: { id: empresaId } });
+        expect(enviada.estatus_verificacion).toBe("PENDIENTE");
+        expect(enviada.solicitudEnviadaAt).toBeInstanceOf(Date);
+        expect(await db().bitacoraAdmin.findFirst({ where: { objetivoTipo: "EMPRESA", objetivoId: empresaId, accion: "SOLICITUD_ENVIADA" } }))
+            .toMatchObject({ actorTipo: "EMPRESA", adminId: null, antes: { estatus: "SIN_ENVIAR" }, despues: { estatus: "PENDIENTE" } });
+
+        // Editar la empresa no cambia la fecha de envío
+        await db().empresa.update({ where: { id: empresaId }, data: { descripcion: "Otra descripción" } });
+        expect((await db().empresa.findUniqueOrThrow({ where: { id: empresaId } })).solicitudEnviadaAt).toEqual(enviada.solicitudEnviadaAt);
+
+        expect(await comoAdmin(() => revisarConstanciaFiscal(empresaId, true))).toEqual({ success: true });
+        expect(await comoAdmin(() => aprobarEmpresa(empresaId))).toEqual({ success: true });
+        expect(await db().bitacoraAdmin.findFirst({ where: { objetivoTipo: "EMPRESA", objetivoId: empresaId, accion: "EMPRESA_APROBADA" } }))
+            .toMatchObject({ actorTipo: "ADMIN", actorNombre: "Laura Díaz", antes: { estatus: "PENDIENTE" }, despues: { estatus: "APROBADA" } });
+
+        // HZ-36: el historial muestra el nombre que tenía el admin ese día, no el de hoy
+        await db().admin.update({ where: { usuarioId: adminId }, data: { apellidoPaterno: "Pérez" } });
+        const historial = await historialEmpresa(empresaId);
+        expect(historial.map((r) => [r.titulo, r.quien])).toEqual([
+            ["Aprobación", "Laura Díaz"],
+            ["Revisión de la constancia fiscal", "Laura Díaz"],
+            ["Solicitud enviada a revisión", "La empresa"],
+        ]);
+    });
+
     it("RN-EMP-10 suspender una aprobada y levantar la suspensión la regresa a aprobada con su CSF validada (DEC-022)", async () => {
         const cuenta = await crearEmpresa("APROBADA", { primeraAprobacionAt: new Date() });
         const empresaId = cuenta.empresa!.id;
@@ -117,6 +152,13 @@ describe.skipIf(!runtime.url)("revisión de la empresa en PostgreSQL (RN-EMP-04,
         const empresa = await db().empresa.findUniqueOrThrow({ where: { id: empresaId }, include: { constanciaFiscal: true } });
         expect(empresa).toMatchObject({ estatus_verificacion: "APROBADA", estatusAntesDeSuspension: null, motivo_rechazo: null });
         expect(empresa.constanciaFiscal?.resultado).toBe("VALIDADA");
+        // RN-ADM-07: las dos acciones quedan en la bitácora y los mensajes guardan el nombre del admin
+        const registros = await db().bitacoraAdmin.findMany({ where: { objetivoTipo: "EMPRESA", objetivoId: empresaId }, orderBy: { id: "asc" } });
+        expect(registros.map((r) => [r.accion, r.motivo, r.actorNombre])).toEqual([
+            ["EMPRESA_SUSPENDIDA", "Reporte de fraude", "Laura Díaz"],
+            ["EMPRESA_REACTIVADA", "Se aclaró el reporte", "Laura Díaz"],
+        ]);
+        expect((await db().historialComunicacion.findMany({ where: { empresaId } })).map((h) => h.adminNombre)).toEqual(["Laura Díaz", "Laura Díaz"]);
     });
 
     it("RN-ADM-03 en correcciones solo se suspende si ya fue aprobada; al levantarla vuelve a correcciones sin la CSF sin revisar (DEC-047, DEC-063)", async () => {

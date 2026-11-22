@@ -16,7 +16,7 @@ import { ipDeLaPeticion } from "@/lib/auth/conexion"
 import { borrarAccesoPendiente, establecerAccesoPendiente, obtenerRegistroPendiente } from "@/lib/registro/accesoPendiente"
 import { comprobarCodigo, reenviarCodigo } from "@/lib/registro/codigoVerificacion"
 import { AVISO_INICIA_SESION_PARA_VERIFICAR, rutaPantallaCodigo } from "@/lib/registro/registroPendiente"
-import { AVISO_CUENTA_DESACTIVADA } from "@/lib/auth/estadoCuenta"
+import { AVISO_ADMIN_SIN_CONTRASENA, AVISO_CUENTA_DESACTIVADA } from "@/lib/auth/estadoCuenta"
 
 // RN-CTA-08: cada rol entra por su acceso. Si falta el tipo es "estudiante", como hoy; cualquier otro
 // valor se rechaza (HZ-84).
@@ -55,6 +55,9 @@ export async function loginAction(formData: FormData) {
     if (user.estadoCuenta === "DESACTIVADA") return { error: AVISO_CUENTA_DESACTIVADA }
 
     if (user.rol !== ROL_DEL_ACCESO[tipo]) return { error: AVISO_ACCESO_EQUIVOCADO[tipo] }
+
+    // RN-ADM-02 (DEC-048): un admin nuevo entra hasta que crea su contraseña con el enlace del correo
+    if (user.rol === "ADMIN" && user.estadoCuenta === "PENDIENTE") return { error: AVISO_ADMIN_SIN_CONTRASENA }
 
     // Baja solicitada: ofrece reactivarla durante sus 15 días (RN-CTA-19)
     if (user.estadoCuenta === "BAJA_SOLICITADA") {

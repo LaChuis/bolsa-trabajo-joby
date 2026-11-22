@@ -3,6 +3,9 @@ import { EstadoCuenta } from "@prisma/client";
 // DEC-014: el estado de la cuenta se lee solo de `User.estadoCuenta`. `verifiedAt`, `deletedAt` y
 // `scheduledDeletionAt` quedan como fechas.
 
+/** RN-ADM-02 (DEC-048, KAN-47): un admin nuevo entra hasta que crea su contraseña. Texto provisional (fila 22). */
+export const AVISO_ADMIN_SIN_CONTRASENA = "Primero crea tu contraseña con el enlace que te enviamos por correo.";
+
 /** RN-CTA-10: lo que ve una cuenta desactivada al entrar o cuando se corta su sesión (PM, 2026-11-04). */
 export const AVISO_CUENTA_DESACTIVADA =
     "Tu cuenta está desactivada. Si crees que es un error, comunícate con Vinculación de la UT Chetumal.";

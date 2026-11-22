@@ -158,7 +158,7 @@ Decisión: 🟢 Aprobada (DEC-028, DEC-070) · Código: ✅ Cumple (KAN-36)
 - La ayuda pública (`src/components/PublicHelpCenter.tsx`) enumera todos los requisitos (texto provisional).
 
 ### RN-EMP-04 · Las transiciones de estado siguen la matriz acordada
-Decisión: 🟢 Aprobada (DEC-016, DEC-019, DEC-020, DEC-022, DEC-023, DEC-026, DEC-028, DEC-047, DEC-063, DEC-084) · Código: ✅ Cumple en las transiciones (KAN-36) y en sus efectos sobre vacantes y candidatos (KAN-37). El registro de qué admin aprobó es de KAN-47
+Decisión: 🟢 Aprobada (DEC-016, DEC-019, DEC-020, DEC-022, DEC-023, DEC-026, DEC-028, DEC-047, DEC-063, DEC-084) · Código: ✅ Cumple en las transiciones (KAN-36) y en sus efectos sobre vacantes y candidatos (KAN-37). Desde KAN-47, qué admin hizo cada cambio de estado queda en la bitácora (RN-ADM-07)
 
 | Origen | Destino | Actor | Regla |
 |---|---|---|---|

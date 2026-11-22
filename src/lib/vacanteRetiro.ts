@@ -1,6 +1,6 @@
 import { EstatusVacante, RolUsuario, type Prisma } from "@prisma/client";
 import { puedeAcceder } from "@/lib/permisosAdmin";
-import { ACTOR_ADMIN, OBJETIVO_VACANTE } from "@/lib/cuentas/bitacora";
+import { ACTOR_ADMIN, OBJETIVO_VACANTE, registrarEnBitacora } from "@/lib/cuentas/bitacora";
 import { CAUSA_RETIRO_ESCUELA, responderPendientesAlCerrar } from "@/lib/postulaciones/cierreVacante";
 import {
     ErrorProcesoSeleccion, bloquearCuentaActor, bloquearVacante, ejecutarTransaccionSeleccion,
@@ -94,11 +94,11 @@ export async function retirarVacante(adminUsuarioId: number, vacanteId: number, 
             empresa: { usuarioId: vacante.empresa.usuarioId, nombre_comercial: vacante.empresa.nombre_comercial },
         }, ahora);
 
-        const registro = await tx.bitacoraAdmin.create({ data: {
-            actorTipo: ACTOR_ADMIN, adminId: usuario.admin.id, accion: ACCION_VACANTE_RETIRADA,
+        const registro = await registrarEnBitacora(tx, {
+            actor: { tipo: ACTOR_ADMIN, adminId: usuario.admin.id }, accion: ACCION_VACANTE_RETIRADA,
             objetivoTipo: OBJETIVO_VACANTE, objetivoId: vacante.id, motivo: motivoLimpio,
             antes: { estatus: vacante.estatus }, despues: { estatus: EstatusVacante.CERRADA, respondidas },
-        } });
+        });
         await avisarEmpresa(tx, vacante, motivoLimpio, registro.id, ahora);
         return { respondidas };
     });

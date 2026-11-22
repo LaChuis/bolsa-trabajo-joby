@@ -6,6 +6,7 @@ import { obtenerOCrearPerfilComunidad } from "@/actions/comunidad/helpers";
 import { revalidatePath } from "next/cache";
 import { CategoriaPublicacionGrupo } from "@prisma/client";
 import { PERFIL_VISIBLE } from "@/lib/cuentas/visibilidad";
+import { ACCION_PUBLICACION_GRUPO_ELIMINADA, ACTOR_ADMIN, OBJETIVO_PUBLICACION_GRUPO, registrarEnBitacora } from "@/lib/cuentas/bitacora";
 
 export async function obtenerMiGrupoCarreraAction(carreraIdParam?: number, categoriaFiltro?: CategoriaPublicacionGrupo) {
     const usuario = await getUsuarioAutenticado();
@@ -176,9 +177,19 @@ export async function eliminarPublicacionGrupoAction(publicacionId: number) {
         return { success: false, error: "No tienes permiso para eliminar esta publicación." };
     }
 
-    await prisma.publicacionGrupoCarrera.update({
-        where: { id: publicacionId },
-        data: { activo: false }
+    await prisma.$transaction(async (tx) => {
+        await tx.publicacionGrupoCarrera.update({
+            where: { id: publicacionId },
+            data: { activo: false }
+        });
+        // RN-ADM-07 (DEC-050, KAN-47): lo que un admin quita de la comunidad queda en la bitácora
+        if (usuario.rol === "ADMIN" && publicacion.autorUsuarioId !== usuario.id && usuario.admin) {
+            await registrarEnBitacora(tx, {
+                actor: { tipo: ACTOR_ADMIN, adminId: usuario.admin.id }, accion: ACCION_PUBLICACION_GRUPO_ELIMINADA,
+                objetivoTipo: OBJETIVO_PUBLICACION_GRUPO, objetivoId: publicacion.id,
+                antes: { activo: publicacion.activo }, despues: { activo: false },
+            });
+        }
     });
 
     revalidatePath("/comunidad/carrera");

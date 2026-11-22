@@ -5,6 +5,9 @@ import { ErrorProcesoSeleccion, bloquearCuentaActor, ejecutarTransaccionSeleccio
 import { urlDeLaApp } from "@/lib/urlApp";
 import { CAUSA_EMPRESA_DESACTIVADA, procesarLoteCierreVacante } from "@/lib/trabajos/procesarCierreVacante";
 import { MOTIVO_CUENTA_DESACTIVADA } from "@/lib/reglasPostulacion";
+import {
+    ACCION_CUENTA_DESACTIVADA, ACCION_CUENTA_REACTIVADA, ACTOR_ADMIN, OBJETIVO_EMPRESA, OBJETIVO_ESTUDIANTE, registrarEnBitacora,
+} from "@/lib/cuentas/bitacora";
 
 // RN-CTA-11 (DEC-011, DEC-014): la escuela desactiva o reactiva una cuenta de estudiante o empresa.
 // Desactivar es lo definitivo, a diferencia de suspender una empresa (DEC-026, KAN-37):
@@ -72,7 +75,21 @@ function validarMotivo(motivo: string): string {
 async function bloquearAdmin(tx: Prisma.TransactionClient, adminUsuarioId: number) {
     const admin = await bloquearCuentaActor(tx, { usuarioId: adminUsuarioId, rol: RolUsuario.ADMIN, exigirVerificado: false });
     if (!admin.admin) throw new ErrorProcesoSeleccion("No tienes permisos para esta acción administrativa.");
-    return admin;
+    return { ...admin, admin: admin.admin };
+}
+
+/** RN-ADM-07 (DEC-050): el cambio de estado de la cuenta queda en la bitácora, sobre el estudiante o la empresa. */
+async function registrarCambioDeCuenta(tx: Prisma.TransactionClient, adminId: number, cuenta: {
+    estadoCuenta: EstadoCuenta; estudiante: { id: number } | null; empresa: { id: number } | null;
+}, cambio: { accion: string; estado: EstadoCuenta; motivo: string | null }) {
+    const objetivo = cuenta.estudiante
+        ? { objetivoTipo: OBJETIVO_ESTUDIANTE, objetivoId: cuenta.estudiante.id }
+        : cuenta.empresa ? { objetivoTipo: OBJETIVO_EMPRESA, objetivoId: cuenta.empresa.id } : null;
+    if (!objetivo) return;
+    await registrarEnBitacora(tx, {
+        actor: { tipo: ACTOR_ADMIN, adminId }, accion: cambio.accion, ...objetivo, motivo: cambio.motivo,
+        antes: { estadoCuenta: cuenta.estadoCuenta }, despues: { estadoCuenta: cambio.estado },
+    });
 }
 
 type CierreProcesosEstudiante = {
@@ -192,7 +209,7 @@ async function cerrarVacantesEmpresa(tx: Prisma.TransactionClient, empresaId: nu
 export async function desactivarCuenta(adminUsuarioId: number, usuarioId: number, motivo: string): Promise<ResultadoDesactivacion> {
     const motivoLimpio = validarMotivo(motivo);
     return ejecutarTransaccionSeleccion(async (tx) => {
-        await bloquearAdmin(tx, adminUsuarioId);
+        const admin = await bloquearAdmin(tx, adminUsuarioId);
         const cuenta = await bloquearCuentaCascada(tx, usuarioId);
         if (!cuenta || !ROLES_QUE_SE_DESACTIVAN.includes(cuenta.rol)) {
             throw new ErrorProcesoSeleccion("Solo se desactivan cuentas de estudiantes y empresas.");
@@ -220,6 +237,9 @@ export async function desactivarCuenta(adminUsuarioId: number, usuarioId: number
             },
         });
         if (cambio.count !== 1) throw new ErrorProcesoSeleccion("La cuenta cambió. Recarga la página e intenta de nuevo.");
+        await registrarCambioDeCuenta(tx, admin.admin.id, cuenta, {
+            accion: ACCION_CUENTA_DESACTIVADA, estado: EstadoCuenta.DESACTIVADA, motivo: motivoLimpio,
+        });
 
         let trabajosCierre: number[] = [];
         if (cuenta.rol === RolUsuario.ESTUDIANTE && cuenta.estudiante) {
@@ -249,7 +269,7 @@ export async function desactivarCuenta(adminUsuarioId: number, usuarioId: number
 export async function reactivarCuenta(adminUsuarioId: number, usuarioId: number, motivo: string): Promise<void> {
     const motivoLimpio = motivo.trim().slice(0, MAX_CARACTERES_MOTIVO) || null;
     await ejecutarTransaccionSeleccion(async (tx) => {
-        await bloquearAdmin(tx, adminUsuarioId);
+        const admin = await bloquearAdmin(tx, adminUsuarioId);
         const cuenta = await bloquearCuentaCascada(tx, usuarioId);
         if (!cuenta || !ROLES_QUE_SE_DESACTIVAN.includes(cuenta.rol) || cuenta.estadoCuenta !== EstadoCuenta.DESACTIVADA) {
             throw new ErrorProcesoSeleccion("Esta cuenta no está desactivada.");
@@ -265,6 +285,9 @@ export async function reactivarCuenta(adminUsuarioId: number, usuarioId: number,
             },
         });
         if (cambio.count !== 1) throw new ErrorProcesoSeleccion("La cuenta cambió. Recarga la página e intenta de nuevo.");
+        await registrarCambioDeCuenta(tx, admin.admin.id, cuenta, {
+            accion: ACCION_CUENTA_REACTIVADA, estado: EstadoCuenta.ACTIVA, motivo: motivoLimpio,
+        });
         await encolarCorreoCuenta(tx, cuenta, CORREO_REACTIVADA, "SUCCESS", `${urlDeLaApp()}/login`);
     });
 }

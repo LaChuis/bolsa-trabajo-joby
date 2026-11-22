@@ -1,7 +1,7 @@
 import { EstadoCuenta, RolUsuario } from "@prisma/client";
 import { z } from "zod";
 import { ErrorProcesoSeleccion, bloquearCuentaActor, ejecutarTransaccionSeleccion } from "@/lib/postulaciones/transaccion";
-import { ACTOR_ADMIN, OBJETIVO_EMPRESA } from "@/lib/cuentas/bitacora";
+import { ACTOR_ADMIN, OBJETIVO_EMPRESA, registrarEnBitacora } from "@/lib/cuentas/bitacora";
 import { puedeAcceder } from "@/lib/permisosAdmin";
 import { MAX_CARACTERES_MOTIVO_CAMBIO, MAX_CARACTERES_NOMBRE_COMERCIAL } from "./cuentaLimites";
 import { ACCION_NOMBRE_COMERCIAL_CAMBIADO } from "./accionesBitacora";
@@ -52,12 +52,10 @@ export async function cambiarNombreComercial(adminUsuarioId: number, empresaId: 
         });
         if (count !== 1) throw new ErrorProcesoSeleccion("La empresa cambió. Recarga la página e intenta de nuevo.");
 
-        const registro = await tx.bitacoraAdmin.create({
-            data: {
-                actorTipo: ACTOR_ADMIN, adminId: admin.admin.id, accion: ACCION_NOMBRE_COMERCIAL_CAMBIADO,
-                objetivoTipo: OBJETIVO_EMPRESA, objetivoId: empresaId, motivo,
-                antes: { nombreComercial: empresa.nombre_comercial }, despues: { nombreComercial },
-            },
+        const registro = await registrarEnBitacora(tx, {
+            actor: { tipo: ACTOR_ADMIN, adminId: admin.admin.id }, accion: ACCION_NOMBRE_COMERCIAL_CAMBIADO,
+            objetivoTipo: OBJETIVO_EMPRESA, objetivoId: empresaId, motivo,
+            antes: { nombreComercial: empresa.nombre_comercial }, despues: { nombreComercial },
         });
         // RN-NOT-03: los cambios de su cuenta le llegan por correo, desde la cola. Una cuenta desactivada no
         // recibe avisos (la desactivación omite los que tenía pendientes)

@@ -4,10 +4,11 @@ Qué puede controlar Vinculación desde el panel de administración y qué le fa
 
 ## Resumen
 
-- Hoy la escuela **solo administra empresas** (revisión, aprobación, rechazo, correcciones,
-  suspensión, reactivación). Esa parte está bien construida.
-- **No puede administrar estudiantes, vacantes ni otros admins**, ni desactivar cuentas (HZ-44,
-  HZ-32, HZ-19).
+- La escuela administra empresas (revisión, aprobación, rechazo, correcciones, suspensión, reactivación),
+  estudiantes y cuentas (KAN-35, KAN-45) y vacantes (KAN-46).
+- **Desde KAN-47** el superadmin crea, desactiva y reactiva admins desde «Personal y Config», que un admin normal no
+  ve; toda acción de un admin, el envío de la solicitud de la empresa y lo automático quedan en la bitácora; y se
+  guarda desde cuándo espera cada solicitud.
 - **Decidido (2026-10-21):** sección de Estudiantes (DEC-045), lista de vacantes con "Retirar vacante"
   (DEC-046), estados desde los que se rechaza o suspende (DEC-047), alta y baja de admins (DEC-048),
   bitácora de toda acción (DEC-050) y medición del tiempo de revisión sin prometer plazo (DEC-051). La
@@ -28,8 +29,9 @@ Qué puede controlar Vinculación desde el panel de administración y qué le fa
 - **Menú** (`src/components/SidebarAdmin.tsx:60-82`): Dashboard (`/admin`) · Gestión de Empresas
   (`/admin/empresas`) · Personal y Config (`/admin/configuracion`, solo en el menú del superadmin) ·
   Cerrar sesión.
-- **Fuera del menú:** `/admin/moderacion` (solo escribiendo la dirección) y `/admin/configuracion` para
-  un admin normal, que entra con el botón "Configurar sistema" del Dashboard (`(dashboard)/page.tsx:117`).
+- **Fuera del menú:** `/admin/moderacion` (solo escribiendo la dirección). Desde KAN-47, `/admin/configuracion`
+  revisa en el servidor que sea superadmin (`exigirPermisoAdmin("admin.configuracion.ver")`): un admin normal vuelve
+  al Dashboard, y el botón "Configurar sistema" solo lo ve el superadmin.
 - El panel no tiene campana de avisos (HZ-68).
 
 ### 1.2 Dashboard — `admin/(dashboard)/page.tsx`
@@ -41,18 +43,23 @@ Qué puede controlar Vinculación desde el panel de administración y qué le fa
 | Empresas Activas | APROBADA | su pestaña |
 | Cuentas Suspendidas | SUSPENDIDA | su pestaña |
 | Cuentas Rechazadas | RECHAZADA | su pestaña |
+| Sin Enviar | SIN_ENVIAR: registradas que no han enviado su solicitud (KAN-47) | su pestaña |
 | Vacantes Activas | Lo que ve el estudiante en el catálogo (`filtroVacanteVisibleParaEstudiantes`, KAN-46) | `/admin/vacantes?estado=CATALOGO`, con el mismo filtro (KAN-46) |
-
-No hay tarjeta de empresas SIN_ENVIAR.
 
 ### 1.3 Empresas — `admin/(dashboard)/empresas`
 
-- **Lista:** pestañas Todas, Pendientes, Requiere Cambios, Aprobadas, Rechazadas y Suspendidas
-  (`page.tsx:36-43`); las SIN_ENVIAR solo salen en "Todas". Búsqueda por nombre comercial, RFC y razón
-  social. Sin paginación (HZ-18). La columna "Fecha Act." es la última edición, no la fecha de envío.
-- **Ficha** (`[id]/RevisionWizardClient.tsx`): pestañas Info General, Docs Legales (con la CSF) y
-  Reclutador, más el "Historial de Ping-Pong" (los mensajes enviados a la empresa). **No muestra sus
-  vacantes ni sus candidatos.**
+- **Lista** (KAN-47, `src/lib/empresas/listaEmpresasAdmin.ts`):
+  - pestañas Todas, Sin enviar, Pendientes, Requiere Cambios, Aprobadas, Rechazadas y Suspendidas; una pestaña
+    desconocida muestra «Todas»;
+  - búsqueda por nombre comercial, RFC y razón social;
+  - 20 por página;
+  - en «Pendientes», la columna «Enviada» trae la fecha de envío y los días que lleva, de la más antigua a la más
+    reciente (RN-ADM-10); en las demás, «Fecha Act.» es la última edición.
+- **Ficha** (`[id]/RevisionWizardClient.tsx`):
+  - pestañas Info General, Docs Legales (con la CSF) y Reclutador;
+  - el "Historial de Ping-Pong" (los mensajes enviados a la empresa) muestra el nombre del admin en la fecha y no
+    manda al navegador nada más de su registro (KAN-47);
+  - el "Historial de la cuenta" (la bitácora de esa empresa) y sus vacantes (KAN-46). No muestra a sus candidatos.
 - **Transiciones que acepta el servidor** (`TRANSICIONES_PERMITIDAS` y `accionesAdminEmpresa` en
   `src/lib/transicionesEmpresa.ts`, desde KAN-36): las de RN-EMP-04.
 
@@ -76,13 +83,13 @@ No hay tarjeta de empresas SIN_ENVIAR.
 
 | Acción | Hoy | Decidido |
 |---|---|---|
-| Buscar y ver estudiantes | ❌ Solo la copia del perfil de una postulación, si se conoce su número interno (`/perfil-estudiante-snapshot/[id]`, cuyo "Volver" lleva a `/admin/vacantes`, que no existe) | DEC-045 |
+| Buscar y ver estudiantes | ✅ Sección Estudiantes (KAN-45). Desde KAN-47 el admin ya no abre el expediente ni el CV de una postulación escribiendo su dirección (PM, 2026-11-22) | DEC-045 |
 | Corregir matrícula | ✅ Desde la ficha del estudiante, con motivo y registro en la bitácora (KAN-35, RN-CTA-20) | DEC-045 |
-| Desactivar o reactivar cuentas | ❌ Nada escribe `User.activo` | DEC-045 (DEC-011) |
+| Desactivar o reactivar cuentas | ✅ Desde la ficha del estudiante y de la empresa (KAN-45); desde KAN-47, en la bitácora | DEC-045 (DEC-011) |
 | Cambiar correo o nombre comercial de una empresa | ✅ KAN-38: desde la ficha, con motivo; queda en «Historial de la cuenta» | DEC-045 (DEC-018) |
 | Ver todas las vacantes o retirar una | ✅ `/admin/vacantes` y la ficha de la empresa, con «Retirar» (KAN-46) | DEC-046 |
-| Ver o cerrar postulaciones | ❌ | No se necesita (DEC-045) |
-| Crear o desactivar admins | ❌ Solo por script | DEC-048 |
+| Ver o cerrar postulaciones | ❌ (desde KAN-47, tampoco su expediente ni su CV) | No se necesita (DEC-045) |
+| Crear o desactivar admins | ✅ KAN-47: el superadmin, en «Personal y Config» | DEC-048 |
 | Enterarse de que una empresa envió su solicitud | ❌ Solo el contador del Dashboard | DEC-055 |
 
 ### 1.5 Moderación de comunidad (documentada como está, DEC-049)
@@ -115,32 +122,40 @@ No hay tarjeta de empresas SIN_ENVIAR.
 
 ### 1.6 Qué queda registrado
 
-| Acción | ¿Quién, cuándo, motivo? |
-|---|---|
-| Pedir correcciones, rechazar, suspender, reactivar | ✅ `HistorialComunicacion` (`adminEmpresas.ts:185,231,280,342,391`) |
-| Aprobar | ❌ Nada; no se guarda qué admin aprobó (`adminEmpresas.ts:70-117`) |
-| Revisar la CSF | 🟠 Solo el último dictamen; se borra al reactivar, al pedir cambios a una aprobada o cuando la empresa vuelve a subirla o cambia su RFC (`adminEmpresas.ts:269-278,380-389`, `perfilEmpresa.ts:87-112,155-164`) |
-| Descargar la CSF | ❌ (`api/admin/empresas/[id]/constancia-fiscal/route.ts`) |
-| La empresa envía su solicitud | ❌ No queda fecha (`perfilEmpresa.ts:476-520`) |
-| Moderación | ✅ Completo (`ReporteEvento`) |
-| Cambios de una postulación | ✅ `PostulacionEvento`; los automáticos aparecen como ADMIN sin id (`expirarReservas.ts:34-41`) |
+Desde KAN-47 todo queda en la bitácora (`BitacoraAdmin`, RN-ADM-07), con el nombre del admin en la fecha:
 
-La empresa ve los motivos, nunca el nombre del admin. Si se borra la cuenta de una empresa, su
-historial se borra con ella.
+| Acción | Dónde |
+|---|---|
+| Aprobar, rechazar, pedir correcciones, suspender y reactivar una empresa | Bitácora, con el estado antes y después; los mensajes a la empresa, en `HistorialComunicacion` |
+| Revisar y descargar la CSF | Bitácora (KAN-38) |
+| Cambiar el correo o el nombre comercial | Bitácora (KAN-38) |
+| La empresa envía su solicitud | Bitácora, como de la empresa, y `Empresa.solicitudEnviadaAt` |
+| Corregir la matrícula, desactivar y reactivar cuentas | Bitácora (KAN-35, KAN-47) |
+| Retirar una vacante | Bitácora (KAN-46) |
+| Crear, desactivar y reactivar admins | Bitácora |
+| Moderación | Bitácora y el detalle en `ReporteEvento` |
+| Un admin retira la publicación de una empresa o borra una publicación de grupo de otra persona | Bitácora |
+| El superadmin cambia su nombre en «Mis Datos de Administrador» | Bitácora, con el nombre anterior y el nuevo |
+| Lo automático: vencer una vacante, cerrarla a los 30 días de una suspensión, borrar una cuenta con la baja programada, borrar una CSF que no se envió | Bitácora, como «Sistema» |
+| Cambios de una postulación | `PostulacionEvento`; los cierres automáticos, como SISTEMA (antes, ADMIN sin id) |
+
+La empresa ve los motivos, nunca el nombre del admin. La bitácora no depende de la cuenta: si se borra la de una
+empresa, lo registrado se conserva (el historial de mensajes sí se borra con ella). No hay pantalla de toda la
+bitácora (PM, 2026-11-22): lo de una empresa se ve en el «Historial de la cuenta» de su ficha.
 
 ### 1.7 Roles — `src/lib/permisosAdmin.ts` (acuerdo D-09)
 
 | Permiso | ADMIN | SUPERADMIN |
 |---|---|---|
 | Dashboard, empresas, CSF, moderación | ✅ | ✅ |
-| Configuración y gestión de admins | ❌ | ✅ (⬜ no hay pantalla) |
+| Configuración y gestión de admins | ❌ | ✅ «Personal y Config» (KAN-47) |
 
-- `/admin/configuracion` no revisa el permiso: cualquier admin ve la lista de admins con su correo
-  (HZ-19).
-- Los admins se crean solo por script (`src/scripts/seed-admin.ts`, `prisma/seed.ts`), siempre como
-  superadmin. No hay contraseña por defecto (KAN-31): `seed-admin.ts` exige `ADMIN_EMAIL` y
-  `ADMIN_PASSWORD` y no muestra la contraseña; `prisma/seed.ts` (datos de prueba) usa `ADMIN_PASSWORD`.
-  Sin esas variables no crean nada. No hay forma de desactivar a un admin.
+- Desde KAN-47, `/admin/configuracion` revisa el permiso en el servidor y la lista solo trae nombre, correo, rol,
+  estado y el motivo del último cambio.
+- «Mis Datos de Administrador» sigue en «Personal y Config», así que solo el superadmin edita sus datos; un admin
+  normal solo completa su perfil la primera vez (PM, 2026-11-22). Al crearlo, el superadmin ya escribe su nombre.
+- El script (`src/scripts/seed-admin.ts`) queda solo para crear el primer superadmin, verificado y con el correo en
+  minúsculas (HZ-111). No hay contraseña por defecto (KAN-31).
 
 ### 1.8 Plazo de revisión
 
@@ -153,7 +168,7 @@ de ayuda dice "no prometemos plazos automáticos" (`centro-de-ayuda/page.tsx:103
 Decisión: 🟢 Aprobada (DEC-073) · Código: ✅ Cumple
 
 ### RN-ADM-02 · El superadmin crea y desactiva admins; un admin normal no ve la configuración
-Decisión: 🟢 Aprobada (DEC-048; ratifica D-09) · Código: ❌ No cumple (HZ-19)
+Decisión: 🟢 Aprobada (DEC-048; ratifica D-09) · Código: ✅ Cumple (KAN-47: `src/lib/admins/personal.ts`, «Personal y Config»)
 - **Dado** un superadmin en "Personal y Config"
 - **Cuando** crea un admin con correo `@utchetumal.edu.mx`, nombre y rol
 - **Entonces** la persona recibe un enlace para crear su contraseña; no existe contraseña por defecto
@@ -161,6 +176,19 @@ Decisión: 🟢 Aprobada (DEC-048; ratifica D-09) · Código: ❌ No cumple (HZ-
 - **Entonces** pierde el acceso y sus sesiones, y su historial se conserva
 - No se puede desactivar al último superadmin.
 - Un admin normal no entra a "Personal y Config" ni ve la lista de admins.
+- **Cómo quedó (KAN-47):**
+  - el admin nuevo nace pendiente, con una contraseña al azar que nadie conoce, y no entra hasta crear la suya;
+  - el enlace dura 24 horas y sirve una vez; mientras no la cree, el superadmin ve «Sin crear su contraseña» y puede
+    reenviarlo (PM, 2026-11-22), sin espera entre envíos. También sirve «¿Olvidaste tu contraseña?», que está en el
+    acceso de administradores;
+  - crear la contraseña verifica su correo y activa la cuenta (`restablecerConEnlace`, web y app); después lo manda
+    al acceso de administradores. Un admin pendiente no entra ni por la web ni por la app;
+  - desactivar pide motivo, sube `sesionVersion` (sus sesiones dejan de servir) y borra el enlace que no usó;
+  - un superadmin no se desactiva a sí mismo, y dos que se desactivan uno al otro a la vez se forman: solo uno lo
+    logra;
+  - **propuesta del implementador:** el superadmin reactiva a un admin desactivado con motivo; vuelve a entrar con su
+    contraseña o, si nunca la creó, se le reenvía el enlace;
+  - textos provisionales (fila 22 de «Detalles por definir»).
 
 ### RN-ADM-03 · El admin rechaza solo en revisión y suspende a empresas aprobadas o en correcciones
 Decisión: 🟢 Aprobada (DEC-047, DEC-063, DEC-084) · Código: ✅ Cumple (KAN-36: `accionesAdminEmpresa` en `src/lib/transicionesEmpresa.ts`, usado por las acciones, la ficha y la lista)
@@ -187,7 +215,7 @@ Desde la ficha del estudiante (RN-ADM-09) y la ficha de la empresa.
 - Las dos fichas muestran el estado de la cuenta, el último cambio y, si está desactivada, el motivo
   (`src/components/admin/EstadoCuentaAdmin.tsx`). Antes de confirmar, la escuela ve qué va a pasar.
 - Lo pueden hacer todos los admins (`admin.cuentas.desactivar` y `admin.cuentas.reactivar` en
-  `src/lib/permisosAdmin.ts`). Los permisos del superadmin son de KAN-47.
+  `src/lib/permisosAdmin.ts`). Los permisos del superadmin (KAN-47) son para «Personal y Config».
 
 ### RN-ADM-06 · La escuela ve todas las vacantes y puede retirar una
 Decisión: 🟢 Aprobada (DEC-046, DEC-067) · Código: ✅ Cumple (KAN-46: `/admin/vacantes`, `VacantesEmpresaAdmin.tsx`, `vacanteRetiro.ts`)
@@ -204,14 +232,15 @@ Decisión: 🟢 Aprobada (DEC-046, DEC-067) · Código: ✅ Cumple (KAN-46: `/ad
   filtro «Visibles en el catálogo», que usa esa misma función.
 - Se retira lo que todavía no está concluido: Abierta, Pausada, Vencida o cerrada con el antiguo «Cerrar
   recepción» (PM, 2026-11-17). Puede retirar cualquier admin, no solo el superadmin.
-- Quién, cuándo y el motivo quedan en la bitácora (RN-ADM-07); su pantalla es de KAN-47.
+- Quién, cuándo y el motivo quedan en la bitácora (RN-ADM-07).
 - Las vacantes se siguen publicando sin revisión previa de la escuela (DEC-046).
 - Regla de la vacante: RN-VAC-12.
 
 ### RN-ADM-07 · Toda acción administrativa queda en una bitácora
-Decisión: 🟢 Aprobada (DEC-050) · Código: 🟠 Parcial (HZ-36; la tabla existe desde KAN-35 y hoy solo guarda las correcciones de matrícula)
+Decisión: 🟢 Aprobada (DEC-050) · Código: ✅ Cumple (KAN-47: `registrarEnBitacora` en `src/lib/cuentas/bitacora.ts`; ver §1.6)
 - Guarda quién, cuándo, qué, sobre quién o qué, motivo y estado antes y después.
-- La tabla es `BitacoraAdmin` (KAN-35). KAN-47 le agrega las demás acciones y su pantalla. Quién hizo
+- La tabla es `BitacoraAdmin` (KAN-35). KAN-47 le agrega las demás acciones y el nombre del admin en la fecha
+  (`actorNombre`); no tiene pantalla propia (PM, 2026-11-22). Quién hizo
   la acción va en `actorTipo` (ADMIN, SISTEMA o EMPRESA) y qué id usa cada `objetivoTipo` está en
   `src/lib/cuentas/bitacora.ts`. Al borrarse la cuenta de un estudiante, por cualquiera de los tres
   borrados, su antes y después se vacían; el `motivo` se conserva y no debe llevar datos personales.
@@ -234,9 +263,13 @@ Decisión: 🟢 Aprobada (DEC-045) · Código: ✅ Cumple (la corrección de la 
 - Corrige la matrícula con motivo (RN-CTA-20) y desactiva o reactiva la cuenta (RN-CTA-11).
 
 ### RN-ADM-10 · No se promete plazo de revisión; se mide cuánto espera cada solicitud
-Decisión: 🟢 Aprobada (DEC-051) · Código: ⬜ No existe (no se guarda la fecha de envío)
+Decisión: 🟢 Aprobada (DEC-051) · Código: ✅ Cumple (KAN-47: `Empresa.solicitudEnviadaAt`)
 - La empresa ve "Enviada el <fecha>" en su panel.
 - El admin ve cuántos días lleva cada solicitud, ordenadas de la más antigua a la más reciente.
+- **Cómo quedó (KAN-47):** la fecha se guarda en cada envío o reenvío y editar la empresa no la cambia; la empresa ve
+  «Enviada el <fecha>» en el aviso de revisión de su panel; en la pestaña «Pendientes», «Enviada» trae la fecha y
+  «Lleva N días» en días de Chetumal (DEC-061). A las empresas que ya estaban en revisión, la migración les pone su
+  última edición. Textos provisionales (fila 22).
 
 ## 3. Preguntas abiertas de este dominio
 

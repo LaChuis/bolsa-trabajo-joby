@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { instanteDeFechaGuardada, type FechaCalendario } from "@/lib/fechasChetumal";
 import { bloquearVacante, ErrorProcesoSeleccion, ejecutarTransaccionSeleccion } from "@/lib/postulaciones/transaccion";
 import { recorrerPorLotes, type ContextoTrabajo, type ResultadoElemento } from "./lotes";
+import { registrarVencimientoEnBitacora } from "@/lib/vacanteEstatus.server";
 
 const ESTATUS_QUE_VENCEN = [EstatusVacante.ABIERTA, EstatusVacante.PAUSADA];
 
@@ -27,6 +28,7 @@ async function vencerVacante(vacanteId: number, corte: Date): Promise<ResultadoE
             data: { estatus: EstatusVacante.VENCIDA },
         });
         if (cambio.count !== 1) throw new ErrorProcesoSeleccion("La vacante cambió durante el vencimiento.");
+        await registrarVencimientoEnBitacora(tx, vacante.id, vacante.estatus);
         return true;
     });
     return vencida ? "procesado" : "omitido";

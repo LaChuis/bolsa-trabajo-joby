@@ -5,7 +5,8 @@ import { puedeAcceder, type AccionAdministrativa } from "@/lib/permisosAdmin";
 
 /**
  * Revisión propia de cada página del panel: no basta con el layout, porque una navegación del cliente
- * puede pedir solo la página. Sin sesión de admin o sin el permiso, manda al inicio del panel.
+ * puede pedir solo la página. Sin sesión de admin manda al acceso de administradores; con sesión pero sin el
+ * permiso, al inicio del panel. Así el Dashboard, que revisa su propio permiso, no se redirige a sí mismo (KAN-47).
  */
 export async function exigirPermisoAdmin(accion: AccionAdministrativa): Promise<number> {
     const session = await getSession();
@@ -15,9 +16,7 @@ export async function exigirPermisoAdmin(accion: AccionAdministrativa): Promise<
               select: { id: true, rol: true, admin: { select: { esSuperAdmin: true } } },
           })
         : null;
-    if (!usuario || usuario.rol !== "ADMIN" || !usuario.admin ||
-        !puedeAcceder({ rol: usuario.rol, esSuperAdmin: usuario.admin.esSuperAdmin }, accion)) {
-        redirect("/admin");
-    }
+    if (!usuario || usuario.rol !== "ADMIN" || !usuario.admin) redirect("/admin/login");
+    if (!puedeAcceder({ rol: usuario.rol, esSuperAdmin: usuario.admin.esSuperAdmin }, accion)) redirect("/admin");
     return usuario.id;
 }

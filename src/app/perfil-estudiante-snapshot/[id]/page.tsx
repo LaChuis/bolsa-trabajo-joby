@@ -57,7 +57,6 @@ export default async function PerfilSnapshotPage({ params }: { params: Promise<{
     // RN-POS-05: la misma regla que la dirección del CV (`accesoPostulacion`)
     const lector = lectorDePostulacion(usuarioInfo);
     if (!lector) notFound();
-    const isAdmin = lector.rol === "ADMIN";
     const empresa = lector.rol === "EMPRESA" ? usuarioInfo.empresa : null;
     const estudiante = lector.rol === "ESTUDIANTE" ? usuarioInfo.estudiante : null;
 
@@ -89,11 +88,9 @@ export default async function PerfilSnapshotPage({ params }: { params: Promise<{
     // del estudiante después de que la empresa ya las tenía (RN-CTA-12)
     if (!lectorPuedeVer(lector, postulacion, ahora)) notFound();
 
-    const backUrl = isAdmin 
-        ? "/admin/vacantes" 
-        : empresa
-            ? `/empresa/candidatos/${encodeId(postulacion.vacanteId)}` 
-            : "/mis-postulaciones";
+    const backUrl = empresa
+        ? `/empresa/candidatos/${encodeId(postulacion.vacanteId)}`
+        : "/mis-postulaciones";
 
     // RN-GEN-05: la empresa no ve el expediente de un estudiante que ya no se muestra (queda la postulación
     // con su estatus) y el estudiante no ve el nombre de una empresa que ya no se muestra.

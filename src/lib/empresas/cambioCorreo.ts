@@ -13,7 +13,7 @@ import {
 import { describirEspera } from "@/lib/registro/registroPendiente";
 import { correoSchema } from "@/lib/registro/esquemas";
 import { ErrorProcesoSeleccion, bloquearCuentaActor, ejecutarTransaccionSeleccion } from "@/lib/postulaciones/transaccion";
-import { ACTOR_ADMIN, ACTOR_EMPRESA, OBJETIVO_EMPRESA } from "@/lib/cuentas/bitacora";
+import { ACTOR_ADMIN, ACTOR_EMPRESA, OBJETIVO_EMPRESA, registrarEnBitacora } from "@/lib/cuentas/bitacora";
 import { puedeAcceder } from "@/lib/permisosAdmin";
 import { formatearInstante } from "@/lib/fechasChetumal";
 import { toTitleCase } from "@/lib/toTitleCase";
@@ -359,17 +359,14 @@ export async function aplicarCambioCorreo(tx: Prisma.TransactionClient, cambio: 
     await tx.passwordResetToken.deleteMany({ where: { email: usuario.correo } });
     await tx.cambioCorreoPendiente.deleteMany({ where: { usuarioId: usuario.id } });
 
-    const registro = await tx.bitacoraAdmin.create({
-        data: {
-            actorTipo: actor.tipo,
-            adminId: actor.tipo === ACTOR_ADMIN ? actor.adminId : null,
-            accion: ACCION_CORREO_CAMBIADO,
-            objetivoTipo: OBJETIVO_EMPRESA,
-            objetivoId: empresa.id,
-            motivo: actor.tipo === ACTOR_ADMIN ? actor.motivo : null,
-            antes: { correo: usuario.correo, contacto: contactoDe(empresa) },
-            despues: { correo: correoNuevo, contacto },
-        },
+    const registro = await registrarEnBitacora(tx, {
+        actor: actor.tipo === ACTOR_ADMIN ? { tipo: ACTOR_ADMIN, adminId: actor.adminId } : { tipo: ACTOR_EMPRESA },
+        accion: ACCION_CORREO_CAMBIADO,
+        objetivoTipo: OBJETIVO_EMPRESA,
+        objetivoId: empresa.id,
+        motivo: actor.tipo === ACTOR_ADMIN ? actor.motivo : null,
+        antes: { correo: usuario.correo, contacto: contactoDe(empresa) },
+        despues: { correo: correoNuevo, contacto },
     });
     const aviso = avisoCorreoAnterior(empresa.nombre_comercial, ahora, actor.tipo === ACTOR_ADMIN);
     await tx.outboxEvento.create({

@@ -23,7 +23,7 @@ const empresa: Empresa = {
     nombre: "Ana", apellidoPaterno: "Perez", apellidoMaterno: null,
     cargo_contacto: "Reclutadora", telefono_contacto: null,
     contactoAutorizado: true, contactoAutorizadoAt: new Date("2026-09-01"),
-    fotos_empresa: [], estatus_verificacion: "SIN_ENVIAR", motivo_rechazo: null, primeraAprobacionAt: null, estatusAntesDeSuspension: null, suspendidaAt: null,
+    fotos_empresa: [], estatus_verificacion: "SIN_ENVIAR", motivo_rechazo: null, primeraAprobacionAt: null, estatusAntesDeSuspension: null, suspendidaAt: null, solicitudEnviadaAt: null,
     createdAt: new Date("2026-09-01"), updatedAt: new Date("2026-09-01"),
 };
 
@@ -65,6 +65,17 @@ describe("EmpresaInicioPage", () => {
         expect(getUsuarioAutenticado).toHaveBeenCalledWith({
             rolesPermitidos: ["EMPRESA"], incluirDetalles: false, exigirVerificado: false,
         });
+    });
+
+    it("RN-ADM-10 en revisión, la empresa ve desde cuándo envió su solicitud, sin plazo prometido (DEC-051)", async () => {
+        const datos = {
+            ...empresa, estatus_verificacion: EstatusEmpresa.PENDIENTE, solicitudEnviadaAt: new Date("2026-11-20T16:00:00Z"),
+            vacantes: [], comunicaciones: [], constanciaFiscal: null,
+        };
+        vi.mocked(prisma.empresa.findUnique).mockResolvedValue(datos);
+        render(await EmpresaInicioPage());
+        expect(screen.getByText(/^Enviada el 20 de noviembre de 2026/)).toBeInTheDocument();
+        expect(screen.queryByText(/horas hábiles|días hábiles/)).not.toBeInTheDocument();
     });
 
     it("conserva el conteo de vacantes ABIERTA", async () => {

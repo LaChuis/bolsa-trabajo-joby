@@ -15,10 +15,12 @@ export async function crearSuperAdminDesdeEntorno(
     prisma: Pick<PrismaClient, "user">,
     entorno: Record<string, string | undefined> = process.env,
 ): Promise<ResultadoSuperAdmin> {
-    const { ADMIN_EMAIL: correo, ADMIN_PASSWORD: password } = leerVariablesObligatorias(
+    const { ADMIN_EMAIL, ADMIN_PASSWORD: password } = leerVariablesObligatorias(
         VARIABLES_SUPERADMIN,
         entorno,
     );
+    // HZ-111 (KAN-47): igual que el login (`normalizarCorreo`); aquí no hay alias `@/` para importarlo
+    const correo = ADMIN_EMAIL.trim().toLowerCase();
 
     const existente = await prisma.user.findUnique({ where: { correo } });
     if (existente) return { correo, creado: false };
@@ -31,8 +33,10 @@ export async function crearSuperAdminDesdeEntorno(
             correo,
             password_hash,
             rol: "ADMIN",
-            // Los admins no verifican su correo (RN-CTA-03): nacen activos (DEC-014)
+            // El primer superadmin ya tiene contraseña: nace activo y verificado (DEC-014). Los demás admins se crean
+            // desde «Personal y Config» y se verifican al crear su contraseña (RN-ADM-02, KAN-47)
             estadoCuenta: "ACTIVA",
+            verifiedAt: new Date(),
             admin: {
                 create: {
                     nombre: "",

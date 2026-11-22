@@ -23,12 +23,17 @@ describe("las páginas del panel revisan su propio permiso (RN-ADM-09)", () => {
         ["sin sesión", () => mocks.session.mockResolvedValue(null)],
         ["un estudiante", () => mocks.findUser.mockResolvedValue({ id: 1, rol: "ESTUDIANTE", admin: null })],
         ["una empresa", () => mocks.findUser.mockResolvedValue({ id: 1, rol: "EMPRESA", admin: null })],
-    ])("RN-ADM-09 %s no ve la sección Estudiantes", async (_caso, preparar) => {
+    ])("RN-ADM-09 %s no ve la sección Estudiantes: va al acceso de administradores", async (_caso, preparar) => {
         preparar();
-        await expect(exigirPermisoAdmin("admin.estudiantes.ver")).rejects.toThrow("REDIRECT:/admin");
+        await expect(exigirPermisoAdmin("admin.estudiantes.ver")).rejects.toThrow(/^REDIRECT:\/admin\/login$/);
     });
 
-    it("una acción reservada al superadmin no la ve un admin normal", async () => {
-        await expect(exigirPermisoAdmin("admin.configuracion.editar")).rejects.toThrow("REDIRECT:/admin");
+    it("RN-ADM-02 una acción reservada al superadmin no la ve un admin normal: vuelve al Dashboard", async () => {
+        await expect(exigirPermisoAdmin("admin.configuracion.editar")).rejects.toThrow(/^REDIRECT:\/admin$/);
+    });
+
+    it("KAN-47 sin sesión, el Dashboard no se redirige a sí mismo", async () => {
+        mocks.session.mockResolvedValue(null);
+        await expect(exigirPermisoAdmin("admin.dashboard")).rejects.toThrow(/^REDIRECT:\/admin\/login$/);
     });
 });

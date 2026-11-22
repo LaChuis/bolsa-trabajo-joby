@@ -9,6 +9,7 @@ const tx = {
     $queryRaw: (sql: TemplateStringsArray, ...valores: unknown[]) => { mocks.orden.push(`raw:${sql.join("?").trim()}:${valores.join(",")}`); return Promise.resolve([]); },
     empresa: { findUnique: mocks.empresa, updateMany: mocks.actualizar },
     bitacoraAdmin: { create: mocks.bitacora },
+    admin: { findUnique: async () => ({ nombre: "Rosa", apellidoPaterno: "Díaz" }) },
     outboxEvento: { create: mocks.correo },
 } as unknown as Prisma.TransactionClient;
 
@@ -54,7 +55,7 @@ describe("cambiarNombreComercial (RN-EMP-16, DEC-045)", () => {
         expect(mocks.actualizar).toHaveBeenCalledWith({ where: { id: 19, updatedAt: ACTUALIZADA }, data: { nombre_comercial: "Empresa Dos" } });
         expect(mocks.bitacora).toHaveBeenCalledWith({
             data: {
-                actorTipo: "ADMIN", adminId: 20, accion: ACCION_NOMBRE_COMERCIAL_CAMBIADO, objetivoTipo: "EMPRESA", objetivoId: 19,
+                actorTipo: "ADMIN", adminId: 20, actorNombre: "Rosa Díaz", accion: ACCION_NOMBRE_COMERCIAL_CAMBIADO, objetivoTipo: "EMPRESA", objetivoId: 19,
                 motivo: "Cambió de marca", antes: { nombreComercial: "Empresa Uno" }, despues: { nombreComercial: "Empresa Dos" },
             },
         });
