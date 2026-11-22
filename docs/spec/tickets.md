@@ -14,14 +14,15 @@ hallazgos (DEC-077). Se crearon en Jira (proyecto **KAN**) el 2026-10-30, de KAN
   es KAN-53 y el 29, KAN-54.
   No indican orden: el orden está en el [reparto](#reparto-por-sección).
 - **Sin fechas:** no hay fecha límite ni plan obligatorio (DEC-077).
-- **Estado (2026-11-21):** en `develop` están el 1 (MR !15), el 2 (!20), el 3 (!17), el 5 (!16), el 6 (!18),
+- **Estado (2026-11-22):** en `develop` están el 1 (MR !15), el 2 (!20), el 3 (!17), el 5 (!16), el 6 (!18),
   el 7 (!21), el 27 (!22 y !23), el 20 (!25, !26 y !27), el 8 (!29), el 9 (!30), el 10 (!31), el 29 (!33),
   el 26 (!34), el 25 (!35), el 15 (!36), el 16 (!37), el 17 (!38), el 21 (!39), el 13 (!40), el 11 (!41), el
-  12 (!42) y el 14 (!43).
+  12 (!42), el 14 (!43) y el 22 (!44).
   Están marcados con ✅ en su fila y como Finalizado en Jira. Sus pasos en producción van en el 28 (KAN-53);
   el 29, el 26, el 25, el 15 y el 21 no cambiaron la base ni agregan pasos; el 16 agrega la migración
   `kan41_telefono_estudiante`, el 17, `kan42_cv_una_sola_vez`, el 13, `kan38_cambio_correo`, el 11,
-  `kan36_revision_empresa`, el 12, `kan37_suspension_empresa` y el 14, `kan39_perfil_publico`.
+  `kan36_revision_empresa`, el 12, `kan37_suspension_empresa`, el 14, `kan39_perfil_publico` y el 22,
+  `kan47_admins_bitacora`.
 
 ## Cómo se escribe un ticket
 
@@ -85,7 +86,7 @@ En Jira cada ticket es un ticket normal (Historia o Tarea), sin subtareas. KAN t
 |---|---|---|---|
 | Base y arquitectura (PM) | 1 ✅, 2 ✅ | 4, 5 ✅, 3 ✅, 28 (producción) | 18, 19 y, al final, 23 |
 | Cuentas | 6 ✅, 7 ✅ | 27 ✅, 20 ✅, 8 ✅, 9 ✅, 10 ✅, 29 ✅ | 24 |
-| Empresa | 13 ✅, 11 ✅ | 12 ✅ | 14 ✅, 22 |
+| Empresa | 13 ✅, 11 ✅ | 12 ✅ | 14 ✅, 22 ✅ |
 | Vacante y postulación | 25 ✅, 26 ✅ | 15 ✅, 16 ✅, 17 ✅ | 21 ✅ |
 
 Si son tres personas, la fila de vacante y postulación la toma quien termine primero su primer bloque.
@@ -147,7 +148,7 @@ Si son tres personas, la fila de vacante y postulación la toma quien termine pr
 | # | Ticket | Reglas y decisiones | Hallazgos | Notas | Jira |
 |---|---|---|---|---|---|
 | 20 | [Escuela] Desactivar cuentas y cerrar sus sesiones | RN-CTA-10, RN-CTA-11, RN-CTA-17, RN-ADM-05, RN-ADM-09, RN-GEN-05 · DEC-014, DEC-045 | HZ-32, HZ-44 (estudiantes) | ✅ En `develop` (MR !25 y !26, 2026-11-05): estado de la cuenta en una sola columna (DEC-014), corte de sesiones al desactivar o al cambiar la contraseña, desactivar y reactivar con sus cierres y correos, la sección Estudiantes del panel, y una cuenta desactivada o dada de baja no se muestra en ninguna pantalla (RN-GEN-05; también cierra HZ-99). La forma de cortar sesiones que usa el 8 ya existe. Su migración `kan45_estado_cuenta` se aplica en el 28. Dudas para el PM en Detalles por definir | KAN-45 |
-| 22 | [Escuela] Admins, superadmin y registro de acciones de los admins | RN-ADM-02, RN-ADM-07, RN-ADM-10 · DEC-045, DEC-048, DEC-050, DEC-051 | HZ-18, HZ-19 (permisos de superadmin), HZ-36, HZ-57, HZ-111 | «Personal y Config» solo para el superadmin, que crea admins con un enlace de 24 horas para crear su contraseña y los desactiva; la bitácora guarda toda acción con el nombre del admin en la fecha, el envío de la solicitud y lo automático como «Sistema» (sin pantalla propia: lo de una empresa, en su ficha); fecha de envío y días de espera en «Pendientes»; la lista de empresas se pagina y tiene «Sin enviar»; el admin ya no abre expedientes. Agrega la migración `kan47_admins_bitacora` (se aplica en el 28) | KAN-47 |
+| 22 | [Escuela] Admins, superadmin y registro de acciones de los admins | RN-ADM-02, RN-ADM-07, RN-ADM-10 · DEC-045, DEC-048, DEC-050, DEC-051 | HZ-18, HZ-19 (permisos de superadmin), HZ-36, HZ-57, HZ-111 | ✅ En `develop` (MR !44, 2026-11-22). «Personal y Config» solo para el superadmin, que crea admins con un enlace de 24 horas para crear su contraseña y los desactiva; la bitácora guarda toda acción con el nombre del admin en la fecha, el envío de la solicitud y lo automático como «Sistema» (sin pantalla propia: lo de una empresa, en su ficha); fecha de envío y días de espera en «Pendientes»; la lista de empresas se pagina y tiene «Sin enviar»; el admin ya no abre expedientes. Agrega la migración `kan47_admins_bitacora` (se aplica en el 28) | KAN-47 |
 
 ### Al final y app
 
