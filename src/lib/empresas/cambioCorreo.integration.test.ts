@@ -269,7 +269,8 @@ describe.skipIf(!runtime.url)("cuenta de la empresa en PostgreSQL (RN-EMP-16, RN
         const historial = await historialEmpresa(empresaId);
         expect(historial.map((r) => [r.titulo, r.detalle, r.quien])).toEqual([
             ["Revisión de la constancia fiscal", "Coincide con el expediente", "Laura Díaz"],
-            ["Revisión de la constancia fiscal", "No coincide: se pidió corregir", "Laura Díaz"],
+            // KAN-47: la discrepancia también la pasó a correcciones en la misma acción
+            ["Revisión de la constancia fiscal", "No coincide: se pidió corregir · En revisión → Requiere cambios", "Laura Díaz"],
             ["Descarga de la constancia fiscal", null, "Laura Díaz"],
         ]);
         expect((await db().documentoVerificacionEmpresa.findUniqueOrThrow({ where: { empresaId } })).archivoBase64).toBeNull();

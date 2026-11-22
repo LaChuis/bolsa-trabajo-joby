@@ -55,9 +55,15 @@ describe("GET /api/cv/postulacion/[id] (RN-POS-05)", () => {
         expect(mocks.archivo).toHaveBeenCalledWith({ where: { id: 55 }, select: { contenido: true } });
     });
 
-    it.each([RolUsuario.ESTUDIANTE, RolUsuario.ADMIN])("RN-POS-05 %s también lo abre", async (rol) => {
-        mocks.usuario.mockResolvedValue(cuenta(rol));
+    it("RN-POS-05 el estudiante también lo abre", async () => {
+        mocks.usuario.mockResolvedValue(cuenta(RolUsuario.ESTUDIANTE));
         expect((await abrir()).status).toBe(200);
+    });
+
+    it("DEC-045 (KAN-47) un admin no lo abre: la escuela no ve postulaciones", async () => {
+        mocks.usuario.mockResolvedValue(cuenta(RolUsuario.ADMIN));
+        expect((await abrir()).status).toBe(404);
+        expect(mocks.findFirst).not.toHaveBeenCalled();
     });
 
     const casos: Array<[string, () => void, string?]> = [

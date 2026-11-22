@@ -1,4 +1,4 @@
-import { AutorMensaje, EstatusPostulacion, Prisma, RolUsuario } from "@prisma/client";
+import { ActorEvento, AutorMensaje, EstatusPostulacion, Prisma } from "@prisma/client";
 import { ErrorProcesoSeleccion } from "@/lib/postulaciones/transaccion";
 import { CAUSA_RETIRO_ESCUELA, MENSAJE_VACANTE_RETIRADA } from "@/lib/vacanteRetiroTextos";
 
@@ -138,16 +138,22 @@ const DATOS_RESPUESTA = (resolucion: ResolucionCierre, ahora: Date) => ({
 
 /**
  * El evento RECHAZADA con el mensaje que ve el estudiante. Una empresa desactivada o una vacante retirada no
- * las decide la empresa: lo firma la escuela.
+ * las decide la empresa: lo firma la escuela. El cierre a los 30 días de una suspensión es automático: «Sistema»
+ * (DEC-050).
  */
+function actorDelCierre(motivo: string): ActorEvento {
+    if (motivo === CAUSA_EMPRESA_SUSPENDIDA) return ActorEvento.SISTEMA;
+    return CAUSAS_DE_LA_ESCUELA.includes(motivo) ? ActorEvento.ADMIN : ActorEvento.EMPRESA;
+}
+
 function armarEvento(vacante: Pick<VacanteQueSeCierra, "empresa">, post: CandidaturaQueSeCierra, resolucion: ResolucionCierre, ahora: Date, nuevaVersion: number) {
-    const loCierraLaEscuela = CAUSAS_DE_LA_ESCUELA.includes(resolucion.motivo);
+    const actorRol = actorDelCierre(resolucion.motivo);
     return {
         postulacionId: post.id,
         secuencia: nuevaVersion,
         tipo: "RECHAZADA" as const,
-        actorRol: loCierraLaEscuela ? RolUsuario.ADMIN : RolUsuario.EMPRESA,
-        actorId: loCierraLaEscuela ? null : vacante.empresa.usuarioId,
+        actorRol,
+        actorId: actorRol === ActorEvento.EMPRESA ? vacante.empresa.usuarioId : null,
         estatusAnterior: post.estatus,
         estatusNuevo: EstatusPostulacion.RECHAZADA,
         mensajePublico: resolucion.mensajePublico,

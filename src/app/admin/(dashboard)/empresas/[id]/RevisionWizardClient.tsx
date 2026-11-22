@@ -16,7 +16,8 @@ const ETIQUETA_ESTADO: Record<string, string> = { APROBADA: "Aprobada", REQUIERE
 type EmpresaRevision = Prisma.EmpresaGetPayload<{
     include: {
         usuario: { select: { correo: true } };
-        comunicaciones: { include: { admin: true } };
+        // HZ-36 (KAN-47): solo el nombre del admin en la fecha, no su registro
+        comunicaciones: { select: { id: true; asunto: true; mensaje: true; tipo: true; createdAt: true; adminNombre: true } };
     };
 }>;
 
@@ -513,8 +514,8 @@ export default function RevisionWizardClient({ empresa, enlaces, constanciaFisca
 
                                     <div className="mt-3 flex items-center justify-between border-t border-gray-100 pt-3">
                                         <div className="flex items-center gap-1.5 text-[10px] font-medium text-gray-400">
-                                            <div className="w-4 h-4 rounded-full bg-gray-200 flex items-center justify-center text-gray-600">{com.admin.nombre.charAt(0)}</div>
-                                            {com.admin.nombre}
+                                            <div className="w-4 h-4 rounded-full bg-gray-200 flex items-center justify-center text-gray-600">{(com.adminNombre ?? "A").charAt(0)}</div>
+                                            {com.adminNombre ?? "Un admin"}
                                         </div>
                                         <span className="text-[10px] text-gray-400 whitespace-nowrap">
                                             {formatearInstante(com.createdAt, "diaMes")}

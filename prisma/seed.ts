@@ -61,6 +61,8 @@ async function main() {
         password_hash: hash,
         rol: 'ADMIN',
         estadoCuenta: 'ACTIVA',
+        // KAN-47: un admin sin verifiedAt es uno que todavía no crea su contraseña
+        verifiedAt: new Date(),
         admin: {
           create: {
             nombre: '',

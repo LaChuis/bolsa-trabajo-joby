@@ -191,7 +191,8 @@ describe.skipIf(!runtime.url)("estados de la empresa en PostgreSQL (RN-EMP-07, R
             expect(await db().postulacion.findUniqueOrThrow({ where: { id: postulacion.id } }))
                 .toMatchObject({ estatus: "RECHAZADA", motivoResolucion: "EMPRESA_SUSPENDIDA" });
             expect(await db().postulacionEvento.findFirst({ where: { postulacionId: postulacion.id, tipo: "RECHAZADA" } }))
-                .toMatchObject({ mensajePublico: MENSAJE_VACANTE_CERRADA, actorRol: "ADMIN", actorId: null, autorMensaje: "JOBY" });
+                // DEC-050 (KAN-47): el cierre a los 30 días es automático: «Sistema»
+                .toMatchObject({ mensajePublico: MENSAJE_VACANTE_CERRADA, actorRol: "SISTEMA", actorId: null, autorMensaje: "JOBY" });
             expect(await db().notificacion.count({ where: { usuarioId: estudiante.id, titulo: "La vacante se cerró" } })).toBe(1);
             const correos = await db().outboxEvento.findMany({ where: { destinatarioEmail: estudiante.correo } });
             expect(correos).toHaveLength(1);

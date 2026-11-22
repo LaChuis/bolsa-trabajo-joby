@@ -4,7 +4,7 @@ import { getSession } from "@/lib/session"
 import { randomUUID } from "node:crypto"
 import { revalidatePath } from "next/cache"
 import { puedeAcceder, type AccionAdministrativa } from "@/lib/permisosAdmin"
-import type { Empresa, Prisma } from "@prisma/client"
+import type { Empresa, EstatusEmpresa, Prisma } from "@prisma/client"
 import { bloquearCuentaActor, ejecutarTransaccionSeleccion, ErrorProcesoSeleccion } from "@/lib/postulaciones/transaccion"
 import { accionesAdminEmpresa, esTransicionValida } from "@/lib/transicionesEmpresa"
 import { faltantesParaAprobar } from "@/lib/perfilEmpresa"
@@ -12,12 +12,17 @@ import {
     MAX_CARACTERES_ASUNTO_REVISION, MAX_CARACTERES_MOTIVO_REVISION, avisoCambiosAprobada, avisoDiscrepancia, avisoReactivacion,
     avisoRechazo, avisoSuspension, type AvisoRevision,
 } from "@/lib/empresas/textosRevision"
-import { ACTOR_ADMIN, OBJETIVO_EMPRESA } from "@/lib/cuentas/bitacora"
-import { ACCION_CSF_REVISADA } from "@/lib/empresas/accionesBitacora"
+import { ACTOR_ADMIN, OBJETIVO_EMPRESA, nombreDeAdmin, registrarEnBitacora } from "@/lib/cuentas/bitacora"
+import {
+    ACCION_CSF_REVISADA, ACCION_EMPRESA_APROBADA, ACCION_EMPRESA_CORRECCIONES_PEDIDAS, ACCION_EMPRESA_REACTIVADA,
+    ACCION_EMPRESA_RECHAZADA, ACCION_EMPRESA_SUSPENDIDA,
+} from "@/lib/empresas/accionesBitacora"
 
 type AdminConPermiso = {
     id: number;
     esSuperAdmin: boolean;
+    /** Su nombre hoy: queda en la bitácora y en el historial de mensajes (KAN-47). */
+    nombre: string | null;
 }
 
 async function conEmpresaAdmin<T>(empresaId: number, accion: AccionAdministrativa, operacion: (tx: Prisma.TransactionClient, admin: AdminConPermiso, empresa: Empresa) => Promise<T>) {
@@ -28,10 +33,11 @@ async function conEmpresaAdmin<T>(empresaId: number, accion: AccionAdministrativ
         if (!usuario.admin || !puedeAcceder({ rol: usuario.rol, esSuperAdmin: usuario.admin.esSuperAdmin }, accion)) {
             throw new ErrorProcesoSeleccion("No tienes permisos para esta acción administrativa.");
         }
+        const perfil = await tx.admin.findUnique({ where: { id: usuario.admin.id }, select: { nombre: true, apellidoPaterno: true } });
         await tx.$queryRaw`SELECT id FROM "Empresa" WHERE id = ${empresaId} FOR UPDATE`;
         const empresa = await tx.empresa.findUnique({ where: { id: empresaId } });
         if (!empresa) throw new ErrorProcesoSeleccion("Empresa no encontrada.");
-        return operacion(tx, usuario.admin, empresa);
+        return operacion(tx, { ...usuario.admin, nombre: nombreDeAdmin(perfil) }, empresa);
     });
 }
 
@@ -57,11 +63,25 @@ function validarTexto(texto: unknown, vacio: string, max: number, campo: string)
 const validarMotivo = (motivo: unknown, vacio: string) => validarTexto(motivo, vacio, MAX_CARACTERES_MOTIVO_REVISION, "El motivo");
 
 /** El motivo queda en el historial de la empresa (lo ve en su panel) y le llega por correo. */
-async function registrarYAvisar(tx: Prisma.TransactionClient, empresa: Empresa, adminId: number, motivo: string, aviso: AvisoRevision) {
+async function registrarYAvisar(tx: Prisma.TransactionClient, empresa: Empresa, admin: AdminConPermiso, motivo: string, aviso: AvisoRevision) {
     await tx.historialComunicacion.create({
-        data: { empresaId: empresa.id, adminId, asunto: aviso.historial.asunto, mensaje: motivo, tipo: aviso.historial.tipo },
+        data: {
+            empresaId: empresa.id, adminId: admin.id, adminNombre: admin.nombre,
+            asunto: aviso.historial.asunto, mensaje: motivo, tipo: aviso.historial.tipo,
+        },
     });
     await encolarNotificacionEmpresa(tx, empresa, aviso.correo);
+}
+
+/** RN-ADM-07 (DEC-050): quién cambió el estado de la empresa, cuándo, de cuál a cuál y por qué. */
+async function registrarCambioDeEstado(tx: Prisma.TransactionClient, admin: AdminConPermiso, empresa: Empresa, cambio: {
+    accion: string; estatus: EstatusEmpresa; motivo: string | null; extra?: Record<string, boolean>;
+}) {
+    await registrarEnBitacora(tx, {
+        actor: { tipo: ACTOR_ADMIN, adminId: admin.id, nombre: admin.nombre },
+        accion: cambio.accion, objetivoTipo: OBJETIVO_EMPRESA, objetivoId: empresa.id, motivo: cambio.motivo,
+        antes: { estatus: empresa.estatus_verificacion }, despues: { estatus: cambio.estatus, ...cambio.extra },
+    });
 }
 
 const CSF_REINICIADA = { archivoBase64: null, archivoSubidoAt: null, resultado: "PENDIENTE", revisadaAt: null, revisadaPorId: null } as const;
@@ -87,9 +107,16 @@ async function pausarVacantesAbiertas(tx: Prisma.TransactionClient, empresaId: n
     }
 }
 
+/** HZ-57: las rutas reales del panel (el Dashboard está en `/admin`). */
+function revalidarPanelAdmin(empresaId: number) {
+    revalidatePath("/admin");
+    revalidatePath("/admin/empresas");
+    revalidatePath(`/admin/empresas/${empresaId}`);
+}
+
 /** Lo que cambia cuando la empresa deja de estar aprobada o vuelve: sus vacantes, sus candidatos y el catálogo. */
-function revalidarEfectosDelEstado() {
-    revalidatePath("/admin/dashboard");
+function revalidarEfectosDelEstado(empresaId: number) {
+    revalidarPanelAdmin(empresaId);
     revalidatePath("/empresa/inicio");
     revalidatePath("/empresa/vacantes");
     revalidatePath("/mis-postulaciones");
@@ -126,7 +153,7 @@ async function encolarNotificacionEmpresa(tx: Prisma.TransactionClient, empresa:
 
 export async function aprobarEmpresa(empresaId: number) {
     try {
-        await conEmpresaAdmin(empresaId, "admin.empresas.aprobar", async (tx, _admin, empresa) => {
+        await conEmpresaAdmin(empresaId, "admin.empresas.aprobar", async (tx, admin, empresa) => {
             if (!accionesAdminEmpresa(empresa).aprobar) {
                 throw new ErrorProcesoSeleccion("Solo puedes aprobar un expediente enviado a revisión.");
             }
@@ -140,9 +167,10 @@ export async function aprobarEmpresa(empresaId: number) {
             await actualizarEmpresa(tx, empresa, {
                 estatus_verificacion: "APROBADA",
                 motivo_rechazo: null, // limpiamos en caso de que venga de un rechazo previo
-                // DEC-047: queda que ya fue aprobada (KAN-47 registrará qué admin lo hizo)
+                // DEC-047: queda que ya fue aprobada; qué admin lo hizo queda en la bitácora (DEC-050)
                 primeraAprobacionAt: empresa.primeraAprobacionAt ?? new Date(),
             });
+            await registrarCambioDeEstado(tx, admin, empresa, { accion: ACCION_EMPRESA_APROBADA, estatus: "APROBADA", motivo: null });
             // RN-EMP-14 (DEC-027, HZ-48): su perfil de comunidad se crea al aprobarla, no al abrir su perfil público.
             // Si ya lo tiene (por ejemplo, la aprobaron antes), no se toca.
             await tx.perfilComunidad.upsert({
@@ -158,7 +186,7 @@ export async function aprobarEmpresa(empresaId: number) {
             });
         });
 
-        revalidarEfectosDelEstado();
+        revalidarEfectosDelEstado(empresaId);
         return { success: true };
     } catch (error: unknown) {
         return { error: mensajeError(error, "Error al aprobar empresa") };
@@ -201,21 +229,22 @@ export async function revisarConstanciaFiscal(empresaId: number, coincide: boole
             });
             if (resultado.count !== 1) throw new ErrorProcesoSeleccion("La constancia cambió. Recarga la página.");
             // RN-EMP-12 (DEC-021): cada revisión queda en un historial que no se sobrescribe; el archivo no se guarda
-            await tx.bitacoraAdmin.create({
-                data: {
-                    actorTipo: ACTOR_ADMIN, adminId: admin.id, accion: ACCION_CSF_REVISADA, objetivoTipo: OBJETIVO_EMPRESA,
-                    objetivoId: empresaId, motivo: motivoDiscrepancia, despues: { resultado: resultadoRevision },
-                },
+            // Si no coincide, la empresa pasa a correcciones: el mismo registro guarda el cambio de estado
+            await registrarEnBitacora(tx, {
+                actor: { tipo: ACTOR_ADMIN, adminId: admin.id, nombre: admin.nombre }, accion: ACCION_CSF_REVISADA,
+                objetivoTipo: OBJETIVO_EMPRESA, objetivoId: empresaId, motivo: motivoDiscrepancia,
+                ...(motivoDiscrepancia
+                    ? { antes: { estatus: empresa.estatus_verificacion }, despues: { resultado: resultadoRevision, estatus: "REQUIERE_CAMBIOS" } }
+                    : { despues: { resultado: resultadoRevision } }),
             });
 
             if (motivoDiscrepancia) {
                 await actualizarEmpresa(tx, empresa, { estatus_verificacion: "REQUIERE_CAMBIOS", motivo_rechazo: motivoDiscrepancia });
-                await registrarYAvisar(tx, empresa, admin.id, motivoDiscrepancia, avisoDiscrepancia(motivoDiscrepancia));
+                await registrarYAvisar(tx, empresa, admin, motivoDiscrepancia, avisoDiscrepancia(motivoDiscrepancia));
             }
         });
 
-        revalidatePath(`/admin/empresas/${empresaId}`);
-        revalidatePath("/admin/dashboard");
+        revalidarPanelAdmin(empresaId);
         revalidatePath("/empresa/inicio");
         return { success: true };
     } catch (error: unknown) {
@@ -244,10 +273,12 @@ export async function rechazarEmpresa(empresaId: number, motivo: string) {
                 data: CSF_SIN_REVISAR_BORRADA,
             });
 
-            await registrarYAvisar(tx, empresa, admin.id, motivoLimpio, avisoRechazo(motivoLimpio));
+            await registrarCambioDeEstado(tx, admin, empresa, { accion: ACCION_EMPRESA_RECHAZADA, estatus: "RECHAZADA", motivo: motivoLimpio });
+            await registrarYAvisar(tx, empresa, admin, motivoLimpio, avisoRechazo(motivoLimpio));
         });
 
-        revalidatePath("/admin/dashboard");
+        revalidarPanelAdmin(empresaId);
+        revalidatePath("/empresa/inicio");
         return { success: true };
     } catch (error: unknown) {
         return { error: mensajeError(error, "Error al rechazar empresa") };
@@ -274,8 +305,14 @@ export async function solicitarCorreccion(empresaId: number, asunto: string, men
                 data: CSF_SIN_REVISAR_BORRADA,
             });
 
+            await registrarCambioDeEstado(tx, admin, empresa, {
+                accion: ACCION_EMPRESA_CORRECCIONES_PEDIDAS, estatus: "REQUIERE_CAMBIOS", motivo: mensajeLimpio,
+            });
             await tx.historialComunicacion.create({
-                data: { empresaId, adminId: admin.id, asunto: asuntoLimpio, mensaje: mensajeLimpio, tipo: "CORRECCION_DATOS" },
+                data: {
+                    empresaId, adminId: admin.id, adminNombre: admin.nombre,
+                    asunto: asuntoLimpio, mensaje: mensajeLimpio, tipo: "CORRECCION_DATOS",
+                },
             });
             await encolarNotificacionEmpresa(tx, empresa, {
                 asunto: `Acción Requerida: ${asuntoLimpio}`,
@@ -285,7 +322,8 @@ export async function solicitarCorreccion(empresaId: number, asunto: string, men
             });
         });
 
-        revalidatePath("/admin/dashboard");
+        revalidarPanelAdmin(empresaId);
+        revalidatePath("/empresa/inicio");
         return { success: true };
     } catch (error: unknown) {
         return { error: mensajeError(error, "Error al solicitar corrección") };
@@ -319,10 +357,14 @@ export async function enviarCambioDesdeAprobada(empresaId: number, mensaje: stri
             // RN-EMP-08 (DEC-019): al reaprobarla siguen pausadas; la empresa las reabre
             await pausarVacantesAbiertas(tx, empresaId);
 
-            await registrarYAvisar(tx, empresa, admin.id, mensajeLimpio, avisoCambiosAprobada(mensajeLimpio, pedirCsfNueva));
+            await registrarCambioDeEstado(tx, admin, empresa, {
+                accion: ACCION_EMPRESA_CORRECCIONES_PEDIDAS, estatus: "REQUIERE_CAMBIOS", motivo: mensajeLimpio,
+                extra: { csfNueva: pedirCsfNueva },
+            });
+            await registrarYAvisar(tx, empresa, admin, mensajeLimpio, avisoCambiosAprobada(mensajeLimpio, pedirCsfNueva));
         });
 
-        revalidarEfectosDelEstado();
+        revalidarEfectosDelEstado(empresaId);
         return { success: true };
     } catch (error: unknown) {
         return { error: mensajeError(error, "Error al solicitar nuevos cambios.") };
@@ -359,10 +401,11 @@ export async function suspenderEmpresa(empresaId: number, motivo: string) {
 
             await pausarVacantesAbiertas(tx, empresaId);
 
-            await registrarYAvisar(tx, empresa, admin.id, motivoLimpio, avisoSuspension(motivoLimpio));
+            await registrarCambioDeEstado(tx, admin, empresa, { accion: ACCION_EMPRESA_SUSPENDIDA, estatus: "SUSPENDIDA", motivo: motivoLimpio });
+            await registrarYAvisar(tx, empresa, admin, motivoLimpio, avisoSuspension(motivoLimpio));
         });
 
-        revalidarEfectosDelEstado();
+        revalidarEfectosDelEstado(empresaId);
         return { success: true };
     } catch (error: unknown) {
         return { error: mensajeError(error, "Error al suspender empresa") };
@@ -395,10 +438,11 @@ export async function reactivarEmpresa(empresaId: number, motivo: string) {
                 await tx.documentoVerificacionEmpresa.updateMany({ where: { empresaId }, data: CSF_REINICIADA });
             }
 
-            await registrarYAvisar(tx, empresa, admin.id, motivoLimpio, avisoReactivacion(desde, destino, motivoLimpio));
+            await registrarCambioDeEstado(tx, admin, empresa, { accion: ACCION_EMPRESA_REACTIVADA, estatus: destino, motivo: motivoLimpio });
+            await registrarYAvisar(tx, empresa, admin, motivoLimpio, avisoReactivacion(desde, destino, motivoLimpio));
         });
 
-        revalidarEfectosDelEstado();
+        revalidarEfectosDelEstado(empresaId);
         return { success: true };
     } catch (error: unknown) {
         return { error: mensajeError(error, "Error al reactivar empresa") };

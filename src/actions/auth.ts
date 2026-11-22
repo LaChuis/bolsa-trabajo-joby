@@ -24,6 +24,9 @@ const TIPOS_DE_ACCESO = ["estudiante", "empresa", "admin"] as const
 type TipoAcceso = (typeof TIPOS_DE_ACCESO)[number]
 const ROL_DEL_ACCESO = { estudiante: "ESTUDIANTE", empresa: "EMPRESA", admin: "ADMIN" } as const
 
+// Texto provisional (fila 22 de "Detalles por definir").
+const AVISO_ADMIN_SIN_CONTRASENA = "Primero crea tu contraseña con el enlace que te enviamos por correo."
+
 // DEC-075: estos avisos solo salen con la contraseña correcta.
 const AVISO_ACCESO_EQUIVOCADO: Record<TipoAcceso, string> = {
   admin: "Este correo no tiene permisos de administrador.",
@@ -55,6 +58,9 @@ export async function loginAction(formData: FormData) {
     if (user.estadoCuenta === "DESACTIVADA") return { error: AVISO_CUENTA_DESACTIVADA }
 
     if (user.rol !== ROL_DEL_ACCESO[tipo]) return { error: AVISO_ACCESO_EQUIVOCADO[tipo] }
+
+    // RN-ADM-02 (DEC-048): un admin nuevo entra hasta que crea su contraseña con el enlace del correo
+    if (user.rol === "ADMIN" && user.estadoCuenta === "PENDIENTE") return { error: AVISO_ADMIN_SIN_CONTRASENA }
 
     // Baja solicitada: ofrece reactivarla durante sus 15 días (RN-CTA-19)
     if (user.estadoCuenta === "BAJA_SOLICITADA") {

@@ -25,11 +25,10 @@ export default async function RevisionEmpresaPage(props: { params: Promise<{ id:
         where: { id: empresaId },
         include: {
             usuario: { select: { correo: true, estadoCuenta: true, estadoCuentaAt: true, estadoCuentaMotivo: true } },
+            // HZ-36 (KAN-47): el nombre del admin en la fecha; nada más de su registro llega al navegador
             comunicaciones: {
                 orderBy: { createdAt: "desc" },
-                include: {
-                    admin: true
-                }
+                select: { id: true, asunto: true, mensaje: true, tipo: true, createdAt: true, adminNombre: true },
             },
             constanciaFiscal: {
                 select: {

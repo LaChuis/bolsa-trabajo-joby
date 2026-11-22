@@ -17,7 +17,7 @@ const mocks = vi.hoisted(() => {
         publicacion: { updateMany: vi.fn() },
         publicacionGrupoCarrera: { updateMany: vi.fn() },
         reporte: { updateMany: vi.fn() },
-        bitacoraAdmin: { updateMany: vi.fn() },
+        bitacoraAdmin: { updateMany: vi.fn(), create: vi.fn() },
         outboxEvento: { updateMany: vi.fn(), create: vi.fn(), deleteMany: vi.fn() },
         asignacionPlaza: { findMany: vi.fn(), count: vi.fn(), deleteMany: vi.fn() },
         vacante: { updateMany: vi.fn() },
@@ -278,6 +278,11 @@ describe("RN-NOT-09 tarea diaria: cuentas dadas de baja con candidatos obsoletos
         for (const paso of [mocks.tx.permisoDocumento.deleteMany, mocks.tx.mensaje.updateMany, mocks.tx.reporte.updateMany, mocks.tx.outboxEvento.deleteMany, mocks.tx.bitacoraAdmin.updateMany]) {
             expect(paso.mock.invocationCallOrder[0]).toBeLessThan(mocks.tx.user.deleteMany.mock.invocationCallOrder[0]);
         }
+        // RN-ADM-07 (DEC-050, KAN-47): el borrado automático queda como «Sistema», sin datos personales
+        expect(mocks.tx.bitacoraAdmin.create).toHaveBeenCalledExactlyOnceWith({ data: {
+            actorTipo: "SISTEMA", adminId: null, actorNombre: null, accion: "CUENTA_BORRADA", objetivoTipo: "ESTUDIANTE",
+            objetivoId: 42, motivo: null, antes: { estadoCuenta: "BAJA_SOLICITADA" },
+        } });
     });
     it("RN-CTA-19 sin perfil de comunidad solo deja sin autor lo que firmó con su cuenta", async () => {
         mocks.candidates.mockResolvedValue([vencida()]);

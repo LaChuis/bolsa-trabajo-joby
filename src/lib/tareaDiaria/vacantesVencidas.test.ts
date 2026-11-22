@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => {
-    const tx = { vacante: { updateMany: vi.fn() } };
+    const tx = { vacante: { updateMany: vi.fn() }, bitacoraAdmin: { create: vi.fn() }, admin: { findUnique: vi.fn() } };
     return {
         tx, candidatas: vi.fn(), bloquear: vi.fn(),
         transaccion: vi.fn(async (operacion: (cliente: typeof tx) => Promise<unknown>) => operacion(tx)),
@@ -61,6 +61,12 @@ describe("RN-VAC-07 la tarea diaria marca las vacantes vencidas (RN-VAC-04)", ()
         expect(mocks.tx.vacante.updateMany).toHaveBeenCalledWith(expect.objectContaining({
             where: expect.objectContaining({ id: 2, estatus: "PAUSADA" }),
         }));
+        // RN-ADM-07 (DEC-050): el vencimiento queda en la bitácora como «Sistema»
+        expect(mocks.tx.bitacoraAdmin.create).toHaveBeenCalledWith({ data: {
+            actorTipo: "SISTEMA", adminId: null, actorNombre: null, accion: "VACANTE_VENCIDA", objetivoTipo: "VACANTE", objetivoId: 1,
+            motivo: null, antes: { estatus: "ABIERTA" }, despues: { estatus: "VENCIDA" },
+        } });
+        expect(mocks.tx.bitacoraAdmin.create).toHaveBeenCalledTimes(2);
     });
 
     it("RN-VAC-04 una vacante con fecha límite de hoy sigue abierta hasta terminar el día", async () => {

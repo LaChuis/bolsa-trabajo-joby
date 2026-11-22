@@ -29,6 +29,11 @@ export async function completarPerfilAdmin(formData: FormData) {
         if (!adminData) {
              return { error: "Tu usuario no tiene asignado el rol de jerarquía para completar perfil." }
         }
+        // RN-ADM-02 (PM, 2026-11-22): un admin normal solo completa su perfil la primera vez; después sus datos
+        // solo los edita el superadmin, en «Personal y Config»
+        if (!adminData.esSuperAdmin && adminData.nombre.trim()) {
+            return { error: "Tus datos solo los puede cambiar el superadmin." }
+        }
 
         await prisma.admin.update({
             where: {

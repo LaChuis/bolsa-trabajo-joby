@@ -137,6 +137,12 @@ describe("cada rol por su acceso (RN-CTA-08, DEC-075)", () => {
         expect(mocks.createSession).not.toHaveBeenCalled();
     });
 
+    it("RN-ADM-02 un admin que todavía no crea su contraseña con el enlace no entra (DEC-048)", async () => {
+        mocks.credenciales.mockResolvedValue({ ok: true, usuario: usuario({ rol: "ADMIN", estadoCuenta: "PENDIENTE", verifiedAt: null }) });
+        expect(await entrar({ tipo: "admin" })).toEqual({ error: "Primero crea tu contraseña con el enlace que te enviamos por correo." });
+        expect(mocks.createSession).not.toHaveBeenCalled();
+    });
+
     it("RN-CTA-18 con el login bloqueado responde el mensaje de espera y no crea sesión", async () => {
         mocks.credenciales.mockResolvedValue({ ok: false, motivo: "bloqueo", error: "Demasiados intentos fallidos. Espera 15 minutos para volver a intentarlo." });
         expect(await entrar({ tipo: "estudiante" })).toEqual({ error: "Demasiados intentos fallidos. Espera 15 minutos para volver a intentarlo." });

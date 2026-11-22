@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/session";
 import { puedeAcceder } from "@/lib/permisosAdmin";
-import { ACTOR_ADMIN, OBJETIVO_EMPRESA } from "@/lib/cuentas/bitacora";
+import { ACTOR_ADMIN, OBJETIVO_EMPRESA, registrarEnBitacora } from "@/lib/cuentas/bitacora";
 import { ACCION_CSF_DESCARGADA } from "@/lib/empresas/accionesBitacora";
 
 export const dynamic = "force-dynamic";
@@ -53,11 +53,9 @@ export async function GET(
     // RN-EMP-12 (DEC-021, DEC-050): cada descarga queda registrada antes de entregar el archivo; sin el registro,
     // no se entrega
     try {
-        await prisma.bitacoraAdmin.create({
-            data: {
-                actorTipo: ACTOR_ADMIN, adminId: usuario.admin.id, accion: ACCION_CSF_DESCARGADA,
-                objetivoTipo: OBJETIVO_EMPRESA, objetivoId: empresaId,
-            },
+        await registrarEnBitacora(prisma, {
+            actor: { tipo: ACTOR_ADMIN, adminId: usuario.admin.id }, accion: ACCION_CSF_DESCARGADA,
+            objetivoTipo: OBJETIVO_EMPRESA, objetivoId: empresaId,
         });
     } catch (error) {
         console.error("No se pudo registrar la descarga de la constancia fiscal:", error);

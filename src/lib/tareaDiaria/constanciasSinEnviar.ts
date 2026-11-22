@@ -2,7 +2,7 @@ import { EstatusEmpresa } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { inicioDelDiaEnChetumal, sumarDias, type FechaCalendario } from "@/lib/fechasChetumal";
 import { ejecutarTransaccionSeleccion } from "@/lib/postulaciones/transaccion";
-import { ACTOR_SISTEMA, OBJETIVO_EMPRESA } from "@/lib/cuentas/bitacora";
+import { ACTOR_SISTEMA, OBJETIVO_EMPRESA, registrarEnBitacora } from "@/lib/cuentas/bitacora";
 import { ACCION_CSF_BORRADA_SIN_ENVIAR } from "@/lib/empresas/accionesBitacora";
 import { recorrerPorLotes, type ContextoTrabajo, type ResultadoElemento } from "./lotes";
 
@@ -39,11 +39,9 @@ async function borrarConstancia(documento: { id: number; empresaId: number; arch
         // que la empresa no queda en revisión sin constancia
         await tx.empresa.update({ where: { id: documento.empresaId }, data: { updatedAt: new Date() } });
         // DEC-050: las acciones automáticas también quedan en la bitácora, como «Sistema»
-        await tx.bitacoraAdmin.create({
-            data: {
-                actorTipo: ACTOR_SISTEMA, adminId: null, accion: ACCION_CSF_BORRADA_SIN_ENVIAR, objetivoTipo: OBJETIVO_EMPRESA,
-                objetivoId: documento.empresaId, antes: { subidaAt: actual.archivoSubidoAt.toISOString() },
-            },
+        await registrarEnBitacora(tx, {
+            actor: { tipo: ACTOR_SISTEMA }, accion: ACCION_CSF_BORRADA_SIN_ENVIAR, objetivoTipo: OBJETIVO_EMPRESA,
+            objetivoId: documento.empresaId, antes: { subidaAt: actual.archivoSubidoAt.toISOString() },
         });
         return true;
     });

@@ -1,4 +1,4 @@
-import { AutorMensaje, EstatusPostulacion, EstatusVacante, Prisma, RolUsuario, type Vacante } from "@prisma/client";
+import { ActorEvento, AutorMensaje, EstatusPostulacion, EstatusVacante, Prisma, type Vacante } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { encodeId } from "@/lib/hash";
 import {
@@ -129,10 +129,10 @@ async function avisarCierreSinRespuesta(tx: Prisma.TransactionClient, datos: {
 }) {
     const { post, vacante, fechaLimite, ahora } = datos;
     const estudiante = post.estudiante;
-    // Sin rol de sistema en el esquema: igual que el vencimiento automático de reservas, ADMIN sin actor.
+    // DEC-050 (KAN-47): un cambio automático queda como «Sistema»
     await tx.postulacionEvento.create({ data: {
         postulacionId: post.id, secuencia: post.version + 1, tipo: "RECHAZADA",
-        actorRol: RolUsuario.ADMIN, actorId: null,
+        actorRol: ActorEvento.SISTEMA, actorId: null,
         estatusAnterior: post.estatus, estatusNuevo: EstatusPostulacion.RECHAZADA,
         mensajePublico: MENSAJE_CIERRE_SIN_RESPUESTA, autorMensaje: AutorMensaje.JOBY, createdAt: ahora,
     } });

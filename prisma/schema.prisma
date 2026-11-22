@@ -297,6 +297,8 @@ model Empresa {
   estatusAntesDeSuspension EstatusEmpresa?
   // RN-EMP-09 (KAN-37, DEC-026): desde cuándo está suspendida; a los 30 días de Chetumal se cierran sus postulaciones
   suspendidaAt             DateTime?
+  // RN-ADM-10 (KAN-47, DEC-051): cuándo envió o reenvió su solicitud a revisión; editar la empresa no la cambia
+  solicitudEnviadaAt       DateTime?
 
   // Relaciones
   usuario                   User                          @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
@@ -465,6 +467,14 @@ model ArchivoCV {
   @@unique([estudianteId, hash])
 }
 
+/// DEC-050 (KAN-47): quién hizo un cambio de una postulación. SISTEMA, los automáticos (antes eran ADMIN sin id).
+enum ActorEvento {
+  ESTUDIANTE
+  EMPRESA
+  ADMIN
+  SISTEMA
+}
+
 /// HZ-67 (KAN-42): quién escribió el mensaje de un evento; la tarjeta del estudiante lo usa para la etiqueta.
 enum AutorMensaje {
   EMPRESA
@@ -477,7 +487,8 @@ model PostulacionEvento {
   postulacionId   Int
   secuencia       Int                 @default(1)
   tipo            String // CREADA, EDITADA, CANCELADA, REACTIVADA, VISTA, EN_REVISION, ACEPTADA, RECHAZADA
-  actorRol        RolUsuario
+  // DEC-050 (KAN-47): SISTEMA en los cambios automáticos; actorId es el User.id de quien lo hizo, o null
+  actorRol        ActorEvento
   actorId         Int?
   estatusAnterior EstatusPostulacion?
   estatusNuevo    EstatusPostulacion
@@ -633,14 +644,15 @@ model EducacionExtra {
 
 /// RN-ADM-07 (DEC-050): bitácora de las acciones de los admins. No se edita ni se borra, y se conserva
 /// aunque se borre la cuenta del afectado, sin sus datos personales. La estrena la corrección de la
-/// matrícula (RN-CTA-20, KAN-35); KAN-47 le agrega las demás acciones y su pantalla. Qué id usa cada
-/// objetivoTipo y quién puede ser el actor: src/lib/cuentas/bitacora.ts.
+/// matrícula (RN-CTA-20, KAN-35); KAN-47 le agrega las demás acciones. No tiene pantalla propia (PM, 2026-11-22): las
+/// de una empresa se ven en su ficha. Qué id usa cada objetivoTipo y quién puede ser el actor: src/lib/cuentas/bitacora.ts.
 model BitacoraAdmin {
   id           Int      @id @default(autoincrement())
   actorTipo    String   @default("ADMIN") // ADMIN, SISTEMA o EMPRESA
   adminId      Int? // el admin, si actorTipo es ADMIN; null si ese admin ya se borró
+  actorNombre  String? // KAN-47: el nombre del admin en la fecha de la acción
   accion       String // p. ej. "ESTUDIANTE_MATRICULA_CORREGIDA"
-  objetivoTipo String // ESTUDIANTE (Estudiante.id), EMPRESA (Empresa.id), VACANTE (Vacante.id), CUENTA (User.id)
+  objetivoTipo String // ESTUDIANTE (Estudiante.id), EMPRESA (Empresa.id), VACANTE (Vacante.id), CUENTA (User.id), ADMIN (Admin.id), REPORTE (Reporte.id)
   objetivoId   Int
   motivo       String?  @db.Text // lo escribe la escuela y se conserva: sin datos personales
   antes        Json?
@@ -654,9 +666,11 @@ model BitacoraAdmin {
 }
 
 model HistorialComunicacion {
-  id        Int @id @default(autoincrement())
-  empresaId Int
-  adminId   Int // Quién apretó el botón de enviar
+  id          Int     @id @default(autoincrement())
+  empresaId   Int
+  adminId     Int // Quién apretó el botón de enviar
+  // KAN-47: su nombre en la fecha del mensaje (el historial no muestra el de hoy)
+  adminNombre String?
 
   asunto  String
   mensaje String           @db.Text

@@ -9,6 +9,7 @@ import { obtenerOCrearPerfilComunidad } from "./helpers";
 import { TipoReporte, TipoDestinoReporte, AccionModeracion, EstatusReporte } from "@prisma/client";
 import { puedeAcceder } from "@/lib/permisosAdmin";
 import { estaEncendido, MENSAJE_FUNCION_APAGADA } from "@/lib/interruptores";
+import { ACCION_REPORTE_RESUELTO, ACTOR_ADMIN, OBJETIVO_REPORTE, registrarEnBitacora } from "@/lib/cuentas/bitacora";
 
 const crearReporteSchema = z.object({
     tipoDestino: z.nativeEnum(TipoDestinoReporte),
@@ -343,6 +344,12 @@ export async function resolverReporteAction(input: {
                     estadoNuevo: nuevoEstatus,
                     motivoResolucion: motivo.trim(),
                 }
+            });
+            // RN-ADM-07 (DEC-050): también en la bitácora de la escuela; el detalle sigue en ReporteEvento
+            await registrarEnBitacora(tx, {
+                actor: { tipo: ACTOR_ADMIN, adminId: admin.id }, accion: ACCION_REPORTE_RESUELTO,
+                objetivoTipo: OBJETIVO_REPORTE, objetivoId: reporteId, motivo: motivo.trim(),
+                antes: { estatus: reporte.estatus }, despues: { estatus: nuevoEstatus, medida: accion },
             });
 
             // Aplicar efecto sobre el contenido reportado

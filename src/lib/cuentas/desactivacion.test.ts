@@ -12,6 +12,8 @@ const mocks = vi.hoisted(() => {
         outboxEvento: { create: vi.fn(), updateMany: vi.fn() },
         vacante: { findMany: vi.fn(), updateMany: vi.fn() },
         trabajoCierre: { findFirst: vi.fn(), create: vi.fn() },
+        bitacoraAdmin: { create: vi.fn() },
+        admin: { findUnique: vi.fn(async () => ({ nombre: "Rosa", apellidoPaterno: "Díaz" })) },
     };
     return {
         tx,
@@ -95,6 +97,14 @@ describe("desactivar una cuenta (RN-CTA-11, RN-CTA-10, DEC-011)", () => {
                 estadoCuentaPorId: ADMIN, sesionVersion: { increment: 1 }, deletedAt: null, scheduledDeletionAt: null,
             },
         });
+    });
+
+    it("RN-ADM-07 desactivar una cuenta queda en la bitácora con quién, el motivo y el estado antes y después (DEC-050)", async () => {
+        await desactivarCuenta(ADMIN, 7, " Matrícula usurpada ");
+        expect(mocks.tx.bitacoraAdmin.create).toHaveBeenCalledExactlyOnceWith({ data: {
+            actorTipo: "ADMIN", adminId: 1, actorNombre: "Rosa Díaz", accion: "CUENTA_DESACTIVADA", objetivoTipo: "ESTUDIANTE",
+            objetivoId: 42, motivo: "Matrícula usurpada", antes: { estadoCuenta: "ACTIVA" }, despues: { estadoCuenta: "DESACTIVADA" },
+        } });
     });
 
     it("DEC-011 si el estudiante había pedido su baja, la desactivación manda y cancela el borrado", async () => {
@@ -279,6 +289,15 @@ describe("reactivar una cuenta (RN-CTA-11)", () => {
         expect(mocks.tx.outboxEvento.create.mock.calls[0][0].data).toMatchObject({
             asunto: "Tu cuenta de Joby está activa de nuevo", enlace: expect.stringMatching(/\/login$/),
         });
+    });
+
+    it("RN-ADM-07 reactivar la cuenta de una empresa queda en su bitácora (DEC-050)", async () => {
+        mocks.cuenta.mockResolvedValue(empresa({ estadoCuenta: "DESACTIVADA" as const }));
+        await reactivarCuenta(ADMIN, 7, "Se aclaró el caso");
+        expect(mocks.tx.bitacoraAdmin.create).toHaveBeenCalledExactlyOnceWith({ data: {
+            actorTipo: "ADMIN", adminId: 1, actorNombre: "Rosa Díaz", accion: "CUENTA_REACTIVADA", objetivoTipo: "EMPRESA",
+            objetivoId: 5, motivo: "Se aclaró el caso", antes: { estadoCuenta: "DESACTIVADA" }, despues: { estadoCuenta: "ACTIVA" },
+        } });
     });
 
     it("una cuenta de admin no se reactiva por aquí", async () => {

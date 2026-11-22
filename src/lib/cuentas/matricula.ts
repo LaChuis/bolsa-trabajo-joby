@@ -2,7 +2,7 @@ import { Prisma, RolUsuario } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { ErrorProcesoSeleccion, bloquearCuentaActor } from "@/lib/postulaciones/transaccion";
 import { MATRICULA_REGEX, MAX_CARACTERES_MOTIVO_MATRICULA, MENSAJE_MATRICULA_INVALIDA } from "@/lib/registro/esquemas";
-import { ACTOR_ADMIN, ACTOR_SISTEMA, OBJETIVO_ESTUDIANTE } from "@/lib/cuentas/bitacora";
+import { ACTOR_ADMIN, OBJETIVO_ESTUDIANTE, quienEnBitacora, registrarEnBitacora } from "@/lib/cuentas/bitacora";
 
 // RN-CTA-20 (DEC-013, DEC-045): solo la escuela corrige la matrícula, con un motivo, y queda en la
 // bitácora quién la cambió, cuándo y por qué (RN-ADM-07, DEC-050).
@@ -56,11 +56,11 @@ export async function corregirMatricula(adminUsuarioId: number, estudianteId: nu
             }
 
             await tx.estudiante.update({ where: { id: estudianteId }, data: { matricula: nueva } });
-            const registro = await tx.bitacoraAdmin.create({ data: {
-                actorTipo: ACTOR_ADMIN, adminId: admin.admin.id, accion: ACCION_MATRICULA_CORREGIDA,
+            const registro = await registrarEnBitacora(tx, {
+                actor: { tipo: ACTOR_ADMIN, adminId: admin.admin.id }, accion: ACCION_MATRICULA_CORREGIDA,
                 objetivoTipo: OBJETIVO_ESTUDIANTE, objetivoId: estudianteId, motivo: motivoLimpio,
                 antes: { matricula: estudiante.matricula }, despues: { matricula: nueva },
-            } });
+            });
             // RN-NOT-03: los cambios de su cuenta le llegan por correo, desde la cola, como la desactivación
             const aviso = correoMatriculaCorregida(nueva);
             await tx.outboxEvento.create({ data: {
@@ -84,7 +84,7 @@ export async function historialMatricula(estudianteId: number) {
         where: { objetivoTipo: OBJETIVO_ESTUDIANTE, objetivoId: estudianteId, accion: ACCION_MATRICULA_CORREGIDA },
         orderBy: { createdAt: "desc" },
         select: {
-            id: true, createdAt: true, motivo: true, antes: true, despues: true, actorTipo: true,
+            id: true, createdAt: true, motivo: true, antes: true, despues: true, actorTipo: true, actorNombre: true,
             admin: { select: { nombre: true, apellidoPaterno: true } },
         },
     });
@@ -93,7 +93,7 @@ export async function historialMatricula(estudianteId: number) {
     return registros.map((r) => ({
         id: r.id,
         fecha: r.createdAt,
-        admin: r.admin ? `${r.admin.nombre} ${r.admin.apellidoPaterno}` : r.actorTipo === ACTOR_SISTEMA ? "Sistema" : "Un admin que ya no existe",
+        admin: quienEnBitacora(r),
         anterior: matriculaDe(r.antes),
         nueva: matriculaDe(r.despues),
         motivo: r.motivo ?? "",

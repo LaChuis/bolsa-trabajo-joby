@@ -22,8 +22,7 @@ const postulacion = (extra: Partial<Parameters<typeof lectorPuedeVer>[1]> = {}) 
 });
 
 describe("acceso al expediente y al CV de una postulación (RN-POS-05)", () => {
-    it("RN-POS-05 lo abren un admin, la empresa y el estudiante con su cuenta, cada uno con su filtro", () => {
-        expect(lectorDePostulacion(usuario(RolUsuario.ADMIN))).toEqual({ rol: "ADMIN" });
+    it("RN-POS-05 lo abren la empresa y el estudiante con su cuenta, cada uno con su filtro", () => {
         const empresa = lectorDePostulacion(usuario(RolUsuario.EMPRESA));
         const estudiante = lectorDePostulacion(usuario(RolUsuario.ESTUDIANTE));
         expect(empresa).toEqual({ rol: "EMPRESA", empresaId: 4 });
@@ -31,7 +30,11 @@ describe("acceso al expediente y al CV de una postulación (RN-POS-05)", () => {
         // D01: la empresa, solo de su vacante y con la gracia terminada; el estudiante, solo las suyas
         expect(filtroLectorPostulacion(empresa!, AHORA)).toEqual({ vacante: { empresaId: 4 }, editableHasta: { lte: AHORA } });
         expect(filtroLectorPostulacion(estudiante!, AHORA)).toEqual({ estudianteId: 3 });
-        expect(filtroLectorPostulacion({ rol: "ADMIN" }, AHORA)).toEqual({});
+    });
+
+    it("DEC-045 (KAN-47) la escuela no ve postulaciones: un admin no abre el expediente ni el CV", () => {
+        expect(lectorDePostulacion(usuario(RolUsuario.ADMIN))).toBeNull();
+        expect(lectorDePostulacion(usuario(RolUsuario.ADMIN, { estadoCuenta: EstadoCuenta.PENDIENTE }))).toBeNull();
     });
 
     it("RN-POS-05 nadie más: otro rol, una entidad de otra cuenta o una cuenta que no está activa", () => {
@@ -41,8 +44,6 @@ describe("acceso al expediente y al CV de una postulación (RN-POS-05)", () => {
             expect(lectorDePostulacion(usuario(RolUsuario.EMPRESA, { estadoCuenta }))).toBeNull();
             expect(lectorDePostulacion(usuario(RolUsuario.ESTUDIANTE, { estadoCuenta }))).toBeNull();
         }
-        // Como hasta ahora, el admin legítimo entra aunque no haya verificado su correo
-        expect(lectorDePostulacion(usuario(RolUsuario.ADMIN, { estadoCuenta: EstadoCuenta.PENDIENTE }))).toEqual({ rol: "ADMIN" });
     });
 
     it("RN-EMP-07 la empresa que no ve a sus candidatos no abre el expediente ni el CV (DEC-026, DEC-029)", () => {
@@ -66,16 +67,15 @@ describe("acceso al expediente y al CV de una postulación (RN-POS-05)", () => {
         expect(lectorPuedeVer(empresa, postulacion({
             estatus: EstatusPostulacion.CANCELADA, motivoResolucion: "BAJA_ESTUDIANTE", editableHasta, canceladaAt: AHORA,
         }), AHORA)).toBe(true);
-        // El estudiante y el admin la ven siempre
+        // El estudiante la ve siempre
         expect(lectorPuedeVer({ rol: "ESTUDIANTE", estudianteId: 3 }, postulacion({ estatus: EstatusPostulacion.CANCELADA }), AHORA)).toBe(true);
-        expect(lectorPuedeVer({ rol: "ADMIN" }, postulacion({ editableHasta: new Date(AHORA.getTime() + 1) }), AHORA)).toBe(true);
     });
 
-    it("RN-GEN-05 a la empresa se le oculta el estudiante que ya no se muestra; al estudiante y al admin no", () => {
+    it("RN-GEN-05 a la empresa se le oculta el estudiante que ya no se muestra; al estudiante no", () => {
         const inactivo = { usuario: { estadoCuenta: EstadoCuenta.DESACTIVADA } };
         expect(estudianteOcultoAlLector({ rol: "EMPRESA", empresaId: 4 }, inactivo)).toBe(true);
         expect(estudianteOcultoAlLector({ rol: "EMPRESA", empresaId: 4 }, null)).toBe(true);
         expect(estudianteOcultoAlLector({ rol: "EMPRESA", empresaId: 4 }, { usuario: { estadoCuenta: EstadoCuenta.ACTIVA } })).toBe(false);
-        expect(estudianteOcultoAlLector({ rol: "ADMIN" }, inactivo)).toBe(false);
+        expect(estudianteOcultoAlLector({ rol: "ESTUDIANTE", estudianteId: 3 }, inactivo)).toBe(false);
     });
 });

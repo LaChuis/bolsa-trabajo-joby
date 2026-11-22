@@ -49,6 +49,13 @@ describe("crearSuperAdminDesdeEntorno (seed-admin)", () => {
         await expect(bcrypt.compare(ENTORNO.ADMIN_PASSWORD, data.password_hash)).resolves.toBe(true);
     });
 
+    it("HZ-111 guarda el correo como lo busca el login: sin espacios y en minúsculas", async () => {
+        const resultado = await crearSuperAdminDesdeEntorno(prisma, { ...ENTORNO, ADMIN_EMAIL: " Primer.Admin@UTChetumal.edu.mx " });
+        expect(resultado.correo).toBe("primer.admin@utchetumal.edu.mx");
+        expect(prismaMock.user.findUnique).toHaveBeenCalledWith({ where: { correo: "primer.admin@utchetumal.edu.mx" } });
+        expect(prismaMock.user.create.mock.calls[0][0].data).toMatchObject({ correo: "primer.admin@utchetumal.edu.mx", verifiedAt: expect.any(Date) });
+    });
+
     it("RN-CTA-15 no devuelve la contraseña ni la escribe en pantalla", async () => {
         const log = vi.spyOn(console, "log").mockImplementation(() => {});
 

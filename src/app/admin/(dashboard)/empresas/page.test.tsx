@@ -1,0 +1,80 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const mocks = vi.hoisted(() => ({ permiso: vi.fn(), empresas: vi.fn(), conteo: vi.fn() }));
+vi.mock("@/lib/auth/exigirPermisoAdmin", () => ({ exigirPermisoAdmin: mocks.permiso }));
+vi.mock("@/lib/prisma", () => ({ prisma: { empresa: { findMany: mocks.empresas, count: mocks.conteo } } }));
+vi.mock("./TableRowAcciones", () => ({ default: () => null }));
+vi.mock("@/components/SaludBadge", () => ({ default: () => null }));
+
+import GestionEmpresasPage from "./page";
+
+const AHORA = new Date("2026-11-22T18:00:00Z");
+
+function empresa(id: number, cambios: Record<string, unknown> = {}) {
+    return {
+        id, nombre_comercial: `Empresa ${id}`, razon_social: null, logo_url: null, nombre: "Ana", apellidoPaterno: "Paz",
+        telefono_contacto: null, rfc: null, estatus_verificacion: "PENDIENTE", primeraAprobacionAt: null, updatedAt: AHORA,
+        solicitudEnviadaAt: null, descripcion: null, fotos_empresa: [], estado: null, municipio: null, contactoAutorizado: false,
+        ...cambios,
+    };
+}
+
+async function pagina(searchParams: Record<string, string> = {}) {
+    return renderToStaticMarkup(await GestionEmpresasPage({ searchParams: Promise.resolve(searchParams) }));
+}
+
+beforeEach(() => {
+    vi.resetAllMocks();
+    vi.useFakeTimers();
+    vi.setSystemTime(AHORA);
+    mocks.empresas.mockResolvedValue([]);
+    mocks.conteo.mockResolvedValue(0);
+});
+
+describe("lista de empresas del panel (HZ-18, RN-ADM-10)", () => {
+    it("HZ-18 una pestaña desconocida no rompe la página: muestra todas", async () => {
+        await pagina({ tab: "OTRA" });
+        expect(mocks.empresas.mock.calls[0][0].where).toEqual({});
+        vi.useRealTimers();
+    });
+
+    it("HZ-18 la pestaña «Sin enviar» lista esas empresas", async () => {
+        const html = await pagina({ tab: "SIN_ENVIAR" });
+        expect(mocks.empresas.mock.calls[0][0].where).toEqual({ estatus_verificacion: "SIN_ENVIAR" });
+        expect(html).toContain("Sin enviar");
+        vi.useRealTimers();
+    });
+
+    it("HZ-18 se pagina de 20 en 20 y conserva la búsqueda en los enlaces", async () => {
+        mocks.conteo.mockResolvedValue(45);
+        const html = await pagina({ tab: "APROBADA", q: "hotel & spa", page: "2" });
+        expect(mocks.empresas.mock.calls[0][0]).toMatchObject({ skip: 20, take: 20, orderBy: [{ updatedAt: "desc" }, { id: "desc" }] });
+        expect(mocks.conteo).toHaveBeenCalledWith({ where: mocks.empresas.mock.calls[0][0].where });
+        expect(html).toContain("Página 2 de 3 · 45 empresas");
+        expect(html).toContain('href="/admin/empresas?tab=APROBADA&amp;q=hotel+%26+spa"');
+        expect(html).toContain('href="/admin/empresas?tab=APROBADA&amp;q=hotel+%26+spa&amp;page=3"');
+        vi.useRealTimers();
+    });
+
+    it("RN-ADM-10 en «Pendientes» se ve la fecha de envío y los días de espera, de la más antigua a la más reciente", async () => {
+        mocks.empresas.mockResolvedValue([
+            empresa(1, { solicitudEnviadaAt: new Date("2026-11-19T15:00:00Z"), updatedAt: AHORA }),
+            empresa(2, { solicitudEnviadaAt: null }),
+        ]);
+        const html = await pagina({ tab: "PENDIENTE" });
+        expect(mocks.empresas.mock.calls[0][0].orderBy).toEqual([{ solicitudEnviadaAt: { sort: "asc", nulls: "first" } }, { id: "asc" }]);
+        expect(html).toContain(">Enviada<");
+        expect(html).toContain("Lleva 3 días");
+        expect(html).not.toContain(">Fecha Act.<");
+        vi.useRealTimers();
+    });
+
+    it("RN-ADM-10 en las demás pestañas sigue la última edición", async () => {
+        mocks.empresas.mockResolvedValue([empresa(1, { estatus_verificacion: "APROBADA", solicitudEnviadaAt: new Date("2026-11-19T15:00:00Z") })]);
+        const html = await pagina({ tab: "APROBADA" });
+        expect(html).toContain(">Fecha Act.<");
+        expect(html).not.toContain("Lleva");
+        vi.useRealTimers();
+    });
+});

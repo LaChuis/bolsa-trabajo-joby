@@ -1,10 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ findToken: vi.fn(), deleteToken: vi.fn(), updateUser: vi.fn(), transaction: vi.fn(), quitarBloqueos: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+    findToken: vi.fn(), deleteToken: vi.fn(), updateUser: vi.fn(), transaction: vi.fn(), quitarBloqueos: vi.fn(), findUser: vi.fn(),
+}));
 
 vi.mock("@/lib/prisma", () => ({ prisma: {
     passwordResetToken: { findUnique: mocks.findToken, delete: mocks.deleteToken },
-    user: { update: mocks.updateUser },
+    user: { update: mocks.updateUser, findUnique: mocks.findUser },
     $transaction: mocks.transaction,
 } }));
 vi.mock("bcryptjs", () => ({ default: { genSalt: vi.fn(async () => "sal"), hash: vi.fn(async () => "hash-nuevo") } }));
@@ -25,6 +27,7 @@ describe("POST /api/v1/auth/reset-password (RN-CTA-14)", () => {
         vi.resetAllMocks();
         mocks.transaction.mockResolvedValue([]);
         mocks.deleteToken.mockReturnValue({ catch: vi.fn() });
+        mocks.findUser.mockResolvedValue({ rol: "ESTUDIANTE", estadoCuenta: "ACTIVA", verifiedAt: new Date("2026-10-01") });
     });
 
     it("RN-CTA-14 desde la app, restablecer cierra todas las sesiones y gasta el enlace", async () => {

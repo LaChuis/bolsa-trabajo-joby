@@ -36,6 +36,7 @@ type TxPrueba = {
     trabajoCierre: { create: (args: Prisma.TrabajoCierreCreateArgs) => Promise<void> };
     bitacoraAdmin: { create: (args: Prisma.BitacoraAdminCreateArgs) => Promise<void> };
     perfilComunidad: { upsert: (args: Prisma.PerfilComunidadUpsertArgs) => Promise<void> };
+    admin: { findUnique: (args: Prisma.AdminFindUniqueArgs) => Promise<{ nombre: string; apellidoPaterno: string } | null> };
 };
 type TransaccionPrueba = (callback: (tx: TxPrueba) => Promise<unknown>, opciones?: {
     isolationLevel?: Prisma.TransactionIsolationLevel; maxWait?: number; timeout?: number;
@@ -61,6 +62,7 @@ const mocks = vi.hoisted(() => ({
     outbox: vi.fn<TxPrueba["outboxEvento"]["create"]>(),
     bitacora: vi.fn<TxPrueba["bitacoraAdmin"]["create"]>(),
     perfilComunidad: vi.fn<TxPrueba["perfilComunidad"]["upsert"]>(),
+    perfilAdmin: vi.fn<TxPrueba["admin"]["findUnique"]>(),
     commit: vi.fn<(escrituras: string[]) => void>(),
     abort: vi.fn<(escrituras: string[]) => void>(),
     email: vi.fn<typeof sendEmail>(),
@@ -104,6 +106,7 @@ beforeEach(() => {
     mocks.historial.mockImplementation(async () => { escrituras.push("historial"); });
     mocks.outbox.mockImplementation(async () => { escrituras.push("outbox"); });
     mocks.bitacora.mockImplementation(async () => { escrituras.push("bitacora"); });
+    mocks.perfilAdmin.mockResolvedValue({ nombre: "Rosa", apellidoPaterno: "Díaz" });
     const tx: TxPrueba = {
         $queryRaw: mocks.raw,
         user: { findUnique: mocks.usuario },
@@ -118,6 +121,7 @@ beforeEach(() => {
         trabajoCierre: { create: mocks.trabajos },
         bitacoraAdmin: { create: mocks.bitacora },
         perfilComunidad: { upsert: mocks.perfilComunidad },
+        admin: { findUnique: mocks.perfilAdmin },
     };
     mocks.transaccion.mockImplementation(async (callback) => {
         escrituras = [];
@@ -178,6 +182,35 @@ describe("notificaciones administrativas durables", () => {
         expect(mocks.email).not.toHaveBeenCalled();
     });
 
+    const EN_BITACORA: Record<string, { accion: string; destino: EstatusEmpresa; motivo: string | null }> = {
+        aprobar: { accion: "EMPRESA_APROBADA", destino: "APROBADA", motivo: null },
+        rechazar: { accion: "EMPRESA_RECHAZADA", destino: "RECHAZADA", motivo: "Motivo" },
+        corregir: { accion: "EMPRESA_CORRECCIONES_PEDIDAS", destino: "REQUIERE_CAMBIOS", motivo: "Mensaje" },
+        "corregir aprobada": { accion: "EMPRESA_CORRECCIONES_PEDIDAS", destino: "REQUIERE_CAMBIOS", motivo: "Mensaje" },
+        suspender: { accion: "EMPRESA_SUSPENDIDA", destino: "SUSPENDIDA", motivo: "Motivo" },
+        reactivar: { accion: "EMPRESA_REACTIVADA", destino: "APROBADA", motivo: "Motivo" },
+    };
+
+    it.each(decisiones)("RN-ADM-07 $nombre deja en la bitácora quién, el motivo y el estado antes y después (DEC-050)", async (decision) => {
+        mocks.empresa.mockResolvedValue({ ...empresa, estatus_verificacion: decision.estado, ...nuncaAprobadaSi(decision.nombre),
+            ...(decision.nombre === "reactivar" ? { estatusAntesDeSuspension: "APROBADA" } : {}) });
+        if (decision.nombre === "aprobar") mocks.documento.mockResolvedValue({ archivoBase64: null, archivoSubidoAt: fecha, resultado: "VALIDADA" });
+        expect(await decision.accion()).toEqual({ success: true });
+        const esperado = EN_BITACORA[decision.nombre];
+        expect(mocks.bitacora).toHaveBeenCalledExactlyOnceWith({ data: {
+            actorTipo: "ADMIN", adminId: 3, actorNombre: "Rosa Díaz", accion: esperado.accion, objetivoTipo: "EMPRESA", objetivoId: 19,
+            motivo: esperado.motivo, antes: { estatus: decision.estado },
+            despues: decision.nombre === "corregir aprobada" ? { estatus: esperado.destino, csfNueva: false } : { estatus: esperado.destino },
+        } });
+        // HZ-57: refresca las rutas reales del panel, no `/admin/dashboard`
+        expect(mocks.revalidar).toHaveBeenCalledWith("/admin");
+        expect(mocks.revalidar).toHaveBeenCalledWith("/admin/empresas");
+        expect(mocks.revalidar).toHaveBeenCalledWith("/admin/empresas/19");
+        expect(mocks.revalidar).not.toHaveBeenCalledWith("/admin/dashboard");
+        // HZ-36: el historial de mensajes guarda el nombre del admin en la fecha
+        if (decision.historial) expect(mocks.historial.mock.calls[0][0].data).toMatchObject({ adminId: 3, adminNombre: "Rosa Díaz" });
+    });
+
     it("suspension bloquea actor/empresa/vacantes ordenadas y conserva CAS/conclusion", async () => {
         expect(await suspenderEmpresa(19, "Motivo")).toEqual({ success: true });
         expect(mocks.raw.mock.calls.map(([sql, ...valores]) => ({ sql: sql.join("?"), valores }))).toEqual([
@@ -192,7 +225,7 @@ describe("notificaciones administrativas durables", () => {
             data: { estatus_verificacion: "SUSPENDIDA", motivo_rechazo: "Motivo", estatusAntesDeSuspension: "APROBADA", suspendidaAt: expect.any(Date) } });
         expect(mocks.estadoVacante).toHaveBeenNthCalledWith(1, { where: { id: 5, empresaId: 19, updatedAt: fecha,
             estatus: "ABIERTA", procesoConcluidoAt: null }, data: { estatus: "PAUSADA" } });
-        expect(mocks.commit).toHaveBeenCalledWith(["empresa", "documentos", "vacante", "vacante", "historial", "outbox"]);
+        expect(mocks.commit).toHaveBeenCalledWith(["empresa", "documentos", "vacante", "vacante", "bitacora", "historial", "outbox"]);
     });
 
     it.each(decisiones)("$nombre aborta si falla outbox y no responde success", async (decision) => {
@@ -205,7 +238,7 @@ describe("notificaciones administrativas durables", () => {
         expect(mocks.revalidar).not.toHaveBeenCalled();
         expect(mocks.email).not.toHaveBeenCalled();
         if (decision.nombre === "suspender") {
-            expect(mocks.abort).toHaveBeenCalledWith(["empresa", "documentos", "vacante", "vacante", "historial"]);
+            expect(mocks.abort).toHaveBeenCalledWith(["empresa", "documentos", "vacante", "vacante", "bitacora", "historial"]);
         }
     });
 
@@ -271,7 +304,7 @@ describe("autorizacion y politicas existentes", () => {
     it("RN-EMP-04 pedir cambios a una aprobada conserva la CSF validada si el admin no pide otra (PM, 2026-11-19)", async () => {
         expect(await enviarCambioDesdeAprobada(19, "Mensaje")).toEqual({ success: true });
         expect(mocks.documentos).not.toHaveBeenCalled();
-        expect(mocks.commit).toHaveBeenCalledWith(["empresa", "vacante", "vacante", "historial", "outbox"]);
+        expect(mocks.commit).toHaveBeenCalledWith(["empresa", "vacante", "vacante", "bitacora", "historial", "outbox"]);
     });
 
     it("RN-EMP-08 pedir cambios a una aprobada pausa sus vacantes abiertas en la misma operación (DEC-019)", async () => {
@@ -319,7 +352,8 @@ describe("autorizacion y politicas existentes", () => {
             archivoBase64: null, archivoSubidoAt: null, resultado: "PENDIENTE", revisadaAt: null, revisadaPorId: null,
         } });
         expect(mocks.outbox.mock.calls[0][0].data.mensaje).toContain("adjunta una Constancia de Situación Fiscal nueva");
-        expect(mocks.commit).toHaveBeenCalledWith(["empresa", "documentos", "vacante", "vacante", "historial", "outbox"]);
+        expect(mocks.commit).toHaveBeenCalledWith(["empresa", "documentos", "vacante", "vacante", "bitacora", "historial", "outbox"]);
+        expect(mocks.bitacora.mock.calls[0][0].data).toMatchObject({ despues: { estatus: "REQUIERE_CAMBIOS", csfNueva: true } });
     });
 
     it("correccion desde PENDIENTE conserva dictamen VALIDADA y solo limpia documentos pendientes", async () => {
@@ -531,8 +565,15 @@ describe("autorizacion y politicas existentes", () => {
         "RN-EMP-12 cada revisión de la CSF (coincide=%s) queda en la bitácora con su resultado (DEC-021)", async (coincide, resultado, motivo) => {
             mocks.empresa.mockResolvedValue({ ...empresa, estatus_verificacion: "PENDIENTE" });
             expect(await revisarConstanciaFiscal(19, coincide, motivo ?? undefined)).toEqual({ success: true });
+            // KAN-47: con el nombre del admin en la fecha; si no coincide, también el cambio a correcciones
             expect(mocks.bitacora).toHaveBeenCalledExactlyOnceWith({
-                data: { actorTipo: "ADMIN", adminId: 3, accion: "CSF_REVISADA", objetivoTipo: "EMPRESA", objetivoId: 19, motivo, despues: { resultado } },
+                data: {
+                    actorTipo: "ADMIN", adminId: 3, actorNombre: "Rosa Díaz", accion: "CSF_REVISADA", objetivoTipo: "EMPRESA",
+                    objetivoId: 19, motivo,
+                    ...(coincide
+                        ? { despues: { resultado } }
+                        : { antes: { estatus: "PENDIENTE" }, despues: { resultado, estatus: "REQUIERE_CAMBIOS" } }),
+                },
             });
         },
     );
@@ -549,7 +590,8 @@ describe("autorizacion y politicas existentes", () => {
         expect(mocks.estado).toHaveBeenCalledWith({ where: { id: 19, updatedAt: fecha, estatus_verificacion: "PENDIENTE" },
             data: { estatus_verificacion: "REQUIERE_CAMBIOS", motivo_rechazo: "El RFC no coincide con la razón social" } });
         expect(mocks.historial).toHaveBeenCalledWith({ data: {
-            empresaId: 19, adminId: 3, asunto: "La constancia fiscal no coincide", mensaje: "El RFC no coincide con la razón social", tipo: "CORRECCION_DATOS",
+            empresaId: 19, adminId: 3, adminNombre: "Rosa Díaz", asunto: "La constancia fiscal no coincide",
+            mensaje: "El RFC no coincide con la razón social", tipo: "CORRECCION_DATOS",
         } });
         expect(mocks.outbox.mock.calls[0][0].data).toMatchObject({ titulo: "Tu constancia fiscal no coincide", tipoColor: "WARNING" });
         expect(mocks.commit).toHaveBeenCalledWith(["documentos", "bitacora", "empresa", "historial", "outbox"]);

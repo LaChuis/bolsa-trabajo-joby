@@ -7,6 +7,8 @@ const { tx, transaction } = vi.hoisted(() => {
         reporteEvento: { create: vi.fn() },
         publicacion: { update: vi.fn() },
         comentarioPublicacion: { update: vi.fn() },
+        bitacoraAdmin: { create: vi.fn() },
+        admin: { findUnique: vi.fn(async () => ({ nombre: "Rosa", apellidoPaterno: "Díaz" })) },
     };
     return {
         tx,
@@ -96,5 +98,13 @@ describe("resolverReporteAction", () => {
                 estadoAnterior: "PENDIENTE", estadoNuevo: "DESCARTADO", motivoResolucion: "Caso verificado",
             },
         });
+    });
+
+    it("RN-ADM-07 la resolución también queda en la bitácora de la escuela (DEC-050)", async () => {
+        await resolverReporteAction({ reporteId: 13, accion: "DESCARTE", motivo: "Caso verificado" });
+        expect(tx.bitacoraAdmin.create).toHaveBeenCalledExactlyOnceWith({ data: {
+            actorTipo: "ADMIN", adminId: admin.id, actorNombre: "Rosa Díaz", accion: "REPORTE_RESUELTO", objetivoTipo: "REPORTE",
+            objetivoId: 13, motivo: "Caso verificado", antes: { estatus: "PENDIENTE" }, despues: { estatus: "DESCARTADO", medida: "DESCARTE" },
+        } });
     });
 });

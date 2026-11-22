@@ -54,6 +54,17 @@ describe("RevisionWizardClient (RN-ADM-03, RN-EMP-03, RN-EMP-10, RN-EMP-18)", ()
         expect(screen.getByText(/No hay acciones de revisión en este estado/)).toBeInTheDocument();
     });
 
+    it("HZ-36 (KAN-47) el historial de mensajes muestra el nombre que tenía el admin en la fecha", () => {
+        const base = props();
+        const comunicaciones = [
+            { id: 1, asunto: "Faltan datos", mensaje: "Sube tu logo", tipo: "CORRECCION_DATOS", createdAt: new Date("2026-11-20T15:00:00Z"), adminNombre: "Rosa Díaz" },
+            { id: 2, asunto: "Antiguo", mensaje: "Sin nombre guardado", tipo: "RECHAZO", createdAt: new Date("2026-11-19T15:00:00Z"), adminNombre: null },
+        ];
+        render(<RevisionWizardClient {...base} empresa={{ ...base.empresa, comunicaciones } as Props["empresa"]} />);
+        expect(screen.getByText("Rosa Díaz")).toBeInTheDocument();
+        expect(screen.getByText("Un admin")).toBeInTheDocument();
+    });
+
     it("RN-EMP-19 DEC-084 en revisión, si ya fue aprobada, no hay «Rechazar» y la ficha dice por qué", () => {
         render(<RevisionWizardClient {...props({ acciones: { ...nada, pedirCorreccion: true, aprobar: true } })} />);
         expect(screen.queryByRole("button", { name: /Rechazar/ })).not.toBeInTheDocument();
