@@ -34,8 +34,8 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-15 | 🟡 Medio | 0 | POS | La paginación de "Mis postulaciones" deja pestañas vacías | ✅ DEC-041 | KAN-42 ✅ |
 | HZ-16 | 🟡 Medio | 0 | POS | El CV se copia completo en cada postulación y viaja al navegador | ✅ DEC-042 | KAN-42 ✅ |
 | HZ-17 | ⚪ Bajo | 0 | GEN | Rutas de prueba públicas y archivos sin uso versionados | ✅ DEC-058 (`/tv` se queda; `/test-slide` se retira) | KAN-30 ✅ |
-| HZ-18 | ⚪ Bajo | 0 | ADM | Detalles del panel admin (ruta inexistente, pestaña inválida, sin paginación) | ✅ DEC-046 (tarjeta de vacantes) | KAN-47 |
-| HZ-19 | ⚪ Bajo | 0 | ADM | Permisos de superadmin incompletos y contraseña por defecto del admin | ✅ DEC-048 | KAN-31 ✅, KAN-53 (contraseña en producción), KAN-47 |
+| HZ-18 | ⚪ Bajo | 0 | ADM | Detalles del panel admin (ruta inexistente, pestaña inválida, sin paginación) | ✅ DEC-046 (tarjeta de vacantes) | KAN-47 ✅, KAN-46 ✅ (tarjeta de vacantes), KAN-36 ✅ (modal de cambios) |
+| HZ-19 | ⚪ Bajo | 0 | ADM | Permisos de superadmin incompletos y contraseña por defecto del admin | ✅ DEC-048 | KAN-31 ✅, KAN-53 (contraseña en producción), KAN-47 ✅ |
 | HZ-20 | ⚪ Bajo | 0 | CTA | La contraseña queda en `sessionStorage` durante el registro | — | KAN-32 ✅ |
 | HZ-21 | ⚪ Bajo | 0 | CTA | Configuración valida la matrícula pero no la guarda | ✅ DEC-013 (solo la escuela la corrige) | KAN-35 ✅ |
 | HZ-22 | 🟠 Alto | 2 | GEN | El panel del estudiante depende de comunidad y chat | DEC-058 (se define después) | — |
@@ -52,7 +52,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-33 | 🟠 Alto | 3-4 | POS | La reserva de plaza es opaca para ambos lados | ✅ DEC-024 (se retira) | KAN-41 ✅ |
 | HZ-34 | 🟡 Medio | 3-4 | ADM | El admin no puede suspender ni rechazar desde REQUIERE_CAMBIOS o SIN_ENVIAR | ✅ DEC-047 | KAN-36 ✅ |
 | HZ-35 | 🟡 Medio | 3-4 | EMP | Revisión de CSF frágil y sin aviso | ✅ DEC-016, DEC-020, DEC-022 | KAN-36 ✅ |
-| HZ-36 | 🟡 Medio | 3-4 | ADM | Auditoría administrativa incompleta | ✅ DEC-021, DEC-050 | KAN-47, KAN-38 ✅ (descargas y revisiones de la CSF) |
+| HZ-36 | 🟡 Medio | 3-4 | ADM | Auditoría administrativa incompleta | ✅ DEC-021, DEC-050 | KAN-47 ✅, KAN-38 ✅ (descargas y revisiones de la CSF) |
 | HZ-37 | 🟠 Alto | 3-4 | CTA | El borrado de cuentas probablemente falla por relaciones | ✅ DEC-009, DEC-010, DEC-012, DEC-080 | KAN-28 🟠, KAN-34 ✅ |
 | HZ-38 | 🟡 Medio | 3-4 | CTA | Los registros sin verificar nunca se eliminan | ✅ DEC-006 | KAN-28 ✅ |
 | HZ-39 | 🟡 Medio | 3-4 | CTA | El retorno a la vacante tras registrarse (D-01) funciona a medias | ✅ DEC-008 | KAN-33 ✅ |
@@ -73,7 +73,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-54 | ⚪ Bajo | 3-4 | EMP/ADM | Textos de pantalla que contradicen el comportamiento | ✅ DEC-023, DEC-026, DEC-040, DEC-044 | KAN-36 ✅ (rechazo y suspensión), KAN-37 ✅ (suspensión y «Mis Vacantes»), KAN-51 ✅ ("Acerca de"), KAN-41 ✅ (correos y avisos) |
 | HZ-55 | ⚪ Bajo | 0 | ADM | El modal "Pedir nuevos cambios" no se cierra al confirmar | — | KAN-36 ✅ |
 | HZ-56 | ⚪ Bajo | 0 | GEN | `/test-slide` es una página pública en producción | ✅ DEC-058 (`/test-slide` se retira) | KAN-30 ✅ |
-| HZ-57 | ⚪ Bajo | 0 | ADM | Las acciones del admin refrescan una ruta que no existe | — | KAN-47 |
+| HZ-57 | ⚪ Bajo | 0 | ADM | Las acciones del admin refrescan una ruta que no existe | — | KAN-47 ✅ |
 | HZ-58 | 🟡 Medio | 0 | POS | La lista de candidatos manda el CV completo de cada postulante al navegador | ✅ DEC-042 | KAN-42 ✅ |
 | HZ-59 | 🟡 Medio | 2 | GEN | Las estadías se acreditan solas aunque la empresa esté suspendida | DEC-058 (se define después) · DEC-026 | KAN-41 🟠 |
 | HZ-60 | ⚪ Bajo | 2 | GEN | Una empresa no aprobada puede comentar y dar "me gusta" en comunidad | DEC-058 (se define después) · DEC-026, DEC-064 | KAN-37 ✅ (la suspendida); lo demás se define después |
@@ -126,6 +126,8 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-107 | ⚪ Bajo | 0 | GEN | En `/p`, una experiencia en una empresa de Joby dice «Empresa externa» | — | KAN-39 ✅ |
 | HZ-108 | 🟡 Medio | 2 | GEN | Se puede publicar en el muro una experiencia sin confirmar o rechazada | — (comunidad, DEC-058) | — |
 | HZ-109 | ⚪ Bajo | 2 | GEN | El interruptor de comunidad de la app borra la presentación y las propuestas | — (comunidad, DEC-058) | — |
+| HZ-110 | ⚪ Bajo | 0 | POS | El vencimiento de reservas de plaza quedó sin uso | ✅ DEC-024 (sin plazas) | — |
+| HZ-111 | ⚪ Bajo | 0 | CTA | El script del primer superadmin guarda el correo sin normalizar | — | KAN-47 ✅ |
 
 ---
 
@@ -343,6 +345,13 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
   - El "Volver" de `/perfil-estudiante-snapshot/[id]` lleva a `/admin/vacantes`, que no existe
     (`:78`).
 - **Ticket:** `[HZ-18] Corregir revalidación, pestañas y paginación del panel admin`
+- **Resuelto (2026-11-22, KAN-47):**
+  - las acciones refrescan `/admin`, `/admin/empresas` y la ficha (HZ-57);
+  - una pestaña desconocida muestra «Todas»;
+  - hay pestaña «Sin enviar» y su tarjeta en el Dashboard;
+  - la lista se pagina de 20 en 20.
+  - La tarjeta «Vacantes Activas» y `/admin/vacantes` son de KAN-46, y el modal de cambios, de KAN-36 (HZ-55). Desde
+    KAN-47 el admin ya no abre el expediente de una postulación (DEC-045), así que su «Volver» ya no existe.
 
 ### HZ-19 · Permisos de superadmin incompletos y contraseña por defecto
 - **Severidad:** ⚪ Bajo · **Verificado**
@@ -361,6 +370,11 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 - **Resuelto en parte (2026-11-03, KAN-31):** ya no hay contraseña por defecto: `seed-admin.ts` exige
   `ADMIN_EMAIL` y `ADMIN_PASSWORD` y no la muestra, y `prisma/seed.ts` usa `ADMIN_PASSWORD`; los
   permisos de "Personal y Config", el alta y la baja de admins siguen en KAN-47.
+- **Resuelto (2026-11-22, KAN-47):**
+  - «Personal y Config» revisa en el servidor que sea superadmin; «Configurar sistema» solo lo ve el superadmin;
+  - el superadmin crea admins con un enlace para crear su contraseña y los desactiva o reactiva
+    (`src/lib/admins/personal.ts`);
+  - el script queda solo para el primer superadmin. Cambiar su contraseña en producción va en el 28.
 
 ### HZ-20 · La contraseña queda en `sessionStorage` durante el registro
 - **Severidad:** ⚪ Bajo · **Verificado**
@@ -466,6 +480,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 - **Evidencia:** `revalidatePath("/admin/dashboard")` en `src/actions/adminEmpresas.ts:112,202,248` y
   otras; el panel está en `/admin`.
 - **Ticket:** `[HZ-57] Refrescar las rutas reales del panel admin`
+- **Resuelto (2026-11-22, KAN-47):** `adminEmpresas.ts` refresca `/admin`, `/admin/empresas` y la ficha de la empresa.
 
 ### HZ-58 · La lista de candidatos manda el CV completo de cada postulante al navegador
 - **Severidad:** 🟡 Medio · **Verificado**
@@ -1083,6 +1098,19 @@ cuando el PM lo pida (DEC-077).
     registro completo con teléfono (`empresas/[id]/page.tsx:17-22`).
   - Borrar la cuenta de una empresa borra su historial en cascada (`schema.prisma:262,574`).
 - **Decisión:** DEC-050 (bitácora completa).
+- **Resuelto (2026-11-22, KAN-47):**
+  - toda acción de un admin queda en `BitacoraAdmin` con quién, cuándo, motivo y estados: aprobar, rechazar, pedir
+    correcciones, suspender y reactivar empresas, desactivar y reactivar cuentas, crear, desactivar y reactivar
+    admins, y resolver reportes (`registrarEnBitacora`, `src/lib/cuentas/bitacora.ts`);
+  - el envío de la solicitud queda como de la empresa, con su fecha (`Empresa.solicitudEnviadaAt`);
+  - lo automático (vencer una vacante, cerrarla a los 30 días de una suspensión, borrar una cuenta con la baja
+    programada) queda como «Sistema»; en el historial de una postulación, los cierres automáticos ya son SISTEMA y no
+    ADMIN sin id;
+  - la bitácora y los mensajes guardan el nombre del admin en la fecha, y la ficha solo manda ese nombre al navegador;
+  - la bitácora no depende de la empresa: si se borra su cuenta, lo registrado se conserva. El historial de mensajes
+    (`HistorialComunicacion`) sigue borrándose con ella; lo que importa queda en la bitácora.
+  - Las acciones de una empresa se ven en el «Historial de la cuenta» de su ficha; no hay pantalla de toda la
+    bitácora (PM, 2026-11-22).
 
 ### HZ-37 · El borrado de cuentas probablemente falla por relaciones
 - **Severidad:** 🟠 Alto (ver HZ-65) · **Sospecha** (análisis del esquema, no probado contra una base)
@@ -1385,3 +1413,17 @@ cuando el PM lo pida (DEC-077).
   «no recibir propuestas».
 - **Sugerencia:** que la acción acepte solo los campos que cambian, o que el interruptor mande los valores actuales.
   Es de comunidad (DEC-058).
+
+### HZ-110 · El vencimiento de reservas de plaza quedó sin uso
+- **Severidad:** ⚪ Bajo · **Verificado** (KAN-47)
+- **Evidencia:** `src/lib/postulaciones/expirarReservas.ts` solo lo llama `responderOfertaPlaza.ts`, y a este no lo
+  llama nadie desde que no hay plazas (DEC-024, KAN-41). Siguen en el repositorio con sus pruebas.
+- **Impacto:** ninguno en el uso; es código que confunde (el ticket de KAN-47 lo citaba como algo vigente).
+- **Sugerencia:** borrarlos junto con `AsignacionPlaza` cuando se limpie lo de plazas.
+
+### HZ-111 · El script del primer superadmin guarda el correo sin normalizar
+- **Severidad:** ⚪ Bajo · **Verificado en código** (KAN-47)
+- **Evidencia:** `crearSuperAdminDesdeEntorno` (`src/scripts/superAdmin.ts`) guarda `ADMIN_EMAIL` tal cual; el login
+  normaliza el correo a minúsculas (`normalizarCorreo`) y lo busca exacto.
+- **Impacto:** si `ADMIN_EMAIL` lleva mayúsculas, el primer superadmin no puede entrar.
+- **Resuelto (2026-11-22, KAN-47):** el script guarda `ADMIN_EMAIL` sin espacios y en minúsculas, como lo busca el login.

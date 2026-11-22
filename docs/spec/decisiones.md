@@ -762,6 +762,8 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
   sección de estudiantes (obligaba a corregir en la base de datos y a replantear DEC-011 y DEC-013).
 - **Reglas afectadas:** RN-ADM-05, RN-ADM-09, RN-CTA-11, RN-CTA-20, RN-EMP-16. Corrige HZ-44 (parte de
   estudiantes) y resuelve la pantalla pendiente de DEC-011 y DEC-013.
+- **Precisión (PM, 2026-11-22, KAN-47):** el admin tampoco abre el expediente ni el CV de una postulación escribiendo
+  su dirección (`/perfil-estudiante-snapshot/…`, `/api/cv/postulacion/…`): recibe «no encontrado».
 
 ### DEC-046 · La escuela ve todas las vacantes y puede retirar una
 - **Fecha:** 2026-10-21 · **Decidió:** PM · **Estado:** Vigente (ajustada por DEC-067: la gracia se resuelve al retirar)
@@ -833,6 +835,13 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
   finos (como Handshake).
 - **Reglas afectadas:** RN-ADM-02, RN-CTA-03 (el enlace para crear la contraseña verifica el correo del
   admin). Corrige HZ-19.
+- **Precisión (PM, 2026-11-22, KAN-47):**
+  - el enlace para crear la contraseña dura 24 horas y sirve una vez; mientras el admin no la cree, el superadmin lo
+    puede reenviar;
+  - «Mis Datos de Administrador» se queda en «Personal y Config», así que solo el superadmin edita sus datos; un admin
+    normal solo completa su perfil la primera vez;
+  - propuesta del implementador, en espera del PM: el superadmin también reactiva a un admin desactivado, y nadie se
+    desactiva a sí mismo.
 
 ### DEC-049 · La moderación de comunidad se documenta como está y se resuelve después
 - **Fecha:** 2026-10-21 · **Decidió:** PM · **Estado:** Vigente
@@ -864,6 +873,12 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
   gestión de usuarios (cuándo, quién, qué); hoy la aprobación y las descargas de la CSF no dejan rastro.
 - **Alternativas descartadas:** completar solo el historial de empresas; dejarlo como hoy.
 - **Reglas afectadas:** RN-ADM-07, RN-EMP-12. Corrige HZ-36.
+- **Precisión (PM, 2026-11-22, KAN-47):** sin pantalla de toda la bitácora, solo lo necesario: las acciones se guardan
+  y las de una empresa se ven en el «Historial de la cuenta» de su ficha; el «Historial de Ping-Pong» sigue igual.
+  Lo automático que queda como «Sistema» (propuesta del implementador): vencer una vacante, cerrarla a los 30 días de
+  una suspensión, borrar una cuenta con la baja programada y borrar una CSF que no se envió. La limpieza (registros sin
+  verificar, contadores de intentos, cambios de correo vencidos) no se registra. Los cierres automáticos de una
+  postulación quedan como SISTEMA en su propio historial (`PostulacionEvento`), no en la bitácora.
 
 ### DEC-051 · No se promete un plazo de revisión; se mide la espera
 - **Fecha:** 2026-10-21 · **Decidió:** PM · **Estado:** Vigente
@@ -878,6 +893,8 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
   `59604ad`).
 - **Alternativas descartadas:** publicar "hasta 5 días hábiles"; no prometer ni medir (hoy).
 - **Reglas afectadas:** RN-ADM-10.
+- **Cómo quedó (KAN-47):** `Empresa.solicitudEnviadaAt` se guarda en cada envío o reenvío; los días de espera se
+  cuentan en fechas de Chetumal (DEC-061) y se ven en la pestaña «Pendientes».
 
 ### DEC-052 · Los correos salen al momento; una tarea diaria hace lo programado
 - **Fecha:** 2026-10-21 · **Decidió:** PM · **Estado:** Vigente (ajustada por DEC-067 y DEC-068)
