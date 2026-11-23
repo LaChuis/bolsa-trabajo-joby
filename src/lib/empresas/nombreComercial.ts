@@ -6,6 +6,7 @@ import { puedeAcceder } from "@/lib/permisosAdmin";
 import { MAX_CARACTERES_MOTIVO_CAMBIO, MAX_CARACTERES_NOMBRE_COMERCIAL } from "./cuentaLimites";
 import { ACCION_NOMBRE_COMERCIAL_CAMBIADO } from "./accionesBitacora";
 import { avisarEnCampana } from "@/lib/notificaciones/avisos";
+import { enviarCorreosAlMomento } from "@/lib/notificaciones/envioAlMomento";
 
 export { MAX_CARACTERES_NOMBRE_COMERCIAL };
 
@@ -73,6 +74,7 @@ export async function cambiarNombreComercial(adminUsuarioId: number, empresaId: 
                     claveDeduplicacion: `nombre-comercial:${registro.id}`, notBefore: ahora, estado: "PENDIENTE",
                 },
             });
+            enviarCorreosAlMomento();
             // DEC-053 (KAN-43): la campana de la empresa tiene todos sus avisos, también los que le llegan por correo
             await avisarEnCampana(tx, { usuarioId: empresa.usuarioId, titulo: aviso.titulo, mensaje: aviso.mensaje, enlace: "/empresa/inicio" });
         }

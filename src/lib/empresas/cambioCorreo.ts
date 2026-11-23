@@ -21,6 +21,7 @@ import { generateSecureToken, hashToken } from "@/lib/utils/crypto";
 import { urlDeLaApp } from "@/lib/urlApp";
 import { HORAS_CAMBIO_CORREO_VENCIDO, MAX_CARACTERES_MOTIVO_CAMBIO } from "./cuentaLimites";
 import { ACCION_CORREO_CAMBIADO } from "./accionesBitacora";
+import { enviarCorreosAlMomento } from "@/lib/notificaciones/envioAlMomento";
 
 export { HORAS_CAMBIO_CORREO_VENCIDO, MAX_CARACTERES_MOTIVO_CAMBIO };
 
@@ -375,6 +376,7 @@ export async function aplicarCambioCorreo(tx: Prisma.TransactionClient, cambio: 
             claveDeduplicacion: `correo-cambiado:${registro.id}`, notBefore: ahora, estado: "PENDIENTE",
         },
     });
+    enviarCorreosAlMomento();
     return { sesionVersion, registroId: registro.id };
 }
 

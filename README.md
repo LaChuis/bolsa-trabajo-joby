@@ -55,7 +55,9 @@ cp .env.example .env
 |---|---|
 | `DATABASE_URL` | Conexión a PostgreSQL, por ejemplo `postgresql://USUARIO:CONTRASEÑA@localhost:5432/jobby_db?schema=public` |
 | `NEXT_PUBLIC_APP_URL` | URL base de los enlaces absolutos (correos, QR, perfiles públicos); en local `http://localhost:3000` |
-| `RESEND_API_KEY` | Envío de correos con Resend. Hoy `npm run build` falla si está vacía |
+| `ZEPTOMAIL_TOKEN` | Clave del Agent de ZeptoMail para enviar los correos. Sin ella compila y arranca: en local cada correo se muestra en la terminal (ahí se ve el código de verificación) y en producción no sale ninguno |
+| `ZEPTOMAIL_API_URL` | Opcional. Dirección del API de ZeptoMail si no es `https://cpaas.zoho.com/v1.1/email` |
+| `CORREO_REMITENTE` | Opcional. Remitente verificado en ZeptoMail; por defecto `no-reply@jobychetumal.online` |
 | `MINIMAX_API_KEY` | CV con IA. Si está vacía, el código manda `GEMINI_API_KEY` en su lugar |
 | `CRON_SECRET` | Token que exigen las rutas `/api/cron/*` |
 
@@ -148,7 +150,7 @@ Una sola ruta hace, una vez al día, lo que ninguna persona dispara (regla RN-NO
   ```bash
   curl -H "Authorization: Bearer $CRON_SECRET" http://localhost:3000/api/cron/diaria
   ```
-  Necesita `CRON_SECRET` y una `RESEND_API_KEY` válida. Si esa clave está vacía, el módulo de correo no carga: la ruta sigue respondiendo 401 sin token, pero con token responde 500 sin correr ningún trabajo.
+  Necesita `CRON_SECRET`. Sin `ZEPTOMAIL_TOKEN`, en local los correos se muestran en la terminal en lugar de enviarse.
 * **Agregar un trabajo:** súmalo a la lista `TRABAJOS` de `ejecutarTareaDiaria.ts`, con `recorrerPorLotes` (`src/lib/tareaDiaria/lotes.ts`) y una prueba con el ID de su regla.
 
 ---

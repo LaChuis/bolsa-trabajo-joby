@@ -1,17 +1,14 @@
 "use server"
 import { prisma } from "@/lib/prisma"
 import bcrypt from "bcryptjs"
-import { Resend } from "resend"
+import { sendEmail } from "@/lib/mail"
 import { toTitleCase } from "@/lib/toTitleCase"
-import { eliminarCuentaNoVerificada } from "@/lib/postulaciones/cascadasCuenta"
+import { deshacerRegistroSinCodigo, eliminarCuentaNoVerificada } from "@/lib/postulaciones/cascadasCuenta"
 import { ErrorProcesoSeleccion } from "@/lib/postulaciones/transaccion"
-import { anioEnChetumal } from "@/lib/fechasChetumal"
 import { describirErroresRegistro, registroEmpresaSchema, type DatosRegistroEmpresa } from "@/lib/registro/esquemas"
 import { AVISO_RFC_PENDIENTE, codigoVencido, rutaPantallaCodigo } from "@/lib/registro/registroPendiente"
-import { SI_NO_FUISTE_TU, enlaceVerificacion, nuevoCodigo } from "@/lib/registro/codigoVerificacion"
+import { NO_SE_ENVIO_CODIGO, enlaceVerificacion, notaDelCodigo, nuevoCodigo } from "@/lib/registro/codigoVerificacion"
 import { establecerCookieRegistroPendiente, responderCorreoRegistrado, type ResultadoRegistro } from "./_registroPendiente"
-
-const resend = new Resend(process.env.RESEND_API_KEY)
 
 export async function registrarEmpresa(entrada: DatosRegistroEmpresa): Promise<ResultadoRegistro> {
     try {
@@ -64,7 +61,6 @@ export async function registrarEmpresa(entrada: DatosRegistroEmpresa): Promise<R
 
         // 3.5 Generar OTP Inicial (RN-CTA-04: 15 minutos y 5 intentos)
         const codigo = nuevoCodigo()
-        const initialOtp = codigo.otpCode
 
         // 4. TRANSACCIÓN: Crear Usuario y Perfil Empresa al mismo tiempo
         const nuevoUsuario = await prisma.user.create({
@@ -91,84 +87,28 @@ export async function registrarEmpresa(entrada: DatosRegistroEmpresa): Promise<R
             }
         })
 
-        // Este navegador queda con acceso a la pantalla del código (HZ-93)
-        await establecerCookieRegistroPendiente(nuevoUsuario)
-        const enlaceBoton = enlaceVerificacion(nuevoUsuario)
-
-        // 5. Enviar Correo OTP (Diseño adaptado para Empresas)
-        const { data: resendData, error: resendError } = await resend.emails.send({
-            from: 'Joby Chetumal <no-reply@jobychetumal.online>',
+        // 5. Enviar el código, con la plantilla de todos los correos (RN-NOT-01)
+        const envio = await sendEmail({
             to: datos.correo,
-            subject: 'Verifica tu cuenta corporativa - Joby',
-            html: `
-        <!DOCTYPE html>
-        <html>
-        <body style="margin:0; padding:0; background-color:#f4f4f5; font-family:'Helvetica Neue', Helvetica, Arial, sans-serif;">
-          <table width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color:#f4f4f5; padding: 40px 0;">
-            <tr>
-              <td align="center">
-                <!-- Main Card -->
-                <table width="100%" border="0" cellspacing="0" cellpadding="0" style="max-width: 600px; background-color:#ffffff; border-radius:12px; overflow:hidden; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);">
-                  <!-- Header -->
-                  <tr>
-                    <td align="center" style="background-color:#4f46e5; padding:30px 0;">
-                      <h1 style="color:#ffffff; margin:0; font-size:28px; font-weight:bold; letter-spacing:1px; font-style:italic;">Joby</h1>
-                      <p style="color:#e0e7ff; margin:5px 0 0 0; font-size:14px; font-weight:500;">Portal para Empresas</p>
-                    </td>
-                  </tr>
-                  <!-- Body -->
-                  <tr>
-                    <td style="padding: 40px 30px; text-align:center;">
-                      <h2 style="color:#1f2937; font-size:24px; margin:0 0 20px; font-weight:bold;">Verifica tu cuenta corporativa</h2>
-                      <p style="color:#4b5563; font-size:16px; line-height:1.6; margin:0 0 30px;">
-                        ¡Gracias por elegir Joby para conectar con el talento de la UT Chetumal! Para comenzar a publicar vacantes y gestionar tu perfil, ingresa este código de verificación:
-                      </p>
-                      
-                      <!-- OTP Box -->
-                      <table border="0" cellspacing="0" cellpadding="0" style="margin:0 auto; background-color:#f8fafc; border:2px dashed #6366f1; border-radius:12px;">
-                        <tr>
-                          <td align="center" style="padding: 20px 40px;">
-                            <span style="font-size:38px; font-weight:900; color:#4338ca; letter-spacing:10px;">${initialOtp}</span>
-                          </td>
-                        </tr>
-                      </table>
-                      
-                      <div style="margin-top: 30px;">
-                        <a href="${enlaceBoton}" style="background-color:#4f46e5; color:#ffffff; padding: 14px 28px; border-radius: 8px; text-decoration: none; font-weight: bold; font-size: 14px; display: inline-block; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
-                          Ir a verificar mi cuenta
-                        </a>
-                      </div>
-                      
-                      <p style="color:#64748b; font-size:14px; margin:20px 0 0 0;">
-                        Este código es válido por <strong>15 minutos</strong>.
-                      </p>
-                      <p style="color:#64748b; font-size:13px; margin:12px 0 0 0;">
-                        ${SI_NO_FUISTE_TU}
-                      </p>
-                    </td>
-                  </tr>
-                  <!-- Footer -->
-                  <tr>
-                    <td style="background-color:#f8fafc; padding:20px 30px; text-align:center; border-top:1px solid #e2e8f0;">
-                      <p style="color:#94a3b8; font-size:12px; margin:0; line-height:1.5;">
-                        Si usted no solicitó este registro, por favor ignore este correo.<br/><br/>
-                        &copy; ${anioEnChetumal()} Joby. Plataforma Oficial UT Chetumal.
-                      </p>
-                    </td>
-                  </tr>
-                </table>
-              </td>
-            </tr>
-          </table>
-        </body>
-        </html>
-            `
+            subject: "Tu código de verificación - Joby",
+            title: "Verifica tu cuenta de empresa",
+            message: "¡Gracias por elegir Joby para conectar con el talento de la UT Chetumal! Para comenzar a publicar vacantes y gestionar tu perfil, ingresa este código de verificación:",
+            codigo: codigo.otpCode,
+            nota: notaDelCodigo(),
+            buttonText: "Ir a verificar mi cuenta",
+            buttonUrl: enlaceVerificacion(nuevoUsuario),
+            type: "SUCCESS",
         })
 
-        if (resendError) {
-            console.error("Resend API Error al Registrar Empresa:", resendError)
-            return { success: false, error: `Error de envío: ${resendError.message}.` }
+        // HZ-96 (PM, 2026-11-23): sin código no hay cuenta. El registro se deshace y el correo y el RFC quedan libres
+        if (!envio.success) {
+            console.error("No se pudo enviar el código del registro de empresa:", envio.error)
+            await deshacerRegistroSinCodigo(nuevoUsuario.id, codigo.otpExpiresAt)
+            return { success: false, error: NO_SE_ENVIO_CODIGO }
         }
+
+        // Este navegador queda con acceso a la pantalla del código (HZ-93)
+        await establecerCookieRegistroPendiente(nuevoUsuario)
 
         return { success: true, redirect: rutaPantallaCodigo() }
 

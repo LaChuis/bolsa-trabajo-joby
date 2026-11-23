@@ -22,6 +22,8 @@ export const HORAS_REINICIO_REENVIOS = 24;
 const ESPERA_REINICIO_MS = HORAS_REINICIO_REENVIOS * 60 * 60_000;
 
 export const CODIGO_AGOTADO = "El código dejó de servir después de 5 intentos. Pide uno nuevo.";
+/** HZ-96 (KAN-29, PM 2026-11-23): el código del registro no salió, así que no se creó la cuenta. */
+export const NO_SE_ENVIO_CODIGO = "No pudimos enviar el código a tu correo. Revisa que esté bien escrito e inténtalo de nuevo.";
 export const CODIGO_VENCIDO = "El código ha expirado. Solicita uno nuevo.";
 
 /**
@@ -78,6 +80,11 @@ export function codigoUtilizable(
         usuario.intentos_otp_fallidos < MAX_INTENTOS_CODIGO;
 }
 
+/** Lo que va debajo del código en cada correo de verificación (DEC-079). */
+export function notaDelCodigo(): string {
+    return `Este código expira automáticamente en ${MINUTOS_CODIGO} minutos.\n\n${SI_NO_FUISTE_TU}`;
+}
+
 export type ResultadoReenvio =
     | { ok: true }
     | { ok: false; error: string; tiempo_restante?: number; bloqueado?: boolean; yaEnviado?: boolean };
@@ -118,7 +125,9 @@ export async function reenviarCodigo(usuario: User): Promise<ResultadoReenvio> {
         to: usuario.correo,
         subject: "Tu nuevo código de verificación - Joby",
         title: "Verifica tu identidad",
-        message: `Detectamos un intento de registro o acceso a tu cuenta. Para continuar de forma segura, por favor ingresa este código de 6 dígitos:\n\n${codigo.otpCode}\n\nEste código expira automáticamente en ${MINUTOS_CODIGO} minutos.\n\n${SI_NO_FUISTE_TU}`,
+        message: "Detectamos un intento de registro o acceso a tu cuenta. Para continuar de forma segura, por favor ingresa este código de 6 dígitos:",
+        codigo: codigo.otpCode,
+        nota: notaDelCodigo(),
         buttonText: "Ir a verificar mi cuenta",
         buttonUrl: enlaceVerificacion(usuario),
         type: "SUCCESS",

@@ -6,6 +6,7 @@ import { validarMensajePostulacion } from "@/lib/reglasPostulacion";
 import { AVISO_SELECCION, CONFIRMACION_SELECCION, TITULO_SELECCION } from "./textosDecision";
 import { ETIQUETA_ESTATUS_POSTULACION } from "@/lib/vacanteEstatus";
 import { motivoSinPermiso, permisosEmpresa } from "@/lib/empresas/permisosEmpresa";
+import { enviarCorreosAlMomento } from "@/lib/notificaciones/envioAlMomento";
 
 export interface SeleccionarCandidatoInput {
     postulacionId: number;
@@ -207,6 +208,7 @@ export async function seleccionarCandidatoService(
                     estado: "PENDIENTE"
                 }
             });
+            enviarCorreosAlMomento();
 
             return { success: true, message: CONFIRMACION_SELECCION };
         });

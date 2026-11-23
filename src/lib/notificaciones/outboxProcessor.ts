@@ -1,6 +1,6 @@
-import { createHash } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { sendEmail } from "@/lib/mail";
+import { claveAntiduplicados } from "@/lib/correo/zeptomail";
 import { bloquearPostulacion } from "@/lib/postulaciones/transaccion";
 import { consultaDelCorreoAlAdmin } from "@/lib/soporte/perfilesConsulta";
 import type { OutboxEvento } from "@prisma/client";
@@ -17,7 +17,7 @@ export function correoRetirado(ev: Pick<OutboxEvento, "tipo" | "claveDeduplicaci
     return ev.tipo === "CAMBIO_ESTATUS" && /^postulacion-estatus:\d+:(EN_REVISION|VISTA):/.test(ev.claveDeduplicacion);
 }
 
-/** La deduplicacion del proveedor tiene una ventana finita; no garantiza entrega unica. */
+/** La deduplicacion del proveedor dura 24 horas; no garantiza entrega unica. */
 export async function procesarOutboxEventos(limite = 25) {
     const cantidad = Number.isFinite(limite) ? Math.max(1, Math.min(100, Math.trunc(limite))) : 25;
     const eventos = await prisma.$transaction(async (tx) => {
@@ -103,12 +103,6 @@ export async function procesarOutboxEventos(limite = 25) {
             }
             lease = preparado.lease;
 
-            const baseUrl = process.env.NEXT_PUBLIC_APP_URL ||
-                (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` :
-                    process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : undefined);
-            const buttonUrl = ev.enlace
-                ? /^https?:\/\//i.test(ev.enlace) ? ev.enlace : baseUrl ? new URL(ev.enlace, baseUrl).href : undefined
-                : undefined;
             const type = ev.tipoColor === "SUCCESS" || ev.tipoColor === "WARNING" ||
                 ev.tipoColor === "DANGER" || ev.tipoColor === "INFO" ? ev.tipoColor : "INFO";
             const renovado = new Date(Math.max(Date.now() + LEASE_MS, lease.getTime() + 1));
@@ -123,8 +117,10 @@ export async function procesarOutboxEventos(limite = 25) {
             // Ninguna llamada de red se ejecuta en una transaccion o callback reintentable.
             const resEmail = await sendEmail({
                 to: ev.destinatarioEmail, subject: ev.asunto, title: ev.titulo, message: ev.mensaje,
-                buttonText: ev.enlaceTexto || "Ver en Joby", buttonUrl, type,
-                idempotencyKey: `joby-outbox-${createHash("sha256").update(ev.claveDeduplicacion).digest("hex")}`,
+                // `sendEmail` arma las rutas relativas con `urlDeLaApp()` y quita un botón que no lleve a Joby (HZ-71)
+                buttonText: ev.enlaceTexto || "Ver en Joby", buttonUrl: ev.enlace ?? undefined, type,
+                // ZeptoMail no repite un correo con la misma clave en 24 horas, por si salió y no alcanzó a marcarse
+                idempotencyKey: claveAntiduplicados(`joby-outbox:${ev.claveDeduplicacion}`),
             });
             if (!resEmail.success) throw new Error(resEmail.error || "Fallo desconocido al despachar correo.");
             const ack = await prisma.outboxEvento.updateMany({

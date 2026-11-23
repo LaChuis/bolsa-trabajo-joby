@@ -3,6 +3,7 @@ import { RolUsuario, EstatusVacante, EstatusPostulacion } from "@prisma/client";
 import { bloquearCuentaActor, bloquearAsignacion, contarOcupacionVigente, ejecutarTransaccionSeleccion, ErrorProcesoSeleccion } from "./transaccion";
 import { expirarReservaEnTransaccion } from "./expirarReservas";
 import { nombreEstudianteOBaja } from "@/lib/cuentas/visibilidad";
+import { enviarCorreosAlMomento } from "@/lib/notificaciones/envioAlMomento";
 
 export interface ResponderOfertaInput {
     asignacionId: number;
@@ -119,6 +120,7 @@ async function responderOferta(input: ResponderOfertaInput, confirmar: boolean):
                 claveDeduplicacion: `${prefijo}:${asignacion.id}:${asignacionActualizada.version}`,
                 notBefore: ahora, estado: "PENDIENTE",
             } });
+            enviarCorreosAlMomento();
 
             if (confirmar) {
                 const confirmadas = await tx.asignacionPlaza.count({ where: { vacanteId: vacante.id, estatus: "CONFIRMADA" } });

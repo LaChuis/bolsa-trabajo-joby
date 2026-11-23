@@ -64,7 +64,7 @@ describe("RN-NOT-09 GET /api/cron/diaria", () => {
     it("RN-NOT-09 si la tarea no puede cargarse, sin token sigue respondiendo 401 y con token un 500 sin detalles", async () => {
         vi.resetModules();
         vi.doMock("@/lib/tareaDiaria/ejecutarTareaDiaria", () => {
-            throw new Error("Missing API key. Pass it to the constructor `new Resend(\"re_123\")`");
+            throw new Error("No se pudo cargar el módulo: ZEPTOMAIL_TOKEN=clave-secreta");
         });
         try {
             const { GET: getSinTarea } = await import("./route");
@@ -73,10 +73,10 @@ describe("RN-NOT-09 GET /api/cron/diaria", () => {
             const cuerpo = await respuesta.text();
             expect(respuesta.status).toBe(500);
             expect(JSON.parse(cuerpo)).toEqual({ ok: false, error: "Error al ejecutar la tarea diaria." });
-            expect(cuerpo).not.toContain("Resend");
+            expect(cuerpo).not.toContain("ZEPTOMAIL_TOKEN");
         } finally {
             // Se vuelve al mock del archivo, no al módulo real: si no, las pruebas siguientes correrían
-            // la tarea de verdad (y pasarían o fallarían según haya o no RESEND_API_KEY).
+            // la tarea de verdad contra la base.
             vi.doMock("@/lib/tareaDiaria/ejecutarTareaDiaria", () => ({ ejecutarTareaDiaria: ejecutar }));
         }
     });

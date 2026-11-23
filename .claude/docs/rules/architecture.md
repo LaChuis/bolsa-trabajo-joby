@@ -3,7 +3,7 @@
 Applies to bolsa-trabajo (Next.js 16 App Router + React 19 client/server components).
 
 Stack: Next.js 16 (App Router, React Compiler) + React 19 + TypeScript 5, Prisma 6 (PostgreSQL),
-`zod`, Tailwind v4, shadcn/ui + Radix, `resend`, `jose` + `bcryptjs`. `@/` aliases `src/`.
+`zod`, Tailwind v4, shadcn/ui + Radix, ZeptoMail (email API), `jose` + `bcryptjs`. `@/` aliases `src/`.
 
 ## Layering
 

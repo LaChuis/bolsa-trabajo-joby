@@ -14,6 +14,7 @@ import {
     perfilVisible,
     SELECT_VISIBILIDAD_PERFIL,
 } from "@/lib/cuentas/visibilidad";
+import { urlDeLaApp } from "@/lib/urlApp";
 
 // HZ-99: del documento adjunto, el navegador solo recibe sus datos; el archivo se baja por
 // /api/chat/documentos/[id]/descargar, que revisa el permiso y que la cuenta se muestre.
@@ -249,7 +250,7 @@ export async function enviarMensajeAction(input: EnviarMensajeInput) {
                             : (usuario.empresa?.nombre_comercial || "Una empresa");
 
                         if (correoDestino) {
-                            const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://jobychetumal.online";
+                            const baseUrl = urlDeLaApp();
                             const linkChat = destinatario.perfil.empresa
                                 ? `${baseUrl}/empresa/mensajes?c=${input.conversacionId}`
                                 : `${baseUrl}/mensajes?c=${input.conversacionId}`;

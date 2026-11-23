@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DatosRegistroEstudiante } from "@/lib/registro/esquemas";
 import { AVISO_MATRICULA_PENDIENTE } from "@/lib/registro/registroPendiente";
+import { NO_SE_ENVIO_CODIGO } from "@/lib/registro/codigoVerificacion";
 
 const mocks = vi.hoisted(() => {
     const tx = {
@@ -33,7 +34,6 @@ vi.mock("@/lib/mail", () => ({ sendEmail: mocks.sendEmail }));
 vi.mock("@/lib/session", () => ({ createSession: vi.fn() }));
 vi.mock("bcryptjs", () => ({ default: { genSalt: vi.fn(async () => "sal"), hash: mocks.hash, compare: vi.fn() } }));
 vi.mock("next/headers", () => ({ cookies: vi.fn(async () => ({ set: mocks.cookieSet, delete: mocks.cookieDelete })) }));
-vi.mock("resend", () => ({ Resend: class { emails = { send: vi.fn() }; } }));
 vi.mock("@/lib/intentPostulacion", async (importOriginal) => ({
     ...(await importOriginal<typeof import("@/lib/intentPostulacion")>()),
     leerIntencionPostular: mocks.leerIntencion, limpiarIntencionPostular: mocks.limpiarIntencion,
@@ -197,8 +197,26 @@ describe("registrarEstudiante", () => {
         // iniciar sesión y el correo dice qué hacer si no fuiste tú
         expect(mocks.establecerAcceso).toHaveBeenCalledWith({ id: 50, correo: "nuevo@utchetumal.edu.mx" });
         expect(mocks.sendEmail.mock.calls[0][0].buttonUrl).toMatch(/\/login\?aviso=verificar$/);
-        expect(mocks.sendEmail.mock.calls[0][0].message).toContain("Si no fuiste tú, ignora este correo.");
+        expect(mocks.sendEmail.mock.calls[0][0].nota).toContain("Si no fuiste tú, ignora este correo.");
         expect(data).toMatchObject({ intentos_otp_fallidos: 0, otpCode: expect.stringMatching(/^\d{6}$/) });
+        // RN-NOT-01 (KAN-29): el código va en su recuadro
+        expect(mocks.sendEmail.mock.calls[0][0].codigo).toBe(data.otpCode);
+    });
+
+    it("HZ-96 si el código no sale, deshace el registro y lo dice, sin dar acceso a la pantalla del código", async () => {
+        mocks.sendEmail.mockResolvedValue({ success: false, error: "ZeptoMail respondió 500: caído" });
+        mocks.tx.user.findUnique.mockImplementation(async () => {
+            const { data } = mocks.createUser.mock.calls[0][0];
+            return { id: 50, estadoCuenta: "PENDIENTE", otpExpiresAt: data.otpExpiresAt, estudiante: { id: 7 }, empresa: null };
+        });
+
+        expect(await registrarEstudiante(datosEstudiante())).toEqual({ success: false, error: NO_SE_ENVIO_CODIGO });
+
+        const { data } = mocks.createUser.mock.calls[0][0];
+        expect(mocks.tx.user.deleteMany).toHaveBeenCalledWith({ where: {
+            id: 50, estadoCuenta: "PENDIENTE" as const, otpExpiresAt: { equals: data.otpExpiresAt },
+        } });
+        expect(mocks.establecerAcceso).not.toHaveBeenCalled();
     });
 
     it.each([

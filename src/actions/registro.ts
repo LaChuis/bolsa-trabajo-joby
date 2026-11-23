@@ -2,11 +2,10 @@
 import { prisma } from "@/lib/prisma" // Asumo que tienes tu cliente aquí
 import bcrypt from "bcryptjs"
 import { redirect } from "next/navigation"
-import { Resend } from "resend"
 import { sendEmail } from "@/lib/mail"
 import { toTitleCase } from "@/lib/toTitleCase"
 import { leerIntencionPostular, esRutaInternaPermitida, limpiarIntencionPostular } from "@/lib/intentPostulacion"
-import { eliminarCuentaNoVerificada } from "@/lib/postulaciones/cascadasCuenta"
+import { deshacerRegistroSinCodigo, eliminarCuentaNoVerificada } from "@/lib/postulaciones/cascadasCuenta"
 import { ErrorProcesoSeleccion } from "@/lib/postulaciones/transaccion"
 import {
     correoSchema,
@@ -15,9 +14,8 @@ import {
     type DatosRegistroEstudiante,
 } from "@/lib/registro/esquemas"
 import { AVISO_MATRICULA_PENDIENTE, codigoVencido, rutaPantallaCodigo } from "@/lib/registro/registroPendiente"
-import { SI_NO_FUISTE_TU, enlaceVerificacion, nuevoCodigo } from "@/lib/registro/codigoVerificacion"
+import { NO_SE_ENVIO_CODIGO, enlaceVerificacion, notaDelCodigo, nuevoCodigo } from "@/lib/registro/codigoVerificacion"
 import { establecerCookieRegistroPendiente, responderCorreoRegistrado, type ResultadoRegistro } from "./_registroPendiente"
-const resend = new Resend(process.env.RESEND_API_KEY)
 
 export async function registrarEstudiante(datos: DatosRegistroEstudiante, redirectTarget?: string): Promise<ResultadoRegistro> {
     try {
@@ -121,25 +119,28 @@ export async function registrarEstudiante(datos: DatosRegistroEstudiante, redire
             }
         })
 
-        // Este navegador queda con acceso a la pantalla del código (HZ-93)
-        await establecerCookieRegistroPendiente(nuevoUsuario)
-
-        // 7. Enviar Correo OTP
+        // 7. Enviar el código
         const resMail = await sendEmail({
             to: registro.correo,
             subject: 'Tu código de verificación - Joby',
             title: '¡Bienvenido a la bolsa de trabajo!',
-            message: `Casi todo está listo. Para completar la creación de tu cuenta, por favor verifica tu correo ingresando este código de 6 dígitos:\n\n${codigo.otpCode}\n\nEste código expira automáticamente en 15 minutos.\n\n${SI_NO_FUISTE_TU}`,
+            message: "Casi todo está listo. Para completar la creación de tu cuenta, por favor verifica tu correo ingresando este código de 6 dígitos:",
+            codigo: codigo.otpCode,
+            nota: notaDelCodigo(),
             buttonText: "Ir a verificar mi cuenta",
             buttonUrl: enlaceVerificacion(nuevoUsuario),
             type: "SUCCESS"
         })
 
+        // HZ-96 (PM, 2026-11-23): sin código no hay cuenta. El registro se deshace y se puede reintentar al momento
         if (!resMail.success) {
-            console.error("Mail Error al Registrar:", resMail.error)
-            // No bloqueamos el registro si el correo falla, avisamos al usuario
-            return { success: true, redirect: rutaPantallaCodigo({ redirect: destinoFinal || undefined, warning: "mail_failed" }) }
+            console.error("No se pudo enviar el código del registro:", resMail.error)
+            await deshacerRegistroSinCodigo(nuevoUsuario.id, codigo.otpExpiresAt)
+            return { success: false, error: NO_SE_ENVIO_CODIGO }
         }
+
+        // Este navegador queda con acceso a la pantalla del código (HZ-93)
+        await establecerCookieRegistroPendiente(nuevoUsuario)
 
         return { success: true, redirect: rutaPantallaCodigo({ redirect: destinoFinal || undefined }) }
 

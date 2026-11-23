@@ -8,6 +8,7 @@ import { MOTIVO_CUENTA_DESACTIVADA } from "@/lib/reglasPostulacion";
 import {
     ACCION_CUENTA_DESACTIVADA, ACCION_CUENTA_REACTIVADA, ACTOR_ADMIN, OBJETIVO_EMPRESA, OBJETIVO_ESTUDIANTE, registrarEnBitacora,
 } from "@/lib/cuentas/bitacora";
+import { enviarCorreosAlMomento } from "@/lib/notificaciones/envioAlMomento";
 
 // RN-CTA-11 (DEC-011, DEC-014): la escuela desactiva o reactiva una cuenta de estudiante o empresa.
 // Desactivar es lo definitivo, a diferencia de suspender una empresa (DEC-026, KAN-37):
@@ -61,6 +62,7 @@ async function encolarCorreoCuenta(tx: Prisma.TransactionClient, usuario: { id: 
             estado: "PENDIENTE",
         },
     });
+    enviarCorreosAlMomento();
 }
 
 function validarMotivo(motivo: string): string {
@@ -140,6 +142,7 @@ export async function cerrarProcesosEstudiante(tx: Prisma.TransactionClient, opc
                 mensaje, enlace: `${urlDeLaApp()}/empresa/inicio`, enlaceTexto: "Ir a mi panel", tipoColor: "WARNING",
                 claveDeduplicacion: `seleccion-no-disponible:${post.id}:${randomUUID()}`, notBefore: ahora, estado: "PENDIENTE",
             } });
+            enviarCorreosAlMomento();
             continue;
         }
         const cambio = await tx.postulacion.updateMany({

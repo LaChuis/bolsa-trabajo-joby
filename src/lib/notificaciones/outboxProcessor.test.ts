@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import type { OutboxEvento } from "@prisma/client";
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 
@@ -13,6 +12,7 @@ vi.mock("@/lib/mail", () => ({ sendEmail: mocks.send }));
 vi.mock("@/lib/postulaciones/transaccion", () => ({ bloquearPostulacion: mocks.bloquear }));
 
 import { procesarOutboxEventos } from "./outboxProcessor";
+import { claveAntiduplicados } from "@/lib/correo/zeptomail";
 
 const tx = {
     $queryRaw: mocks.query, outboxEvento: { updateMany: mocks.update },
@@ -105,12 +105,13 @@ describe("procesarOutboxEventos", () => {
         expect(mocks.query.mock.calls[0][3]).toBe(limit === -5 ? 1 : limit === 2.9 ? 2 : 25);
     });
 
+    // KAN-29: la ruta guardada va tal cual; `sendEmail` la arma con `urlDeLaApp()` y quita un botón que no lleve a Joby
     it("renews distinct fencing tokens and sends only the stored payload", async () => {
         expect(await procesarOutboxEventos()).toEqual({ procesados: 1, omitidos: 0, errores: 0 });
         expect(mocks.send).toHaveBeenCalledWith({
             to: "snapshot@example.test", subject: "Asunto guardado", title: "Titulo guardado",
-            message: "Mensaje guardado", buttonText: "Abrir", buttonUrl: "https://joby.example.test/empresa/vacantes",
-            type: "SUCCESS", idempotencyKey: `joby-outbox-${createHash("sha256").update("evento:1").digest("hex")}`,
+            message: "Mensaje guardado", buttonText: "Abrir", buttonUrl: "/empresa/vacantes",
+            type: "SUCCESS", idempotencyKey: claveAntiduplicados("joby-outbox:evento:1"),
         });
         const mutations: Mutation[] = mocks.update.mock.calls.map(([mutation]) => mutation);
         expect(mutations).toHaveLength(4);

@@ -145,20 +145,39 @@ export async function liberarPlazasPorSuspensionEstudiante(
  * el código vigente.
  */
 export async function eliminarCuentaNoVerificada(usuarioId: number, otpExpiradoEsperado: Date | null) {
+    return borrarRegistroPendiente(usuarioId, otpExpiradoEsperado, { soloConCodigoVencido: true });
+}
+
+/**
+ * HZ-96 (KAN-29): el código del registro no se pudo enviar, así que el registro recién creado se deshace y el correo, la
+ * matrícula o el RFC quedan libres para reintentar. Solo borra si la cuenta sigue pendiente con el mismo código, es
+ * decir, si nadie la tocó desde que se creó.
+ */
+export async function deshacerRegistroSinCodigo(usuarioId: number, otpExpiresAt: Date) {
+    return borrarRegistroPendiente(usuarioId, otpExpiresAt, { soloConCodigoVencido: false });
+}
+
+async function borrarRegistroPendiente(
+    usuarioId: number,
+    otpEsperado: Date | null,
+    { soloConCodigoVencido }: { soloConCodigoVencido: boolean },
+) {
     return ejecutarTransaccionSeleccion(async (tx) => {
         const usuario = await bloquearCuentaCascada(tx, usuarioId);
         const ahora = new Date();
         if (!usuario || usuario.estadoCuenta !== EstadoCuenta.PENDIENTE) return false;
-        const mismaExpiracion = usuario.otpExpiresAt?.getTime() === otpExpiradoEsperado?.getTime();
-        if (!mismaExpiracion || !codigoVencido(usuario.otpExpiresAt, ahora)) return false;
+        const mismaExpiracion = usuario.otpExpiresAt?.getTime() === otpEsperado?.getTime();
+        if (!mismaExpiracion || (soloConCodigoVencido && !codigoVencido(usuario.otpExpiresAt, ahora))) return false;
         const ids = await bloquearCascadasCuenta(tx, usuarioId);
         await omitirOutboxCuenta(tx, ids);
         // RN-ADM-07: la bitácora se conserva sin sus datos (una matrícula que corrigió la escuela)
         await anonimizarBitacoraDeCuenta(tx, usuarioId);
+        const vencimiento = !otpEsperado ? null
+            : soloConCodigoVencido ? { equals: otpEsperado, lt: new Date() } : { equals: otpEsperado };
         const eliminado = await tx.user.deleteMany({ where: {
             id: usuarioId,
             estadoCuenta: EstadoCuenta.PENDIENTE,
-            otpExpiresAt: otpExpiradoEsperado ? { equals: otpExpiradoEsperado, lt: new Date() } : null,
+            otpExpiresAt: vencimiento,
         } });
         // Un conflicto debe abortar tambien la supresion de outbox.
         if (eliminado.count !== 1) throw new ErrorProcesoSeleccion("El registro cambió. Vuelve a intentarlo.");

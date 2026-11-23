@@ -5,7 +5,8 @@ export async function register() {
     // Se usa la forma que documenta Next para código solo de Node: el middleware corre en el runtime
     // edge, no usa las claves y no tiene process.exit.
     if (process.env.NEXT_RUNTIME === "nodejs") {
-        const { detenerSiFaltanSecretos } = await import("./instrumentation-node");
+        const { avisarSiFaltaClaveDeCorreo, detenerSiFaltanSecretos } = await import("./instrumentation-node");
         detenerSiFaltanSecretos();
+        avisarSiFaltaClaveDeCorreo();
     }
 }

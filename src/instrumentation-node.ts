@@ -1,4 +1,5 @@
 import { verificarSecretosObligatorios } from "@/lib/env";
+import { FALTA_CLAVE_CORREO } from "@/lib/mail";
 
 // Solo para el runtime de Node: `src/instrumentation.ts` lo importa de forma dinámica para que
 // process.exit no llegue al bundle edge del middleware.
@@ -11,5 +12,13 @@ export function detenerSiFaltanSecretos(): void {
     } catch (error) {
         console.error(error instanceof Error ? error.message : error);
         process.exit(1);
+    }
+}
+
+// HZ-87 (KAN-29): sin la clave de ZeptoMail Joby compila y atiende, pero en producción no sale ningún correo. Se avisa al
+// arrancar para que se note en el registro del servidor; no se detiene, porque lo demás funciona.
+export function avisarSiFaltaClaveDeCorreo(): void {
+    if (process.env.NODE_ENV === "production" && !process.env.ZEPTOMAIL_TOKEN?.trim()) {
+        console.error(`[correo] ${FALTA_CLAVE_CORREO}`);
     }
 }

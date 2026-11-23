@@ -967,7 +967,7 @@ suite("Phase2/Phase3 PostgreSQL real: locks, CAS, worker and outbox", () => {
         expect(await prisma.notificacion.count({ where: { usuarioId: f.company.id } })).toBe(1);
         const revision = (await prisma.bandejaEstado.findUniqueOrThrow({ where: { usuarioId: f.company.id } })).revision;
         expect(await procesarOutboxEventos()).toEqual({ procesados: 1, omitidos: 0, errores: 0 });
-        expect(runtime.sendEmail).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ to: f.company.correo, idempotencyKey: expect.stringMatching(/^joby-outbox-[a-f0-9]{64}$/) }));
+        expect(runtime.sendEmail).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ to: f.company.correo, idempotencyKey: expect.stringMatching(/^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/) }));
         expect(await prisma.outboxEvento.findUniqueOrThrow({ where: { id: row.id } })).toMatchObject({ estado: "ENVIADO", bloqueadoHasta: null });
         expect(await prisma.notificacion.count({ where: { usuarioId: f.company.id } })).toBe(1);
         expect((await prisma.bandejaEstado.findUniqueOrThrow({ where: { usuarioId: f.company.id } })).revision).toBe(revision);
@@ -994,7 +994,7 @@ suite("Phase2/Phase3 PostgreSQL real: locks, CAS, worker and outbox", () => {
         const keys = runtime.sendEmail.mock.calls.map(([options]) => options.idempotencyKey);
         expect(keys).toHaveLength(2);
         expect(new Set(keys).size).toBe(2);
-        for (const key of keys) expect(key).toMatch(/^joby-outbox-[a-f0-9]{64}$/);
+        for (const key of keys) expect(key).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
         for (const row of [post, standalone]) expect(await prisma.outboxEvento.findUniqueOrThrow({ where: { id: row.id } })).toMatchObject({ estado: "ENVIADO", bloqueadoHasta: null, proveedorId: "artificial-provider" });
         await assertSinAviso(f);
         await procesarOutboxEventos();
