@@ -8,7 +8,8 @@ export type UsoClave =
     | "registro-pendiente:cookie"
     | "registro-pendiente:app"
     | "limite-intentos:conexion"
-    | "cambio-correo:codigo";
+    | "cambio-correo:codigo"
+    | "limite-envios:soporte";
 
 export function derivarClave(uso: UsoClave): Uint8Array {
     return new Uint8Array(createHmac("sha256", getSecreto("SESSION_SECRET")).update(`joby:${uso}`).digest());

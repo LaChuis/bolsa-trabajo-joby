@@ -1,3 +1,4 @@
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { huella } from "./claves";
 
@@ -51,14 +52,24 @@ function utc(fecha: Date): string {
     return fecha.toISOString();
 }
 
+/** Lo que lleva una ventana después de reservar: los intentos, contando el actual, y cuándo empezó. */
+export type ReservaVentana = { intentos: number; ventanaInicio: Date };
+
+/** El cliente de Prisma o el de una transacción: los dos pueden correr SQL directo. */
+type ClienteSql = Pick<Prisma.TransactionClient, "$queryRaw">;
+
 /**
- * Suma un intento en una sola sentencia y devuelve cuántos lleva la ventana, así los intentos en paralelo
- * no se pierden. La ventana empieza en el primer intento y, cuando pasa, el contador vuelve a 1.
+ * Suma un intento en una sola sentencia y devuelve cuántos lleva la ventana y cuándo empezó, así los intentos en
+ * paralelo no se pierden. La ventana empieza en el primer intento y, cuando pasa, el contador vuelve a 1. Acepta el
+ * cliente de una transacción: si la transacción falla, el intento no se cuenta (tope diario del Centro de ayuda,
+ * KAN-44).
  */
-export async function reservarIntento(clave: string, correo: string | null, regla: ReglaIntentos, ahora = new Date()): Promise<number> {
+export async function reservarEnVentana(
+    cliente: ClienteSql, clave: string, correo: string | null, regla: ReglaIntentos, ahora = new Date(),
+): Promise<ReservaVentana> {
     const inicioVentana = utc(new Date(ahora.getTime() - regla.ventanaMs));
     const vence = utc(new Date(ahora.getTime() + regla.ventanaMs + regla.bloqueoMs));
-    const filas = await prisma.$queryRaw<{ intentos: number }[]>`
+    const filas = await cliente.$queryRaw<{ intentos: number; ventanaInicio: Date }[]>`
         INSERT INTO "ContadorIntentos" ("clave", "correo", "intentos", "ventanaInicio", "vence")
         VALUES (${clave}, ${correo}, 1, ${utc(ahora)}::timestamp, ${vence}::timestamp)
         ON CONFLICT ("clave") DO UPDATE SET
@@ -67,8 +78,13 @@ export async function reservarIntento(clave: string, correo: string | null, regl
             "ventanaInicio" = CASE WHEN "ContadorIntentos"."ventanaInicio" > ${inicioVentana}::timestamp
                 THEN "ContadorIntentos"."ventanaInicio" ELSE ${utc(ahora)}::timestamp END,
             "vence" = ${vence}::timestamp
-        RETURNING "intentos"`;
-    return filas[0]?.intentos ?? 0;
+        RETURNING "intentos", "ventanaInicio"`;
+    return { intentos: filas[0]?.intentos ?? 0, ventanaInicio: filas[0]?.ventanaInicio ?? ahora };
+}
+
+/** `reservarEnVentana` con el cliente global, cuando solo importan los intentos (login, cambio de correo). */
+export async function reservarIntento(clave: string, correo: string | null, regla: ReglaIntentos, ahora = new Date()): Promise<number> {
+    return (await reservarEnVentana(prisma, clave, correo, regla, ahora)).intentos;
 }
 
 /** Pone el bloqueo si no hay uno vigente. Devuelve `true` solo a la petición que lo puso. */

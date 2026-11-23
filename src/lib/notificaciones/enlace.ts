@@ -4,8 +4,9 @@ export function esRutaInterna(enlace: string): boolean {
 }
 
 /**
- * Abre el enlace de un aviso. Las rutas de Joby van con el router; un `mailto:` (las consultas de soporte que ve el
- * admin en su campana, KAN-43) o un enlace absoluto a Joby mismo, con el navegador. Cualquier otro se ignora.
+ * Abre el enlace de un aviso. Las rutas de Joby van con el router; un `mailto:` (los avisos de consultas de soporte
+ * anteriores a la bandeja de KAN-44, que ahora llevan a `/admin/consultas/<id>`) o un enlace absoluto a Joby mismo, con
+ * el navegador. Cualquier otro se ignora.
  */
 export function abrirEnlaceNotificacion(enlace: string | null | undefined, navegar: (ruta: string) => void): void {
     if (!enlace) return;

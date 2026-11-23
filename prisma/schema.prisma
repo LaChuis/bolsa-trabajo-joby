@@ -289,16 +289,16 @@ model Empresa {
   fotos_empresa String[] // URLs de fotos del local/oficinas
 
   // Lógica de Negocio (Verificación)
-  estatus_verificacion     EstatusEmpresa  @default(SIN_ENVIAR)
-  motivo_rechazo           String?         @db.Text // Razón de rechazo por parte del Admin
+  estatus_verificacion      EstatusEmpresa  @default(SIN_ENVIAR)
+  motivo_rechazo            String?         @db.Text // Razón de rechazo por parte del Admin
   // DEC-047 (KAN-36): la empresa ya fue aprobada alguna vez; permite suspenderla en correcciones
-  primeraAprobacionAt      DateTime?
+  primeraAprobacionAt       DateTime?
   // DEC-063 (KAN-36): estado desde el que se la suspendió; al levantar la suspensión vuelve a él
-  estatusAntesDeSuspension EstatusEmpresa?
+  estatusAntesDeSuspension  EstatusEmpresa?
   // RN-EMP-09 (KAN-37, DEC-026): desde cuándo está suspendida; a los 30 días de Chetumal se cierran sus postulaciones
-  suspendidaAt             DateTime?
+  suspendidaAt              DateTime?
   // RN-ADM-10 (KAN-47, DEC-051): cuándo envió o reenvió su solicitud a revisión; editar la empresa no la cambia
-  solicitudEnviadaAt       DateTime?
+  solicitudEnviadaAt        DateTime?
   // RN-NOT-03 (KAN-43, DEC-053): hasta qué instante ya contó el resumen diario de postulaciones nuevas. La tarea
   // diaria lo cambia con SQL directo para no mover `updatedAt`
   resumenPostulacionesHasta DateTime?
@@ -353,6 +353,7 @@ model Admin {
   eventosModeracion            ReporteEvento[]                @relation("AdminEventosModeracion")
   constanciasFiscalesRevisadas DocumentoVerificacionEmpresa[]
   bitacora                     BitacoraAdmin[]
+  consultasAtendidas           ConsultaSoporte[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -535,9 +536,35 @@ model Notificacion {
   @@index([usuarioId, tipo, createdAt(sort: Desc)])
 }
 
+// RN-NOT-10 (DEC-056, KAN-44): las opciones de «¿Cuál es tu perfil?» del Centro de ayuda
+enum PerfilConsulta {
+  ESTUDIANTE
+  EMPRESA
+  ADMINISTRATIVO
+  OTRO
+}
+
+// RN-NOT-10 (DEC-056, KAN-44): una consulta del Centro de ayuda, en la bandeja del panel admin. No se borra:
+// «Atendidas» es el archivo (PM, 2026-11-23); cuánto se conserva se decide con Vinculación.
+model ConsultaSoporte {
+  id                 Int            @id @default(autoincrement())
+  nombre             String
+  correo             String // en minúsculas; a él responde el admin
+  perfil             PerfilConsulta
+  mensaje            String         @db.Text
+  atendidaAt         DateTime?
+  atendidaPorAdminId Int?
+  atendidaPorNombre  String? // el nombre del admin en la fecha, como la bitácora (KAN-47)
+  createdAt          DateTime       @default(now())
+
+  atendidaPor Admin? @relation(fields: [atendidaPorAdminId], references: [id], onDelete: SetNull)
+
+  @@index([atendidaAt, createdAt])
+}
+
 model OutboxEvento {
   id                 Int       @id @default(autoincrement())
-  tipo               String // POSTULACION_DISPONIBLE, CAMBIO_ESTATUS
+  tipo               String // CAMBIO_ESTATUS, SOLICITUD_EMPRESA, CONSULTA_SOPORTE, RESUMEN_POSTULACIONES, …
   postulacionId      Int?
   destinatarioEmail  String
   destinatarioNombre String?

@@ -1,9 +1,12 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ empresas: vi.fn(), vacantes: vi.fn(), admin: vi.fn(), exigir: vi.fn() }));
+const mocks = vi.hoisted(() => ({ empresas: vi.fn(), vacantes: vi.fn(), consultas: vi.fn(), admin: vi.fn(), exigir: vi.fn() }));
 vi.mock("@/lib/prisma", () => ({
-    prisma: { empresa: { count: mocks.empresas }, vacante: { count: mocks.vacantes }, admin: { findUnique: mocks.admin } },
+    prisma: {
+        empresa: { count: mocks.empresas }, vacante: { count: mocks.vacantes }, consultaSoporte: { count: mocks.consultas },
+        admin: { findUnique: mocks.admin },
+    },
 }));
 vi.mock("@/lib/auth/exigirPermisoAdmin", () => ({ exigirPermisoAdmin: mocks.exigir }));
 
@@ -16,6 +19,7 @@ beforeEach(() => {
     vi.setSystemTime(new Date("2026-11-17T18:00:00Z"));
     mocks.empresas.mockResolvedValue(0);
     mocks.vacantes.mockResolvedValue(7);
+    mocks.consultas.mockResolvedValue(0);
     mocks.exigir.mockResolvedValue(70);
     mocks.admin.mockResolvedValue({ esSuperAdmin: false });
 });
@@ -54,6 +58,15 @@ describe("AdminDashboardPage (RN-ADM-06)", () => {
         expect(mocks.empresas).toHaveBeenCalledWith({ where: { estatus_verificacion: "SIN_ENVIAR" } });
         expect(html).toContain("Sin Enviar");
         expect(html).toContain('href="/admin/empresas?tab=SIN_ENVIAR"');
+        vi.useRealTimers();
+    });
+
+    it("RN-NOT-10 «Consultas Pendientes» cuenta las que nadie ha atendido y lleva a la bandeja (DEC-056)", async () => {
+        mocks.consultas.mockResolvedValue(3);
+        const html = renderToStaticMarkup(await AdminDashboardPage());
+        expect(mocks.consultas).toHaveBeenCalledWith({ where: { atendidaAt: null } });
+        expect(html).toContain("Consultas Pendientes");
+        expect(html).toContain('href="/admin/consultas"');
         vi.useRealTimers();
     });
 });

@@ -25,6 +25,7 @@ export default function CentroAyudaPage() {
             correo: String(formData.get("correo") ?? ""),
             tipoPersona: (formData.get("tipoPersona") as string) ?? "",
             mensaje: String(formData.get("mensaje") ?? ""),
+            sitioWeb: String(formData.get("sitioWeb") ?? ""),
         };
 
         const tipoPersona = (["ESTUDIANTE", "EMPRESA", "ADMINISTRATIVO", "OTRO"] as const).find(
@@ -116,6 +117,11 @@ export default function CentroAyudaPage() {
                             </div>
                         ) : (
                             <form onSubmit={handleSubmitSupport} className="space-y-5">
+                                {/* Campo trampa (KAN-44): oculto para las personas; si llega lleno, es un bot */}
+                                <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
+                                    <label htmlFor="sitioWeb">No llenes este campo</label>
+                                    <input id="sitioWeb" name="sitioWeb" type="text" tabIndex={-1} autoComplete="off" defaultValue="" />
+                                </div>
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                     <div className="space-y-2">
                                         <Label htmlFor="nombre">Nombre</Label>
