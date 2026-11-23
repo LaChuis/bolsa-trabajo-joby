@@ -8,7 +8,7 @@ type Lista = Awaited<ReturnType<typeof leerNotificaciones>>;
 
 /**
  * «Ver todas las notificaciones» de la empresa y del admin (RN-NOT-08, KAN-43): la lista de sus avisos y, para la
- * empresa, sus postulaciones sin abrir por vacante, como en su campana.
+ * empresa, sus postulaciones sin abrir en cada una de sus vacantes (la campana muestra solo las primeras).
  */
 export default function PaginaNotificaciones({ lista, postulaciones }: { lista: Lista; postulaciones?: PostulacionesNuevas | null }) {
     return (
@@ -36,11 +36,6 @@ export default function PaginaNotificaciones({ lista, postulaciones }: { lista: 
                             </li>
                         ))}
                     </ul>
-                    {postulaciones.totalVacantes > postulaciones.vacantes.length && (
-                        <Link href="/empresa/vacantes" className="block px-4 py-2 text-xs font-bold text-teal-700 hover:bg-teal-50">
-                            Ver todas mis vacantes
-                        </Link>
-                    )}
                 </section>
             )}
 

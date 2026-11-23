@@ -34,8 +34,9 @@ export async function GET() {
             return NextResponse.json({ ok: false, error: "Usuario inactivo o suspendido" }, { status: 403 });
         }
 
-        // RN-EMP-07 (KAN-37): una empresa que no puede ver a sus candidatos (suspendida) no los ve en la campana
-        const empresa = usuario.empresa && permisosEmpresa(usuario.empresa).verCandidatos ? usuario.empresa : null;
+        // Solo cuenta mientras abrir el expediente la marque «Vista» (aprobada o en correcciones): suspendida no ve a sus
+        // candidatos y en revisión no cambia su estado (RN-EMP-07, KAN-37; revisión de KAN-43)
+        const empresa = usuario.empresa && permisosEmpresa(usuario.empresa).avanzarCandidatos ? usuario.empresa : null;
         const [bandeja, noLeidas, recientes, postulacionesNuevas] = await Promise.all([
             prisma.bandejaEstado.upsert({
                 where: { usuarioId: usuario.id },

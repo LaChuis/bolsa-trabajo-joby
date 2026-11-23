@@ -52,6 +52,15 @@ describe("Campana (RN-NOT-08, KAN-43)", () => {
         expect(mocks.push).toHaveBeenCalledWith("/empresa/candidatos/bbb222");
     });
 
+    it("RN-NOT-08 con más de 5 vacantes, la campana dice cuántas más hay y lleva a «Ver todas»", async () => {
+        bandeja({ postulacionesNuevas: { total: 7, totalVacantes: 7, vacantes: Array.from({ length: 5 }, (_, i) => (
+            { titulo: `Vacante ${i + 1}`, total: 1, enlace: `/empresa/candidatos/v${i + 1}` })) } });
+        render(<CampanaNotificaciones rutaTodas="/empresa/notificaciones" />);
+        await abrir();
+        fireEvent.click(await screen.findByText("y 2 vacantes más con postulaciones sin abrir"));
+        expect(mocks.push).toHaveBeenCalledWith("/empresa/notificaciones");
+    });
+
     it("RN-NOT-08 el estudiante sigue yendo a /notificaciones", async () => {
         bandeja({});
         render(<CampanaNotificaciones />);

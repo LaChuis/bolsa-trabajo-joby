@@ -37,7 +37,7 @@ describe("avisarEnCampana (RN-NOT-02)", () => {
         expect(tx.bandejaEstado.upsert.mock.calls.map(([args]) => args.where.usuarioId)).toEqual([1, 2]);
     });
 
-    it("sin avisos no escribe nada", async () => {
+    it("RN-NOT-02 sin avisos no escribe nada", async () => {
         const { tx, cliente } = crearTx();
         await avisarEnCampana(cliente, []);
         expect(tx.notificacion.createMany).not.toHaveBeenCalled();

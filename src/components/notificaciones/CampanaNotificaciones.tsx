@@ -25,6 +25,7 @@ interface NotificacionReciente {
 /** RN-NOT-02 (DEC-068, KAN-43): las postulaciones que la empresa todavía no abre, por vacante. */
 interface PostulacionesNuevas {
     total: number;
+    totalVacantes: number;
     vacantes: Array<{ titulo: string; total: number; enlace: string }>;
 }
 
@@ -141,6 +142,8 @@ export function NotificacionesBellRoot({ children, rutaTodas = "/notificaciones"
     const pendientes = noLeidas + (postulaciones?.total ?? 0);
     const badge = pendientes > 99 ? "99+" : String(pendientes);
     const vacantesNuevas = postulaciones?.vacantes ?? [];
+    // La campana muestra las primeras vacantes; las demás, en «Ver todas»
+    const vacantesDeMas = Math.max(0, (postulaciones?.totalVacantes ?? 0) - vacantesNuevas.length);
 
     return (
         <BellBadgeContext.Provider value={{ noLeidas: pendientes, badge }}>
@@ -195,6 +198,15 @@ export function NotificacionesBellRoot({ children, rutaTodas = "/notificaciones"
                                     </div>
                                 </button>
                             ))}
+                            {vacantesDeMas > 0 && (
+                                <button
+                                    type="button"
+                                    onClick={() => abrirVacante(rutaTodas)}
+                                    className="w-full px-4 py-2 text-left text-[11px] font-semibold text-teal-700 dark:text-teal-400 border-b border-stone-100 dark:border-stone-800/60 hover:bg-teal-50 dark:hover:bg-teal-950/30"
+                                >
+                                    {vacantesDeMas === 1 ? "y 1 vacante más con postulaciones sin abrir" : `y ${vacantesDeMas} vacantes más con postulaciones sin abrir`}
+                                </button>
+                            )}
                             {recientes.map(n => {
                                 const noLeida = !n.leidaAt;
                                 return (

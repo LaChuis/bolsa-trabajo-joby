@@ -208,6 +208,24 @@ describe("procesarOutboxEventos", () => {
         expect(mocks.revision).not.toHaveBeenCalled();
     });
 
+    it.each([
+        ["RECORDATORIO_ACREDITACION", "recordatorio-acreditacion-50-1"],
+        ["INSIGNIA_OTORGADA", "insignia-otorgada-50-1"],
+        ["CAMBIO_ESTATUS", "postulacion-estatus:8:EN_REVISION:3"],
+        ["CAMBIO_ESTATUS", "postulacion-estatus:8:VISTA:2"],
+    ])("RN-NOT-03 descarta un correo %s (%s) que quedó en la cola y ya no se manda (revisión de KAN-43)", async (tipo, claveDeduplicacion) => {
+        rows = [evento({ tipo, claveDeduplicacion, postulacionId: tipo === "CAMBIO_ESTATUS" ? 8 : null })];
+        expect(await procesarOutboxEventos()).toEqual({ procesados: 0, omitidos: 1, errores: 0 });
+        expect(rows[0]).toMatchObject({ estado: "OMITIDO", ultimoError: "Este aviso ya no se manda por correo (KAN-43)." });
+        expect(mocks.send).not.toHaveBeenCalled();
+    });
+
+    it("RN-NOT-03 «No seleccionada» sí sale por correo", async () => {
+        rows = [evento({ tipo: "CAMBIO_ESTATUS", claveDeduplicacion: "postulacion-estatus:8:RECHAZADA:3", postulacionId: 8 })];
+        expect(await procesarOutboxEventos()).toEqual({ procesados: 1, omitidos: 0, errores: 0 });
+        expect(mocks.send).toHaveBeenCalledOnce();
+    });
+
     it.each(["POSTULACION_DISPONIBLE", "CAMBIO_ESTATUS"])("omits %s when the application has disappeared", async (tipo) => {
         rows = [evento({ tipo, postulacionId: 8 })];
         mocks.bloquear.mockResolvedValue(null);

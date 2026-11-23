@@ -67,7 +67,14 @@ describe("GET /api/notificaciones/bandeja · postulaciones nuevas (RN-NOT-02, RN
         expect(cuerpo).not.toHaveProperty("postulacionesNuevas");
     });
 
-    it("al estudiante y al admin no les agrega postulaciones", async () => {
+    it("RN-NOT-02 a una empresa en revisión tras sus correcciones no le cuenta postulaciones: abrirlas no las marca «Vista»", async () => {
+        vi.mocked(prisma.user.findUnique).mockResolvedValue({ id: 1, empresa: { id: 19, estatus_verificacion: "PENDIENTE", primeraAprobacionAt: fecha } } as never);
+        const cuerpo = await (await GET()).json();
+        expect(contarPostulacionesSinAbrir).not.toHaveBeenCalled();
+        expect(cuerpo).not.toHaveProperty("postulacionesNuevas");
+    });
+
+    it("RN-NOT-08 al estudiante y al admin no les agrega postulaciones", async () => {
         vi.mocked(prisma.user.findUnique).mockResolvedValue({ id: 1, empresa: null } as never);
         const cuerpo = await (await GET()).json();
         expect(contarPostulacionesSinAbrir).not.toHaveBeenCalled();

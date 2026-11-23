@@ -45,12 +45,15 @@ export async function contarPorVacante(
  * RN-NOT-02, RN-NOT-08 (DEC-068): la campana de la empresa cuenta sus postulaciones nuevas cada vez que consulta;
  * ninguna tarea programada crea ese aviso. Quien llama revisa antes que la empresa pueda ver a sus candidatos.
  */
-export async function contarPostulacionesSinAbrir(empresaId: number, ahora = new Date()): Promise<PostulacionesNuevas> {
+export async function contarPostulacionesSinAbrir(
+    empresaId: number, ahora = new Date(), limite: number | null = MAX_VACANTES_EN_CAMPANA,
+): Promise<PostulacionesNuevas> {
     const porVacante = await contarPorVacante(prisma, filtroPostulacionesSinAbrir(empresaId, ahora));
     return {
         total: porVacante.reduce((suma, v) => suma + v.total, 0),
         totalVacantes: porVacante.length,
-        vacantes: porVacante.slice(0, MAX_VACANTES_EN_CAMPANA).map((v) => ({
+        // La campana muestra las primeras; «Ver todas» (`limite` null), todas
+        vacantes: (limite === null ? porVacante : porVacante.slice(0, limite)).map((v) => ({
             titulo: v.titulo, total: v.total, enlace: rutaCandidatosVacante(v.vacanteId),
         })),
     };

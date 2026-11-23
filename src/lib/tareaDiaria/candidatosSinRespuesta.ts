@@ -58,6 +58,11 @@ function fechaLimiteConPlazo(vacante: VacanteConEmpresa | null): FechaCalendario
 
 async function encolarRecordatorio(vacanteId: number, hoy: FechaCalendario): Promise<ResultadoElemento> {
     const encolado = await ejecutarTransaccionSeleccion(async (tx) => {
+        // La cuenta de la empresa antes que su Empresa y su Vacante, como en la desactivación y la baja: el aviso de la
+        // campana apunta a su cuenta (revisión de KAN-43)
+        const ruta = await tx.vacante.findUnique({ where: { id: vacanteId }, select: { empresa: { select: { usuarioId: true } } } });
+        if (!ruta) return false;
+        await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${ruta.empresa.usuarioId} FOR SHARE`;
         const vacante = await bloquearVacante(tx, vacanteId);
         const fechaLimite = fechaLimiteConPlazo(vacante);
         // KAN-37 (DEC-026): una empresa suspendida no puede ver a sus candidatos; el recordatorio no le sirve
@@ -96,7 +101,7 @@ async function encolarRecordatorio(vacanteId: number, hoy: FechaCalendario): Pro
         // DEC-053 (KAN-43): la campana de la empresa tiene todos sus avisos, también los que le llegan por correo
         await avisarEnCampana(tx, {
             usuarioId: vacante.empresa.usuarioId, titulo: "Candidatos sin respuesta",
-            mensaje: `${asunto}. Si no les respondes, el ${formatearFechaCalendario(fechaCierre)} Joby cerrará esas postulaciones como "No seleccionada".`,
+            mensaje: `${asunto}. Si no les respondes, el ${formatearFechaCalendario(fechaCierre)} Joby cerrará esas postulaciones como «No seleccionada».`,
             enlace,
         });
         return true;

@@ -237,6 +237,8 @@ describe("notificaciones administrativas durables", () => {
         expect(await suspenderEmpresa(19, "Motivo")).toEqual({ success: true });
         expect(mocks.raw.mock.calls.map(([sql, ...valores]) => ({ sql: sql.join("?"), valores }))).toEqual([
             { sql: 'SELECT id FROM "User" WHERE id = ? FOR SHARE', valores: [7] },
+            // Revisión de KAN-43: la cuenta de la empresa antes que su Empresa, como en la desactivación y la baja
+            { sql: 'SELECT id FROM "User" WHERE id = ? FOR SHARE', valores: [empresa.usuarioId] },
             { sql: 'SELECT id FROM "Empresa" WHERE id = ? FOR UPDATE', valores: [19] },
             { sql: 'SELECT id FROM "Vacante" WHERE id = ? AND "empresaId" = ? FOR UPDATE', valores: [5, 19] },
             { sql: 'SELECT id FROM "Vacante" WHERE id = ? AND "empresaId" = ? FOR UPDATE', valores: [9, 19] },
@@ -340,6 +342,7 @@ describe("autorizacion y politicas existentes", () => {
         expect(mocks.postulaciones).not.toHaveBeenCalled();
         // La empresa se bloquea antes que sus vacantes
         expect(mocks.raw.mock.calls.map(([sql]) => sql.join("?"))).toEqual([
+            'SELECT id FROM "User" WHERE id = ? FOR SHARE',
             'SELECT id FROM "User" WHERE id = ? FOR SHARE',
             'SELECT id FROM "Empresa" WHERE id = ? FOR UPDATE',
             'SELECT id FROM "Vacante" WHERE id = ? AND "empresaId" = ? FOR UPDATE',

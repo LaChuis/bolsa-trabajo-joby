@@ -44,7 +44,13 @@ describe("contarPostulacionesSinAbrir (RN-NOT-02, RN-NOT-08, DEC-068)", () => {
         expect(resultado.vacantes).toHaveLength(5);
     });
 
-    it("sin postulaciones sin abrir no consulta las vacantes", async () => {
+    it("RN-NOT-08 «Ver todas» (sin límite) lista todas las vacantes", async () => {
+        mocks.grupos.mockResolvedValue(Array.from({ length: 7 }, (_, i) => ({ vacanteId: i + 1, _count: { _all: 1 } })));
+        mocks.vacantes.mockResolvedValue(Array.from({ length: 7 }, (_, i) => ({ id: i + 1, titulo: `Vacante ${i + 1}` })));
+        expect((await contarPostulacionesSinAbrir(19, ahora, null)).vacantes).toHaveLength(7);
+    });
+
+    it("RN-NOT-02 sin postulaciones sin abrir no consulta las vacantes", async () => {
         mocks.grupos.mockResolvedValue([]);
         expect(await contarPostulacionesSinAbrir(19, ahora)).toEqual({ total: 0, totalVacantes: 0, vacantes: [] });
         expect(mocks.vacantes).not.toHaveBeenCalled();

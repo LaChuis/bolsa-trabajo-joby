@@ -53,7 +53,8 @@ describe("cambiarNombreComercial (RN-EMP-16, DEC-045)", () => {
     it("RN-EMP-16 cambia el nombre, deja el antes y el después en la bitácora y avisa a la empresa con el motivo", async () => {
         expect(await cambiarNombreComercial(2, 19, { nombreComercial: "  Empresa Dos ", motivo: "Cambió de marca" }, AHORA))
             .toEqual({ nombreComercial: "Empresa Dos" });
-        expect(mocks.orden).toEqual(["admin", 'raw:SELECT id FROM "Empresa" WHERE id = ? FOR UPDATE:19']);
+        // Revisión de KAN-43: la cuenta de la empresa antes que su Empresa (el aviso de la campana apunta a ella)
+        expect(mocks.orden).toEqual(["admin", 'raw:SELECT id FROM "User" WHERE id = ? FOR SHARE:41', 'raw:SELECT id FROM "Empresa" WHERE id = ? FOR UPDATE:19']);
         expect(mocks.actualizar).toHaveBeenCalledWith({ where: { id: 19, updatedAt: ACTUALIZADA }, data: { nombre_comercial: "Empresa Dos" } });
         expect(mocks.bitacora).toHaveBeenCalledWith({
             data: {

@@ -9,7 +9,9 @@ const mocks = vi.hoisted(() => {
         notificacion: { create: vi.fn(), createMany: vi.fn() },
         bandejaEstado: { upsert: vi.fn() },
         solicitudContacto: { updateMany: vi.fn() },
+        vacante: { findUnique: vi.fn() },
         $executeRaw: vi.fn(),
+        $queryRaw: vi.fn(),
     };
     return {
         tx, vacantes: vi.fn(), postulaciones: vi.fn(), bloquearVacante: vi.fn(), bloquearPostulacion: vi.fn(),
@@ -66,6 +68,7 @@ beforeEach(() => {
         return { count: nuevos.length };
     });
     mocks.tx.user.findUnique.mockResolvedValue({ correo: "rh@hotelcaribe.mx" });
+    mocks.tx.vacante.findUnique.mockResolvedValue({ empresa: { usuarioId: 70 } });
     mocks.tx.postulacion.count.mockResolvedValue(4);
     mocks.tx.postulacion.updateMany.mockResolvedValue({ count: 1 });
     mocks.tx.solicitudContacto.updateMany.mockResolvedValue({ count: 0 });
@@ -129,11 +132,15 @@ describe("RN-VAC-07 recordatorios a la empresa por candidatos sin respuesta", ()
         // DEC-053 (KAN-43): también en la campana de la empresa, una sola vez aunque la tarea corra otra vez
         expect(mocks.tx.notificacion.createMany).toHaveBeenCalledExactlyOnceWith({ data: [{
             usuarioId: 70, tipo: "GENERAL", titulo: "Candidatos sin respuesta", enlace: `/empresa/candidatos/${encodeId(3)}`,
-            mensaje: 'Tienes 4 candidatos sin respuesta en «Desarrollador Junior». Si no les respondes, el 18 de noviembre de 2026 Joby cerrará esas postulaciones como "No seleccionada".',
+            mensaje: 'Tienes 4 candidatos sin respuesta en «Desarrollador Junior». Si no les respondes, el 18 de noviembre de 2026 Joby cerrará esas postulaciones como «No seleccionada».',
         }] });
         expect(mocks.tx.postulacion.count).toHaveBeenCalledWith({
             where: { vacanteId: 3, estatus: { in: ["ENVIADA", "VISTA", "EN_REVISION"] }, editableHasta: { lte: ahora } },
         });
+        // Revisión de KAN-43: la cuenta de la empresa se bloquea antes que su Empresa y su Vacante, como en la desactivación
+        expect(mocks.tx.$queryRaw.mock.calls[0][0].join("?")).toBe('SELECT id FROM "User" WHERE id = ? FOR SHARE');
+        expect(mocks.tx.$queryRaw.mock.calls[0][1]).toBe(70);
+        expect(mocks.tx.$queryRaw.mock.invocationCallOrder[0]).toBeLessThan(mocks.bloquearVacante.mock.invocationCallOrder[0]);
     });
 
     it("RN-VAC-07 a los 27 días (3 antes del cierre) envía el segundo recordatorio con su propia clave", async () => {

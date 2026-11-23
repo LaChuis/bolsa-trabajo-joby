@@ -39,6 +39,10 @@ export async function cambiarNombreComercial(adminUsuarioId: number, empresaId: 
         if (!admin.admin || !puedeAcceder({ rol: admin.rol, esSuperAdmin: admin.admin.esSuperAdmin }, "admin.empresas.nombre.cambiar")) {
             throw new ErrorProcesoSeleccion("No tienes permisos para esta acción administrativa.");
         }
+        // La cuenta de la empresa antes que su Empresa: el aviso de la campana apunta a su cuenta (revisión de KAN-43)
+        const ruta = await tx.empresa.findUnique({ where: { id: empresaId }, select: { usuarioId: true } });
+        if (!ruta) throw new ErrorProcesoSeleccion("Empresa no encontrada.");
+        await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${ruta.usuarioId} FOR SHARE`;
         await tx.$queryRaw`SELECT id FROM "Empresa" WHERE id = ${empresaId} FOR UPDATE`;
         const empresa = await tx.empresa.findUnique({
             where: { id: empresaId },

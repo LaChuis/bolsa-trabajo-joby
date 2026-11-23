@@ -51,6 +51,7 @@ describe.skipIf(!runtime.url)("admins y superadmin en PostgreSQL (RN-ADM-02)", (
         const ids = admins.map((a) => a.id);
         await db().bitacoraAdmin.deleteMany({ where: { OR: [{ adminId: { in: ids } }, { objetivoTipo: "ADMIN", objetivoId: { in: ids } }] } });
         await db().passwordResetToken.deleteMany({ where: { email: { contains: PREFIJO } } });
+        await db().outboxEvento.deleteMany({ where: { destinatarioEmail: { contains: PREFIJO } } });
         await db().user.deleteMany({ where: { correo: { contains: PREFIJO } } });
     }
 
@@ -112,6 +113,18 @@ describe.skipIf(!runtime.url)("admins y superadmin en PostgreSQL (RN-ADM-02)", (
         expect(await db().bitacoraAdmin.findFirst({ where: { accion: "ADMIN_DESACTIVADO", objetivoId: otro.admin!.id } }))
             .toMatchObject({ actorNombre: "Laura Díaz", antes: { estadoCuenta: "ACTIVA" }, despues: { estadoCuenta: "DESACTIVADA" } });
         await db().bitacoraAdmin.deleteMany({ where: { objetivoId: 999_999 } });
+    });
+
+    it("RN-NOT-05 al desactivarlo, los correos que esperaban salir hacia él ya no salen (revisión de KAN-43)", async () => {
+        const superAdmin = await crearSuperAdmin("Laura");
+        const otro = await crearSuperAdmin("Pedro");
+        const pendiente = await db().outboxEvento.create({ data: {
+            tipo: "SOLICITUD_EMPRESA", destinatarioEmail: otro.correo, asunto: "Solicitud por revisar: Hotel",
+            titulo: "Una empresa espera tu revisión", mensaje: "Prueba", claveDeduplicacion: `${PREFIJO}:solicitud:${otro.id}`,
+        } });
+
+        await desactivarAdmin(superAdmin.id, otro.admin!.id, "Dejó Vinculación");
+        expect(await db().outboxEvento.findUniqueOrThrow({ where: { id: pendiente.id } })).toMatchObject({ estado: "OMITIDO" });
     });
 
     it("RN-ADM-02 si lo desactivan antes de que use su enlace, el enlace ya no sirve y la cuenta no se activa", async () => {

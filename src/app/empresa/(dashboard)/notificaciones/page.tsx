@@ -17,8 +17,8 @@ export default async function NotificacionesEmpresaPage({ searchParams }: { sear
     const { cursor } = await searchParams;
     const [lista, postulaciones] = await Promise.all([
         leerNotificaciones(usuario.id, { cursor }),
-        // RN-EMP-07 (KAN-37): la empresa suspendida no ve a sus candidatos
-        permisosEmpresa(usuario.empresa).verCandidatos ? contarPostulacionesSinAbrir(usuario.empresa.id) : null,
+        // Como en la campana: solo mientras abrir el expediente la marque «Vista»; aquí, todas sus vacantes
+        permisosEmpresa(usuario.empresa).avanzarCandidatos ? contarPostulacionesSinAbrir(usuario.empresa.id, new Date(), null) : null,
     ]);
     return <PaginaNotificaciones lista={lista} postulaciones={postulaciones} />;
 }

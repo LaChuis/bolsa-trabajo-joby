@@ -26,8 +26,16 @@ describe("«Ver todas las notificaciones» de la empresa (RN-NOT-08, KAN-43)", (
         mocks.usuario.mockResolvedValue({ id: 41, empresa: { id: 19, estatus_verificacion: "APROBADA", primeraAprobacionAt: new Date() } });
         const pagina = await NotificacionesEmpresaPage({ searchParams: Promise.resolve({ cursor: "30" }) }) as ReactElement<{ lista: unknown; postulaciones: unknown }>;
         expect(mocks.leer).toHaveBeenCalledWith(41, { cursor: "30" });
-        expect(mocks.contar).toHaveBeenCalledWith(19);
+        // Aquí, todas sus vacantes (la campana muestra solo las primeras)
+        expect(mocks.contar).toHaveBeenCalledWith(19, expect.any(Date), null);
         expect(pagina.props).toEqual({ lista, postulaciones: nuevas });
+    });
+
+    it("RN-NOT-02 a la empresa en revisión tras sus correcciones no le cuenta postulaciones: abrirlas no las marca «Vista»", async () => {
+        mocks.usuario.mockResolvedValue({ id: 41, empresa: { id: 19, estatus_verificacion: "PENDIENTE", primeraAprobacionAt: new Date() } });
+        const pagina = await NotificacionesEmpresaPage({ searchParams: Promise.resolve({}) }) as ReactElement<{ postulaciones: unknown }>;
+        expect(mocks.contar).not.toHaveBeenCalled();
+        expect(pagina.props.postulaciones).toBeNull();
     });
 
     it("RN-EMP-07 a la empresa suspendida no le muestra sus candidatos", async () => {

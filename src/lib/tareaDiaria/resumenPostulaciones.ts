@@ -42,17 +42,21 @@ async function resumirEmpresa(empresaId: number, hoy: FechaCalendario, corte: Da
                 usuario: { select: { correo: true, estadoCuenta: true } },
             },
         });
-        // RN-EMP-07 (KAN-37): la suspendida no ve a sus candidatos. La marca no se mueve: si la reactivan, lo que siga
-        // sin abrir sale en su siguiente resumen
-        if (!empresa || empresa.usuario.estadoCuenta !== "ACTIVA" || !permisosEmpresa(empresa).verCandidatos) return "omitido";
+        // Solo mientras abrir el expediente la marque «Vista»: la suspendida no ve a sus candidatos (RN-EMP-07) y en
+        // revisión no cambia su estado. La marca no se mueve: cuando vuelva a poder, lo que siga sin abrir sale en su
+        // siguiente resumen (revisión de KAN-43)
+        if (!empresa || empresa.usuario.estadoCuenta !== "ACTIVA" || !permisosEmpresa(empresa).avanzarCandidatos) return "omitido";
 
         const marca = empresa.resumenPostulacionesHasta;
         const filtro = filtroPostulacionesSinAbrir(empresaId, corte);
         const porVacante = await contarPorVacante(tx, {
             ...filtro, editableHasta: { lte: corte, ...(marca ? { gt: marca } : {}) },
         });
+        // La marca nunca retrocede: dos corridas solapadas no vuelven a contar lo que ya salió en un resumen
         const moverMarca = () => tx.$executeRaw`
-            UPDATE "Empresa" SET "resumenPostulacionesHasta" = (${corte}::timestamptz AT TIME ZONE 'UTC') WHERE id = ${empresaId}`;
+            UPDATE "Empresa" SET "resumenPostulacionesHasta" = GREATEST(
+                COALESCE("resumenPostulacionesHasta", (${corte}::timestamptz AT TIME ZONE 'UTC')), (${corte}::timestamptz AT TIME ZONE 'UTC'))
+            WHERE id = ${empresaId}`;
         // PM (2026-11-22): si no hubo postulaciones nuevas, no se manda
         if (porVacante.length === 0) {
             await moverMarca();

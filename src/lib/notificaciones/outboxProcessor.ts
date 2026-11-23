@@ -6,6 +6,16 @@ import type { OutboxEvento } from "@prisma/client";
 
 const LEASE_MS = 2 * 60 * 1000;
 
+/**
+ * RN-NOT-03 (DEC-053, KAN-43): correos que ya no se mandan y que pudieron quedar en la cola antes del cambio: la
+ * postulación nueva (ahora va a la campana y al resumen), «En revisión» y «Vista» (solo campana) y los de la
+ * acreditación de experiencias (solo campana, PM 2026-11-22).
+ */
+export function correoRetirado(ev: Pick<OutboxEvento, "tipo" | "claveDeduplicacion">): boolean {
+    if (ev.tipo === "POSTULACION_DISPONIBLE" || ev.tipo === "RECORDATORIO_ACREDITACION" || ev.tipo === "INSIGNIA_OTORGADA") return true;
+    return ev.tipo === "CAMBIO_ESTATUS" && /^postulacion-estatus:\d+:(EN_REVISION|VISTA):/.test(ev.claveDeduplicacion);
+}
+
 /** La deduplicacion del proveedor tiene una ventana finita; no garantiza entrega unica. */
 export async function procesarOutboxEventos(limite = 25) {
     const cantidad = Number.isFinite(limite) ? Math.max(1, Math.min(100, Math.trunc(limite))) : 25;
@@ -54,18 +64,18 @@ export async function procesarOutboxEventos(limite = 25) {
                     }) : null;
                 await tx.$queryRaw`SELECT id FROM "OutboxEvento" WHERE id = ${ev.id} FOR UPDATE`;
 
-                // RN-NOT-03 (KAN-43, DEC-053): ya no hay correo ni aviso por cada postulación nueva; los que quedaron en la
-                // cola se descartan. La campana de la empresa las cuenta y la tarea diaria le manda el resumen.
-                const postulacionNueva = ev.tipo === "POSTULACION_DISPONIBLE";
-                const omitir = postulacionNueva || (ev.tipo === "CAMBIO_ESTATUS" && ev.postulacionId !== null && !post);
+                // RN-NOT-03 (KAN-43, DEC-053): los correos que ya no se mandan y quedaron en la cola se descartan. La
+                // campana de la empresa cuenta las postulaciones nuevas y la tarea diaria le manda el resumen.
+                const retirado = correoRetirado(ev);
+                const omitir = retirado || (ev.tipo === "CAMBIO_ESTATUS" && ev.postulacionId !== null && !post);
                 if (omitir) {
                     const cambio = await tx.outboxEvento.updateMany({
                         where: propiedad(),
                         data: {
                             estado: "OMITIDO", procesadoAt: new Date(), bloqueadoHasta: null,
-                            ultimoError: postulacionNueva
+                            ultimoError: ev.tipo === "POSTULACION_DISPONIBLE"
                                 ? "Las postulaciones nuevas se avisan en la campana y en el resumen diario."
-                                : "La postulación ya no existe.",
+                                : retirado ? "Este aviso ya no se manda por correo (KAN-43)." : "La postulación ya no existe.",
                         },
                     });
                     return { resultado: cambio.count === 1 ? "omitido" : "perdido" };

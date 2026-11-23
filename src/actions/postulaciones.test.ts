@@ -261,10 +261,11 @@ describe("protocolo transaccional de postulaciones", () => {
                 data: expect.objectContaining({ estatus: nuevoEstatus, version: { increment: 1 } }),
             });
             expect(mocks.tx.postulacionEvento.create).toHaveBeenCalledWith({ data: expect.objectContaining({ secuencia: 2, tipo: nuevoEstatus }) });
-            expect(mocks.tx.notificacion.create).toHaveBeenCalledTimes(1);
-            // RN-NOT-03 (DEC-053, KAN-43): solo «No seleccionada» va también por correo
+            // RN-NOT-04 (DEC-054): «Vista» solo cambia el estado; RN-NOT-03 (DEC-053, KAN-43): solo «No seleccionada»
+            // va también por correo
+            expect(mocks.tx.notificacion.create).toHaveBeenCalledTimes(nuevoEstatus === "VISTA" ? 0 : 1);
             expect(mocks.tx.outboxEvento.create).toHaveBeenCalledTimes(nuevoEstatus === "RECHAZADA" ? 1 : 0);
-            expect(mocks.tx.$executeRaw).toHaveBeenCalledTimes(1);
+            expect(mocks.tx.$executeRaw).toHaveBeenCalledTimes(nuevoEstatus === "VISTA" ? 0 : 1);
             expect(revalidatePath).toHaveBeenCalled();
         });
     });
@@ -319,9 +320,10 @@ describe("protocolo transaccional de postulaciones", () => {
         expect(revalidatePath).not.toHaveBeenCalled();
     });
 
-    it("RN-NOT-03 la transición a VISTA deja aviso GENERAL en la campana y no manda correo (DEC-053)", async () => {
+    it("RN-NOT-04 marcar «Vista» solo cambia el estado, sin aviso ni correo, como abrir el expediente (DEC-054)", async () => {
         expect(await cambiarEstatusPostulacionAction({ postulacionId: 12, nuevoEstatus: "VISTA", mensajePublico: "Hemos visto tu perfil." })).toMatchObject({ success: true });
-        expect(mocks.tx.notificacion.create).toHaveBeenCalledWith({ data: expect.objectContaining({ tipo: "GENERAL" }) });
+        expect(mocks.tx.postulacion.updateMany).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ estatus: "VISTA" }) }));
+        expect(mocks.tx.notificacion.create).not.toHaveBeenCalled();
         expect(mocks.tx.outboxEvento.create).not.toHaveBeenCalled();
     });
 

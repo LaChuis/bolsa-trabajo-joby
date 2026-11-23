@@ -206,6 +206,12 @@ export async function desactivarAdmin(superUsuarioId: number, adminId: number, m
         if (cambio.count !== 1) throw new ErrorProcesoSeleccion("La cuenta cambió. Recarga la página e intenta de nuevo.");
         // Un enlace para crear la contraseña que no usó ya no sirve
         await tx.passwordResetToken.deleteMany({ where: { email: objetivo.usuario.correo } });
+        // RN-NOT-05 (PM, 2026-11-22): los correos que aún esperaban salir hacia este admin (p. ej. una solicitud de
+        // empresa) ya no se mandan, como en la desactivación de cuentas (revisión de KAN-43)
+        await tx.outboxEvento.updateMany({
+            where: { destinatarioEmail: objetivo.usuario.correo, estado: { in: ["PENDIENTE", "ERROR"] } },
+            data: { estado: "OMITIDO" },
+        });
         await registrarEnBitacora(tx, {
             actor: { tipo: ACTOR_ADMIN, adminId: actor.adminId }, accion: ACCION_ADMIN_DESACTIVADO,
             objetivoTipo: OBJETIVO_ADMIN, objetivoId: objetivo.id, motivo: motivoLimpio,

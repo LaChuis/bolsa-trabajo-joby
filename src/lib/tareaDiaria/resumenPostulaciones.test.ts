@@ -84,8 +84,10 @@ describe("RN-NOT-03 resumen diario de postulaciones nuevas (DEC-053, KAN-43)", (
             }],
             skipDuplicates: true,
         });
-        // La marca se mueve con SQL directo, para no cambiar `updatedAt`
-        expect(mocks.tx.$executeRaw.mock.calls[0][0].join("?")).toContain('UPDATE "Empresa" SET "resumenPostulacionesHasta"');
+        // La marca se mueve con SQL directo, para no cambiar `updatedAt`, y nunca retrocede (revisión de KAN-43)
+        const sql = mocks.tx.$executeRaw.mock.calls[0][0].join("?");
+        expect(sql).toContain('UPDATE "Empresa" SET "resumenPostulacionesHasta"');
+        expect(sql).toContain("GREATEST(");
         expect(marcaMovida()).toBe(corte);
     });
 
@@ -110,6 +112,13 @@ describe("RN-NOT-03 resumen diario de postulaciones nuevas (DEC-053, KAN-43)", (
         expect(mocks.tx.$executeRaw).not.toHaveBeenCalled();
     });
 
+    it("RN-NOT-03 a una empresa en revisión tras sus correcciones no le llega: abrirlas no las marca «Vista» (revisión de KAN-43)", async () => {
+        mocks.tx.empresa.findUnique.mockResolvedValue(empresa({ estatus_verificacion: "PENDIENTE" }));
+        expect(await correr()).toMatchObject({ procesados: 0, omitidos: 1 });
+        expect(mocks.tx.outboxEvento.createMany).not.toHaveBeenCalled();
+        expect(mocks.tx.$executeRaw).not.toHaveBeenCalled();
+    });
+
     it("RN-NOT-03 una segunda corrida del mismo día no encola otro correo ni mueve la marca", async () => {
         claves.add(claveResumen(19, hoy));
         expect(await correr()).toMatchObject({ procesados: 0, omitidos: 1 });
@@ -122,7 +131,7 @@ describe("RN-NOT-03 resumen diario de postulaciones nuevas (DEC-053, KAN-43)", (
         expect(mocks.empresas).not.toHaveBeenCalled();
     });
 
-    it("el correo nombra hasta 5 vacantes y dice cuántas más hay; en singular si es una", () => {
+    it("RN-NOT-03 el correo nombra hasta 5 vacantes y dice cuántas más hay; en singular si es una", () => {
         const muchas = Array.from({ length: 7 }, (_, i) => ({ titulo: `V${i + 1}`, total: 1 }));
         expect(correoResumen(muchas).mensaje).toContain("• «V5»: 1\n• y 2 vacantes más");
         expect(correoResumen(muchas).mensaje).not.toContain("«V6»");

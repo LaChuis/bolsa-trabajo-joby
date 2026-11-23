@@ -30,7 +30,8 @@ describe("avisarSolicitudAAdmins (RN-NOT-05, RN-ADM-08, DEC-055)", () => {
             data: [[1, "laura@utchetumal.edu.mx"], [2, "beto@utchetumal.edu.mx"]].map(([id, correo]) => ({
                 tipo: "SOLICITUD_EMPRESA", postulacionId: null, destinatarioEmail: correo,
                 asunto: "Solicitud por revisar: Hotel Caribe", titulo: "Una empresa espera tu revisión",
-                mensaje: "«Hotel Caribe» envió su solicitud de verificación. Revísala en el panel de administración de Joby.",
+                // Revisión de KAN-43 (HZ-71): el nombre que escribió la empresa va solo en el asunto, que es texto plano
+                mensaje: "Una empresa envió su solicitud de verificación. Revísala en el panel de administración de Joby.",
                 enlace: "/admin/empresas/19", enlaceTexto: "Revisar solicitud", tipoColor: "INFO",
                 claveDeduplicacion: `solicitud-empresa:19:${enviadaAt.getTime()}:${id}`, notBefore: enviadaAt, estado: "PENDIENTE",
             })),
@@ -43,6 +44,14 @@ describe("avisarSolicitudAAdmins (RN-NOT-05, RN-ADM-08, DEC-055)", () => {
         expect(await avisarSolicitudAAdmins(cliente, { empresaId: 19, nombreComercial: "Hotel Caribe", reenvio: true, enviadaAt })).toBe(0);
         expect(tx.notificacion.createMany).not.toHaveBeenCalled();
         expect(tx.outboxEvento.createMany).not.toHaveBeenCalled();
+    });
+
+    it("RN-NOT-05 HZ-71 un nombre comercial con HTML no entra al cuerpo del correo, solo al asunto y a la campana", () => {
+        const textos = textosSolicitudEmpresa('Hotel <a href="https://falso.test">Revisar</a>', false);
+        expect(textos.correo.mensaje).not.toContain("<a");
+        expect(textos.correo.mensaje).not.toContain("Hotel");
+        expect(textos.correo.asunto).toContain("Hotel");
+        expect(textos.campana.mensaje).toContain("Hotel");
     });
 
     it("RN-NOT-05 distingue el reenvío y una empresa sin nombre comercial", () => {

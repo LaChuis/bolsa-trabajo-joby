@@ -5,7 +5,7 @@ import { abrirEnlaceNotificacion, esRutaInterna } from "./enlace";
 afterEach(() => { vi.unstubAllGlobals(); });
 
 describe("abrirEnlaceNotificacion (RN-NOT-08, KAN-43)", () => {
-    it("las rutas de Joby van con el router", () => {
+    it("RN-NOT-08 las rutas de Joby van con el router", () => {
         const navegar = vi.fn();
         abrirEnlaceNotificacion("/empresa/inicio", navegar);
         expect(navegar).toHaveBeenCalledExactlyOnceWith("/empresa/inicio");
@@ -21,14 +21,23 @@ describe("abrirEnlaceNotificacion (RN-NOT-08, KAN-43)", () => {
         expect(navegar).not.toHaveBeenCalled();
     });
 
-    it("ignora un esquema que no sea de Joby, mailto o http(s), y un aviso sin enlace", () => {
+    it("RN-NOT-08 ignora otros esquemas, enlaces a otro sitio y un aviso sin enlace (revisión de KAN-43)", () => {
         const assign = vi.fn();
-        vi.stubGlobal("location", { ...window.location, assign });
+        vi.stubGlobal("location", { ...window.location, origin: "http://localhost:3000", assign });
         const navegar = vi.fn();
         abrirEnlaceNotificacion("javascript:alert(1)", navegar);
         abrirEnlaceNotificacion(null, navegar);
         abrirEnlaceNotificacion("//otro-sitio.test/x", navegar);
+        abrirEnlaceNotificacion("/\\otro-sitio.test/x", navegar);
+        abrirEnlaceNotificacion("https://otro-sitio.test/login", navegar);
         expect(assign).not.toHaveBeenCalled();
         expect(navegar).not.toHaveBeenCalled();
+    });
+
+    it("RN-NOT-08 un enlace absoluto a Joby mismo se abre con el navegador", () => {
+        const assign = vi.fn();
+        vi.stubGlobal("location", { ...window.location, origin: "http://localhost:3000", assign });
+        abrirEnlaceNotificacion("http://localhost:3000/empresa/vacantes", vi.fn());
+        expect(assign).toHaveBeenCalledExactlyOnceWith("http://localhost:3000/empresa/vacantes");
     });
 });

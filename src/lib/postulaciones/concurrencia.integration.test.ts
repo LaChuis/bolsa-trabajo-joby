@@ -928,6 +928,33 @@ suite("Phase2/Phase3 PostgreSQL real: locks, CAS, worker and outbox", () => {
         expect(await prisma.bandejaEstado.findUnique({ where: { usuarioId: f.company.id } })).toBeNull();
     }
 
+    it("RN-EMP-06 suspending while a cascade holds the company account waits for it instead of deadlocking (KAN-43 review)", async () => {
+        const f = await fixture();
+        const admin = await adminFixture();
+        const held = deferred();
+        const release = deferred();
+        // Como la desactivación y la baja (`bloquearCuentaCascada`): primero la cuenta de la empresa, después su Empresa
+        const cascade = prisma.$transaction(async (tx) => {
+            await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${f.company.id} FOR UPDATE`;
+            held.resolve();
+            await release.promise;
+            await tx.$queryRaw`SELECT id FROM "Empresa" WHERE id = ${f.empresaId} FOR UPDATE`;
+        }, { timeout: 15000 });
+        try {
+            await held.promise;
+            const suspension = as(admin.id, () => suspenderEmpresa(f.empresaId, "Artificial lock order"));
+            await waitLocks(1);
+            release.resolve();
+            await cascade;
+            expect(await suspension).toMatchObject({ success: true });
+            // El aviso de la campana quedó en la misma operación
+            expect(await prisma.notificacion.count({ where: { usuarioId: f.company.id } })).toBe(1);
+        } finally {
+            release.resolve();
+            await Promise.allSettled([cascade]);
+        }
+    });
+
     it("a standalone admin-produced company event is delivered without a post; the worker adds no inbox mutation", async () => {
         const f = await fixture();
         const admin = await adminFixture();

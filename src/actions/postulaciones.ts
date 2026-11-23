@@ -646,6 +646,10 @@ export async function cambiarEstatusPostulacionAction({
                 }
             });
 
+            // «Vista» no es una decisión: como abrir el expediente, solo cambia el estado, sin aviso (RN-NOT-04, DEC-054;
+            // revisión de KAN-43). La pantalla de decidir no la ofrece.
+            if (nuevoEstatus === EstatusPostulacion.VISTA) return { vacanteId: vacante.id };
+
             // 2. Aviso en la campana del estudiante, con el mensaje de la empresa o el predeterminado (HZ-54: sin
             // nombres internos de estados)
             const titulo = tituloDecision(nuevoEstatus);

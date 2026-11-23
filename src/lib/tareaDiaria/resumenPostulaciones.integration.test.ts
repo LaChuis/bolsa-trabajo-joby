@@ -48,7 +48,7 @@ describe.skipIf(!runtime.url)("postulaciones nuevas en PostgreSQL (RN-NOT-02, RN
         await db().user.deleteMany({ where: { correo: { contains: PREFIJO } } });
     }
 
-    async function crearEmpresa(estatus: "APROBADA" | "SUSPENDIDA" = "APROBADA", resumenPostulacionesHasta: Date | null = null) {
+    async function crearEmpresa(estatus: "APROBADA" | "SUSPENDIDA" | "PENDIENTE" = "APROBADA", resumenPostulacionesHasta: Date | null = null) {
         secuencia += 1;
         const cuenta = await db().user.create({ data: {
             correo: correo(`empresa${secuencia}`), password_hash: "solo-prueba", rol: "EMPRESA", estadoCuenta: "ACTIVA", verifiedAt: new Date(),
@@ -149,5 +149,35 @@ describe.skipIf(!runtime.url)("postulaciones nuevas en PostgreSQL (RN-NOT-02, RN
         // Al día siguiente, sin postulaciones nuevas, no llega nada
         expect(await enviarResumenesDePostulaciones({ hoy: "2026-11-24", presupuesto }, new Date())).toMatchObject({ procesados: 0 });
         expect(await db().outboxEvento.count({ where: { tipo: "RESUMEN_POSTULACIONES", destinatarioEmail: { contains: PREFIJO } } })).toBe(1);
+    });
+
+    it("RN-NOT-03 una segunda corrida del mismo día no manda otro resumen ni mueve la marca; lo nuevo sale al día siguiente", async () => {
+        const marca = new Date(Date.now() - 24 * 60 * MINUTO);
+        const empresa = await crearEmpresa("APROBADA", marca);
+        const vacante = await crearVacante(empresa.id, "Chef");
+        await postular(vacante.id, new Date(marca.getTime() + MINUTO));
+        const primera = new Date(Date.now() - 10 * MINUTO);
+        expect(await enviarResumenesDePostulaciones({ hoy: "2026-11-23", presupuesto }, primera)).toMatchObject({ procesados: 1 });
+
+        // Entre las dos corridas del mismo día llega otra
+        await postular(vacante.id, new Date(Date.now() - 5 * MINUTO));
+        expect(await enviarResumenesDePostulaciones({ hoy: "2026-11-23", presupuesto }, new Date())).toMatchObject({ procesados: 0, omitidos: 1 });
+        expect((await db().empresa.findUniqueOrThrow({ where: { id: empresa.id } })).resumenPostulacionesHasta?.getTime()).toBe(primera.getTime());
+
+        expect(await enviarResumenesDePostulaciones({ hoy: "2026-11-24", presupuesto }, new Date())).toMatchObject({ procesados: 1 });
+        const correos = await db().outboxEvento.findMany({ where: { tipo: "RESUMEN_POSTULACIONES", destinatarioEmail: empresa.correo }, orderBy: { id: "asc" } });
+        expect(correos.map((c) => c.asunto)).toEqual(["Tienes 1 postulación nueva en Joby", "Tienes 1 postulación nueva en Joby"]);
+    });
+
+    it("RN-NOT-02 RN-NOT-03 una empresa en revisión tras sus correcciones no ve ni recibe postulaciones nuevas hasta que vuelve a poder abrirlas", async () => {
+        const marca = new Date(Date.now() - 24 * 60 * MINUTO);
+        const empresa = await crearEmpresa("PENDIENTE", marca);
+        await postular((await crearVacante(empresa.id, "Chef")).id, new Date(marca.getTime() + MINUTO));
+        expect(await enviarResumenesDePostulaciones({ hoy: "2026-11-23", presupuesto }, new Date())).toMatchObject({ procesados: 0 });
+        expect((await db().empresa.findUniqueOrThrow({ where: { id: empresa.id } })).resumenPostulacionesHasta?.getTime()).toBe(marca.getTime());
+
+        // La aprueban otra vez: la postulación que sigue sin abrir sale en el siguiente resumen
+        await db().empresa.update({ where: { id: empresa.id }, data: { estatus_verificacion: "APROBADA" } });
+        expect(await enviarResumenesDePostulaciones({ hoy: "2026-11-24", presupuesto }, new Date())).toMatchObject({ procesados: 1 });
     });
 });
