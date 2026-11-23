@@ -87,7 +87,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-68 | 🟠 Alto | 0 | ADM/NOT | Las consultas del Centro de ayuda no le llegan a nadie | ✅ DEC-056 (límite: precisión del 2026-11-23) | KAN-44 ✅ |
 | HZ-69 | ⚪ Bajo | 2 | GEN | Controles de comunidad que no hacen lo que dicen | DEC-049 · DEC-058 (se define después) | — |
 | HZ-70 | 🟠 Alto | 2 | NOT | Cada mensaje de chat manda un correo, sin límite | P-GEN-05 (chat por definir) · DEC-066 (ZeptoMail) | — |
-| HZ-71 | 🟠 Alto | 0 | NOT | Los correos insertan textos de usuarios sin escapar HTML | — | KAN-29 |
+| HZ-71 | 🟠 Alto | 0 | NOT | Los correos insertan textos de usuarios sin escapar HTML | — | KAN-29 ✅ |
 | HZ-72 | 🟡 Medio | 3-4 | NOT | La empresa y el admin no tienen campana | ✅ DEC-053, DEC-055 | KAN-43 ✅ |
 | HZ-73 | ⚪ Bajo | 3-4 | NOT | Interruptor de alertas activado por defecto que no hace nada | ✅ DEC-057 | KAN-43 ✅ (el aviso de privacidad, con Vinculación) |
 | HZ-74 | 🟠 Alto | 0 | GEN | El chat entrega el documento compartido aunque el permiso esté revocado | DEC-058 (se define después) | — |
@@ -103,7 +103,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-84 | 🟡 Medio | 0 | CTA | El login acepta cualquier valor de `tipo` y deja entrar a cualquier rol | — | KAN-52 ✅ |
 | HZ-85 | ⚪ Bajo | 0 | POS | El aviso de estadía solo lo exige el navegador | ✅ DEC-044, DEC-064 | KAN-51 ✅ |
 | HZ-86 | ⚪ Bajo | 0 | EMP | Una prueba de integración de la cola de correos falla siempre | — | — |
-| HZ-87 | 🟡 Medio | 0 | NOT | Sin `RESEND_API_KEY`, `npm run build` falla y la tarea diaria no corre | — | KAN-29 |
+| HZ-87 | 🟡 Medio | 0 | NOT | Sin `RESEND_API_KEY`, `npm run build` falla y la tarea diaria no corre | — | KAN-29 ✅ |
 | HZ-88 | ⚪ Bajo | 0 | VAC | Al editar una vacante, el formulario no deja acortar la fecha límite y el servidor sí | ✅ PM 2026-11-09 | KAN-40 ✅ |
 | HZ-89 | 🟡 Medio | 0 | CTA | El aviso de baja dice "tienes hasta el X", pero la cuenta se borra en la madrugada del día X | DEC-081 | KAN-34 ✅ |
 | HZ-90 | ⚪ Bajo | 0 | POS | El mensaje de reserva de plaza muestra solo la fecha, aunque vence a una hora exacta | DEC-024 | KAN-41 ✅ |
@@ -112,7 +112,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-93 | 🟡 Medio | 0 | CTA | Cualquiera puede agotar los reenvíos del código de un registro pendiente sabiendo su correo | — | KAN-52 ✅ |
 | HZ-94 | ⚪ Bajo | 0 | CTA | Dos acciones del registro revelan si un correo es de empresa o tiene un registro pendiente | — | KAN-52 ✅ |
 | HZ-95 | ⚪ Bajo | 0 | CTA | Un enlace con `?email=` pone a cualquiera en la pantalla del código de otro correo | — | KAN-52 ✅ |
-| HZ-96 | 🟡 Medio | 0 | EMP | El registro de empresa crea la cuenta antes de enviar el código y falla si el envío falla | — | KAN-29 |
+| HZ-96 | 🟡 Medio | 0 | EMP | El registro de empresa crea la cuenta antes de enviar el código y falla si el envío falla | ✅ PM 2026-11-23 (sin código no hay cuenta) | KAN-29 ✅ |
 | HZ-97 | 🟡 Medio | 0 | CTA | Alguien puede registrar el correo de otra persona con su propia contraseña | ✅ DEC-079 | KAN-52 ✅ |
 | HZ-98 | ⚪ Bajo | 0 | CTA | Cambiar la contraseña y darse de baja revisan la contraseña sin límite de intentos | — | — |
 | HZ-99 | 🟡 Medio | 2 | GEN | Los mensajes del chat mandan el documento completo al navegador | — | KAN-45 ✅ |
@@ -162,6 +162,8 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 - **Resuelto en parte (2026-11-03, KAN-28):** `vercel.json` programa `/api/cron/diaria` a las 06:00 UTC,
   que reemplaza a `process-outbox` y `cleanup-users`, procesa todo por lotes sin el tope de 25 y aísla
   los errores por elemento y por trabajo; falta que los correos salgan al momento (KAN-29).
+- **Resuelto (2026-11-23, KAN-29):** cada correo que una acción guarda en la cola sale justo después de responder
+  (`enviarCorreosAlMomento`, con `after()`); la tarea diaria solo reintenta lo que falló.
 
 ### HZ-03 · Las migraciones no reflejan la base de datos
 - **Severidad:** 🔴 Crítico · **Verificado**
@@ -583,6 +585,9 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 - **Mitigado en un caso (2026-11-22, revisión de KAN-43):** el correo a los admins por cada solicitud de empresa lleva
   el nombre comercial solo en el asunto (texto plano), no en el cuerpo HTML, porque la escuela todavía no lo revisa.
   Cuando `sendEmail` escape los textos (KAN-29), el nombre puede volver al cuerpo.
+- **Resuelto (2026-11-23, KAN-29):** la plantilla única (`src/lib/correo/plantilla.ts`) escapa el título, el mensaje,
+  el texto del botón y el código, y el botón solo lleva a direcciones de Joby; si no, el correo sale sin botón. El
+  código del registro de empresa usa la misma plantilla y el nombre comercial volvió al cuerpo del correo a los admins.
 
 ### HZ-74 · El chat entrega el documento compartido aunque el permiso esté revocado
 - **Severidad:** 🟠 Alto · **Verificado en código** (no se ejecutó)
@@ -679,6 +684,9 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
   Vercel, el despliegue fallaría y la tarea diaria no correría.
 - **Ticket:** KAN-29, que cambia `mail.ts` y el envío de `registroEmpresa.ts`: crear el cliente al enviar,
   no al cargar el módulo.
+- **Resuelto (2026-11-23, KAN-29):** Joby ya no usa Resend. `sendEmail` llama al API de ZeptoMail con `fetch` al
+  enviar, así que compila sin claves. Sin `ZEPTOMAIL_TOKEN`, en local el correo se muestra en la terminal; en
+  producción el servidor avisa al arrancar y cada envío falla con un error claro, que queda en la cola.
 
 ### HZ-88 · Al editar una vacante, el formulario no deja acortar la fecha límite y el servidor sí
 - **Severidad:** ⚪ Bajo · **Verificado en código** (2026-11-03, KAN-27)
@@ -753,6 +761,10 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 - **Cuándo pasa:** solo cuando el envío falla, por ejemplo al agotarse los 100 correos al día del plan
   gratis de Resend. ZeptoMail entra antes de que haya usuarios reales (DEC-066).
 - **Ticket:** KAN-29, que cambia ese envío.
+- **Resuelto (2026-11-23, KAN-29, PM):** sin código no hay cuenta. Si el envío falla, el registro de estudiante o de
+  empresa se deshace (`deshacerRegistroSinCodigo`), el correo y la matrícula o el RFC quedan libres, y el formulario
+  dice «No pudimos enviar el código a tu correo. Revisa que esté bien escrito e inténtalo de nuevo.». El estudiante ya
+  no va a la pantalla del código con `warning=mail_failed`.
 
 ### HZ-97 · Alguien puede registrar el correo de otra persona con su propia contraseña
 - **Severidad:** 🟡 Medio · **Verificado en código** (2026-11-04, revisión de KAN-52; no es una regresión)

@@ -4,11 +4,11 @@ Avisos dentro de la app, correos y tareas programadas (cron).
 
 ## Resumen
 
-- Hay **dos canales**: aviso en la app (la campana) y correo (hoy Resend; se cambia a ZeptoMail, DEC-066).
+- Hay **dos canales**: aviso en la app (la campana) y correo, que sale por ZeptoMail desde KAN-29 (DEC-066).
 - Los correos de **cuenta** (código de verificación, recuperación, baja) y los de **chat** se envían
   directo y funcionan.
-- Los correos del **flujo** (decisión, estado de la empresa, solicitudes, resumen diario) van a una cola que
-  envía la tarea diaria (KAN-28), una vez al día; que salgan al momento es KAN-29 (HZ-02).
+- Los correos del **flujo** (decisión, estado de la empresa, solicitudes, consultas) van a una cola y salen justo
+  después de la acción (KAN-29, RN-NOT-01). Si fallan, la tarea diaria los reintenta; el resumen diario sale con ella.
 - El estudiante, la empresa y el admin tienen campana desde KAN-43 (HZ-72). La de la empresa cuenta también sus
   postulaciones sin abrir, y la tarea diaria le manda un resumen de las nuevas.
 - **Decidido (2026-10-21):** los correos salen al momento y una tarea diaria hace lo programado
@@ -24,16 +24,17 @@ Avisos dentro de la app, correos y tareas programadas (cron).
 
 | Canal | Mecanismo | ¿Funciona hoy? |
 |---|---|---|
-| Correo directo | `sendEmail` (`src/lib/mail.ts:16-101`), al momento, fuera de transacciones | ✅ Si `RESEND_API_KEY` está configurada (sin ella, Resend falla al cargar el módulo) |
+| Correo directo | `sendEmail` (`src/lib/mail.ts`), al momento, fuera de transacciones, por el API de ZeptoMail | ✅ Con `ZEPTOMAIL_TOKEN`. Sin ella compila y arranca: en local el correo se muestra en la terminal y en producción falla con un error claro (KAN-29, HZ-87) |
 | Aviso en la app | Tabla `Notificacion`, creada en la misma operación (`avisarEnCampana`) | ✅ El estudiante, la empresa y el admin lo ven en su campana (KAN-43) |
-| Correo por cola | Tabla `OutboxEvento` → tarea diaria (`/api/cron/diaria`) | 🟠 Sale una vez al día, a la 1:00 de Chetumal (KAN-28); el envío al momento es KAN-29 (HZ-02) |
+| Correo por cola | Tabla `OutboxEvento` → `enviarCorreosAlMomento` después de responder (`after()`); la tarea diaria (`/api/cron/diaria`) reintenta | ✅ Al momento desde KAN-29 (RN-NOT-01); lo que falla vuelve a la cola con espera de 3, 9 y 27 minutos y lo toma la siguiente corrida |
 
-- Remitente: `Joby <no-reply@jobychetumal.online>` (`mail.ts:37`); el registro de empresa usa otro
-  cliente y otra plantilla (`registroEmpresa.ts:11,181-244`).
-- La plantilla inserta título y mensaje sin escapar HTML (`mail.ts:59-67`, HZ-71). No hay versión en
-  texto plano ni enlace para darse de baja.
-- No pude verificar qué planes de Vercel y Resend usa Joby. Plan gratuito de Resend: 100 correos al día
-  y 3,000 al mes, compartidos por todos los correos. Se cambia a ZeptoMail, de pago por uso (DEC-066).
+- Remitente único: `Joby <no-reply@jobychetumal.online>` (o `CORREO_REMITENTE`); las respuestas se pierden (PM,
+  2026-11-23). Todos los correos, también el código del registro de empresa, usan la misma plantilla
+  (`src/lib/correo/plantilla.ts`).
+- Desde KAN-29 la plantilla escapa el título, el mensaje, el botón y el código (HZ-71), lleva versión en texto plano y
+  el botón solo lleva a Joby. No hay enlace para darse de baja: son correos transaccionales.
+- ZeptoMail es de pago por uso (DEC-066): cada destinatario gasta un correo del crédito. El tope de 1,000 al día lo
+  pone el PM en su consola.
 
 ### 1.2 Dónde ve cada rol sus avisos
 
@@ -54,7 +55,7 @@ Los avisos nunca se borran, salvo al borrar al usuario.
 | Recuperar contraseña | Usuario | — | Directo ✅ |
 | Cambio de contraseña, nombre o carrera; baja; reactivación | Estudiante | — | Directo ✅ |
 | Estudiante seleccionado se da de baja | Empresa | ✅ «Una persona seleccionada ya no está disponible» (KAN-34) | — (RN-NOT-03) |
-| Empresa envía o reenvía su solicitud | Admins activos | ✅ «Solicitud de empresa por revisar», con enlace a su revisión (KAN-43) | Cola, a cada admin activo (KAN-43; al momento con KAN-29) |
+| Empresa envía o reenvía su solicitud | Admins activos | ✅ «Solicitud de empresa por revisar», con enlace a su revisión (KAN-43) | Cola, al momento, a cada admin activo (KAN-43, KAN-29) |
 | Admin aprueba, rechaza, pide cambios, suspende, reactiva | Empresa | ✅ Con el título y el mensaje del correo (KAN-43) | Cola |
 | Admin cambia el nombre comercial | Empresa | ✅ (KAN-43) | Cola |
 | Estudiante postula | Empresa | ✅ La campana cuenta las que siguen sin abrir al terminar su gracia, sin tarea programada (KAN-43) | Resumen diario, solo si hubo (KAN-43); ya no hay correo por postulación |
@@ -117,9 +118,17 @@ su valor por defecto (`false`). La columna y el código de alertas (`matchingNot
 ## 2. Reglas
 
 ### RN-NOT-01 · Nada que el usuario espera al momento depende de la tarea diaria
-Decisión: 🟢 Aprobada (DEC-052) · Código: ❌ No cumple (HZ-02)
+Decisión: 🟢 Aprobada (DEC-052) · Código: ✅ Cumple (KAN-29)
 - Los correos se envían justo después de la acción; si fallan, la tarea diaria los reintenta.
+  - Cada punto que guarda un correo en la cola llama a `enviarCorreosAlMomento` (`envioAlMomento.ts`), que lo manda con
+    `after()` cuando ya se respondió. Una sola vuelta por instancia, por lotes, hasta vaciar la cola o pasar 20 segundos.
+  - Una prueba de guardia falla si un archivo encola correos sin llamarlo, salvo la tarea diaria, que manda al final lo
+    que encola.
+  - Cada correo de la cola lleva una clave antiduplicados de ZeptoMail (24 horas), por si salió y no alcanzó a marcarse.
 - Los avisos en la app y los cierres que hace una persona ocurren en la misma operación.
+- **Registro (HZ-96, PM 2026-11-23):** si el código no sale, no se crea la cuenta (estudiante ni empresa): el registro
+  se deshace y el formulario dice «No pudimos enviar el código a tu correo. Revisa que esté bien escrito e inténtalo de
+  nuevo.».
 
 ### RN-NOT-02 · Los avisos dentro de la app se crean en el momento del evento
 Decisión: 🟢 Aprobada (DEC-052, DEC-053, DEC-068) · Código: ✅ Cumple (KAN-43)
@@ -133,7 +142,7 @@ no crea ese aviso: descarta los correos de «nueva postulación» que quedaron e
 avisos de la empresa y del admin se crean en la misma operación del evento (`avisarEnCampana`).
 
 ### RN-NOT-03 · Qué avisos van por correo
-Decisión: 🟢 Aprobada (DEC-053) · Código: ✅ Cumple (KAN-43; los cierres, en KAN-50, KAN-46, KAN-45, KAN-37 y KAN-28; el correo de cada consulta del Centro de ayuda, en KAN-44, con tope diario, RN-NOT-10). Los correos salen de la cola con la tarea diaria hasta que KAN-29 los mande al momento (RN-NOT-01)
+Decisión: 🟢 Aprobada (DEC-053) · Código: ✅ Cumple (KAN-43; los cierres, en KAN-50, KAN-46, KAN-45, KAN-37 y KAN-28; el correo de cada consulta del Centro de ayuda, en KAN-44, con tope diario, RN-NOT-10). Los correos de la cola salen al momento desde KAN-29 (RN-NOT-01)
 
 | Destinatario | Por correo | Solo en la campana |
 |---|---|---|
@@ -161,9 +170,10 @@ Pausa, vencimiento, correcciones y suspensión se muestran como etiqueta o mensa
 postulación, sin aviso.
 
 ### RN-NOT-05 · Cada solicitud de empresa avisa por correo a todos los admins
-Decisión: 🟢 Aprobada (DEC-055) · Código: ✅ Cumple (KAN-43; el correo sale al momento con KAN-29)
+Decisión: 🟢 Aprobada (DEC-055) · Código: ✅ Cumple (KAN-43; el correo sale al momento desde KAN-29)
 Se envía al enviar o reenviar la solicitud, junto con un aviso en la campana del panel admin, en la misma operación
-(`solicitudEmpresa.ts`). Solo a los admins activos (PM, 2026-11-22).
+(`solicitudEmpresa.ts`). Solo a los admins activos (PM, 2026-11-22). Desde KAN-29 el correo vuelve a llevar el nombre
+comercial en el cuerpo, porque la plantilla lo escapa (HZ-71).
 
 ### RN-NOT-06 · Los correos de cuenta (verificación, recuperación) se envían al momento
 Decisión: 🟢 Aprobada (DEC-053) · Código: ✅ Cumple

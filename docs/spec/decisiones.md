@@ -1199,6 +1199,23 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
   usuarios reales.
 - **Tope diario (2026-10-30):** el agente de envío de ZeptoMail tiene un tope de 1,000 correos al día
   ("Sending limits"); en el peor caso son unos US$7.50 al mes.
+- **Implementado (2026-11-23, KAN-29):** Joby envía con el API de ZeptoMail, que desde septiembre de 2026 se llama
+  Zoho CPaaS (`https://cpaas.zoho.com/v1.1/email`, configurable con `ZEPTOMAIL_API_URL`). Se quitaron Resend y su
+  variable. Respuestas del PM:
+  - **Respuestas a los correos:** se pierden (`no-reply@` no tiene buzón); las dudas van al Centro de ayuda.
+  - **Remitente:** «Joby» en todos los correos.
+  - **Resend:** «no importa, nada de esto está en producción real»; se quitó como pedía el ticket. ZeptoMail deja
+    enviar antes de validar la cuenta, con un tope diario, y eso alcanza para la presentación.
+- **Pasos del PM en ZeptoMail:**
+  1. crear la cuenta;
+  2. verificar `jobychetumal.online` con su TXT de DKIM y su CNAME de rebotes en el DNS de Hostinger;
+  3. crear el Agent con el remitente `no-reply@`;
+  4. poner su clave en `ZEPTOMAIL_TOKEN`;
+  5. llenar el formulario de validación;
+  6. poner el tope de 1,000 al día;
+  7. comprar el primer crédito antes del lanzamiento.
+
+  No depende de dónde se aloje Joby (P-GEN-06).
 - **Pendiente:** confirmar el precio del crédito al comprarlo. El límite de envíos del Centro de ayuda
   quedó en KAN-44 (precisión de DEC-056, 2026-11-23).
 - **Alternativas descartadas:** Resend Pro (US$20 al mes); seguir en el plan gratuito de Resend; Brevo
