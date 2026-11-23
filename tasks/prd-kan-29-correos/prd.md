@@ -46,8 +46,8 @@ tope de 1,000 al día y crédito. El código no depende de dónde se aloje Joby 
 
 - Cuando una acción guarda un correo en la cola, el correo sale justo después de responderle al usuario (`after()` de
   Next.js), sin hacerlo esperar.
-- Si falla, queda en la cola con su error y la tarea diaria lo reintenta. Los correos con fecha futura los toma la
-  tarea diaria.
+- Si falla, queda en la cola con su error y la tarea diaria lo reintenta; al momento cada correo se intenta una sola
+  vez (revisión). Los correos con fecha futura los toma la tarea diaria.
 - Una acción que encola muchos correos (por ejemplo, cerrar una vacante con 30 candidatos) los manda todos, no solo un
   lote.
 
@@ -65,7 +65,8 @@ tope de 1,000 al día y crédito. El código no depende de dónde se aloje Joby 
   marcarlo como enviado.
 - **Sin la clave** compila y arranca (HZ-87):
   - en local, el correo se muestra en la terminal en lugar de enviarse;
-  - en producción, el servidor avisa al arrancar y cada envío falla con un error claro, que queda en la cola.
+  - en producción, el servidor avisa al arrancar y cada envío directo falla con un error claro;
+  - la cola no se procesa: sus correos esperan, sin gastar intentos, hasta que haya clave (revisión).
 
 ### Registro sin código enviado (HZ-96)
 

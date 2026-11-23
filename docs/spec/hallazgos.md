@@ -685,8 +685,9 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 - **Ticket:** KAN-29, que cambia `mail.ts` y el envío de `registroEmpresa.ts`: crear el cliente al enviar,
   no al cargar el módulo.
 - **Resuelto (2026-11-23, KAN-29):** Joby ya no usa Resend. `sendEmail` llama al API de ZeptoMail con `fetch` al
-  enviar, así que compila sin claves. Sin `ZEPTOMAIL_TOKEN`, en local el correo se muestra en la terminal; en
-  producción el servidor avisa al arrancar y cada envío falla con un error claro, que queda en la cola.
+  enviar, así que compila sin claves. Sin `ZEPTOMAIL_TOKEN`, en local el correo directo se muestra en la terminal; en
+  producción el servidor avisa al arrancar y cada envío directo falla con un error claro. La cola no se procesa sin
+  clave: sus correos esperan en PENDIENTE hasta que la haya.
 
 ### HZ-88 · Al editar una vacante, el formulario no deja acortar la fecha límite y el servidor sí
 - **Severidad:** ⚪ Bajo · **Verificado en código** (2026-11-03, KAN-27)

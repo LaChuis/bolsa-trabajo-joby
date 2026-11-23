@@ -26,7 +26,7 @@ Avisos dentro de la app, correos y tareas programadas (cron).
 |---|---|---|
 | Correo directo | `sendEmail` (`src/lib/mail.ts`), al momento, fuera de transacciones, por el API de ZeptoMail | ✅ Con `ZEPTOMAIL_TOKEN`. Sin ella compila y arranca: en local el correo se muestra en la terminal y en producción falla con un error claro (KAN-29, HZ-87) |
 | Aviso en la app | Tabla `Notificacion`, creada en la misma operación (`avisarEnCampana`) | ✅ El estudiante, la empresa y el admin lo ven en su campana (KAN-43) |
-| Correo por cola | Tabla `OutboxEvento` → `enviarCorreosAlMomento` después de responder (`after()`); la tarea diaria (`/api/cron/diaria`) reintenta | ✅ Al momento desde KAN-29 (RN-NOT-01); lo que falla vuelve a la cola con espera de 3, 9 y 27 minutos y lo toma la siguiente corrida |
+| Correo por cola | Tabla `OutboxEvento` → `enviarCorreosAlMomento` después de responder (`after()`); la tarea diaria (`/api/cron/diaria`) reintenta | ✅ Al momento desde KAN-29 (RN-NOT-01). Cada correo se intenta una vez al momento; si falla, lo reintenta la tarea diaria, hasta 4 intentos (después queda en `ERROR`). Sin `ZEPTOMAIL_TOKEN` la cola no se procesa y los correos esperan |
 
 - Remitente único: `Joby <no-reply@jobychetumal.online>` (o `CORREO_REMITENTE`); las respuestas se pierden (PM,
   2026-11-23). Todos los correos, también el código del registro de empresa, usan la misma plantilla
@@ -121,7 +121,12 @@ su valor por defecto (`false`). La columna y el código de alertas (`matchingNot
 Decisión: 🟢 Aprobada (DEC-052) · Código: ✅ Cumple (KAN-29)
 - Los correos se envían justo después de la acción; si fallan, la tarea diaria los reintenta.
   - Cada punto que guarda un correo en la cola llama a `enviarCorreosAlMomento` (`envioAlMomento.ts`), que lo manda con
-    `after()` cuando ya se respondió. Una sola vuelta por instancia, por lotes, hasta vaciar la cola o pasar 20 segundos.
+    `after()` cuando ya se respondió. Una sola vuelta por instancia, por lotes de 10, hasta vaciar la cola o pasar 20
+    segundos.
+  - Al momento solo salen los correos que nunca se intentaron: los reintentos son de la tarea diaria, así una falla de
+    ZeptoMail de unos minutos no los agota.
+  - Un trabajo que ya corre en `after()` (los cierres de una empresa desactivada) va envuelto en
+    `enviarCorreosAlTerminar`, que manda la cola cuando sus lotes ya se confirmaron.
   - Una prueba de guardia falla si un archivo encola correos sin llamarlo, salvo la tarea diaria, que manda al final lo
     que encola.
   - Cada correo de la cola lleva una clave antiduplicados de ZeptoMail (24 horas), por si salió y no alcanzó a marcarse.
