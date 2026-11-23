@@ -944,6 +944,13 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 - **Alternativas descartadas:** todo cambio de estado por correo; ningún correo del flujo; un correo
   por postulación a la empresa; postulaciones nuevas sin correo; un correo de chat por conversación al
   día; sin correos de chat.
+- **Precisión (PM, 2026-11-22, KAN-43):**
+  - el resumen diario es sin IA, un conteo con la plantilla de correo de Joby; cuenta las postulaciones que
+    terminaron su gracia desde el resumen anterior y siguen sin abrir, y si no hubo no se manda;
+  - tiene su propio interruptor, `INTERRUPTOR_RESUMEN_POSTULACIONES`, que viene encendido, para apagarlo si la
+    universidad no lo quiere;
+  - el recordatorio de acreditación a la empresa y la insignia al estudiante van solo a la campana, sin correo
+    (la acreditación de experiencias se queda, DEC-058).
 - **Reglas afectadas:** RN-NOT-02, RN-NOT-03, RN-NOT-06, RN-NOT-08, RN-NOT-11, RN-EMP-06. Corrige HZ-72
   (empresa).
 
@@ -966,6 +973,8 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
   ese momento y un aviso en una campana nueva del panel admin.
 - **Motivo:** la escuela se entera sin tener que entrar al panel; las solicitudes son pocas.
 - **Alternativas descartadas:** campana y un correo diario solo si hay pendientes; solo campana.
+- **Precisión (PM, 2026-11-22, KAN-43):** «todos los admins» son los activos; no los desactivados ni los que todavía
+  no crean su contraseña.
 - **Reglas afectadas:** RN-NOT-05, RN-NOT-08, RN-ADM-08. Corrige HZ-72 (admin).
 
 ### DEC-056 · Las consultas del Centro de ayuda llegan a una bandeja del panel admin
@@ -1209,6 +1218,9 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 - **Motivo:** nada se ejecuta al minuto 5; avisar al postular mostraría postulaciones que el estudiante
   todavía puede cancelar y que la empresa no puede ver (DEC-038).
 - **Alternativas descartadas:** aviso al postular; aviso con la tarea diaria (DEC-052).
+- **Precisión (PM, 2026-11-22, KAN-43):** «no ha visto» es que la postulación sigue en «Enviada»: la empresa todavía
+  no abre a ese candidato. El número baja al abrir cada expediente, no con «Marcar todas como leídas», y la campana
+  muestra una fila por vacante.
 - **Reglas afectadas:** RN-NOT-02, RN-NOT-08.
 
 ### DEC-069 · Una cuenta desactivada o dada de baja no se muestra en ninguna pantalla

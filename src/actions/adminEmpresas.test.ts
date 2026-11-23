@@ -37,6 +37,8 @@ type TxPrueba = {
     bitacoraAdmin: { create: (args: Prisma.BitacoraAdminCreateArgs) => Promise<void> };
     perfilComunidad: { upsert: (args: Prisma.PerfilComunidadUpsertArgs) => Promise<void> };
     admin: { findUnique: (args: Prisma.AdminFindUniqueArgs) => Promise<{ nombre: string; apellidoPaterno: string } | null> };
+    notificacion: { createMany: (args: Prisma.NotificacionCreateManyArgs) => Promise<Prisma.BatchPayload> };
+    bandejaEstado: { upsert: (args: Prisma.BandejaEstadoUpsertArgs) => Promise<void> };
 };
 type TransaccionPrueba = (callback: (tx: TxPrueba) => Promise<unknown>, opciones?: {
     isolationLevel?: Prisma.TransactionIsolationLevel; maxWait?: number; timeout?: number;
@@ -63,6 +65,8 @@ const mocks = vi.hoisted(() => ({
     bitacora: vi.fn<TxPrueba["bitacoraAdmin"]["create"]>(),
     perfilComunidad: vi.fn<TxPrueba["perfilComunidad"]["upsert"]>(),
     perfilAdmin: vi.fn<TxPrueba["admin"]["findUnique"]>(),
+    campana: vi.fn<TxPrueba["notificacion"]["createMany"]>(),
+    bandeja: vi.fn<TxPrueba["bandejaEstado"]["upsert"]>(),
     commit: vi.fn<(escrituras: string[]) => void>(),
     abort: vi.fn<(escrituras: string[]) => void>(),
     email: vi.fn<typeof sendEmail>(),
@@ -107,6 +111,7 @@ beforeEach(() => {
     mocks.outbox.mockImplementation(async () => { escrituras.push("outbox"); });
     mocks.bitacora.mockImplementation(async () => { escrituras.push("bitacora"); });
     mocks.perfilAdmin.mockResolvedValue({ nombre: "Rosa", apellidoPaterno: "Díaz" });
+    mocks.campana.mockImplementation(async () => { escrituras.push("campana"); return { count: 1 }; });
     const tx: TxPrueba = {
         $queryRaw: mocks.raw,
         user: { findUnique: mocks.usuario },
@@ -122,6 +127,8 @@ beforeEach(() => {
         bitacoraAdmin: { create: mocks.bitacora },
         perfilComunidad: { upsert: mocks.perfilComunidad },
         admin: { findUnique: mocks.perfilAdmin },
+        notificacion: { createMany: mocks.campana },
+        bandejaEstado: { upsert: mocks.bandeja },
     };
     mocks.transaccion.mockImplementation(async (callback) => {
         escrituras = [];
@@ -177,9 +184,24 @@ describe("notificaciones administrativas durables", () => {
         } });
         expect(mocks.usuario).toHaveBeenLastCalledWith({ where: { id: 41 }, select: { correo: true } });
         expect(mocks.historial).toHaveBeenCalledTimes(decision.historial ? 1 : 0);
-        expect(mocks.commit.mock.calls[0][0].at(-1)).toBe("outbox");
+        expect(mocks.commit.mock.calls[0][0].slice(-2)).toEqual(["outbox", "campana"]);
         expect(mocks.revalidar.mock.invocationCallOrder[0]).toBeGreaterThan(mocks.commit.mock.invocationCallOrder[0]);
         expect(mocks.email).not.toHaveBeenCalled();
+    });
+
+    it.each(decisiones)("RN-EMP-06 $nombre deja el aviso en la campana de la empresa, en la misma operación del correo (DEC-053)", async (decision) => {
+        mocks.empresa.mockResolvedValue({ ...empresa, estatus_verificacion: decision.estado, ...nuncaAprobadaSi(decision.nombre),
+            ...(decision.nombre === "reactivar" ? { estatusAntesDeSuspension: "APROBADA" } : {}) });
+        if (decision.nombre === "aprobar") mocks.documento.mockResolvedValue({ archivoBase64: null, archivoSubidoAt: fecha, resultado: "VALIDADA" });
+        expect(await decision.accion()).toEqual({ success: true });
+        expect(mocks.campana).toHaveBeenCalledExactlyOnceWith({ data: [{
+            usuarioId: empresa.usuarioId, tipo: "GENERAL", titulo: decision.titulo, mensaje: decision.mensaje, enlace: "/empresa/inicio",
+        }] });
+        expect(mocks.bandeja).toHaveBeenCalledWith({
+            where: { usuarioId: empresa.usuarioId }, create: { usuarioId: empresa.usuarioId, revision: BigInt(1) },
+            update: { revision: { increment: BigInt(1) } },
+        });
+        expect(mocks.commit).toHaveBeenCalledTimes(1);
     });
 
     const EN_BITACORA: Record<string, { accion: string; destino: EstatusEmpresa; motivo: string | null }> = {
@@ -215,6 +237,8 @@ describe("notificaciones administrativas durables", () => {
         expect(await suspenderEmpresa(19, "Motivo")).toEqual({ success: true });
         expect(mocks.raw.mock.calls.map(([sql, ...valores]) => ({ sql: sql.join("?"), valores }))).toEqual([
             { sql: 'SELECT id FROM "User" WHERE id = ? FOR SHARE', valores: [7] },
+            // Revisión de KAN-43: la cuenta de la empresa antes que su Empresa, como en la desactivación y la baja
+            { sql: 'SELECT id FROM "User" WHERE id = ? FOR SHARE', valores: [empresa.usuarioId] },
             { sql: 'SELECT id FROM "Empresa" WHERE id = ? FOR UPDATE', valores: [19] },
             { sql: 'SELECT id FROM "Vacante" WHERE id = ? AND "empresaId" = ? FOR UPDATE', valores: [5, 19] },
             { sql: 'SELECT id FROM "Vacante" WHERE id = ? AND "empresaId" = ? FOR UPDATE', valores: [9, 19] },
@@ -225,7 +249,7 @@ describe("notificaciones administrativas durables", () => {
             data: { estatus_verificacion: "SUSPENDIDA", motivo_rechazo: "Motivo", estatusAntesDeSuspension: "APROBADA", suspendidaAt: expect.any(Date) } });
         expect(mocks.estadoVacante).toHaveBeenNthCalledWith(1, { where: { id: 5, empresaId: 19, updatedAt: fecha,
             estatus: "ABIERTA", procesoConcluidoAt: null }, data: { estatus: "PAUSADA" } });
-        expect(mocks.commit).toHaveBeenCalledWith(["empresa", "documentos", "vacante", "vacante", "bitacora", "historial", "outbox"]);
+        expect(mocks.commit).toHaveBeenCalledWith(["empresa", "documentos", "vacante", "vacante", "bitacora", "historial", "outbox", "campana"]);
     });
 
     it.each(decisiones)("$nombre aborta si falla outbox y no responde success", async (decision) => {
@@ -304,7 +328,7 @@ describe("autorizacion y politicas existentes", () => {
     it("RN-EMP-04 pedir cambios a una aprobada conserva la CSF validada si el admin no pide otra (PM, 2026-11-19)", async () => {
         expect(await enviarCambioDesdeAprobada(19, "Mensaje")).toEqual({ success: true });
         expect(mocks.documentos).not.toHaveBeenCalled();
-        expect(mocks.commit).toHaveBeenCalledWith(["empresa", "vacante", "vacante", "bitacora", "historial", "outbox"]);
+        expect(mocks.commit).toHaveBeenCalledWith(["empresa", "vacante", "vacante", "bitacora", "historial", "outbox", "campana"]);
     });
 
     it("RN-EMP-08 pedir cambios a una aprobada pausa sus vacantes abiertas en la misma operación (DEC-019)", async () => {
@@ -318,6 +342,7 @@ describe("autorizacion y politicas existentes", () => {
         expect(mocks.postulaciones).not.toHaveBeenCalled();
         // La empresa se bloquea antes que sus vacantes
         expect(mocks.raw.mock.calls.map(([sql]) => sql.join("?"))).toEqual([
+            'SELECT id FROM "User" WHERE id = ? FOR SHARE',
             'SELECT id FROM "User" WHERE id = ? FOR SHARE',
             'SELECT id FROM "Empresa" WHERE id = ? FOR UPDATE',
             'SELECT id FROM "Vacante" WHERE id = ? AND "empresaId" = ? FOR UPDATE',
@@ -352,7 +377,7 @@ describe("autorizacion y politicas existentes", () => {
             archivoBase64: null, archivoSubidoAt: null, resultado: "PENDIENTE", revisadaAt: null, revisadaPorId: null,
         } });
         expect(mocks.outbox.mock.calls[0][0].data.mensaje).toContain("adjunta una Constancia de Situación Fiscal nueva");
-        expect(mocks.commit).toHaveBeenCalledWith(["empresa", "documentos", "vacante", "vacante", "bitacora", "historial", "outbox"]);
+        expect(mocks.commit).toHaveBeenCalledWith(["empresa", "documentos", "vacante", "vacante", "bitacora", "historial", "outbox", "campana"]);
         expect(mocks.bitacora.mock.calls[0][0].data).toMatchObject({ despues: { estatus: "REQUIERE_CAMBIOS", csfNueva: true } });
     });
 
@@ -594,7 +619,7 @@ describe("autorizacion y politicas existentes", () => {
             mensaje: "El RFC no coincide con la razón social", tipo: "CORRECCION_DATOS",
         } });
         expect(mocks.outbox.mock.calls[0][0].data).toMatchObject({ titulo: "Tu constancia fiscal no coincide", tipoColor: "WARNING" });
-        expect(mocks.commit).toHaveBeenCalledWith(["documentos", "bitacora", "empresa", "historial", "outbox"]);
+        expect(mocks.commit).toHaveBeenCalledWith(["documentos", "bitacora", "empresa", "historial", "outbox", "campana"]);
     });
 
     it("RN-EMP-12 si la revisión no se guarda, tampoco queda en la bitácora", async () => {

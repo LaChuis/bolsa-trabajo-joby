@@ -69,7 +69,7 @@ const empresa: Empresa = {
     razon_social: "Empresa de prueba", rfc: "EPT010101AAA", estado: "Quintana Roo", municipio: "Chetumal",
     nombre: "Ana", apellidoPaterno: "Perez", apellidoMaterno: null, cargo_contacto: "Reclutadora",
     telefono_contacto: null, contactoAutorizado: true, contactoAutorizadoAt: fecha,
-    fotos_empresa: [], estatus_verificacion: "APROBADA", motivo_rechazo: null, primeraAprobacionAt: null, estatusAntesDeSuspension: null, suspendidaAt: null, solicitudEnviadaAt: null,
+    fotos_empresa: [], estatus_verificacion: "APROBADA", motivo_rechazo: null, primeraAprobacionAt: null, estatusAntesDeSuspension: null, suspendidaAt: null, solicitudEnviadaAt: null, resumenPostulacionesHasta: null,
     createdAt: fecha, updatedAt: fecha,
 };
 const estudiante: EstudianteParaSnapshot = {
@@ -261,9 +261,11 @@ describe("protocolo transaccional de postulaciones", () => {
                 data: expect.objectContaining({ estatus: nuevoEstatus, version: { increment: 1 } }),
             });
             expect(mocks.tx.postulacionEvento.create).toHaveBeenCalledWith({ data: expect.objectContaining({ secuencia: 2, tipo: nuevoEstatus }) });
-            expect(mocks.tx.notificacion.create).toHaveBeenCalledTimes(1);
-            expect(mocks.tx.outboxEvento.create).toHaveBeenCalledTimes(1);
-            expect(mocks.tx.$executeRaw).toHaveBeenCalledTimes(1);
+            // RN-NOT-04 (DEC-054): «Vista» solo cambia el estado; RN-NOT-03 (DEC-053, KAN-43): solo «No seleccionada»
+            // va también por correo
+            expect(mocks.tx.notificacion.create).toHaveBeenCalledTimes(nuevoEstatus === "VISTA" ? 0 : 1);
+            expect(mocks.tx.outboxEvento.create).toHaveBeenCalledTimes(nuevoEstatus === "RECHAZADA" ? 1 : 0);
+            expect(mocks.tx.$executeRaw).toHaveBeenCalledTimes(nuevoEstatus === "VISTA" ? 0 : 1);
             expect(revalidatePath).toHaveBeenCalled();
         });
     });
@@ -318,10 +320,25 @@ describe("protocolo transaccional de postulaciones", () => {
         expect(revalidatePath).not.toHaveBeenCalled();
     });
 
-    it("usa GENERAL para la notificacion de transicion a VISTA", async () => {
+    it("RN-NOT-04 marcar «Vista» solo cambia el estado, sin aviso ni correo, como abrir el expediente (DEC-054)", async () => {
         expect(await cambiarEstatusPostulacionAction({ postulacionId: 12, nuevoEstatus: "VISTA", mensajePublico: "Hemos visto tu perfil." })).toMatchObject({ success: true });
-        expect(mocks.tx.notificacion.create).toHaveBeenCalledWith({ data: expect.objectContaining({ tipo: "GENERAL" }) });
-        expect(mocks.tx.outboxEvento.create).toHaveBeenCalledWith({ data: expect.objectContaining({ claveDeduplicacion: "postulacion-estatus:12:VISTA:2" }) });
+        expect(mocks.tx.postulacion.updateMany).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ estatus: "VISTA" }) }));
+        expect(mocks.tx.notificacion.create).not.toHaveBeenCalled();
+        expect(mocks.tx.outboxEvento.create).not.toHaveBeenCalled();
+    });
+
+    it("RN-NOT-03 «En revisión» va solo a la campana; «No seleccionada», a la campana y por correo (DEC-053, KAN-43)", async () => {
+        expect(await cambiarEstatusPostulacionAction({ postulacionId: 12, nuevoEstatus: "EN_REVISION", versionEsperada: 1, mensajePublico: "Te revisamos." })).toMatchObject({ success: true });
+        expect(mocks.tx.notificacion.create).toHaveBeenCalledTimes(1);
+        expect(mocks.tx.outboxEvento.create).not.toHaveBeenCalled();
+
+        vi.clearAllMocks();
+        mocks.tx.postulacion.updateMany.mockResolvedValue({ count: 1 });
+        expect(await cambiarEstatusPostulacionAction({ postulacionId: 12, nuevoEstatus: "RECHAZADA", versionEsperada: 1, mensajePublico: "Gracias." })).toMatchObject({ success: true });
+        expect(mocks.tx.notificacion.create).toHaveBeenCalledTimes(1);
+        expect(mocks.tx.outboxEvento.create).toHaveBeenCalledExactlyOnceWith({ data: expect.objectContaining({
+            tipo: "CAMBIO_ESTATUS", claveDeduplicacion: "postulacion-estatus:12:RECHAZADA:2",
+        }) });
     });
 
     it("delega aceptacion validada fuera de la transaccion de revision", async () => {
@@ -412,18 +429,20 @@ describe("contratos publicos de acciones", () => {
         expect(await cambiarEstatusPostulacionAction({ postulacionId: 12, nuevoEstatus: "EN_REVISION", mensajePublico: "Revisamos tu perfil." })).toEqual({ success: true, message: "Candidatura actualizada: En Revisión." });
     });
 
-    it.each(["EN_REVISION", "RECHAZADA"] as const)("RN-POS-11 %s sin mensaje usa el texto predeterminado en el evento, la campana y el correo", async (nuevoEstatus) => {
+    it.each(["EN_REVISION", "RECHAZADA"] as const)("RN-POS-11 %s sin mensaje usa el texto predeterminado en el evento, la campana y, si hay, el correo", async (nuevoEstatus) => {
         const predeterminado = MENSAJES_PREDETERMINADOS[nuevoEstatus]!;
         expect(await cambiarEstatusPostulacionAction({ postulacionId: 12, nuevoEstatus, versionEsperada: 1 })).toEqual({ success: true, message: confirmacionDecision(nuevoEstatus) });
         // HZ-67: el texto predeterminado lo escribe Joby; el estudiante lo ve como «Aviso de Joby»
         expect(mocks.tx.postulacionEvento.create).toHaveBeenCalledWith({ data: expect.objectContaining({ mensajePublico: predeterminado, autorMensaje: "JOBY" }) });
         // B1: dice de qué vacante y empresa es, también con el texto predeterminado
         expect(mocks.tx.notificacion.create).toHaveBeenCalledWith({ data: expect.objectContaining({ mensaje: `«Practicas», Empresa de prueba: ${predeterminado}` }) });
-        const correo = mocks.tx.outboxEvento.create.mock.calls[0][0].data;
-        expect(correo.mensaje).toContain(predeterminado);
-        // HZ-54: ningún nombre interno de estado
         const titulo = mocks.tx.notificacion.create.mock.calls[0][0].data.titulo;
-        expect(`${titulo} ${correo.asunto} ${correo.titulo} ${correo.mensaje}`).not.toMatch(/ENVIADA|VISTA|EN_REVISION|ACEPTADA|RECHAZADA/);
+        // RN-NOT-03 (KAN-43): «En revisión» no lleva correo
+        const correo = mocks.tx.outboxEvento.create.mock.calls[0]?.[0].data;
+        if (nuevoEstatus === "EN_REVISION") expect(correo).toBeUndefined();
+        else expect(correo.mensaje).toContain(predeterminado);
+        // HZ-54: ningún nombre interno de estado
+        expect(`${titulo} ${correo?.asunto ?? ""} ${correo?.titulo ?? ""} ${correo?.mensaje ?? ""}`).not.toMatch(/ENVIADA|VISTA|EN_REVISION|ACEPTADA|RECHAZADA/);
     });
 
     it("RN-POS-11 al seleccionar el mensaje es obligatorio: sin él no se llama a la selección", async () => {
@@ -754,7 +773,19 @@ describe("mutaciones de estudiante", () => {
         const llamada = mocks.tx.postulacion.updateMany.mock.calls[0];
         expect(llamada?.[0].data).not.toHaveProperty("editableHasta");
         expect(llamada?.[0].data).toMatchObject({ cvArchivoId: 77, vacante_snapshot: { titulo: "Titulo fresco" }, perfil_snapshot: { identidad: { nombre: "Nombre fresco" } } });
-        expect(mocks.tx.outboxEvento.upsert).toHaveBeenCalledWith(expect.objectContaining({ update: expect.objectContaining({ notBefore: editableHasta }) }));
+        // RN-NOT-02, RN-NOT-03 (KAN-43): ni aviso ni correo por cada postulación
+        expect(mocks.tx.outboxEvento.upsert).not.toHaveBeenCalled();
+    });
+
+    it("RN-NOT-02 postular no prepara correo ni aviso para la empresa: la campana lo cuenta al terminar la gracia (DEC-068)", async () => {
+        usarEstudiante();
+        mocks.post.mockResolvedValue(null);
+        mocks.tx.postulacion.findUnique.mockResolvedValue(null);
+        expect(await postularVacanteAction(formulario())).toMatchObject({ success: true });
+        expect(mocks.tx.postulacion.create).toHaveBeenCalledTimes(1);
+        expect(mocks.tx.outboxEvento.upsert).not.toHaveBeenCalled();
+        expect(mocks.tx.outboxEvento.create).not.toHaveBeenCalled();
+        expect(mocks.tx.notificacion.create).not.toHaveBeenCalled();
     });
 
     it("una nueva post concurrente devuelve conflicto en lugar de upsert ciego", async () => {

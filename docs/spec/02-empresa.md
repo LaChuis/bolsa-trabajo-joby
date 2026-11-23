@@ -192,7 +192,7 @@ Decisión: 🟢 Aprobada (DEC-073, D-05) · Código: ✅ Cumple (KAN-36)
   suspensión, durante 30 días en «La escuela levantó la suspensión de tu cuenta» (texto provisional).
 
 ### RN-EMP-06 · La empresa recibe aviso de cada cambio de estado
-Decisión: 🟢 Aprobada (DEC-053: correo al momento y campana en su panel) · Código: ❌ No cumple (solo correo por cola, HZ-02; en la app solo el modal "¡Cuenta Verificada!" al aprobar; la empresa no tiene campana, HZ-72)
+Decisión: 🟢 Aprobada (DEC-053: correo al momento y campana en su panel) · Código: ✅ Cumple (KAN-43: aprobar, pedir correcciones, rechazar, suspender y reactivar le dejan un aviso en su campana en la misma operación que el correo; el correo sale de la cola con la tarea diaria hasta KAN-29. La desactivación la avisa por correo desde KAN-45: una cuenta desactivada no entra a ver su campana)
 
 ### RN-EMP-07 · Lo que una empresa no aprobada hace con sus candidatos depende de su estado
 Decisión: 🟢 Aprobada (correcciones: DEC-019 · pendiente: DEC-029 · suspendida: DEC-026 · rechazada: DEC-023, DEC-084 · "Cerrar vacante": DEC-033 · chat, comunidad y app: DEC-064) · Código: ✅ Cumple (KAN-37), salvo la columna del chat, que sigue en pausa (P-GEN-05)

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/session", () => ({ getSession: vi.fn() }));
+vi.mock("@/lib/notificaciones/postulacionesNuevas", () => ({ contarPostulacionesSinAbrir: vi.fn() }));
 vi.mock("@/lib/prisma", () => ({
     prisma: {
         user: { findUnique: vi.fn() },
@@ -13,6 +14,7 @@ import { GET } from "./route";
 import { getSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { USUARIO_NO_DISPONIBLE } from "@/lib/cuentas/visibilidad";
+import { contarPostulacionesSinAbrir } from "@/lib/notificaciones/postulacionesNuevas";
 
 const fecha = new Date("2026-11-04T15:00:00Z");
 
@@ -22,6 +24,7 @@ beforeEach(() => {
     vi.mocked(prisma.user.findUnique).mockResolvedValue({ id: 1 } as never);
     vi.mocked(prisma.bandejaEstado.upsert).mockResolvedValue({ revision: BigInt(3) } as never);
     vi.mocked(prisma.notificacion.count).mockResolvedValue(1);
+    vi.mocked(prisma.notificacion.findMany).mockResolvedValue([]);
 });
 
 describe("GET /api/notificaciones/bandeja", () => {
@@ -42,5 +45,39 @@ describe("GET /api/notificaciones/bandeja", () => {
             id: 5, titulo: "Nueva reacción en tu publicación", enlace: "/comunidad",
             actor: { nombre: USUARIO_NO_DISPONIBLE, avatar: null },
         });
+    });
+});
+
+describe("GET /api/notificaciones/bandeja · postulaciones nuevas (RN-NOT-02, RN-NOT-08, DEC-068, KAN-43)", () => {
+    const nuevas = { total: 3, totalVacantes: 1, vacantes: [{ titulo: "Chef", total: 3, enlace: "/empresa/candidatos/abc123" }] };
+
+    it("RN-NOT-08 a una empresa que puede ver a sus candidatos le cuenta las postulaciones sin abrir", async () => {
+        vi.mocked(prisma.user.findUnique).mockResolvedValue({ id: 1, empresa: { id: 19, estatus_verificacion: "APROBADA", primeraAprobacionAt: fecha } } as never);
+        vi.mocked(contarPostulacionesSinAbrir).mockResolvedValue(nuevas);
+        const cuerpo = await (await GET()).json();
+        expect(contarPostulacionesSinAbrir).toHaveBeenCalledExactlyOnceWith(19);
+        expect(cuerpo.postulacionesNuevas).toEqual(nuevas);
+        expect(cuerpo.noLeidas).toBe(1);
+    });
+
+    it("RN-EMP-07 a una empresa suspendida no le cuenta sus candidatos", async () => {
+        vi.mocked(prisma.user.findUnique).mockResolvedValue({ id: 1, empresa: { id: 19, estatus_verificacion: "SUSPENDIDA", primeraAprobacionAt: fecha } } as never);
+        const cuerpo = await (await GET()).json();
+        expect(contarPostulacionesSinAbrir).not.toHaveBeenCalled();
+        expect(cuerpo).not.toHaveProperty("postulacionesNuevas");
+    });
+
+    it("RN-NOT-02 a una empresa en revisión tras sus correcciones no le cuenta postulaciones: abrirlas no las marca «Vista»", async () => {
+        vi.mocked(prisma.user.findUnique).mockResolvedValue({ id: 1, empresa: { id: 19, estatus_verificacion: "PENDIENTE", primeraAprobacionAt: fecha } } as never);
+        const cuerpo = await (await GET()).json();
+        expect(contarPostulacionesSinAbrir).not.toHaveBeenCalled();
+        expect(cuerpo).not.toHaveProperty("postulacionesNuevas");
+    });
+
+    it("RN-NOT-08 al estudiante y al admin no les agrega postulaciones", async () => {
+        vi.mocked(prisma.user.findUnique).mockResolvedValue({ id: 1, empresa: null } as never);
+        const cuerpo = await (await GET()).json();
+        expect(contarPostulacionesSinAbrir).not.toHaveBeenCalled();
+        expect(cuerpo).not.toHaveProperty("postulacionesNuevas");
     });
 });

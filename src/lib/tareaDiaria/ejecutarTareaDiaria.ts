@@ -9,6 +9,7 @@ import { crearPresupuesto, resultadoVacio, type ContextoTrabajo, type ResultadoT
 import { purgarRegistrosSinVerificar } from "./registrosSinVerificar";
 import { vencerVacantes } from "./vacantesVencidas";
 import { cerrarVacantesDeSuspendidas } from "./suspensionesVencidas";
+import { enviarResumenesDePostulaciones } from "./resumenPostulaciones";
 
 /** Tiempo total de la corrida, por debajo del límite de una función de Vercel. */
 export const TIEMPO_MAXIMO_MS = 50_000;
@@ -19,8 +20,8 @@ type Trabajo = (contexto: ContextoTrabajo) => Promise<ResultadoTrabajo>;
 
 /**
  * RN-NOT-09. El orden importa: primero se borra lo que ya no debe recibir avisos, luego se vence y se
- * cierra, y al final (`correos`) sale lo que encolaron los trabajos anteriores. KAN-34 y KAN-43 agregan aquí sus
- * trabajos; KAN-38 y KAN-37 ya agregaron los suyos. KAN-41 quitó `reservasVencidas`: ya no hay reservas de plaza (DEC-024).
+ * cierra, y al final (`correos`) sale lo que encolaron los trabajos anteriores. KAN-38, KAN-37 y KAN-43 ya agregaron
+ * los suyos. KAN-41 quitó `reservasVencidas`: ya no hay reservas de plaza (DEC-024).
  */
 const TRABAJOS: ReadonlyArray<readonly [string, Trabajo]> = [
     ["contadoresVencidos", borrarContadoresDeIntentosVencidos],
@@ -35,6 +36,8 @@ const TRABAJOS: ReadonlyArray<readonly [string, Trabajo]> = [
     ["suspensionesVencidas", cerrarVacantesDeSuspendidas],
     ["recordatoriosSinRespuesta", enviarRecordatoriosSinRespuesta],
     ["cierresSinRespuesta", cerrarPostulacionesSinRespuesta],
+    // KAN-43 (DEC-053): el resumen de postulaciones nuevas, después de los cierres para no contar las que ya tienen respuesta
+    ["resumenPostulaciones", (contexto) => enviarResumenesDePostulaciones(contexto)],
 ];
 
 export type ResumenTareaDiaria = {

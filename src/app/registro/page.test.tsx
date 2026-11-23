@@ -54,6 +54,13 @@ describe("formulario de registro de empresa", () => {
         expect(mocks.verificarCorreo).toHaveBeenCalledWith("negocio@gmail.com", CONTRASENA);
     });
 
+    it("RN-NOT-07 el paso 2 ya no muestra el interruptor de alertas ni lo manda (DEC-057, KAN-43)", async () => {
+        await llenarPaso1("negocio@gmail.com");
+        await screen.findByRole("button", { name: "Finalizar y Crear Cuenta" });
+        expect(screen.queryByText("Avisos sobre candidatos altamente calificados")).not.toBeInTheDocument();
+        expect(document.querySelector('input[name="aceptaNotificacionesEmpleo"]')).toBeNull();
+    });
+
     it("RN-CTA-07 con un correo sin @ no avanza", async () => {
         await llenarPaso1("negocio.gmail.com");
         expect(await screen.findByText("Correo inválido")).toBeInTheDocument();

@@ -11,8 +11,8 @@ const LOTE_CIERRE = 25;
 /** Máximo que acepta `procesarOutboxEventos` por llamada. */
 const LOTE_COLA = 100;
 
-type LoteCola = { procesados: number; omitidos: number; fallidos: number; diferidos?: number };
-export type ResultadoCorreos = ResultadoTrabajo & { diferidos?: number };
+type LoteCola = { procesados: number; omitidos: number; fallidos: number };
+export type ResultadoCorreos = ResultadoTrabajo;
 
 /**
  * Pide lotes a una cola existente hasta vaciarla. `sigue` decide si vale la pena pedir otro: una cola
@@ -38,13 +38,12 @@ async function vaciarCola(opciones: {
         resultado.procesados += lote.procesados;
         resultado.omitidos += lote.omitidos;
         resultado.fallidos += lote.fallidos;
-        if (lote.diferidos !== undefined) resultado.diferidos = (resultado.diferidos ?? 0) + lote.diferidos;
         if (!sigue(lote)) return resultado;
     }
 }
 
 function loteCompleto(lote: LoteCola): boolean {
-    return lote.procesados + lote.omitidos + lote.fallidos + (lote.diferidos ?? 0) >= LOTE_COLA;
+    return lote.procesados + lote.omitidos + lote.fallidos >= LOTE_COLA;
 }
 
 /**
@@ -57,7 +56,7 @@ export async function reintentarCorreos({ presupuesto }: ContextoTrabajo): Promi
         presupuesto,
         tomarLote: async () => {
             const lote = await procesarOutboxEventos(LOTE_COLA);
-            return { procesados: lote.procesados, omitidos: lote.omitidos, fallidos: lote.errores, diferidos: lote.diferidos };
+            return { procesados: lote.procesados, omitidos: lote.omitidos, fallidos: lote.errores };
         },
         sigue: loteCompleto,
     });

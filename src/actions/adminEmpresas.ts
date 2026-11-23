@@ -13,6 +13,7 @@ import {
     avisoRechazo, avisoSuspension, type AvisoRevision,
 } from "@/lib/empresas/textosRevision"
 import { ACTOR_ADMIN, OBJETIVO_EMPRESA, nombreDeAdmin, registrarEnBitacora } from "@/lib/cuentas/bitacora"
+import { avisarEnCampana } from "@/lib/notificaciones/avisos"
 import {
     ACCION_CSF_REVISADA, ACCION_EMPRESA_APROBADA, ACCION_EMPRESA_CORRECCIONES_PEDIDAS, ACCION_EMPRESA_REACTIVADA,
     ACCION_EMPRESA_RECHAZADA, ACCION_EMPRESA_SUSPENDIDA,
@@ -34,6 +35,11 @@ async function conEmpresaAdmin<T>(empresaId: number, accion: AccionAdministrativ
             throw new ErrorProcesoSeleccion("No tienes permisos para esta acción administrativa.");
         }
         const perfil = await tx.admin.findUnique({ where: { id: usuario.admin.id }, select: { nombre: true, apellidoPaterno: true } });
+        // La cuenta de la empresa va antes que su Empresa, como en la desactivación y la baja (`bloquearCuentaCascada`):
+        // el aviso de la campana apunta a su cuenta y tomarla al final cruzaría bloqueos con ellas (revisión de KAN-43)
+        const ruta = await tx.empresa.findUnique({ where: { id: empresaId }, select: { usuarioId: true } });
+        if (!ruta) throw new ErrorProcesoSeleccion("Empresa no encontrada.");
+        await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${ruta.usuarioId} FOR SHARE`;
         await tx.$queryRaw`SELECT id FROM "Empresa" WHERE id = ${empresaId} FOR UPDATE`;
         const empresa = await tx.empresa.findUnique({ where: { id: empresaId } });
         if (!empresa) throw new ErrorProcesoSeleccion("Empresa no encontrada.");
@@ -127,6 +133,10 @@ function mensajeError(error: unknown, alternativa: string) {
     return error instanceof ErrorProcesoSeleccion ? error.message : alternativa;
 }
 
+/**
+ * RN-EMP-06 (DEC-053): cada cambio de la cuenta de la empresa le llega por correo y le deja un aviso en su campana, en
+ * la misma operación (KAN-43).
+ */
 async function encolarNotificacionEmpresa(tx: Prisma.TransactionClient, empresa: Empresa, notificacion: {
     asunto: string;
     titulo: string;
@@ -148,6 +158,9 @@ async function encolarNotificacionEmpresa(tx: Prisma.TransactionClient, empresa:
             notBefore: new Date(),
             estado: "PENDIENTE",
         },
+    });
+    await avisarEnCampana(tx, {
+        usuarioId: empresa.usuarioId, titulo: notificacion.titulo, mensaje: notificacion.mensaje, enlace: "/empresa/inicio",
     });
 }
 

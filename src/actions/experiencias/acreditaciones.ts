@@ -225,7 +225,7 @@ export async function recordarAcreditacionEmpresaAction(input: { experienciaId: 
     const nuevoContador = (exp.contadorRecordatorios || 0) + 1;
     const nombreEstudiante = `${exp.estudiante.nombre} ${exp.estudiante.apellidoPaterno}`.trim();
 
-    // Notificación in-app a la empresa
+    // Notificación in-app a la empresa; sin correo (RN-NOT-03, PM 2026-11-22)
     if (exp.empresa.usuario?.id) {
         await prisma.notificacion.create({
             data: {
@@ -236,23 +236,6 @@ export async function recordarAcreditacionEmpresaAction(input: { experienciaId: 
                 tipo: "GENERAL"
             }
         });
-
-        // Evento Outbox para envío de correo electrónico
-        if (exp.empresa.usuario.correo) {
-            await prisma.outboxEvento.create({
-                data: {
-                    tipo: "RECORDATORIO_ACREDITACION",
-                    destinatarioEmail: exp.empresa.usuario.correo,
-                    destinatarioNombre: exp.empresa.nombre_comercial,
-                    asunto: `Recordatorio: Acreditación de estadía de ${nombreEstudiante}`,
-                    titulo: "Acreditación de Estadía Pendiente",
-                    mensaje: `Hola ${exp.empresa.nombre_comercial}, el estudiante ${nombreEstudiante} concluyó o está concluyendo su periodo en '${exp.puestoFuncion}'. Entra a Joby para validar sus competencias y otorgarle su insignia oficial en pocos segundos.`,
-                    enlace: "/empresa/experiencias",
-                    enlaceTexto: "Acreditar Alumno en Joby",
-                    claveDeduplicacion: `recordatorio-acreditacion-${exp.id}-${Date.now()}`
-                }
-            });
-        }
     }
 
     // Actualizar timestamp, contador y estatus
@@ -355,7 +338,7 @@ export async function otorgarInsigniaEmpresaAction(input: OtorgarInsigniaInput) 
             }
         });
 
-        // 3. Notificación in-app al estudiante
+        // 3. Notificación in-app al estudiante; sin correo (RN-NOT-03, PM 2026-11-22)
         if (exp.estudiante.usuario?.id) {
             await tx.notificacion.create({
                 data: {
@@ -366,23 +349,6 @@ export async function otorgarInsigniaEmpresaAction(input: OtorgarInsigniaInput) 
                     tipo: "GENERAL"
                 }
             });
-
-            // 4. Outbox email al estudiante
-            if (exp.estudiante.usuario.correo) {
-                await tx.outboxEvento.create({
-                    data: {
-                        tipo: "INSIGNIA_OTORGADA",
-                        destinatarioEmail: exp.estudiante.usuario.correo,
-                        destinatarioNombre: `${exp.estudiante.nombre} ${exp.estudiante.apellidoPaterno}`,
-                        asunto: `¡Felicidades! Has recibido una Insignia Verificada de ${usuario.empresa!.nombre_comercial}`,
-                        titulo: "Insignia de Estadía Acreditada",
-                        mensaje: `La empresa ${usuario.empresa!.nombre_comercial} ha verificado formalmente tu participación y acreditado tus competencias en '${exp.puestoFuncion}'. Ya puedes exhibir tu insignia oficial en tu perfil de Joby.`,
-                        enlace: "/perfil",
-                        enlaceTexto: "Ver mi Insignia en Joby",
-                        claveDeduplicacion: `insignia-otorgada-${exp.id}-${Date.now()}`
-                    }
-                });
-            }
         }
     });
 

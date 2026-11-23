@@ -5,6 +5,7 @@ import { ACTOR_ADMIN, OBJETIVO_EMPRESA, registrarEnBitacora } from "@/lib/cuenta
 import { puedeAcceder } from "@/lib/permisosAdmin";
 import { MAX_CARACTERES_MOTIVO_CAMBIO, MAX_CARACTERES_NOMBRE_COMERCIAL } from "./cuentaLimites";
 import { ACCION_NOMBRE_COMERCIAL_CAMBIADO } from "./accionesBitacora";
+import { avisarEnCampana } from "@/lib/notificaciones/avisos";
 
 export { MAX_CARACTERES_NOMBRE_COMERCIAL };
 
@@ -38,10 +39,14 @@ export async function cambiarNombreComercial(adminUsuarioId: number, empresaId: 
         if (!admin.admin || !puedeAcceder({ rol: admin.rol, esSuperAdmin: admin.admin.esSuperAdmin }, "admin.empresas.nombre.cambiar")) {
             throw new ErrorProcesoSeleccion("No tienes permisos para esta acción administrativa.");
         }
+        // La cuenta de la empresa antes que su Empresa: el aviso de la campana apunta a su cuenta (revisión de KAN-43)
+        const ruta = await tx.empresa.findUnique({ where: { id: empresaId }, select: { usuarioId: true } });
+        if (!ruta) throw new ErrorProcesoSeleccion("Empresa no encontrada.");
+        await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${ruta.usuarioId} FOR SHARE`;
         await tx.$queryRaw`SELECT id FROM "Empresa" WHERE id = ${empresaId} FOR UPDATE`;
         const empresa = await tx.empresa.findUnique({
             where: { id: empresaId },
-            select: { id: true, nombre_comercial: true, updatedAt: true, usuario: { select: { correo: true, estadoCuenta: true } } },
+            select: { id: true, usuarioId: true, nombre_comercial: true, updatedAt: true, usuario: { select: { correo: true, estadoCuenta: true } } },
         });
         if (!empresa) throw new ErrorProcesoSeleccion("Empresa no encontrada.");
         if (empresa.nombre_comercial === nombreComercial) throw new ErrorProcesoSeleccion("Es el mismo nombre comercial que ya tiene.");
@@ -59,13 +64,18 @@ export async function cambiarNombreComercial(adminUsuarioId: number, empresaId: 
         });
         // RN-NOT-03: los cambios de su cuenta le llegan por correo, desde la cola. Una cuenta desactivada no
         // recibe avisos (la desactivación omite los que tenía pendientes)
-        if (empresa.usuario.estadoCuenta === EstadoCuenta.ACTIVA) await tx.outboxEvento.create({
-            data: {
-                ...avisoNombreComercial(empresa.nombre_comercial, nombreComercial, motivo),
-                tipo: "ESTATUS_EMPRESA", postulacionId: null, destinatarioEmail: empresa.usuario.correo, tipoColor: "INFO",
-                claveDeduplicacion: `nombre-comercial:${registro.id}`, notBefore: ahora, estado: "PENDIENTE",
-            },
-        });
+        if (empresa.usuario.estadoCuenta === EstadoCuenta.ACTIVA) {
+            const aviso = avisoNombreComercial(empresa.nombre_comercial, nombreComercial, motivo);
+            await tx.outboxEvento.create({
+                data: {
+                    ...aviso,
+                    tipo: "ESTATUS_EMPRESA", postulacionId: null, destinatarioEmail: empresa.usuario.correo, tipoColor: "INFO",
+                    claveDeduplicacion: `nombre-comercial:${registro.id}`, notBefore: ahora, estado: "PENDIENTE",
+                },
+            });
+            // DEC-053 (KAN-43): la campana de la empresa tiene todos sus avisos, también los que le llegan por correo
+            await avisarEnCampana(tx, { usuarioId: empresa.usuarioId, titulo: aviso.titulo, mensaje: aviso.mensaje, enlace: "/empresa/inicio" });
+        }
         return { nombreComercial };
     });
 }

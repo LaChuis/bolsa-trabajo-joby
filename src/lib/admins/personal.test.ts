@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => {
         admin: { findUnique: vi.fn(), count: vi.fn() },
         passwordResetToken: { findUnique: vi.fn(), deleteMany: vi.fn() },
         bitacoraAdmin: { create: vi.fn() },
+        outboxEvento: { updateMany: vi.fn() },
     };
     return {
         tx, actor: vi.fn(), upsertToken: vi.fn(), correo: vi.fn(), listar: vi.fn(),
@@ -125,6 +126,10 @@ describe("desactivarAdmin (RN-ADM-02)", () => {
             },
         });
         expect(mocks.tx.passwordResetToken.deleteMany).toHaveBeenCalledWith({ where: { email: "luis@utchetumal.edu.mx" } });
+        // RN-NOT-05 (revisión de KAN-43): los correos que esperaban salir hacia él, como una solicitud de empresa, ya no salen
+        expect(mocks.tx.outboxEvento.updateMany).toHaveBeenCalledWith({
+            where: { destinatarioEmail: "luis@utchetumal.edu.mx", estado: { in: ["PENDIENTE", "ERROR"] } }, data: { estado: "OMITIDO" },
+        });
         expect(mocks.tx.bitacoraAdmin.create.mock.calls[0][0].data).toMatchObject({
             actorTipo: "ADMIN", adminId: 10, accion: "ADMIN_DESACTIVADO", objetivoTipo: "ADMIN", objetivoId: 9,
             motivo: "Dejó Vinculación", antes: { estadoCuenta: "ACTIVA" }, despues: { estadoCuenta: "DESACTIVADA" },

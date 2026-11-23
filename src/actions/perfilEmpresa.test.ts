@@ -33,7 +33,10 @@ const mocks = vi.hoisted(() => ({
     guardarArchivo: vi.fn<typeof guardarArchivo>(),
     eliminarArchivo: vi.fn<typeof eliminarArchivo>(),
     revalidatePath: vi.fn<typeof revalidatePath>(),
+    avisarAdmins: vi.fn<(tx: unknown, solicitud: { empresaId: number; nombreComercial: string | null; reenvio: boolean; enviadaAt: Date }) => Promise<number>>(),
 }));
+
+vi.mock("@/lib/notificaciones/solicitudEmpresa", () => ({ avisarSolicitudAAdmins: mocks.avisarAdmins }));
 
 vi.mock("@/lib/session", () => ({ getSession: mocks.getSession }));
 vi.mock("@/lib/prisma", () => ({
@@ -104,7 +107,7 @@ function empresaFixture(estatus: EstatusEmpresa = "SIN_ENVIAR"): Empresa {
         contactoAutorizadoAt: FECHA,
         fotos_empresa: [FOTO_PROPIA],
         estatus_verificacion: estatus,
-        motivo_rechazo: null, primeraAprobacionAt: null, estatusAntesDeSuspension: null, suspendidaAt: null, solicitudEnviadaAt: null,
+        motivo_rechazo: null, primeraAprobacionAt: null, estatusAntesDeSuspension: null, suspendidaAt: null, solicitudEnviadaAt: null, resumenPostulacionesHasta: null,
         createdAt: FECHA,
         updatedAt: FECHA,
     };
@@ -723,7 +726,19 @@ describe("enviarSolicitudVerificacion", () => {
             actorTipo: "EMPRESA", adminId: null, actorNombre: null, accion: "SOLICITUD_ENVIADA", objetivoTipo: "EMPRESA",
             objetivoId: 19, motivo: null, antes: { estatus: estado }, despues: { estatus: "PENDIENTE" },
         } });
+        // RN-NOT-05, RN-ADM-08 (DEC-055): avisa a los admins en la misma transacción, con la misma fecha del envío
+        const fechaGuardada = mocks.actualizarEmpresaEnTx.mock.calls[0][0].data.solicitudEnviadaAt;
+        expect(mocks.avisarAdmins).toHaveBeenCalledExactlyOnceWith(expect.anything(), {
+            empresaId: 19, nombreComercial: empresaFixture().nombre_comercial, reenvio: estado === "REQUIERE_CAMBIOS",
+            enviadaAt: fechaGuardada,
+        });
         expectVistasPerfilActualizadas();
+    });
+
+    it("RN-NOT-05 si la empresa cambió mientras tanto, no avisa a los admins", async () => {
+        mocks.actualizarEmpresaEnTx.mockResolvedValue({ count: 0 });
+        expect(await enviarSolicitudVerificacion()).toHaveProperty("error");
+        expect(mocks.avisarAdmins).not.toHaveBeenCalled();
     });
 
     it.each<ConstanciaParaEnvio | null>([

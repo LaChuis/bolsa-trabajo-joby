@@ -2,10 +2,19 @@ import { createHash } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { sendEmail } from "@/lib/mail";
 import { bloquearPostulacion } from "@/lib/postulaciones/transaccion";
-import { permisosEmpresa } from "@/lib/empresas/permisosEmpresa";
-import { EstatusPostulacion, type OutboxEvento } from "@prisma/client";
+import type { OutboxEvento } from "@prisma/client";
 
 const LEASE_MS = 2 * 60 * 1000;
+
+/**
+ * RN-NOT-03 (DEC-053, KAN-43): correos que ya no se mandan y que pudieron quedar en la cola antes del cambio: la
+ * postulación nueva (ahora va a la campana y al resumen), «En revisión» y «Vista» (solo campana) y los de la
+ * acreditación de experiencias (solo campana, PM 2026-11-22).
+ */
+export function correoRetirado(ev: Pick<OutboxEvento, "tipo" | "claveDeduplicacion">): boolean {
+    if (ev.tipo === "POSTULACION_DISPONIBLE" || ev.tipo === "RECORDATORIO_ACREDITACION" || ev.tipo === "INSIGNIA_OTORGADA") return true;
+    return ev.tipo === "CAMBIO_ESTATUS" && /^postulacion-estatus:\d+:(EN_REVISION|VISTA):/.test(ev.claveDeduplicacion);
+}
 
 /** La deduplicacion del proveedor tiene una ventana finita; no garantiza entrega unica. */
 export async function procesarOutboxEventos(limite = 25) {
@@ -33,7 +42,6 @@ export async function procesarOutboxEventos(limite = 25) {
     let procesados = 0;
     let omitidos = 0;
     let errores = 0;
-    let diferidos = 0;
 
     for (const ev of eventos) {
         let lease = ev.bloqueadoHasta;
@@ -52,33 +60,25 @@ export async function procesarOutboxEventos(limite = 25) {
                 const post = ev.postulacionId !== null && vacante
                     ? await tx.postulacion.findUnique({
                         where: { id: ev.postulacionId },
-                        select: { estatus: true, editableHasta: true },
+                        select: { estatus: true },
                     }) : null;
                 await tx.$queryRaw`SELECT id FROM "OutboxEvento" WHERE id = ${ev.id} FOR UPDATE`;
 
-                // No se anuncia como nueva una candidatura cancelada o que ya recibió «No seleccionada»,
-                // por ejemplo porque la empresa cerró la vacante durante su gracia (RN-VAC-06, KAN-50)
-                // RN-EMP-07 (KAN-37): tampoco a una empresa que no puede ver a sus candidatos (suspendida)
-                const omitir = ev.tipo === "POSTULACION_DISPONIBLE"
-                    ? !post || post.estatus === EstatusPostulacion.CANCELADA || post.estatus === EstatusPostulacion.RECHAZADA ||
-                        (vacante !== null && !permisosEmpresa(vacante.empresa).verCandidatos)
-                    : ev.tipo === "CAMBIO_ESTATUS" && ev.postulacionId !== null && !post;
+                // RN-NOT-03 (KAN-43, DEC-053): los correos que ya no se mandan y quedaron en la cola se descartan. La
+                // campana de la empresa cuenta las postulaciones nuevas y la tarea diaria le manda el resumen.
+                const retirado = correoRetirado(ev);
+                const omitir = retirado || (ev.tipo === "CAMBIO_ESTATUS" && ev.postulacionId !== null && !post);
                 if (omitir) {
                     const cambio = await tx.outboxEvento.updateMany({
                         where: propiedad(),
                         data: {
                             estado: "OMITIDO", procesadoAt: new Date(), bloqueadoHasta: null,
-                            ultimoError: "La postulación fue cancelada, ya tiene respuesta o ya no existe, o la empresa no puede ver a sus candidatos.",
+                            ultimoError: ev.tipo === "POSTULACION_DISPONIBLE"
+                                ? "Las postulaciones nuevas se avisan en la campana y en el resumen diario."
+                                : retirado ? "Este aviso ya no se manda por correo (KAN-43)." : "La postulación ya no existe.",
                         },
                     });
                     return { resultado: cambio.count === 1 ? "omitido" : "perdido" };
-                }
-                if (ev.tipo === "POSTULACION_DISPONIBLE" && post?.editableHasta && post.editableHasta > new Date()) {
-                    const cambio = await tx.outboxEvento.updateMany({
-                        where: propiedad(),
-                        data: { notBefore: post.editableHasta, bloqueadoHasta: null },
-                    });
-                    return { resultado: cambio.count === 1 ? "diferido" : "perdido" };
                 }
 
                 const renovado = new Date(Math.max(Date.now() + LEASE_MS, lease.getTime() + 1));
@@ -86,30 +86,10 @@ export async function procesarOutboxEventos(limite = 25) {
                     where: propiedad(), data: { bloqueadoHasta: renovado },
                 });
                 if (cambio.count !== 1) return { resultado: "perdido" };
-
-                if (ev.tipo === "POSTULACION_DISPONIBLE" && vacante) {
-                    const existente = await tx.notificacion.findFirst({
-                        where: { datos: { path: ["outboxId"], equals: ev.id } }, select: { id: true },
-                    });
-                    if (!existente) {
-                        const usuarioId = vacante.empresa.usuarioId;
-                        await tx.notificacion.create({
-                            data: {
-                                usuarioId, tipo: "GENERAL", titulo: ev.titulo, mensaje: ev.mensaje,
-                                enlace: ev.enlace, datos: { outboxId: ev.id },
-                            },
-                        });
-                        await tx.bandejaEstado.upsert({
-                            where: { usuarioId }, create: { usuarioId, revision: BigInt(1) },
-                            update: { revision: { increment: BigInt(1) } },
-                        });
-                    }
-                }
                 return { resultado: "listo", lease: renovado };
             });
             if (preparado.resultado !== "listo" || !preparado.lease) {
-                if (preparado.resultado === "diferido") diferidos++;
-                else omitidos++;
+                omitidos++;
                 continue;
             }
             lease = preparado.lease;
@@ -164,5 +144,5 @@ export async function procesarOutboxEventos(limite = 25) {
         }
     }
 
-    return { procesados, omitidos, errores, diferidos };
+    return { procesados, omitidos, errores };
 }

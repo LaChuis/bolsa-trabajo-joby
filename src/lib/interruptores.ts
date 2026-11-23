@@ -8,7 +8,8 @@ import { NextResponse } from "next/server";
  * cliente como prop, y las acciones y las APIs lo revisan antes de hacer nada, para que la pantalla
  * y la API nunca se contradigan.
  *
- * El reloj, las suscripciones y el CV con IA vienen encendidos (PM, 2026-11-03): la función se apaga
+ * El reloj, las suscripciones, el CV con IA y el resumen diario de postulaciones vienen encendidos (PM, 2026-11-03
+ * y 2026-11-22): la función se apaga
  * solo con un valor de apagado explícito (`VALORES_APAGADO`, sin distinguir mayúsculas ni espacios).
  * Si la variable no existe, está vacía o tiene cualquier otro valor, la función sigue como hoy.
  *
@@ -23,6 +24,8 @@ export const VARIABLES_INTERRUPTOR = {
     suscripciones: "INTERRUPTOR_SUSCRIPCIONES",
     cvIa: "INTERRUPTOR_CV_IA",
     testimonios: "INTERRUPTOR_TESTIMONIOS",
+    // KAN-43 (DEC-053): el resumen diario de postulaciones nuevas a cada empresa; viene encendido (PM, 2026-11-22)
+    resumenPostulaciones: "INTERRUPTOR_RESUMEN_POSTULACIONES",
 } as const;
 
 export type Interruptor = keyof typeof VARIABLES_INTERRUPTOR;

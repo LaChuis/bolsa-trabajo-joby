@@ -139,6 +139,37 @@ describe.skipIf(!runtime.url)("revisión de la empresa en PostgreSQL (RN-EMP-04,
         ]);
     });
 
+    it("RN-NOT-05 RN-ADM-08 RN-EMP-06 la solicitud avisa a cada admin activo y aprobar deja el aviso en la campana de la empresa (KAN-43)", async () => {
+        const otroAdmin = (nombre: string, estadoCuenta: "ACTIVA" | "DESACTIVADA" | "PENDIENTE") => db().user.create({ data: {
+            correo: correo(nombre), password_hash: "solo-prueba", rol: "ADMIN", estadoCuenta,
+            admin: { create: { nombre, apellidoPaterno: "Prueba", esSuperAdmin: false } },
+        } });
+        const beto = await otroAdmin("beto", "ACTIVA");
+        const desactivado = await otroAdmin("caro", "DESACTIVADA");
+        const pendiente = await otroAdmin("dani", "PENDIENTE");
+        const cuenta = await crearEmpresa("SIN_ENVIAR");
+        const empresaId = cuenta.empresa!.id;
+        await csf(empresaId, { archivoBase64: PDF, archivoSubidoAt: new Date() });
+
+        expect(await runtime.actores.run(cuenta.id, () => enviarSolicitudVerificacion())).toEqual({ success: true });
+
+        for (const activo of [adminId, beto.id]) {
+            expect(await db().notificacion.findMany({ where: { usuarioId: activo }, select: { titulo: true, enlace: true } }))
+                .toEqual([{ titulo: "Solicitud de empresa por revisar", enlace: `/admin/empresas/${empresaId}` }]);
+            expect((await db().bandejaEstado.findUniqueOrThrow({ where: { usuarioId: activo } })).revision).toBeGreaterThanOrEqual(BigInt(1));
+        }
+        const correosAdmins = await db().outboxEvento.findMany({ where: { tipo: "SOLICITUD_EMPRESA", enlace: `/admin/empresas/${empresaId}` } });
+        expect(correosAdmins.map((c) => c.destinatarioEmail).sort()).toEqual([correo("admin"), correo("beto")].sort());
+        for (const inactivo of [desactivado.id, pendiente.id]) {
+            expect(await db().notificacion.count({ where: { usuarioId: inactivo } })).toBe(0);
+        }
+
+        expect(await comoAdmin(() => revisarConstanciaFiscal(empresaId, true))).toEqual({ success: true });
+        expect(await comoAdmin(() => aprobarEmpresa(empresaId))).toEqual({ success: true });
+        expect(await db().notificacion.findMany({ where: { usuarioId: cuenta.id }, select: { titulo: true, enlace: true } }))
+            .toEqual([{ titulo: "¡Tu empresa ha sido verificada!", enlace: "/empresa/inicio" }]);
+    });
+
     it("RN-EMP-10 suspender una aprobada y levantar la suspensión la regresa a aprobada con su CSF validada (DEC-022)", async () => {
         const cuenta = await crearEmpresa("APROBADA", { primeraAprobacionAt: new Date() });
         const empresaId = cuenta.empresa!.id;

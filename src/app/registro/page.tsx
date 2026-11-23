@@ -16,8 +16,6 @@ import {
     ShieldCheck, 
     Building2, 
     GraduationCap, 
-    Sparkles, 
-    Bell, 
     FileText, 
     Lock,
     ExternalLink,
@@ -116,10 +114,9 @@ function RegistroContent() {
     const formEstudiante = useForm<RegistroEstudianteValues>({
         mode: "onTouched",
         resolver: zodResolver(registroEstudianteSchema) as any,
-        defaultValues: { 
+        defaultValues: {
             estatus_academico: "ACTIVO",
             aceptaTerminos: false,
-            aceptaNotificacionesEmpleo: true 
         }
     })
 
@@ -129,7 +126,6 @@ function RegistroContent() {
         resolver: zodResolver(registroEmpresaSchema) as any,
         defaultValues: {
             aceptaTerminos: false,
-            aceptaNotificacionesEmpleo: true
         }
     })
 
@@ -138,7 +134,6 @@ function RegistroContent() {
 
     const estatusSeleccionado = !isEmpresa ? formEstudiante.watch("estatus_academico") : null
     const aceptaTerminosValor = watch("aceptaTerminos")
-    const aceptaNotificacionesValor = watch("aceptaNotificacionesEmpleo")
 
     // Sincronizar borrador de navegación: nunca trae la contraseña, se vuelve a escribir (HZ-20)
     useEffect(() => {
@@ -148,14 +143,14 @@ function RegistroContent() {
                 const borrador = recuperarBorrador(CACHE_REGISTRO_ESTUDIANTE) as Partial<RegistroEstudianteValues> | null
                 formEstudiante.reset(borrador
                     ? { ...borrador, aceptaTerminos: false }
-                    : { estatus_academico: "ACTIVO", aceptaNotificacionesEmpleo: true })
-                formEmpresa.reset({ aceptaNotificacionesEmpleo: true })
+                    : { estatus_academico: "ACTIVO" })
+                formEmpresa.reset({})
             } else {
                 const borrador = recuperarBorrador(CACHE_REGISTRO_EMPRESA) as Partial<RegistroEmpresaValues> | null
                 formEmpresa.reset(borrador
                     ? { ...borrador, aceptaTerminos: false }
-                    : { aceptaNotificacionesEmpleo: true })
-                formEstudiante.reset({ estatus_academico: "ACTIVO", aceptaNotificacionesEmpleo: true })
+                    : {})
+                formEstudiante.reset({ estatus_academico: "ACTIVO" })
             }
         }
     }, [tipoRegistro])
@@ -623,40 +618,7 @@ function RegistroContent() {
                                     )}
                                 </div>
 
-                                {/* TARJETA DE ALERTAS INTELIGENTES DE EMPLEO (>= 50% MATCH) */}
-                                <div className="rounded-2xl border border-emerald-200/80 bg-gradient-to-br from-emerald-50/70 to-teal-50/40 p-4.5 transition-all">
-                                    <div className="flex items-start justify-between gap-3">
-                                        <div className="flex items-start gap-3">
-                                            <div className="w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center flex-shrink-0 mt-0.5 shadow-sm">
-                                                <Sparkles className="w-4 h-4" />
-                                            </div>
-                                            <div>
-                                                <div className="flex items-center gap-2">
-                                                    <h3 className="text-xs sm:text-sm font-bold text-slate-900">
-                                                        Alertas inteligentes de vacantes afines
-                                                    </h3>
-                                                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-200/60 text-emerald-800">
-                                                        Match ≥ 50%
-                                                    </span>
-                                                </div>
-                                                <p className="text-xs text-slate-600 mt-1 leading-relaxed">
-                                                    Solo te notificaremos y mandaremos correo cuando una empresa publique una vacante que tenga <strong>50% o más de afinidad</strong> con tu carrera y habilidades. Cero spam de puestos que no te interesan.
-                                                </p>
-                                            </div>
-                                        </div>
-
-                                        {/* Toggle interactivo */}
-                                        <label className="relative inline-flex items-center cursor-pointer flex-shrink-0 mt-1">
-                                            <input 
-                                                type="checkbox" 
-                                                {...register("aceptaNotificacionesEmpleo")}
-                                                className="sr-only peer"
-                                            />
-                                            <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-600"></div>
-                                        </label>
-                                    </div>
-                                </div>
-
+                                {/* RN-NOT-07 (DEC-057, KAN-43): sin interruptores de alertas; en el MVP no hay preferencias de correo */}
                                 {/* CHECKBOX OBLIGATORIO: AVISO DE PRIVACIDAD Y TÉRMINOS */}
                                 <div className="pt-2">
                                     <div className="flex items-start gap-3 p-4 rounded-2xl border border-slate-200 bg-slate-50/70 hover:bg-slate-50 transition-colors">
@@ -741,33 +703,7 @@ function RegistroContent() {
                                     </div>
                                 </div>
 
-                                {/* TARJETA DE ALERTAS PARA EMPRESAS */}
-                                <div className="rounded-2xl border border-indigo-200/80 bg-gradient-to-br from-indigo-50/70 to-blue-50/40 p-4 transition-all">
-                                    <div className="flex items-start justify-between gap-3">
-                                        <div className="flex items-start gap-3">
-                                            <div className="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center flex-shrink-0 mt-0.5 shadow-sm">
-                                                <Bell className="w-4 h-4" />
-                                            </div>
-                                            <div>
-                                                <h3 className="text-xs sm:text-sm font-bold text-slate-900">
-                                                    Avisos sobre candidatos altamente calificados
-                                                </h3>
-                                                <p className="text-xs text-slate-600 mt-1 leading-relaxed">
-                                                    Recibe alertas cuando un egresado o practicante con alto match postule a tus vacantes o cuando la universidad publique eventos de reclutamiento.
-                                                </p>
-                                            </div>
-                                        </div>
-                                        <label className="relative inline-flex items-center cursor-pointer flex-shrink-0 mt-1">
-                                            <input 
-                                                type="checkbox" 
-                                                {...register("aceptaNotificacionesEmpleo")}
-                                                className="sr-only peer"
-                                            />
-                                            <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600"></div>
-                                        </label>
-                                    </div>
-                                </div>
-
+                                {/* RN-NOT-07 (DEC-057, KAN-43): sin interruptores de alertas */}
                                 {/* CHECKBOX OBLIGATORIO: AVISO Y TÉRMINOS PARA EMPRESAS */}
                                 <div className="pt-2">
                                     <div className="flex items-start gap-3 p-4 rounded-2xl border border-slate-200 bg-slate-50/70 hover:bg-slate-50 transition-colors">

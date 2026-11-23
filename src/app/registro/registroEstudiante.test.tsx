@@ -117,5 +117,8 @@ describe("registro de estudiante, paso 2 (RN-CTA-20)", () => {
         fireEvent.click(screen.getByRole("button", { name: /Continuar/ }));
         expect(await screen.findByRole("button", { name: "Finalizar y Crear Cuenta" })).toBeInTheDocument();
         expect(screen.queryByText(MENSAJE_MATRICULAS_DISTINTAS)).not.toBeInTheDocument();
+        // RN-NOT-07 (DEC-057, KAN-43): sin interruptor de alertas
+        expect(screen.queryByText("Alertas inteligentes de vacantes afines")).not.toBeInTheDocument();
+        expect(document.querySelector('input[name="aceptaNotificacionesEmpleo"]')).toBeNull();
     });
 });

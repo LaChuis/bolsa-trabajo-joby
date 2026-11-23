@@ -7,10 +7,10 @@ Avisos dentro de la app, correos y tareas programadas (cron).
 - Hay **dos canales**: aviso en la app (la campana) y correo (hoy Resend; se cambia a ZeptoMail, DEC-066).
 - Los correos de **cuenta** (código de verificación, recuperación, baja) y los de **chat** se envían
   directo y funcionan.
-- Los correos del **flujo** (postulación, decisión, estado de la empresa) van a una cola que procesa un
-  cron. **Ningún cron está programado**, así que esos correos no salen (HZ-02).
-- Solo el estudiante tiene campana; los avisos para la empresa y el admin se guardan y nadie los ve
-  (HZ-72).
+- Los correos del **flujo** (decisión, estado de la empresa, solicitudes, resumen diario) van a una cola que
+  envía la tarea diaria (KAN-28), una vez al día; que salgan al momento es KAN-29 (HZ-02).
+- El estudiante, la empresa y el admin tienen campana desde KAN-43 (HZ-72). La de la empresa cuenta también sus
+  postulaciones sin abrir, y la tarea diaria le manda un resumen de las nuevas.
 - **Decidido (2026-10-21):** los correos salen al momento y una tarea diaria hace lo programado
   (DEC-052); qué va por correo (DEC-053); los eventos intermedios solo se ven en la postulación
   (DEC-054); cada solicitud de empresa y cada consulta de soporte avisan a los admins (DEC-055,
@@ -25,7 +25,7 @@ Avisos dentro de la app, correos y tareas programadas (cron).
 | Canal | Mecanismo | ¿Funciona hoy? |
 |---|---|---|
 | Correo directo | `sendEmail` (`src/lib/mail.ts:16-101`), al momento, fuera de transacciones | ✅ Si `RESEND_API_KEY` está configurada (sin ella, Resend falla al cargar el módulo) |
-| Aviso en la app | Tabla `Notificacion` (`prisma/schema.prisma:435-452`), creada en la misma operación | ✅ Solo el estudiante tiene dónde verlo |
+| Aviso en la app | Tabla `Notificacion`, creada en la misma operación (`avisarEnCampana`) | ✅ El estudiante, la empresa y el admin lo ven en su campana (KAN-43) |
 | Correo por cola | Tabla `OutboxEvento` → tarea diaria (`/api/cron/diaria`) | 🟠 Sale una vez al día, a la 1:00 de Chetumal (KAN-28); el envío al momento es KAN-29 (HZ-02) |
 
 - Remitente: `Joby <no-reply@jobychetumal.online>` (`mail.ts:37`); el registro de empresa usa otro
@@ -40,8 +40,8 @@ Avisos dentro de la app, correos y tareas programadas (cron).
 | Rol | Hoy |
 |---|---|
 | Estudiante | Campana con contador (últimos 10, consulta cada 30 s, `CampanaNotificaciones.tsx`) y página `/notificaciones` (20 por página; sus filtros solo cubren comunidad) |
-| Empresa | ❌ Sin campana ni página (`DashboardShellEmpresa.tsx`); `/notificaciones` le muestra "Error cargando perfil" (HZ-72) |
-| Admin | ❌ Igual (HZ-68, HZ-72) |
+| Empresa | Desde KAN-43: campana en celular y en computadora (`DashboardShellEmpresa.tsx`) y página `/empresa/notificaciones`. Arriba, una fila por vacante con sus postulaciones sin abrir (siguen en «Enviada» con la gracia terminada); el contador las suma y bajan al abrir cada expediente. Si abre `/notificaciones`, va a su panel |
+| Admin | Desde KAN-43: campana (`DashboardShellAdmin.tsx`) y página `/admin/notificaciones`. Las consultas de soporte (enlace `mailto:`) se abren con el navegador; su bandeja es KAN-44 |
 | App móvil | ❌ Sin campana; push "Próximamente" |
 
 Los avisos nunca se borran, salvo al borrar al usuario.
@@ -54,20 +54,22 @@ Los avisos nunca se borran, salvo al borrar al usuario.
 | Recuperar contraseña | Usuario | — | Directo ✅ |
 | Cambio de contraseña, nombre o carrera; baja; reactivación | Estudiante | — | Directo ✅ |
 | Estudiante seleccionado se da de baja | Empresa | ✅ «Una persona seleccionada ya no está disponible» (KAN-34) | — (RN-NOT-03) |
-| Empresa envía a revisión | Admins | ⬜ | ⬜ |
-| Admin aprueba, rechaza, pide cambios, suspende, reactiva | Empresa | ⬜ (rechazo, cambios, suspensión y reactivación quedan en su historial; aprobar no) | Cola ❌ |
-| Estudiante postula | Empresa | **Solo al procesar la cola** ❌ | Cola ❌ |
+| Empresa envía o reenvía su solicitud | Admins activos | ✅ «Solicitud de empresa por revisar», con enlace a su revisión (KAN-43) | Cola, a cada admin activo (KAN-43; al momento con KAN-29) |
+| Admin aprueba, rechaza, pide cambios, suspende, reactiva | Empresa | ✅ Con el título y el mensaje del correo (KAN-43) | Cola |
+| Admin cambia el nombre comercial | Empresa | ✅ (KAN-43) | Cola |
+| Estudiante postula | Empresa | ✅ La campana cuenta las que siguen sin abrir al terminar su gracia, sin tarea programada (KAN-43) | Resumen diario, solo si hubo (KAN-43); ya no hay correo por postulación |
 | Empresa abre el expediente | Estudiante | ⬜ (solo cambia el estado) | ⬜ |
-| Empresa pone en revisión, selecciona o rechaza | Estudiante | ✅ Con el mensaje de la empresa o, en revisión y rechazo, el predeterminado (KAN-41) | Cola, sin nombres internos de estados (KAN-41). Al seleccionar: «Una empresa quiere continuar contigo» (provisional) con «La empresa quiere continuar contigo y te contactará para los siguientes pasos.» y el mensaje de la empresa |
+| Empresa pone en revisión, selecciona o rechaza | Estudiante | ✅ Con el mensaje de la empresa o, en revisión y rechazo, el predeterminado (KAN-41) | Seleccionar y rechazar: cola, sin nombres internos de estados (KAN-41). «En revisión» ya no lleva correo (KAN-43). Al seleccionar: «Una empresa quiere continuar contigo» (provisional) con «La empresa quiere continuar contigo y te contactará para los siguientes pasos.» y el mensaje de la empresa |
 | ~~Estudiante confirma o declina la plaza~~ · ~~Reserva vence~~ | — | ⚫ Retirado (DEC-024, KAN-41) | — |
 | Empresa cierra la vacante ("Cerrar vacante") | Estudiantes pendientes, también en su gracia | ✅ Al momento (KAN-50) | Cola: sale con la tarea diaria hasta el ticket 4 |
 | Cupo cubierto | Estudiantes no seleccionados | ⚫ Retirado (KAN-41); solo los trabajos encolados antes | Cola |
 | Vacante pausada o vencida | Postulantes | ⬜ | ⬜ |
 | Empresa suspendida o devuelta a correcciones | Sus postulantes | ⬜ | ⬜ |
 | Mensaje de chat | Otro participante | Solo aviso en tiempo real | Directo, **uno por mensaje** si no lo leyó en el último minuto (`chat/mensajes.ts:203-249`, HZ-70) |
-| Comunidad (reacción, comentario, respuesta, compartido, seguimiento) | Autor | ✅ (empresa sin campana) | ⬜ |
-| Experiencias (recordatorio de acreditación, insignia) | Empresa / estudiante | ✅ | Cola ❌ |
-| Consulta del Centro de ayuda | Admins | Se crea, sin campana (HZ-68) | ⬜ |
+| Comunidad (reacción, comentario, respuesta, compartido, seguimiento) | Autor | ✅ (la empresa, en su campana desde KAN-43) | ⬜ |
+| Experiencias (recordatorio de acreditación, insignia) | Empresa / estudiante | ✅ | — Se quitaron (PM, 2026-11-22, KAN-43) |
+| Recordatorio de candidatos sin respuesta (días 15 y 27) | Empresa | ✅ (KAN-43) | Cola |
+| Consulta del Centro de ayuda | Admins | ✅ En la campana del admin desde KAN-43; la bandeja es KAN-44 (HZ-68) | ⬜ (KAN-44) |
 | Vacante nueva afín | Estudiante | Código sin usar (HZ-73) | Código sin usar |
 
 ### 1.4 Procesos automáticos (cron)
@@ -88,14 +90,17 @@ corrida) y a `/api/cron/cleanup-users` (el primer error cortaba el lote), que nu
 | — | ~~`reservasVencidas`~~ | Se quitó con KAN-41: ya no hay reservas de plaza (DEC-024) |
 | 5 | `recordatoriosSinRespuesta` | Encola el correo a la empresa los días 15 y 27 después de la fecha límite (RN-VAC-07) |
 | 6 | `cierresSinRespuesta` | El día 30, `Postulacion` pendiente → RECHAZADA con mensaje de Joby, aviso y correo (RN-VAC-07) |
-| 7 | `correos` | Envía la cola `OutboxEvento` con `sendEmail`, incluido lo que encolaron los trabajos anteriores |
+| 7 | `resumenPostulaciones` | A cada empresa, un correo con sus postulaciones nuevas por vacante: las que terminaron su gracia desde el resumen anterior (`Empresa.resumenPostulacionesHasta`) y siguen sin abrir; solo si hubo. Se apaga con `INTERRUPTOR_RESUMEN_POSTULACIONES` (KAN-43) |
+| 8 | `correos` | Envía la cola `OutboxEvento` con `sendEmail`, incluido lo que encolaron los trabajos anteriores |
 
 - Cada trabajo procesa todo lo pendiente por lotes de 100; si un elemento falla, lo anota en los logs y
   sigue; si un trabajo falla, los demás corren igual. Puede correr dos veces seguidas sin duplicar nada.
-- La corrida tiene 50 segundos; los trabajos 1 a 7 se detienen a los 40 para dejar 10 a los correos. Si
+- La corrida tiene 50 segundos; los trabajos se detienen a los 40 para dejar 10 a los correos. Si
   se agota, la respuesta (`completa: false`) y los logs lo dicen, y la siguiente corrida sigue.
 - La cola espera 3, 9 y 27 minutos entre intentos y al cuarto fallo marca `ERROR`
-  (`outboxProcessor.ts:142-156`); con una corrida al día, cada corrida reintenta una vez lo que falló.
+  (`outboxProcessor.ts`); con una corrida al día, cada corrida reintenta una vez lo que falló. Los correos que ya no
+  se mandan y quedaron en la cola (postulación nueva, «En revisión», «Vista» y los de la acreditación) se descartan
+  (KAN-43).
 - Procesos que todavía dependen de una acción de usuario: vencer invitaciones de chat (al intentar
   aceptarlas).
 - No hay manejo de zona horaria: todo depende de la del servidor (decidido: hora de Chetumal, DEC-061).
@@ -104,10 +109,10 @@ corrida) y a `/api/cron/cleanup-users` (el primer error cortaba el lote), que nu
 
 ### 1.5 Preferencias
 
-`User.aceptaNotificacionesEmpleo` (`schema.prisma:130`) se fija solo al registrarse, con los
-interruptores "Alertas inteligentes de vacantes afines" (estudiante) y "Avisos sobre candidatos
-altamente calificados" (empresa), que vienen activados (`registro/page.tsx:131,141`). Ninguna pantalla
-lo cambia después y solo lo lee código que nunca se ejecuta (`matchingNotificaciones.ts:87`, HZ-73).
+Desde KAN-43 el registro ya no muestra los interruptores "Alertas inteligentes de vacantes afines" (estudiante) y
+"Avisos sobre candidatos altamente calificados" (empresa), y no guarda `User.aceptaNotificacionesEmpleo`, que queda en
+su valor por defecto (`false`). La columna y el código de alertas (`matchingNotificaciones.ts`) se quedan sin usar
+(DEC-057). El aviso de privacidad todavía promete las alertas: se revisa con Vinculación (DEC-076).
 
 ## 2. Reglas
 
@@ -117,15 +122,18 @@ Decisión: 🟢 Aprobada (DEC-052) · Código: ❌ No cumple (HZ-02)
 - Los avisos en la app y los cierres que hace una persona ocurren en la misma operación.
 
 ### RN-NOT-02 · Los avisos dentro de la app se crean en el momento del evento
-Decisión: 🟢 Aprobada (DEC-052, DEC-053, DEC-068) · Código: 🟠 Parcial (la de "postulación nueva" depende de la cola)
-El aviso de una postulación nueva no lo crea ninguna tarea programada: al abrir su panel, la campana de
-la empresa hace una consulta y cuenta las postulaciones cuya ventana de gracia ya terminó (DEC-038) y
-que no ha visto (DEC-068). Una postulación cancelada dentro de la gracia nunca aparece. Tampoco una que ya
-recibió «No seleccionada», por ejemplo porque la empresa cerró la vacante durante esa gracia: la cola descarta
-su aviso de «nueva postulación» (`outboxProcessor.ts`, KAN-50).
+Decisión: 🟢 Aprobada (DEC-052, DEC-053, DEC-068) · Código: ✅ Cumple (KAN-43)
+El aviso de una postulación nueva no lo crea ninguna tarea programada: cada vez que consulta, la campana de
+la empresa cuenta las postulaciones cuya ventana de gracia ya terminó (DEC-038) y que no ha visto (DEC-068):
+las que siguen en «Enviada» (PM, 2026-11-22). Muestra hasta 5 vacantes y dice cuántas más hay; la página «Ver todas»
+las lista todas. Una postulación cancelada dentro de la gracia nunca aparece. Tampoco
+una que ya recibió «No seleccionada», por ejemplo porque la empresa cerró la vacante durante esa gracia, ni las de una
+empresa suspendida, que no ve a sus candidatos (`postulacionesNuevas.ts`, `/api/notificaciones/bandeja`). La cola ya
+no crea ese aviso: descarta los correos de «nueva postulación» que quedaron en ella (`outboxProcessor.ts`). Los demás
+avisos de la empresa y del admin se crean en la misma operación del evento (`avisarEnCampana`).
 
 ### RN-NOT-03 · Qué avisos van por correo
-Decisión: 🟢 Aprobada (DEC-053) · Código: 🟠 Implementado vía cola; la tarea diaria la envía una vez al día y el envío al momento es KAN-29 (HZ-02)
+Decisión: 🟢 Aprobada (DEC-053) · Código: ✅ Cumple (KAN-43; los cierres, en KAN-50, KAN-46, KAN-45, KAN-37 y KAN-28), salvo el correo de cada consulta del Centro de ayuda, que es KAN-44 (RN-NOT-10). Los correos salen de la cola con la tarea diaria hasta que KAN-29 los mande al momento (RN-NOT-01)
 
 | Destinatario | Por correo | Solo en la campana |
 |---|---|---|
@@ -133,29 +141,44 @@ Decisión: 🟢 Aprobada (DEC-053) · Código: 🟠 Implementado vía cola; la t
 | Empresa | Cambios de su cuenta; vacante retirada por la escuela; recordatorios de candidatos sin respuesta; resumen diario de postulaciones nuevas (solo si hubo) | Todo lo demás |
 | Admins | Cada solicitud de empresa y cada consulta del Centro de ayuda (DEC-055, DEC-056) | — |
 
+- **Resumen diario (PM, 2026-11-22):** sin IA, es un conteo con la plantilla de correo de Joby. Cuenta las
+  postulaciones que terminaron su gracia desde el resumen anterior y siguen sin abrir; cada una sale en un solo
+  resumen y, si no hubo, no se manda. Se apaga con `INTERRUPTOR_RESUMEN_POSTULACIONES`, que viene encendido; si se
+  apaga y se vuelve a encender, el primer resumen junta lo que siga sin abrir desde el último.
+- **Propuesta del implementador (revisión de KAN-43):** la campana y el resumen solo cuentan mientras abrir el
+  expediente marque la postulación como «Vista» (empresa aprobada o en correcciones). A la empresa en revisión tras
+  sus correcciones (que ve a sus candidatos pero no cambia su estado) no se le cuentan; cuando vuelve a poder, lo que
+  siga sin abrir aparece en su campana y en su siguiente resumen.
+- **Acreditación de experiencias (PM, 2026-11-22):** el recordatorio a la empresa y la insignia al estudiante van solo
+  a la campana, sin correo.
+- **Admins:** solo los activos; no los desactivados ni los que todavía no crean su contraseña (PM, 2026-11-22).
+- **Propuesta del implementador (KAN-43):** la campana de la empresa tiene también los avisos que le llegan por
+  correo: recordatorios de candidatos sin respuesta y cambio de su nombre comercial.
+
 ### RN-NOT-04 · El estudiante recibe aviso cuando su postulación se cierra; lo demás se ve en la postulación
-Decisión: 🟢 Aprobada (DEC-054) · Código: 🟠 Solo cuando la empresa decide
+Decisión: 🟢 Aprobada (DEC-054) · Código: ✅ Cumple (cada cierre lo avisa desde su ticket: KAN-50, KAN-46, KAN-45, KAN-37 y KAN-28; pausa, vencimiento, correcciones y suspensión no avisan)
 Pausa, vencimiento, correcciones y suspensión se muestran como etiqueta o mensaje neutro en su
 postulación, sin aviso.
 
 ### RN-NOT-05 · Cada solicitud de empresa avisa por correo a todos los admins
-Decisión: 🟢 Aprobada (DEC-055) · Código: ⬜ No existe
-Se envía al enviar o reenviar la solicitud, junto con un aviso en la campana del panel admin.
+Decisión: 🟢 Aprobada (DEC-055) · Código: ✅ Cumple (KAN-43; el correo sale al momento con KAN-29)
+Se envía al enviar o reenviar la solicitud, junto con un aviso en la campana del panel admin, en la misma operación
+(`solicitudEmpresa.ts`). Solo a los admins activos (PM, 2026-11-22).
 
 ### RN-NOT-06 · Los correos de cuenta (verificación, recuperación) se envían al momento
 Decisión: 🟢 Aprobada (DEC-053) · Código: ✅ Cumple
 
 ### RN-NOT-07 · En el MVP no hay preferencias de correo ni interruptores de alertas
-Decisión: 🟢 Aprobada (DEC-057) · Código: ❌ No cumple (los interruptores siguen en el registro, HZ-73)
+Decisión: 🟢 Aprobada (DEC-057) · Código: ✅ Cumple (KAN-43: el registro ya no los muestra ni guarda la preferencia)
 Los correos de cuenta y de la postulación siempre se envían.
 
 ### RN-NOT-08 · La empresa y el admin tienen campana en su panel
-Decisión: 🟢 Aprobada (DEC-053, DEC-055, DEC-068) · Código: ⬜ No existe (HZ-72)
+Decisión: 🟢 Aprobada (DEC-053, DEC-055, DEC-068) · Código: ✅ Cumple (KAN-43)
 La campana de la empresa cuenta las postulaciones nuevas al abrirla (consulta al abrir, sin tarea
 programada; RN-NOT-02, DEC-068).
 
 ### RN-NOT-09 · Una tarea diaria hace lo que ninguna persona dispara
-Decisión: 🟢 Aprobada (DEC-052, DEC-061, DEC-067) · Código: 🟠 Parcial (la tarea, su programación y sus primeros trabajos existen desde KAN-28; KAN-38 y KAN-37 agregaron los suyos; faltan los de KAN-34 y KAN-43)
+Decisión: 🟢 Aprobada (DEC-052, DEC-061, DEC-067) · Código: ✅ Cumple (la tarea, su programación y sus primeros trabajos existen desde KAN-28; KAN-38, KAN-37 y KAN-43 agregaron los suyos)
 - Corre una vez al día y procesa todo lo pendiente.
 - Hace: purga de registros sin verificar (DEC-006), borrado de cuentas dadas de baja (DEC-010), borrado
   de CSF nunca enviadas (DEC-021), cierre de procesos de empresas suspendidas (DEC-026), vacantes
@@ -171,8 +194,8 @@ Decisión: 🟢 Aprobada (DEC-052, DEC-061, DEC-067) · Código: 🟠 Parcial (l
   quitaron con KAN-41.
 - **Implementado (KAN-38):** el borrado de las CSF nunca enviadas a los 30 días (`constanciasSinEnviar`,
   RN-EMP-12) y el de los cambios de correo sin confirmar a las 48 horas (`cambiosCorreoVencidos`, RN-EMP-16).
-- **Falta:** el cierre de procesos de empresas suspendidas (KAN-37) y el resumen diario a las empresas
-  (KAN-43). Cada uno se agrega a la lista de `src/lib/tareaDiaria/ejecutarTareaDiaria.ts`.
+- **Implementado (KAN-37):** el cierre de procesos de empresas suspendidas a los 30 días (`suspensionesVencidas`).
+- **Implementado (KAN-43):** el resumen diario a las empresas (`resumenPostulaciones`), con su interruptor.
 
 ### RN-NOT-10 · Las consultas del Centro de ayuda llegan a una bandeja del panel admin
 Decisión: 🟢 Aprobada (DEC-056) · Código: ❌ No cumple (HZ-68)
@@ -190,4 +213,4 @@ respondidas (2026-10-21).
 
 ## 4. Hallazgos relacionados
 
-HZ-02, HZ-12, HZ-38, HZ-68, HZ-70, HZ-71, HZ-72 y HZ-73 en [`hallazgos.md`](hallazgos.md).
+HZ-02, HZ-12, HZ-38, HZ-68, HZ-70, HZ-71, HZ-72, HZ-73 y HZ-112 en [`hallazgos.md`](hallazgos.md).
