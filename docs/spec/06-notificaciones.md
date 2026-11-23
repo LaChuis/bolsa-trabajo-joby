@@ -214,11 +214,13 @@ avisa por correo y en la campana a todos los admins.
     - van solo a los admins activos, como las solicitudes;
     - el correo no lleva el texto de la persona (HZ-71), solo su perfil y el enlace;
     - solo las primeras 20 consultas del día (de Chetumal) mandan correo; las demás, bandeja y campana (DEC-066).
-  - **Límite:** 3 consultas por correo en 24 horas y 10 por conexión por hora, contadas en `ContadorIntentos`
-    antes de guardar. Al pasarlo, el formulario dice cuánto falta.
+  - **Límite:** 3 consultas por correo en 24 horas y 10 por conexión por hora, contadas en `ContadorIntentos` en la
+    misma transacción que la guarda. Cuenta consultas guardadas: un envío rechazado no gasta ningún contador. La
+    ventana empieza en la primera consulta, como en el login. Al pasarlo, el formulario dice cuánto falta.
   - **Propuestas del implementador:**
     - un campo oculto que, si llega lleno, responde como enviado sin guardar ni contar;
-    - no hay correo de confirmación a quien escribió.
+    - no hay correo de confirmación a quien escribió;
+    - el correo de una consulta que ya se atendió antes de que saliera la cola no se manda (revisión).
 
 ### RN-NOT-11 · Cada mensaje de chat no leído en el último minuto manda un correo
 Decisión: ❓ Abierta (P-GEN-05: el chat se define al completar el MVP; antes DEC-053) · Código: 🟠 Parcial (compartir un documento crea un mensaje sin correo, `src/actions/chat/documentos.ts:259`; el envío corre sin esperar el resultado, `src/actions/chat/mensajes.ts:203`, y no está verificado que termine en Vercel)

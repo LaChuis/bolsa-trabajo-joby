@@ -23,8 +23,11 @@ La migración va entre `BEGIN` y `COMMIT` y se aplica en el 28. Solo crea; no to
 - **Por conexión:** `soporte:conexion:<huella de la IP>`, 10 por hora.
 - La huella es un HMAC con una clave propia (`limite-envios:soporte`), así que ni el correo ni la IP quedan en claro
   en el contador. La columna `correo` del contador queda vacía: solo la usa el login para quitar sus bloqueos.
-- Se reservan los dos contadores **antes** de guardar, como en el login. Si alguno pasó su límite, no se guarda y se
-  devuelve la espera más larga de los dos (lo que falta para que termine su ventana), en minutos o en horas.
+- Los dos contadores se reservan **dentro** de la transacción que guarda la consulta, siempre correo y luego conexión.
+  Si alguno pasó su límite, la transacción se deshace: no se guarda ni cuenta nada, así que el límite cuenta consultas
+  guardadas y un envío rechazado por un contador no gasta el otro (revisión). Se devuelve la espera más larga de los
+  dos (lo que falta para que termine su ventana, que empieza en la primera consulta, como en el login), en minutos o en
+  horas.
 - **Tope diario de correos:** `soporte:correos-del-dia:<fecha de Chetumal>`, que se reserva **dentro** de la
   transacción que guarda la consulta. Si la transacción falla, el lugar no se gasta. Dentro de 20, se encolan los
   correos; después, solo la campana.
@@ -35,17 +38,21 @@ La migración va entre `BEGIN` y `COMMIT` y se aplica en el 28. Solo crea; no to
 - `enviarConsultaSoporteAction` (`src/actions/soporte.ts`):
   - valida con zod;
   - si llega lleno el campo trampa (`sitioWeb`), responde `ok` sin guardar ni reservar (propuesta);
-  - reserva los dos límites con la IP de la petición (`ipDeLaPeticion`);
-  - guarda con `registrarConsulta`.
-- `registrarConsulta(datos, ahora)`, en una transacción:
-  1. crea la `ConsultaSoporte` con el correo en minúsculas;
-  2. busca los admins activos (`adminsQueRecibenAvisos`). Si no hay ninguno, la consulta queda guardada sin avisos;
-  3. deja el aviso en la campana de cada uno (`avisarEnCampana`), con enlace a `/admin/consultas/<id>`;
-  4. reserva un lugar del tope diario y, si alcanzó, encola un correo por admin (`CONSULTA_SOPORTE`, clave
+  - guarda con `registrarConsulta`, con la IP de la petición (`ipDeLaPeticion`).
+- `registrarConsulta(datos, ip, ahora)`, en una transacción:
+  1. reserva los dos límites; si pasa alguno, deshace la transacción y devuelve el límite;
+  2. crea la `ConsultaSoporte` con el correo en minúsculas;
+  3. busca los admins activos (`adminsQueRecibenAvisos`). Si no hay ninguno, la consulta queda guardada sin avisos;
+  4. deja el aviso en la campana de cada uno (`avisarEnCampana`), con enlace a `/admin/consultas/<id>`;
+  5. reserva un lugar del tope diario y, si alcanzó, encola un correo por admin (`CONSULTA_SOPORTE`, clave
      `consulta-soporte:<consulta>:<usuario del admin>`).
 - **El correo no lleva el texto de la persona** (HZ-71: `sendEmail` no escapa el HTML). Solo dice que llegó una
   consulta, con el perfil, que es un texto fijo. La campana sí muestra el nombre, porque React lo escapa.
 - Desactivar a un admin ya descarta sus correos pendientes (KAN-43), también estos.
+- **Propuesta (revisión):** la cola (`outboxProcessor.ts`) no manda el correo de una consulta que ya se atendió: lo
+  marca OMITIDO. Mientras la cola salga una vez al día (hasta KAN-29), así no se gasta cuota en avisos viejos.
+- El campo trampa se llama `campo_extra_x`, un nombre que el autollenado del navegador no busca; si llega lleno, queda
+  un aviso en el registro del servidor para medir si le pasa a alguien de verdad (revisión).
 
 ## Bandeja (`/admin/consultas`)
 
@@ -92,8 +99,9 @@ Los avisos de consultas que ya existen (con enlace `mailto:`) se siguen abriendo
 - **Correo:**
   - asunto: «Consulta nueva en el Centro de ayuda de Joby»;
   - título: «Llegó una consulta nueva»;
-  - cuerpo: «Alguien escribió al Centro de ayuda de Joby (perfil: Estudiante o egresado). Revisa la consulta y
-    respóndele desde el panel de administración.»;
+  - cuerpo: «Alguien escribió al Centro de ayuda de Joby (perfil: Estudiante o egresado). Revísala en el panel de
+    administración y
+    respóndele por correo.»;
   - botón: «Ver consulta».
 - **Bandeja:**
   - «Consultas»;
@@ -101,8 +109,9 @@ Los avisos de consultas que ya existen (con enlace `mailto:`) se siguen abriendo
   - las pestañas;
   - «No hay consultas pendientes.» y «Todavía no hay consultas atendidas.»;
   - los botones;
-  - «Otro admin ya la marcó como atendida.» y «Esta consulta ya está en pendientes.»
-- **Dashboard:** «Consultas pendientes» y «Preguntas del Centro de ayuda sin atender».
+  - «Esta consulta ya estaba marcada como atendida.» y «Esta consulta ya está en pendientes.»
+- **Dashboard:** «Consultas Pendientes» (con mayúsculas, como las otras tarjetas) y «Preguntas del Centro de ayuda sin
+  atender».
 
 ## Pruebas
 
@@ -116,6 +125,7 @@ Los avisos de consultas que ya existen (con enlace `mailto:`) se siguen abriendo
   - Dashboard y menú.
 - **Integración (PostgreSQL):**
   - seis envíos a la vez del mismo correo guardan tres;
+  - un envío rechazado por la conexión no gasta el límite del correo (revisión);
   - con 22 consultas, 20 encolan correo y 2 no, también en paralelo;
   - avisos solo a los admins activos;
   - dos admins que marcan a la vez dejan un solo cambio y un solo registro en la bitácora;

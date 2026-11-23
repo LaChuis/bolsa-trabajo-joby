@@ -74,6 +74,8 @@ Fuente: ticket KAN-44 (ticket 19 de `docs/spec/tickets.md`).
   todos los campos no ensucian la bandeja.
 - **Sin correo de confirmación a quien escribió:** cualquiera podría usar el formulario para mandar correos de Joby a
   direcciones ajenas, y cada uno cuesta.
+- **El correo de una consulta ya atendida no sale (revisión):** mientras la cola salga una vez al día, un admin puede
+  atender la consulta desde la campana antes de que salga su correo. Ese correo ya no avisa nada nuevo.
 
 ## User Stories
 

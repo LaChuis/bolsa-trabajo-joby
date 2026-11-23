@@ -129,7 +129,7 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
   (DEC-028, se aparta de D-04); texto del aviso de estadías (DEC-044); vacantes sin revisión previa
   (DEC-046); compromisos de operación: revisar solicitudes, atender consultas y nombrar al superadmin
   (DEC-048, DEC-051, DEC-055, DEC-056); cuánto tiempo se conservan las consultas del Centro de ayuda, que
-  hoy no se borran (DEC-056, KAN-44).
+  hoy no se borran (DEC-056, KAN-44); el nombre de quien escribió también queda en el aviso de la campana de cada admin.
 - **Nota (2026-10-21):** la validación será entre el PM y Vinculación; el mecanismo está por
   determinarse.
 - **Respuesta (2026-10-28):** se pospone. El PM decide y se avanza con el núcleo; los temas de
