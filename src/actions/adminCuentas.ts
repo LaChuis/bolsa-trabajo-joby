@@ -9,6 +9,7 @@ import { ErrorProcesoSeleccion } from "@/lib/postulaciones/transaccion"
 import { z } from "zod"
 import { MAX_CARACTERES_MOTIVO, desactivarCuenta, procesarCierresDesactivacion, reactivarCuenta } from "@/lib/cuentas/desactivacion"
 import { corregirMatricula } from "@/lib/cuentas/matricula"
+import { enviarCorreosAlTerminar } from "@/lib/notificaciones/envioAlMomento"
 
 const entradaSchema = z.object({
     usuarioId: z.number().int().positive(),
@@ -58,7 +59,8 @@ export async function desactivarCuentaAction(usuarioId: number, motivo: string) 
         const { trabajosCierre } = await desactivarCuenta(adminId, entrada.usuarioId, entrada.motivo)
         // "De inmediato": los candidatos de una empresa reciben su respuesta en cuanto termina la desactivación
         if (trabajosCierre.length > 0) {
-            after(() => procesarCierresDesactivacion(trabajosCierre).catch((error) => {
+            // KAN-29: los correos de esos cierres salen cuando cada lote ya se confirmó (un `after()` anidado correría antes)
+            after(() => enviarCorreosAlTerminar(() => procesarCierresDesactivacion(trabajosCierre)).catch((error) => {
                 console.error("[desactivar] No se pudieron terminar los cierres; la tarea diaria los retoma:", error)
             }))
         }

@@ -105,7 +105,21 @@ describe("enviarConZeptoMail", () => {
         expect(await enviarConZeptoMail(envio, TOKEN)).toEqual({ success: false, error: "No se pudo conectar con ZeptoMail: fetch failed" });
 
         fetchMock.mockRejectedValueOnce(new DOMException("The operation timed out.", "TimeoutError"));
-        expect(await enviarConZeptoMail(envio, TOKEN)).toEqual({ success: false, error: "ZeptoMail no respondió en 15 segundos." });
+        expect(await enviarConZeptoMail(envio, TOKEN)).toEqual({ success: false, error: "ZeptoMail no respondió en 10 segundos." });
+    });
+
+    it("una clave pegada con salto de línea no llega a fetch, y el error no la lleva", async () => {
+        const resultado = await enviarConZeptoMail(envio, `${TOKEN}\nresto`);
+        expect(resultado.success).toBe(false);
+        expect(JSON.stringify(resultado)).not.toContain(TOKEN);
+        expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it("si fetch nombra la clave en su error, se tapa", async () => {
+        fetchMock.mockRejectedValueOnce(new TypeError(`Headers.append: "Zoho-enczapikey ${TOKEN}" is an invalid header value.`));
+        const resultado = await enviarConZeptoMail(envio, TOKEN);
+        expect(JSON.stringify(resultado)).not.toContain(TOKEN);
+        expect(resultado).toMatchObject({ success: false, error: expect.stringContaining("[clave]") });
     });
 
     it("nunca pone la clave en el error", async () => {

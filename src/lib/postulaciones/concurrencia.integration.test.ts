@@ -125,6 +125,8 @@ suite("Phase2/Phase3 PostgreSQL real: locks, CAS, worker and outbox", () => {
     };
 
     beforeAll(async () => {
+        // KAN-29: sin clave de correo, la cola no se procesa
+        vi.stubEnv("ZEPTOMAIL_TOKEN", "clave-de-prueba");
         const target = new URL(runtime.url!);
         const [server] = await prisma.$queryRaw<Array<{ database: string; address: string; port: number }>>`
             SELECT current_database() AS database, host(inet_server_addr()) AS address, inet_server_port() AS port

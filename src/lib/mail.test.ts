@@ -57,6 +57,11 @@ describe("sendEmail", () => {
         expect(console.warn).toHaveBeenCalled();
     });
 
+    it("deja el asunto en una sola línea", async () => {
+        await sendEmail({ ...mail, subject: "Actualización: Vacante\r\nBcc: alguien@ejemplo.com" });
+        expect(enviar.mock.calls[0][0].subject).toBe("Actualización: Vacante Bcc: alguien@ejemplo.com");
+    });
+
     it("pasa el código y la nota a la plantilla", async () => {
         await sendEmail({ ...mail, codigo: "654321", nota: "Vence en 15 minutos." });
         expect(enviar.mock.calls[0][0].html).toContain("654321</span>");

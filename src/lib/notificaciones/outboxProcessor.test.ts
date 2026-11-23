@@ -42,15 +42,18 @@ beforeEach(() => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-10-05T12:00:00Z"));
     vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://joby.example.test");
+    vi.stubEnv("ZEPTOMAIL_TOKEN", "clave-de-prueba");
     rows = [evento()];
     mocks.transaction.mockImplementation(async (callback: (client: typeof tx) => Promise<unknown>) => callback(tx));
     // This mock models eligibility/CAS, not PostgreSQL locking. Real concurrency belongs in integration tests.
     mocks.query.mockImplementation(async (strings: TemplateStringsArray, ...values: unknown[]) => {
         if (!strings.join("").includes("SKIP LOCKED")) return [{ id: values[0] }];
         const now = values[0];
-        const limit = values[2];
+        const filtro = values[2] as { strings: string[] };
+        const limit = values[3];
         if (!(now instanceof Date) || typeof limit !== "number") throw new Error("Invalid claim parameters");
-        return rows.filter((row) => row.estado === "PENDIENTE" && row.notBefore <= now &&
+        const soloNuevos = filtro.strings.join("").includes("intentos = 0");
+        return rows.filter((row) => row.estado === "PENDIENTE" && row.notBefore <= now && (!soloNuevos || row.intentos === 0) &&
             (!row.bloqueadoHasta || row.bloqueadoHasta <= now))
             .sort((a, b) => a.notBefore.getTime() - b.notBefore.getTime() || a.id - b.id)
             .slice(0, limit).map((row) => ({ ...row }));
@@ -79,7 +82,8 @@ afterEach(() => { vi.useRealTimers(); vi.unstubAllEnvs(); });
 describe("procesarOutboxEventos", () => {
     it("claims ordered rows with parameterized SKIP LOCKED and checks the bulk count", async () => {
         await procesarOutboxEventos(1000);
-        const [strings, now, expiryNow, limit] = mocks.query.mock.calls[0];
+        const [strings, now, expiryNow, filtro, limit] = mocks.query.mock.calls[0];
+        expect(filtro.strings.join("")).toBe("");
         expect(strings.join("")).toMatch(/ORDER BY "notBefore", id\s+LIMIT .* FOR UPDATE SKIP LOCKED/);
         expect(strings.join("")).toContain("estado = 'PENDIENTE'");
         expect(strings.join("").match(/::timestamptz AT TIME ZONE 'UTC'/g)).toHaveLength(2);
@@ -92,6 +96,22 @@ describe("procesarOutboxEventos", () => {
         await expect(procesarOutboxEventos()).rejects.toThrow("Reclamacion incompleta");
     });
 
+    it("RN-NOT-01 al momento (soloNuevos) toma solo los que nunca se intentaron; los reintentos quedan para la tarea diaria", async () => {
+        rows = [evento({ id: 1, intentos: 0 }), evento({ id: 2, intentos: 1, claveDeduplicacion: "evento:2" })];
+        expect(await procesarOutboxEventos(10, { soloNuevos: true })).toEqual({ procesados: 1, omitidos: 0, errores: 0 });
+        expect(mocks.query.mock.calls[0][3].strings.join("")).toContain("AND intentos = 0");
+        expect(rows.find((row) => row.id === 2)).toMatchObject({ estado: "PENDIENTE", intentos: 1 });
+    });
+
+    it("sin ZEPTOMAIL_TOKEN no toca la cola: los correos esperan sin gastar intentos", async () => {
+        vi.stubEnv("ZEPTOMAIL_TOKEN", "");
+        vi.spyOn(console, "warn").mockImplementation(() => {});
+        expect(await procesarOutboxEventos()).toEqual({ procesados: 0, omitidos: 0, errores: 0 });
+        expect(mocks.transaction).not.toHaveBeenCalled();
+        expect(mocks.send).not.toHaveBeenCalled();
+        expect(rows[0]).toMatchObject({ estado: "PENDIENTE", intentos: 0 });
+    });
+
     it("parallel claim callbacks use disjoint mocked SQL results", async () => {
         mocks.query.mockResolvedValueOnce([evento()]).mockResolvedValueOnce([]);
         const results = await Promise.all([procesarOutboxEventos(), procesarOutboxEventos()]);
@@ -102,7 +122,7 @@ describe("procesarOutboxEventos", () => {
 
     it.each([undefined, NaN, Infinity, -5, 2.9])("clamps batch size %s safely", async (limit) => {
         await procesarOutboxEventos(limit);
-        expect(mocks.query.mock.calls[0][3]).toBe(limit === -5 ? 1 : limit === 2.9 ? 2 : 25);
+        expect(mocks.query.mock.calls[0][4]).toBe(limit === -5 ? 1 : limit === 2.9 ? 2 : 25);
     });
 
     // KAN-29: la ruta guardada va tal cual; `sendEmail` la arma con `urlDeLaApp()` y quita un botón que no lleve a Joby
@@ -111,7 +131,7 @@ describe("procesarOutboxEventos", () => {
         expect(mocks.send).toHaveBeenCalledWith({
             to: "snapshot@example.test", subject: "Asunto guardado", title: "Titulo guardado",
             message: "Mensaje guardado", buttonText: "Abrir", buttonUrl: "/empresa/vacantes",
-            type: "SUCCESS", idempotencyKey: claveAntiduplicados("joby-outbox:evento:1"),
+            type: "SUCCESS", idempotencyKey: claveAntiduplicados("joby-outbox:evento:1:snapshot@example.test"),
         });
         const mutations: Mutation[] = mocks.update.mock.calls.map(([mutation]) => mutation);
         expect(mutations).toHaveLength(4);

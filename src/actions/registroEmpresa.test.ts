@@ -213,6 +213,12 @@ describe("registrarEmpresa", () => {
 
         expect(await registrarEmpresa(datosEmpresa())).toEqual({ success: false, error: NO_SE_ENVIO_CODIGO });
         expect(mocks.tx.user.deleteMany).not.toHaveBeenCalled();
+        // El código que nunca salió queda vencido y sin espera: el siguiente intento manda uno nuevo al momento
+        const { data } = mocks.createUser.mock.calls[0][0];
+        expect(mocks.updateManyUser).toHaveBeenCalledWith({
+            where: { id: 60, estadoCuenta: "PENDIENTE", otpExpiresAt: data.otpExpiresAt },
+            data: { otpExpiresAt: new Date(ahora.getTime() - 1000), ultimo_reenvio_at: null, intentos_reenvio: 0 },
+        });
     });
 
     it("rechaza el RFC de una empresa verificada", async () => {

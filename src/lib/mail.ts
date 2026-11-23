@@ -56,7 +56,9 @@ export async function sendEmail({
             return { success: true, id: undefined }
         }
 
-        const resultado = await enviarConZeptoMail({ to, subject, html, texto, idempotencyKey }, token)
+        // El asunto puede llevar texto de una empresa (nombre comercial, título de la vacante): va en una sola línea
+        const asunto = subject.replace(/[\r\n\t]+/g, " ").trim()
+        const resultado = await enviarConZeptoMail({ to, subject: asunto, html, texto, idempotencyKey }, token)
         if (!resultado.success) console.error("[correo] No se pudo enviar:", resultado.error)
         return resultado
     } catch (err: unknown) {

@@ -55,7 +55,7 @@ cp .env.example .env
 |---|---|
 | `DATABASE_URL` | Conexión a PostgreSQL, por ejemplo `postgresql://USUARIO:CONTRASEÑA@localhost:5432/jobby_db?schema=public` |
 | `NEXT_PUBLIC_APP_URL` | URL base de los enlaces absolutos (correos, QR, perfiles públicos); en local `http://localhost:3000` |
-| `ZEPTOMAIL_TOKEN` | Clave del Agent de ZeptoMail para enviar los correos. Sin ella compila y arranca: en local cada correo se muestra en la terminal (ahí se ve el código de verificación) y en producción no sale ninguno |
+| `ZEPTOMAIL_TOKEN` | Clave del Agent de ZeptoMail para enviar los correos. Sin ella compila y arranca: en local los correos directos se muestran en la terminal (ahí se ve el código de verificación), en producción no sale ninguno, y los de la cola esperan hasta que haya clave |
 | `ZEPTOMAIL_API_URL` | Opcional. Dirección del API de ZeptoMail si no es `https://cpaas.zoho.com/v1.1/email` |
 | `CORREO_REMITENTE` | Opcional. Remitente verificado en ZeptoMail; por defecto `no-reply@jobychetumal.online` |
 | `MINIMAX_API_KEY` | CV con IA. Si está vacía, el código manda `GEMINI_API_KEY` en su lugar |

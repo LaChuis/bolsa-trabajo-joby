@@ -59,8 +59,9 @@ export function enlaceDeJoby(url: string | undefined): string | null {
     if (!url?.trim()) return null;
     const limpia = url.trim();
     try {
-        if (limpia.startsWith("/") && !limpia.startsWith("//")) return new URL(limpia, `${urlDeLaApp()}/`).href;
-        const destino = new URL(limpia);
+        // Una ruta relativa se resuelve y se revisa igual que una dirección completa: el parser trata `\` como `/` y
+        // quita tabuladores y saltos de línea, así que «/\otro.com» terminaría en otro sitio (revisión de KAN-29)
+        const destino = limpia.startsWith("/") ? new URL(limpia, `${urlDeLaApp()}/`) : new URL(limpia);
         if ((destino.protocol === "https:" || destino.protocol === "http:") && origenesDeJoby().has(destino.origin)) {
             return destino.href;
         }

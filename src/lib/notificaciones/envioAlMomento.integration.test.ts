@@ -4,7 +4,7 @@
 // se deshace si su código no sale (HZ-96). Solo corre con JOBY_TEST_DATABASE_URL apuntando a una base de prueba local
 // (`joby_test_*`, puerto distinto de 5432) con las migraciones aplicadas.
 import type { PrismaClient } from "@prisma/client";
-import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.setConfig({ testTimeout: 60000, hookTimeout: 30000 });
 
@@ -57,7 +57,8 @@ import { NO_SE_ENVIO_CODIGO } from "@/lib/registro/codigoVerificacion";
 import { reintentarCorreos } from "@/lib/tareaDiaria/colas";
 import { crearPresupuesto } from "@/lib/tareaDiaria/lotes";
 import { hoyEnChetumal } from "@/lib/fechasChetumal";
-import { enviarCorreosEnCola } from "./envioAlMomento";
+import { desactivarCuenta, procesarCierresDesactivacion } from "@/lib/cuentas/desactivacion";
+import { enviarCorreosAlTerminar, enviarCorreosEnCola } from "./envioAlMomento";
 
 const PREFIJO = "kan29-int";
 const correo = (nombre: string) => `${nombre}.${PREFIJO}@utchetumal.edu.mx`;
@@ -115,6 +116,7 @@ describe.skipIf(!runtime.url)("correos al momento en PostgreSQL (RN-NOT-01)", ()
         runtime.pendientes.splice(0);
         mocks.sendEmail.mockReset();
         mocks.sendEmail.mockResolvedValue({ success: true, id: "req-prueba" });
+        vi.stubEnv("ZEPTOMAIL_TOKEN", "clave-de-prueba");
         vi.spyOn(console, "error").mockImplementation(() => {});
         const universidad = await db().universidad.findFirst({ where: { siglas: "UTCH" } })
             ?? await db().universidad.create({ data: { nombre: "Universidad Tecnológica de Chetumal", siglas: "UTCH", tipo_periodo: "CUATRIMESTRAL" } });
@@ -122,6 +124,9 @@ describe.skipIf(!runtime.url)("correos al momento en PostgreSQL (RN-NOT-01)", ()
         const carrera = await db().carrera.findFirst({ where: { nombre: "Carrera de prueba KAN-29" } })
             ?? await db().carrera.create({ data: { nombre: "Carrera de prueba KAN-29" } });
         carreraId = carrera.id;
+    });
+    afterEach(() => {
+        vi.unstubAllEnvs();
     });
     afterAll(async () => {
         await limpiar();
@@ -165,10 +170,12 @@ describe.skipIf(!runtime.url)("correos al momento en PostgreSQL (RN-NOT-01)", ()
         expect(fallido).toMatchObject({ estado: "PENDIENTE", intentos: 1, ultimoError: "ZeptoMail respondió 401: sin detalle" });
         expect(fallido.notBefore.getTime()).toBeGreaterThan(Date.now());
 
-        // La misma vuelta no lo repite; la tarea diaria, ya pasada la espera, sí
+        // El envío al momento no lo reintenta, ni pasada la espera (así una falla de minutos no agota sus 4 intentos);
+        // la tarea diaria sí
+        await db().outboxEvento.update({ where: { id: evento.id }, data: { notBefore: new Date(Date.now() - 1000) } });
         await enviarCorreosEnCola();
         expect(delPrefijo()).toHaveLength(1);
-        await db().outboxEvento.update({ where: { id: evento.id }, data: { notBefore: new Date(Date.now() - 1000) } });
+        expect(await db().outboxEvento.findUniqueOrThrow({ where: { id: evento.id } })).toMatchObject({ estado: "PENDIENTE", intentos: 1 });
         await reintentarCorreos({ hoy: hoyEnChetumal(), presupuesto: crearPresupuesto(Date.now() + 20_000) });
         expect(await db().outboxEvento.findUniqueOrThrow({ where: { id: evento.id } })).toMatchObject({ estado: "ENVIADO", ultimoError: null });
         expect(delPrefijo()).toHaveLength(2);
@@ -179,10 +186,41 @@ describe.skipIf(!runtime.url)("correos al momento en PostgreSQL (RN-NOT-01)", ()
         mocks.sendEmail.mockResolvedValueOnce({ success: false, error: "caído" });
         await enviarCorreosEnCola();
         await db().outboxEvento.updateMany({ where: { claveDeduplicacion: `${PREFIJO}:clave` }, data: { notBefore: new Date(Date.now() - 1000) } });
-        await enviarCorreosEnCola();
+        await reintentarCorreos({ hoy: hoyEnChetumal(), presupuesto: crearPresupuesto(Date.now() + 20_000) });
         const claves = mocks.sendEmail.mock.calls.filter(([envio]) => envio.to === correo("clave")).map(([envio]) => envio.idempotencyKey);
         expect(claves).toHaveLength(2);
         expect(claves[0]).toBe(claves[1]);
+    });
+
+    it("RN-NOT-01 desactivar una empresa: los correos de sus cierres por lotes salen al terminar, sin un after() anidado", async () => {
+        const admin = await db().user.create({ data: {
+            correo: correo("admin"), password_hash: "solo-prueba", rol: "ADMIN", estadoCuenta: "ACTIVA" as const, verifiedAt: new Date(),
+            admin: { create: { nombre: "Admin", apellidoPaterno: "Prueba", esSuperAdmin: true } },
+        } });
+        const empresa = await crearEmpresa();
+        const vacante = await db().vacante.create({ data: {
+            empresaId: empresa.empresa!.id, titulo: "Soporte técnico", descripcion: "Prueba", tipo_contrato: "ESTADIA",
+            modalidad: "PRESENCIAL", habilidades_req: [], idiomas_req: [], estatus: "ABIERTA",
+        } });
+        const candidatos: string[] = [];
+        for (let i = 0; i < 3; i++) {
+            const estudiante = await crearEstudiante();
+            candidatos.push(estudiante.correo);
+            await db().postulacion.create({ data: {
+                estudianteId: estudiante.estudiante!.id, vacanteId: vacante.id, estatus: "EN_REVISION", editableHasta: new Date(Date.now() - 600_000),
+            } });
+        }
+
+        const { trabajosCierre } = await desactivarCuenta(admin.id, empresa.id, `Prueba ${PREFIJO}`);
+        expect(trabajosCierre.length).toBeGreaterThan(0);
+        runtime.pendientes.splice(0);
+
+        await enviarCorreosAlTerminar(() => procesarCierresDesactivacion(trabajosCierre));
+
+        // Ningún after() nuevo: se mandaron al terminar, ya confirmados
+        expect(runtime.pendientes).toHaveLength(0);
+        expect(await db().outboxEvento.count({ where: { destinatarioEmail: { in: candidatos }, estado: "ENVIADO" } })).toBe(3);
+        expect(delPrefijo().filter((to) => candidatos.includes(to)).sort()).toEqual([...candidatos].sort());
     });
 
     it("HZ-96 deshacerRegistroSinCodigo borra el registro recién creado y libera el correo y la matrícula; si cambió, no", async () => {

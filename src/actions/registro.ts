@@ -5,7 +5,8 @@ import { redirect } from "next/navigation"
 import { sendEmail } from "@/lib/mail"
 import { toTitleCase } from "@/lib/toTitleCase"
 import { leerIntencionPostular, esRutaInternaPermitida, limpiarIntencionPostular } from "@/lib/intentPostulacion"
-import { deshacerRegistroSinCodigo, eliminarCuentaNoVerificada } from "@/lib/postulaciones/cascadasCuenta"
+import { eliminarCuentaNoVerificada } from "@/lib/postulaciones/cascadasCuenta"
+import { deshacerRegistroSinCodigoEnviado } from "@/lib/registro/registroSinCodigo"
 import { ErrorProcesoSeleccion } from "@/lib/postulaciones/transaccion"
 import {
     correoSchema,
@@ -135,7 +136,7 @@ export async function registrarEstudiante(datos: DatosRegistroEstudiante, redire
         // HZ-96 (PM, 2026-11-23): sin código no hay cuenta. El registro se deshace y se puede reintentar al momento
         if (!resMail.success) {
             console.error("No se pudo enviar el código del registro:", resMail.error)
-            await deshacerRegistroSinCodigo(nuevoUsuario.id, codigo.otpExpiresAt)
+            await deshacerRegistroSinCodigoEnviado(nuevoUsuario.id, codigo.otpExpiresAt)
             return { success: false, error: NO_SE_ENVIO_CODIGO }
         }
 

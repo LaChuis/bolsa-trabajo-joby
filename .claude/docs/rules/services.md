@@ -107,6 +107,7 @@ AI calls go out via `fetch` (MiniMax) or `@google/genai` (Gemini) from a route h
   only links to Joby (relative paths or `urlDeLaApp()` origins). Build absolute URLs with `urlDeLaApp()`, never hardcoded.
 - Emails queued in `OutboxEvento` inside a transaction go out right after the response: call
   `enviarCorreosAlMomento()` (`@/lib/notificaciones/envioAlMomento`) next to the `create`/`createMany`. A guard test fails
-  if a file queues emails without it (except the daily task, which sends at its end).
+  if a file queues emails without it (except the daily task, which sends at its end). Work that already runs inside
+  `after()` must be wrapped in `enviarCorreosAlTerminar(...)`: a nested `after()` starts before the transaction commits.
 
 See also: architecture.md, state-management.md, auth.md, reactivity-loading.md.

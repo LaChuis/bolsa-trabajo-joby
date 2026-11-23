@@ -3,7 +3,7 @@ import { sendEmail } from "@/lib/mail";
 import { claveAntiduplicados } from "@/lib/correo/zeptomail";
 import { bloquearPostulacion } from "@/lib/postulaciones/transaccion";
 import { consultaDelCorreoAlAdmin } from "@/lib/soporte/perfilesConsulta";
-import type { OutboxEvento } from "@prisma/client";
+import { Prisma, type OutboxEvento } from "@prisma/client";
 
 const LEASE_MS = 2 * 60 * 1000;
 
@@ -17,9 +17,24 @@ export function correoRetirado(ev: Pick<OutboxEvento, "tipo" | "claveDeduplicaci
     return ev.tipo === "CAMBIO_ESTATUS" && /^postulacion-estatus:\d+:(EN_REVISION|VISTA):/.test(ev.claveDeduplicacion);
 }
 
-/** La deduplicacion del proveedor dura 24 horas; no garantiza entrega unica. */
-export async function procesarOutboxEventos(limite = 25) {
+let avisoSinClave = false;
+
+/**
+ * La deduplicacion del proveedor dura 24 horas; no garantiza entrega unica.
+ *
+ * - `soloNuevos` (envío al momento, KAN-29): solo los que nunca se intentaron. Los reintentos (3, 9 y 27 minutos de
+ *   espera, cuatro intentos) quedan para la tarea diaria, así una falla de ZeptoMail de unos minutos no los agota.
+ * - Sin ZEPTOMAIL_TOKEN no se toca la cola: los correos esperan en PENDIENTE, sin gastar intentos, hasta que haya clave.
+ *   Así un `next dev` sin clave contra una base compartida tampoco marca como enviados correos que no salieron.
+ */
+export async function procesarOutboxEventos(limite = 25, opciones: { soloNuevos?: boolean } = {}) {
+    if (!process.env.ZEPTOMAIL_TOKEN?.trim()) {
+        if (!avisoSinClave) console.warn("[correo] Sin ZEPTOMAIL_TOKEN: la cola de correos no se procesa; esperan en PENDIENTE.");
+        avisoSinClave = true;
+        return { procesados: 0, omitidos: 0, errores: 0 };
+    }
     const cantidad = Number.isFinite(limite) ? Math.max(1, Math.min(100, Math.trunc(limite))) : 25;
+    const soloNuevos = opciones.soloNuevos ? Prisma.sql`AND intentos = 0` : Prisma.empty;
     const eventos = await prisma.$transaction(async (tx) => {
         const ahora = new Date();
         // Prisma guarda estos instantes como timestamp UTC sin zona, no en la zona de la sesion SQL.
@@ -27,6 +42,7 @@ export async function procesarOutboxEventos(limite = 25) {
             SELECT * FROM "OutboxEvento"
             WHERE estado = 'PENDIENTE' AND "notBefore" <= (${ahora}::timestamptz AT TIME ZONE 'UTC')
               AND ("bloqueadoHasta" IS NULL OR "bloqueadoHasta" <= (${ahora}::timestamptz AT TIME ZONE 'UTC'))
+              ${soloNuevos}
             ORDER BY "notBefore", id
             LIMIT ${cantidad} FOR UPDATE SKIP LOCKED
         `;
@@ -119,8 +135,9 @@ export async function procesarOutboxEventos(limite = 25) {
                 to: ev.destinatarioEmail, subject: ev.asunto, title: ev.titulo, message: ev.mensaje,
                 // `sendEmail` arma las rutas relativas con `urlDeLaApp()` y quita un botón que no lleve a Joby (HZ-71)
                 buttonText: ev.enlaceTexto || "Ver en Joby", buttonUrl: ev.enlace ?? undefined, type,
-                // ZeptoMail no repite un correo con la misma clave en 24 horas, por si salió y no alcanzó a marcarse
-                idempotencyKey: claveAntiduplicados(`joby-outbox:${ev.claveDeduplicacion}`),
+                // ZeptoMail no repite un correo con la misma clave en 24 horas, por si salió y no alcanzó a marcarse. Lleva
+                // el destinatario: si la empresa cambió su correo (RN-EMP-16), el aviso al correo nuevo no es un duplicado
+                idempotencyKey: claveAntiduplicados(`joby-outbox:${ev.claveDeduplicacion}:${ev.destinatarioEmail}`),
             });
             if (!resEmail.success) throw new Error(resEmail.error || "Fallo desconocido al despachar correo.");
             const ack = await prisma.outboxEvento.updateMany({

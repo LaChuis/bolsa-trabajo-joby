@@ -3,7 +3,8 @@ import { prisma } from "@/lib/prisma"
 import bcrypt from "bcryptjs"
 import { sendEmail } from "@/lib/mail"
 import { toTitleCase } from "@/lib/toTitleCase"
-import { deshacerRegistroSinCodigo, eliminarCuentaNoVerificada } from "@/lib/postulaciones/cascadasCuenta"
+import { eliminarCuentaNoVerificada } from "@/lib/postulaciones/cascadasCuenta"
+import { deshacerRegistroSinCodigoEnviado } from "@/lib/registro/registroSinCodigo"
 import { ErrorProcesoSeleccion } from "@/lib/postulaciones/transaccion"
 import { describirErroresRegistro, registroEmpresaSchema, type DatosRegistroEmpresa } from "@/lib/registro/esquemas"
 import { AVISO_RFC_PENDIENTE, codigoVencido, rutaPantallaCodigo } from "@/lib/registro/registroPendiente"
@@ -103,7 +104,7 @@ export async function registrarEmpresa(entrada: DatosRegistroEmpresa): Promise<R
         // HZ-96 (PM, 2026-11-23): sin código no hay cuenta. El registro se deshace y el correo y el RFC quedan libres
         if (!envio.success) {
             console.error("No se pudo enviar el código del registro de empresa:", envio.error)
-            await deshacerRegistroSinCodigo(nuevoUsuario.id, codigo.otpExpiresAt)
+            await deshacerRegistroSinCodigoEnviado(nuevoUsuario.id, codigo.otpExpiresAt)
             return { success: false, error: NO_SE_ENVIO_CODIGO }
         }
 

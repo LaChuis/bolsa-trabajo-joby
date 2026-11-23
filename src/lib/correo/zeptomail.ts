@@ -6,7 +6,7 @@ import { createHash } from "node:crypto";
 export const URL_API_ZEPTOMAIL = "https://cpaas.zoho.com/v1.1/email";
 export const REMITENTE_POR_DEFECTO = "no-reply@jobychetumal.online";
 export const NOMBRE_REMITENTE = "Joby";
-const ESPERA_MAXIMA_MS = 15_000;
+const ESPERA_MAXIMA_MS = 10_000;
 
 export interface EnvioZeptoMail {
     to: string;
@@ -68,7 +68,15 @@ function esDuplicado(cuerpo: RespuestaZoho | null): boolean {
     return detalles.some((detalle) => detalle.code === "SM_158");
 }
 
+/** Un salto de línea o un carácter de control (clave pegada con corte de línea) haría que `fetch` la escriba en su error. */
+function claveValida(token: string): boolean {
+    return /^[\x21-\x7e]+( [\x21-\x7e]+)?$/.test(token.trim());
+}
+
 export async function enviarConZeptoMail(envio: EnvioZeptoMail, token: string): Promise<ResultadoEnvio> {
+    if (!claveValida(token)) {
+        return { success: false, error: "ZEPTOMAIL_TOKEN tiene espacios, saltos de línea u otros caracteres que no van en una clave. Cópiala de nuevo." };
+    }
     const url = process.env.ZEPTOMAIL_API_URL?.trim() || URL_API_ZEPTOMAIL;
     const remitente = process.env.CORREO_REMITENTE?.trim() || REMITENTE_POR_DEFECTO;
     const cuerpo = {
@@ -96,11 +104,13 @@ export async function enviarConZeptoMail(envio: EnvioZeptoMail, token: string): 
         });
     } catch (error) {
         const tiempoAgotado = error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError");
+        // Por si acaso, la clave nunca sale en el error: se guarda en la cola y se escribe en el registro
+        const detalle = (error instanceof Error ? error.message : String(error)).split(token.trim()).join("[clave]");
         return {
             success: false,
             error: tiempoAgotado
                 ? `ZeptoMail no respondió en ${ESPERA_MAXIMA_MS / 1000} segundos.`
-                : `No se pudo conectar con ZeptoMail: ${error instanceof Error ? error.message : String(error)}`,
+                : `No se pudo conectar con ZeptoMail: ${detalle}`,
         };
     }
 
