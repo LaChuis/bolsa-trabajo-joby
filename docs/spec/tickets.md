@@ -14,15 +14,15 @@ hallazgos (DEC-077). Se crearon en Jira (proyecto **KAN**) el 2026-10-30, de KAN
   es KAN-53 y el 29, KAN-54.
   No indican orden: el orden está en el [reparto](#reparto-por-sección).
 - **Sin fechas:** no hay fecha límite ni plan obligatorio (DEC-077).
-- **Estado (2026-11-22):** en `develop` están el 1 (MR !15), el 2 (!20), el 3 (!17), el 5 (!16), el 6 (!18),
+- **Estado (2026-11-23):** en `develop` están el 1 (MR !15), el 2 (!20), el 3 (!17), el 5 (!16), el 6 (!18),
   el 7 (!21), el 27 (!22 y !23), el 20 (!25, !26 y !27), el 8 (!29), el 9 (!30), el 10 (!31), el 29 (!33),
   el 26 (!34), el 25 (!35), el 15 (!36), el 16 (!37), el 17 (!38), el 21 (!39), el 13 (!40), el 11 (!41), el
-  12 (!42), el 14 (!43) y el 22 (!44).
+  12 (!42), el 14 (!43), el 22 (!44) y el 18 (!45).
   Están marcados con ✅ en su fila y como Finalizado en Jira. Sus pasos en producción van en el 28 (KAN-53);
   el 29, el 26, el 25, el 15 y el 21 no cambiaron la base ni agregan pasos; el 16 agrega la migración
   `kan41_telefono_estudiante`, el 17, `kan42_cv_una_sola_vez`, el 13, `kan38_cambio_correo`, el 11,
-  `kan36_revision_empresa`, el 12, `kan37_suspension_empresa`, el 14, `kan39_perfil_publico` y el 22,
-  `kan47_admins_bitacora`.
+  `kan36_revision_empresa`, el 12, `kan37_suspension_empresa`, el 14, `kan39_perfil_publico`, el 22,
+  `kan47_admins_bitacora` y el 18, `kan43_resumen_postulaciones`.
 
 ## Cómo se escribe un ticket
 
@@ -84,7 +84,7 @@ En Jira cada ticket es un ticket normal (Historia o Tarea), sin subtareas. KAN t
 
 | Fila | Empieza con | Sigue con | Después |
 |---|---|---|---|
-| Base y arquitectura (PM) | 1 ✅, 2 ✅ | 4, 5 ✅, 3 ✅, 28 (producción) | 18, 19 y, al final, 23 |
+| Base y arquitectura (PM) | 1 ✅, 2 ✅ | 4, 5 ✅, 3 ✅, 28 (producción) | 18 ✅, 19 y, al final, 23 |
 | Cuentas | 6 ✅, 7 ✅ | 27 ✅, 20 ✅, 8 ✅, 9 ✅, 10 ✅, 29 ✅ | 24 |
 | Empresa | 13 ✅, 11 ✅ | 12 ✅ | 14 ✅, 22 ✅ |
 | Vacante y postulación | 25 ✅, 26 ✅ | 15 ✅, 16 ✅, 17 ✅ | 21 ✅ |
@@ -140,7 +140,7 @@ Si son tres personas, la fila de vacante y postulación la toma quien termine pr
 
 | # | Ticket | Reglas y decisiones | Hallazgos | Notas | Jira |
 |---|---|---|---|---|---|
-| 18 | [Avisos] Campana para la empresa y el admin, y qué avisos van por correo | RN-NOT-02, RN-NOT-03, RN-NOT-04, RN-NOT-05, RN-NOT-07, RN-NOT-08, RN-EMP-06, RN-ADM-08 · DEC-053, DEC-055, DEC-057, DEC-068 | HZ-72, HZ-73, HZ-112 | La empresa y el admin tienen campana y página «Ver todas»; la de la empresa cuenta sus postulaciones sin abrir por vacante; la tarea diaria manda el resumen de postulaciones nuevas (sin IA, solo si hubo, con `INTERRUPTOR_RESUMEN_POSTULACIONES`) en lugar del correo por postulación; cada cambio de la cuenta de la empresa le deja aviso; cada solicitud avisa por correo y campana a los admins activos; «En revisión» y la acreditación ya no mandan correo; el registro sin interruptores de alertas. Los correos salen de la cola hasta KAN-29. Agrega la migración `kan43_resumen_postulaciones` (se aplica en el 28) | KAN-43 |
+| 18 | [Avisos] Campana para la empresa y el admin, y qué avisos van por correo | RN-NOT-02, RN-NOT-03, RN-NOT-04, RN-NOT-05, RN-NOT-07, RN-NOT-08, RN-EMP-06, RN-ADM-08 · DEC-053, DEC-055, DEC-057, DEC-068 | HZ-72, HZ-73, HZ-112 | ✅ En `develop` (MR !45, 2026-11-23): la empresa y el admin tienen campana y página «Ver todas»; la de la empresa cuenta sus postulaciones sin abrir por vacante; la tarea diaria manda el resumen de postulaciones nuevas (sin IA, solo si hubo, con `INTERRUPTOR_RESUMEN_POSTULACIONES`) en lugar del correo por postulación; cada cambio de la cuenta de la empresa le deja aviso; cada solicitud avisa por correo y campana a los admins activos; «En revisión» y la acreditación ya no mandan correo; el registro sin interruptores de alertas. Los correos salen de la cola hasta KAN-29. Agrega la migración `kan43_resumen_postulaciones` (se aplica en el 28) | KAN-43 |
 | 19 | [Avisos] Centro de ayuda: las consultas llegan a una bandeja del admin | RN-NOT-10 · DEC-056 | HZ-68 | Necesita un límite de envíos, porque cada correo cuesta; el número está por decidir (DEC-066). Puede usar los contadores en la base del 27. Bandeja nueva, con su migración | KAN-44 |
 
 ### Escuela
