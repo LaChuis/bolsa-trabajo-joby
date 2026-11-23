@@ -23,7 +23,7 @@ export async function marcarConsultaAtendida(admin: AdminQueAtiende, consultaId:
         });
         if (count === 0) {
             const existe = await tx.consultaSoporte.count({ where: { id: consultaId } });
-            throw new ErrorConsulta(existe ? "Otro admin ya la marcó como atendida." : "Esta consulta ya no existe.");
+            throw new ErrorConsulta(existe ? "Esta consulta ya estaba marcada como atendida." : "Esta consulta ya no existe.");
         }
         await registrarEnBitacora(tx, {
             actor: { tipo: ACTOR_ADMIN, adminId: admin.id, nombre },

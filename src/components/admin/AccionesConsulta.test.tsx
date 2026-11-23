@@ -37,10 +37,10 @@ describe("AccionesConsulta (RN-NOT-10)", () => {
     });
 
     it("RN-NOT-10 si otro admin se adelantó, muestra el error y también pone al día la bandeja", async () => {
-        mocks.marcar.mockResolvedValue({ error: "Otro admin ya la marcó como atendida." });
+        mocks.marcar.mockResolvedValue({ error: "Esta consulta ya estaba marcada como atendida." });
         render(<AccionesConsulta consultaId={41} atendida={false} />);
         fireEvent.click(screen.getByRole("button", { name: "Marcar como atendida" }));
-        await waitFor(() => expect(mocks.error).toHaveBeenCalledWith("Otro admin ya la marcó como atendida."));
+        await waitFor(() => expect(mocks.error).toHaveBeenCalledWith("Esta consulta ya estaba marcada como atendida."));
         expect(mocks.refresh).toHaveBeenCalled();
         expect(mocks.exito).not.toHaveBeenCalled();
     });

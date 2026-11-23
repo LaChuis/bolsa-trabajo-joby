@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ queryRaw: vi.fn() }));
-vi.mock("@/lib/prisma", () => ({ prisma: { $queryRaw: mocks.queryRaw } }));
+/** El cliente de la transacción que guarda la consulta. */
+const tx = { $queryRaw: mocks.queryRaw } as never;
 
 import {
     CORREOS_DE_CONSULTAS_AL_DIA, LIMITE_POR_CONEXION, LIMITE_POR_CORREO, claveConexionConsulta, claveCorreoConsulta,
@@ -43,24 +44,24 @@ describe("DEC-066 límites del Centro de ayuda (PM, 2026-11-23)", () => {
         expect(claveCorreosDelDia("2026-11-23")).toBe("soporte:correos-del-dia:2026-11-23");
     });
 
-    it("DEC-066 dentro de los dos límites deja pasar; cuenta en los dos contadores antes de guardar", async () => {
+    it("DEC-066 dentro de los dos límites deja pasar; cuenta en los dos contadores, siempre correo y luego conexión", async () => {
         contadores({ [claveCorreoConsulta(CORREO)]: { intentos: 3 }, [claveConexionConsulta(IP)]: { intentos: 10 } });
-        expect(await reservarConsulta(CORREO, IP, ahora)).toBeNull();
+        expect(await reservarConsulta(tx, CORREO, IP, ahora)).toBeNull();
         expect(mocks.queryRaw).toHaveBeenCalledTimes(2);
-        const claves = mocks.queryRaw.mock.calls.map((llamada) => llamada[1]);
-        expect(claves).toEqual(expect.arrayContaining([claveCorreoConsulta(CORREO), claveConexionConsulta(IP)]));
+        // El mismo orden en todas las transacciones: dos envíos a la vez no se esperan uno al otro
+        expect(mocks.queryRaw.mock.calls.map((llamada) => llamada[1])).toEqual([claveCorreoConsulta(CORREO), claveConexionConsulta(IP)]);
         // La columna `correo` del contador queda vacía: solo la usa el login
         for (const llamada of mocks.queryRaw.mock.calls) expect(llamada[2]).toBeNull();
     });
 
     it("DEC-066 la cuarta del mismo correo se rechaza con lo que falta para que termine su ventana", async () => {
         contadores({ [claveCorreoConsulta(CORREO)]: { intentos: 4, desdeMs: 20 * HORA } });
-        expect(await reservarConsulta(CORREO, IP, ahora)).toEqual({ limite: "correo", esperaMs: 4 * HORA });
+        expect(await reservarConsulta(tx, CORREO, IP, ahora)).toEqual({ limite: "correo", esperaMs: 4 * HORA });
     });
 
     it("DEC-066 la consulta 11 de la misma conexión en una hora se rechaza", async () => {
         contadores({ [claveConexionConsulta(IP)]: { intentos: 11, desdeMs: 45 * MIN } });
-        expect(await reservarConsulta(CORREO, IP, ahora)).toEqual({ limite: "conexion", esperaMs: 15 * MIN });
+        expect(await reservarConsulta(tx, CORREO, IP, ahora)).toEqual({ limite: "conexion", esperaMs: 15 * MIN });
     });
 
     it("DEC-066 si pasa los dos límites, manda el que obliga a esperar más", async () => {
@@ -69,23 +70,22 @@ describe("DEC-066 límites del Centro de ayuda (PM, 2026-11-23)", () => {
             [claveConexionConsulta(IP)]: { intentos: 12, desdeMs: 10 * MIN },
         });
         // Al correo le faltan 30 minutos y a la conexión 50
-        expect(await reservarConsulta(CORREO, IP, ahora)).toEqual({ limite: "conexion", esperaMs: 50 * MIN });
+        expect(await reservarConsulta(tx, CORREO, IP, ahora)).toEqual({ limite: "conexion", esperaMs: 50 * MIN });
         contadores({
             [claveCorreoConsulta(CORREO)]: { intentos: 5, desdeMs: 2 * HORA },
             [claveConexionConsulta(IP)]: { intentos: 12, desdeMs: 10 * MIN },
         });
-        expect(await reservarConsulta(CORREO, IP, ahora)).toEqual({ limite: "correo", esperaMs: 22 * HORA });
+        expect(await reservarConsulta(tx, CORREO, IP, ahora)).toEqual({ limite: "correo", esperaMs: 22 * HORA });
     });
 
     it("DEC-066 el tope diario cuenta por día de Chetumal: la consulta 20 todavía manda correo, la 21 no", async () => {
-        const tx = { $queryRaw: vi.fn(async () => [{ intentos: 20, ventanaInicio: ahora }]) };
-        expect(await reservarCorreoDelDia(tx as never, ahora)).toBe(true);
+        mocks.queryRaw.mockResolvedValue([{ intentos: 20, ventanaInicio: ahora }]);
+        expect(await reservarCorreoDelDia(tx, ahora)).toBe(true);
         // 18:00 UTC del 23 es el 23 en Chetumal; a las 04:00 UTC del 24 todavía es el 23
-        expect((tx.$queryRaw.mock.calls[0] as unknown[])[1]).toBe("soporte:correos-del-dia:2026-11-23");
-        tx.$queryRaw.mockResolvedValue([{ intentos: 21, ventanaInicio: ahora }]);
-        expect(await reservarCorreoDelDia(tx as never, new Date("2026-11-24T04:00:00Z"))).toBe(false);
-        expect((tx.$queryRaw.mock.calls[1] as unknown[])[1]).toBe("soporte:correos-del-dia:2026-11-23");
-        expect(mocks.queryRaw).not.toHaveBeenCalled();
+        expect(mocks.queryRaw.mock.calls[0][1]).toBe("soporte:correos-del-dia:2026-11-23");
+        mocks.queryRaw.mockResolvedValue([{ intentos: 21, ventanaInicio: ahora }]);
+        expect(await reservarCorreoDelDia(tx, new Date("2026-11-24T04:00:00Z"))).toBe(false);
+        expect(mocks.queryRaw.mock.calls[1][1]).toBe("soporte:correos-del-dia:2026-11-23");
     });
 
     it("textoEspera redondea hacia arriba, en minutos o en horas", () => {

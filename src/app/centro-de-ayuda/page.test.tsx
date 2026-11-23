@@ -37,7 +37,7 @@ describe("Centro de ayuda (RN-NOT-10)", () => {
 
     it("propuesta (KAN-44) el campo trampa no se ve ni se alcanza con el teclado", () => {
         const { container } = render(<CentroAyudaPage />);
-        const trampa = container.querySelector<HTMLInputElement>('input[name="sitioWeb"]')!;
+        const trampa = container.querySelector<HTMLInputElement>('input[name="campo_extra_x"]')!;
         expect(trampa).toHaveAttribute("tabindex", "-1");
         expect(trampa).toHaveAttribute("autocomplete", "off");
         expect(trampa.closest('[aria-hidden="true"]')).not.toBeNull();

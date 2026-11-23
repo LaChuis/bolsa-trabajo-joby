@@ -51,12 +51,13 @@ describe("RN-NOT-10 acciones de la bandeja de consultas (DEC-056)", () => {
     it("RN-NOT-10 un id que no es número entero no llega a la base", async () => {
         expect(await marcarConsultaAtendidaAction(-1)).toEqual({ error: "Consulta no válida." });
         expect(await marcarConsultaAtendidaAction("41" as never)).toEqual({ error: "Consulta no válida." });
+        expect(await marcarConsultaAtendidaAction(2_147_483_648)).toEqual({ error: "Consulta no válida." });
         expect(mocks.marcar).not.toHaveBeenCalled();
     });
 
     it("RN-NOT-10 si otro admin se adelantó, devuelve su mensaje", async () => {
-        mocks.marcar.mockRejectedValue(new ErrorConsulta("Otro admin ya la marcó como atendida."));
-        expect(await marcarConsultaAtendidaAction(41)).toEqual({ error: "Otro admin ya la marcó como atendida." });
+        mocks.marcar.mockRejectedValue(new ErrorConsulta("Esta consulta ya estaba marcada como atendida."));
+        expect(await marcarConsultaAtendidaAction(41)).toEqual({ error: "Esta consulta ya estaba marcada como atendida." });
         expect(mocks.revalidar).not.toHaveBeenCalled();
     });
 

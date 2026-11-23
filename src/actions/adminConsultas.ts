@@ -10,7 +10,8 @@ import { ErrorConsulta, marcarConsultaAtendida, regresarConsultaAPendientes } fr
 // RN-NOT-10 (DEC-056, KAN-44): la bandeja de consultas del Centro de ayuda. Cualquier admin las marca como atendidas o
 // las regresa a pendientes.
 
-const idSchema = z.number().int().positive()
+// Un id que no cabe en la columna (INT4) no llega a la base (revisión)
+const idSchema = z.number().int().positive().max(2_147_483_647)
 
 type Resultado = { success: true } | { error: string }
 

@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { ipDeLaPeticion } from "@/lib/auth/conexion";
 import { registrarConsulta } from "@/lib/soporte/consultas";
 import { PERFILES_CONSULTA } from "@/lib/soporte/perfilesConsulta";
-import { mensajeLimiteConsulta, reservarConsulta } from "@/lib/soporte/limiteConsultas";
+import { mensajeLimiteConsulta } from "@/lib/soporte/limiteConsultas";
 
 const MAX_LONGITUD = 1500;
 
@@ -39,14 +39,16 @@ export async function enviarConsultaSoporteAction(input: {
         return { ok: false, error: parsed.error.issues[0]?.message ?? "Datos inválidos." };
     }
     const { nombre, correo, tipoPersona, mensaje, sitioWeb } = parsed.data;
-    // Al bot se le responde como si se hubiera enviado: no guarda nada ni gasta el límite de nadie
-    if (sitioWeb?.trim()) return { ok: true };
+    // Al bot se le responde como si se hubiera enviado: no guarda nada ni gasta el límite de nadie. El aviso en el
+    // registro sirve para medir si algún autollenado lo llena por error (revisión de KAN-44)
+    if (sitioWeb?.trim()) {
+        console.warn("[centro-de-ayuda] Llegó una consulta con el campo trampa lleno; no se guardó.");
+        return { ok: true };
+    }
 
     try {
-        const limite = await reservarConsulta(correo, await ipDeLaPeticion());
-        if (limite) return { ok: false, error: mensajeLimiteConsulta(limite) };
-
-        await registrarConsulta({ nombre, correo, perfil: tipoPersona, mensaje });
+        const resultado = await registrarConsulta({ nombre, correo, perfil: tipoPersona, mensaje }, await ipDeLaPeticion());
+        if (!resultado.guardada) return { ok: false, error: mensajeLimiteConsulta(resultado.limite) };
         revalidatePath("/admin", "layout");
         return { ok: true };
     } catch (error) {

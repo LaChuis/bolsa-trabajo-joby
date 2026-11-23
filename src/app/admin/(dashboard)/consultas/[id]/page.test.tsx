@@ -40,6 +40,7 @@ describe("ConsultaAdminPage (RN-NOT-10)", () => {
         expect(html).toContain("Reclutador de una empresa");
         expect(html).toContain("Marcar como atendida");
         expect(html).toContain("Volver a la bandeja");
+        expect(html).toContain('<h1 class="sr-only">Consulta de Ana &lt;b&gt;López&lt;/b&gt;</h1>');
         expect(html).toContain('href="/admin/consultas"');
         // Aquí el nombre no es enlace a sí misma
         expect(html).not.toContain('href="/admin/consultas/41"');
@@ -57,6 +58,9 @@ describe("ConsultaAdminPage (RN-NOT-10)", () => {
         await expect(pagina("41")).rejects.toThrow("NOT_FOUND");
         await expect(pagina("abc")).rejects.toThrow("NOT_FOUND");
         await expect(pagina("1e3")).rejects.toThrow("NOT_FOUND");
+        // No cabe en la columna: 404, no un error de la base (revisión)
+        await expect(pagina("2147483648")).rejects.toThrow("NOT_FOUND");
+        await expect(pagina("99999999999")).rejects.toThrow("NOT_FOUND");
         expect(mocks.consulta).toHaveBeenCalledTimes(1);
     });
 });

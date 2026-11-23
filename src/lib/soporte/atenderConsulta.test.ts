@@ -43,7 +43,7 @@ describe("RN-NOT-10 marcar una consulta como atendida (DEC-056, DEC-050)", () =>
 
     it("RN-NOT-10 si otro admin ya la marcó, no la cambia ni deja otro registro", async () => {
         mocks.updateMany.mockResolvedValue({ count: 0 });
-        await expect(marcarConsultaAtendida(LAURA, 41, ahora)).rejects.toThrow(new ErrorConsulta("Otro admin ya la marcó como atendida."));
+        await expect(marcarConsultaAtendida(LAURA, 41, ahora)).rejects.toThrow(new ErrorConsulta("Esta consulta ya estaba marcada como atendida."));
         expect(mocks.bitacora).not.toHaveBeenCalled();
     });
 

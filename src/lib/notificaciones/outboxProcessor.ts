@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { sendEmail } from "@/lib/mail";
 import { bloquearPostulacion } from "@/lib/postulaciones/transaccion";
+import { consultaDelCorreoAlAdmin } from "@/lib/soporte/perfilesConsulta";
 import type { OutboxEvento } from "@prisma/client";
 
 const LEASE_MS = 2 * 60 * 1000;
@@ -67,7 +68,13 @@ export async function procesarOutboxEventos(limite = 25) {
                 // RN-NOT-03 (KAN-43, DEC-053): los correos que ya no se mandan y quedaron en la cola se descartan. La
                 // campana de la empresa cuenta las postulaciones nuevas y la tarea diaria le manda el resumen.
                 const retirado = correoRetirado(ev);
-                const omitir = retirado || (ev.tipo === "CAMBIO_ESTATUS" && ev.postulacionId !== null && !post);
+                // Propuesta (revisión de KAN-44): el correo de una consulta que un admin ya atendió desde la campana
+                // o la bandeja ya no avisa nada nuevo; no se gasta la cuota en él
+                const consultaId = ev.tipo === "CONSULTA_SOPORTE" ? consultaDelCorreoAlAdmin(ev.claveDeduplicacion) : null;
+                const consulta = consultaId !== null
+                    ? await tx.consultaSoporte.findUnique({ where: { id: consultaId }, select: { atendidaAt: true } }) : null;
+                const consultaAtendida = consultaId !== null && (!consulta || consulta.atendidaAt !== null);
+                const omitir = retirado || consultaAtendida || (ev.tipo === "CAMBIO_ESTATUS" && ev.postulacionId !== null && !post);
                 if (omitir) {
                     const cambio = await tx.outboxEvento.updateMany({
                         where: propiedad(),
@@ -75,7 +82,9 @@ export async function procesarOutboxEventos(limite = 25) {
                             estado: "OMITIDO", procesadoAt: new Date(), bloqueadoHasta: null,
                             ultimoError: ev.tipo === "POSTULACION_DISPONIBLE"
                                 ? "Las postulaciones nuevas se avisan en la campana y en el resumen diario."
-                                : retirado ? "Este aviso ya no se manda por correo (KAN-43)." : "La postulación ya no existe.",
+                                : retirado ? "Este aviso ya no se manda por correo (KAN-43)."
+                                : consultaAtendida ? "La consulta ya se atendió antes de que saliera el correo (KAN-44)."
+                                : "La postulación ya no existe.",
                         },
                     });
                     return { resultado: cambio.count === 1 ? "omitido" : "perdido" };

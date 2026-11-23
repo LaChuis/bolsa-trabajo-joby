@@ -25,7 +25,7 @@ export default function CentroAyudaPage() {
             correo: String(formData.get("correo") ?? ""),
             tipoPersona: (formData.get("tipoPersona") as string) ?? "",
             mensaje: String(formData.get("mensaje") ?? ""),
-            sitioWeb: String(formData.get("sitioWeb") ?? ""),
+            sitioWeb: String(formData.get("campo_extra_x") ?? ""),
         };
 
         const tipoPersona = (["ESTUDIANTE", "EMPRESA", "ADMINISTRATIVO", "OTRO"] as const).find(
@@ -117,10 +117,11 @@ export default function CentroAyudaPage() {
                             </div>
                         ) : (
                             <form onSubmit={handleSubmitSupport} className="space-y-5">
-                                {/* Campo trampa (KAN-44): oculto para las personas; si llega lleno, es un bot */}
+                                {/* Campo trampa (KAN-44): oculto para las personas; si llega lleno, es un bot. Su nombre no se
+                                    parece a nada que llene el autollenado del navegador (revisión) */}
                                 <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
-                                    <label htmlFor="sitioWeb">No llenes este campo</label>
-                                    <input id="sitioWeb" name="sitioWeb" type="text" tabIndex={-1} autoComplete="off" defaultValue="" />
+                                    <label htmlFor="campo_extra_x">No llenes este campo</label>
+                                    <input id="campo_extra_x" name="campo_extra_x" type="text" tabIndex={-1} autoComplete="off" defaultValue="" />
                                 </div>
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                     <div className="space-y-2">

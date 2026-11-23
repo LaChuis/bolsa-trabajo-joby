@@ -11,12 +11,16 @@ import TarjetaConsulta from "@/components/admin/TarjetaConsulta"
 export const metadata: Metadata = { title: "Consulta | Admin Joby" }
 export const dynamic = "force-dynamic"
 
+/** El id más grande que cabe en la columna (INT4). */
+const ID_MAXIMO = 2_147_483_647
+
 /** RN-NOT-10 (DEC-056, KAN-44): una consulta del Centro de ayuda. Aquí llevan el aviso de la campana y el correo. */
 export default async function ConsultaAdminPage(props: { params: Promise<{ id: string }> }) {
     const adminUsuarioId = await exigirPermisoAdmin("admin.consultas.ver")
     const { id } = await props.params
-    const consultaId = /^\d+$/.test(id) ? Number(id) : NaN
-    if (!Number.isSafeInteger(consultaId)) notFound()
+    // Solo ids que caben en la columna (INT4): uno más grande daría error en lugar de 404 (revisión)
+    const consultaId = /^\d{1,10}$/.test(id) ? Number(id) : NaN
+    if (!Number.isSafeInteger(consultaId) || consultaId > ID_MAXIMO) notFound()
 
     const [consulta, perfilAdmin] = await Promise.all([
         prisma.consultaSoporte.findUnique({ where: { id: consultaId }, select: SELECT_CONSULTA }),
@@ -33,6 +37,7 @@ export default async function ConsultaAdminPage(props: { params: Promise<{ id: s
             >
                 <ArrowLeft className="w-4 h-4" /> Volver a la bandeja
             </Link>
+            <h1 className="sr-only">Consulta de {consulta.nombre}</h1>
             <TarjetaConsulta consulta={consulta} puedeAtender={puedeAtender} enlazarTitulo={false} />
         </div>
     )

@@ -1,5 +1,4 @@
 import type { Prisma } from "@prisma/client";
-import { prisma } from "@/lib/prisma";
 import { huella } from "@/lib/auth/claves";
 import { reservarEnVentana, type ReglaIntentos, type ReservaVentana } from "@/lib/auth/limiteIntentos";
 import { hoyEnChetumal, type FechaCalendario } from "@/lib/fechasChetumal";
@@ -40,16 +39,18 @@ function esperaDe(reserva: ReservaVentana, regla: ReglaIntentos, ahora: Date): n
     return Math.max(0, reserva.ventanaInicio.getTime() + regla.ventanaMs - ahora.getTime());
 }
 
+type ClienteSql = Pick<Prisma.TransactionClient, "$queryRaw">;
+
 /**
- * Cuenta la consulta en los dos contadores **antes** de guardarla, como el login: aunque lleguen muchas a la vez, nunca
- * pasan más de 3 por correo ni 10 por conexión en cada ventana. Si alguno pasó su límite, devuelve el que obliga a
- * esperar más; si no, `null`.
+ * Cuenta la consulta en los dos contadores con el cliente de la transacción que la guarda: aunque lleguen muchas a la
+ * vez, nunca se guardan más de 3 por correo ni 10 por conexión en cada ventana. Si alguno pasó su límite, devuelve el
+ * que obliga a esperar más y quien llama deshace la transacción: así un envío rechazado o un error al guardar no gasta
+ * ningún contador, y el límite cuenta consultas guardadas (revisión de KAN-44). Siempre en el mismo orden, correo y
+ * luego conexión, para que dos transacciones no se esperen una a la otra.
  */
-export async function reservarConsulta(correo: string, ip: string, ahora = new Date()): Promise<LimiteConsulta | null> {
-    const [porCorreo, porConexion] = await Promise.all([
-        reservarEnVentana(prisma, claveCorreoConsulta(correo), null, LIMITE_POR_CORREO, ahora),
-        reservarEnVentana(prisma, claveConexionConsulta(ip), null, LIMITE_POR_CONEXION, ahora),
-    ]);
+export async function reservarConsulta(tx: ClienteSql, correo: string, ip: string, ahora = new Date()): Promise<LimiteConsulta | null> {
+    const porCorreo = await reservarEnVentana(tx, claveCorreoConsulta(correo), null, LIMITE_POR_CORREO, ahora);
+    const porConexion = await reservarEnVentana(tx, claveConexionConsulta(ip), null, LIMITE_POR_CONEXION, ahora);
     const excedidos: LimiteConsulta[] = [];
     if (porCorreo.intentos > LIMITE_POR_CORREO.intentos) {
         excedidos.push({ limite: "correo", esperaMs: esperaDe(porCorreo, LIMITE_POR_CORREO, ahora) });
@@ -65,7 +66,7 @@ export async function reservarConsulta(correo: string, ip: string, ahora = new D
  * Reserva un lugar del tope diario de correos con el cliente de la transacción que guarda la consulta: si la
  * transacción falla, el lugar no se gasta. `true` si esta consulta todavía manda correo.
  */
-export async function reservarCorreoDelDia(tx: Pick<Prisma.TransactionClient, "$queryRaw">, ahora = new Date()): Promise<boolean> {
+export async function reservarCorreoDelDia(tx: ClienteSql, ahora = new Date()): Promise<boolean> {
     const reserva = await reservarEnVentana(tx, claveCorreosDelDia(hoyEnChetumal(ahora)), null, VENTANA_DEL_DIA, ahora);
     return reserva.intentos <= CORREOS_DE_CONSULTAS_AL_DIA;
 }

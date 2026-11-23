@@ -4,7 +4,7 @@ import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
     query: vi.fn(), update: vi.fn(), transaction: vi.fn(), post: vi.fn(),
-    bloquear: vi.fn(), marker: vi.fn(), create: vi.fn(), revision: vi.fn(), send: vi.fn(),
+    bloquear: vi.fn(), marker: vi.fn(), create: vi.fn(), revision: vi.fn(), send: vi.fn(), consulta: vi.fn(),
 }));
 vi.mock("@/lib/prisma", () => ({ prisma: {
     $transaction: mocks.transaction, outboxEvento: { updateMany: mocks.update },
@@ -19,6 +19,7 @@ const tx = {
     postulacion: { findUnique: mocks.post },
     notificacion: { findFirst: mocks.marker, create: mocks.create },
     bandejaEstado: { upsert: mocks.revision },
+    consultaSoporte: { findUnique: mocks.consulta },
 };
 type Mutation = {
     where: { id: number | { in: number[] }; estado: string; destinatarioEmail?: string; bloqueadoHasta?: { equals: Date; gt: Date } };
@@ -307,3 +308,32 @@ describe("procesarOutboxEventos", () => {
 });
 
 const LEASE_DURATION = 120000;
+
+describe("RN-NOT-10 correos de consultas del Centro de ayuda (KAN-44)", () => {
+    const correoConsulta = (cambios: Partial<OutboxEvento> = {}) => evento({
+        tipo: "CONSULTA_SOPORTE", claveDeduplicacion: "consulta-soporte:41:7", enlace: "/admin/consultas/41", ...cambios,
+    });
+
+    it("RN-NOT-10 una consulta pendiente manda su correo", async () => {
+        rows = [correoConsulta()];
+        mocks.consulta.mockResolvedValue({ atendidaAt: null });
+        await procesarOutboxEventos();
+        expect(mocks.consulta).toHaveBeenCalledWith({ where: { id: 41 }, select: { atendidaAt: true } });
+        expect(mocks.send).toHaveBeenCalledTimes(1);
+        expect(rows[0].estado).toBe("ENVIADO");
+    });
+
+    it("propuesta (revisión de KAN-44) el correo de una consulta ya atendida no sale", async () => {
+        rows = [correoConsulta()];
+        mocks.consulta.mockResolvedValue({ atendidaAt: new Date("2026-10-05T11:00:00Z") });
+        await procesarOutboxEventos();
+        expect(mocks.send).not.toHaveBeenCalled();
+        expect(rows[0]).toMatchObject({ estado: "OMITIDO", ultimoError: "La consulta ya se atendió antes de que saliera el correo (KAN-44)." });
+    });
+
+    it("los demás correos no buscan consultas", async () => {
+        await procesarOutboxEventos();
+        expect(mocks.consulta).not.toHaveBeenCalled();
+        expect(mocks.send).toHaveBeenCalledTimes(1);
+    });
+});
