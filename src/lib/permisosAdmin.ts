@@ -19,6 +19,8 @@ export type AccionAdministrativa =
     | "admin.cuentas.reactivar"
     | "admin.vacantes.ver"
     | "admin.vacantes.retirar"
+    | "admin.consultas.ver"
+    | "admin.consultas.atender"
     | "admin.configuracion.ver"
     | "admin.configuracion.editar"
     | "admin.configuracion.admin.crear"
@@ -52,6 +54,9 @@ const PERMISOS_ADMIN: AccionAdministrativa[] = [
     // DEC-046: la escuela ve todas las vacantes y retira una con un motivo (RN-ADM-06, RN-VAC-12)
     "admin.vacantes.ver",
     "admin.vacantes.retirar",
+    // DEC-056 (KAN-44): la bandeja de consultas del Centro de ayuda (RN-NOT-10)
+    "admin.consultas.ver",
+    "admin.consultas.atender",
 ];
 
 const PERMISOS_SUPERADMIN: AccionAdministrativa[] = [

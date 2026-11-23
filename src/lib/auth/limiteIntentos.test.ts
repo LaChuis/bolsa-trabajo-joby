@@ -10,7 +10,7 @@ vi.mock("@/lib/prisma", () => ({ prisma: {
 import {
     NIVEL_CONEXION, NIVEL_CUENTA, borrarContadoresVencidos, claveConexion, claveCuenta, consultarBloqueoLogin,
     devolverIntentoLogin, mensajeBloqueo, nivelExcedido, ponerBloqueo, quitarBloqueosLogin, registrarFalloLogin,
-    reservarIntento, reservarIntentoLogin,
+    reservarEnVentana, reservarIntento, reservarIntentoLogin,
 } from "./limiteIntentos";
 
 const ANA = "ana@utchetumal.edu.mx";
@@ -64,6 +64,14 @@ describe("RN-CTA-18 consultar y registrar fallos", () => {
         mocks.queryRaw.mockResolvedValue([{ intentos: 4 }]);
         expect(await reservarIntento("clave", ANA, NIVEL_CONEXION, ahora)).toBe(4);
         expect(mocks.executeRaw).not.toHaveBeenCalled();
+    });
+
+    it("reservarEnVentana devuelve también el inicio de la ventana y usa el cliente que recibe (KAN-44)", async () => {
+        const inicio = new Date("2026-11-04T14:50:00Z");
+        const tx = { $queryRaw: vi.fn(async () => [{ intentos: 2, ventanaInicio: inicio }]) };
+        expect(await reservarEnVentana(tx as never, "soporte:x", null, NIVEL_CONEXION, ahora)).toEqual({ intentos: 2, ventanaInicio: inicio });
+        expect(tx.$queryRaw).toHaveBeenCalledTimes(1);
+        expect(mocks.queryRaw).not.toHaveBeenCalled();
     });
 
     it("RN-CTA-18 el intento se reserva en los dos niveles antes de comparar", async () => {

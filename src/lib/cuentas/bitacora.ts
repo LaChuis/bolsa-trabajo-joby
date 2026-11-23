@@ -8,7 +8,7 @@ import { Prisma } from "@prisma/client";
  * - `objetivoTipo` y `objetivoId`: sobre qué. ESTUDIANTE → `Estudiante.id`; EMPRESA → `Empresa.id`;
  *   VACANTE → `Vacante.id`; ADMIN → `Admin.id`; REPORTE → `Reporte.id`; PUBLICACION → `Publicacion.id`;
  *   PUBLICACION_GRUPO → `PublicacionGrupoCarrera.id`; CUENTA → `User.id` de una cuenta que ya se borró y no era de un
- *   estudiante (el borrado de la baja de un estudiante usa ESTUDIANTE).
+ *   estudiante (el borrado de la baja de un estudiante usa ESTUDIANTE); CONSULTA → `ConsultaSoporte.id` (KAN-44).
  * - `antes` y `despues` pueden tener datos personales (por ejemplo, la matrícula): se vacían cuando se
  *   borra la cuenta del estudiante, en cualquiera de los tres borrados. El `motivo` lo escribe la escuela
  *   y se conserva: no debe llevar datos personales.
@@ -26,6 +26,7 @@ export const OBJETIVO_REPORTE = "REPORTE";
 export const OBJETIVO_CUENTA = "CUENTA";
 export const OBJETIVO_PUBLICACION = "PUBLICACION";
 export const OBJETIVO_PUBLICACION_GRUPO = "PUBLICACION_GRUPO";
+export const OBJETIVO_CONSULTA = "CONSULTA";
 
 // Acciones sobre cuentas, admins y moderación (las de una empresa están en `src/lib/empresas/accionesBitacora.ts`)
 export const ACCION_CUENTA_DESACTIVADA = "CUENTA_DESACTIVADA";
@@ -40,6 +41,9 @@ export const ACCION_PUBLICACION_GRUPO_ELIMINADA = "PUBLICACION_GRUPO_ELIMINADA";
 export const ACCION_REPORTE_RESUELTO = "REPORTE_RESUELTO";
 export const ACCION_VACANTE_VENCIDA = "VACANTE_VENCIDA";
 export const ACCION_VACANTE_CERRADA_POR_SUSPENSION = "VACANTE_CERRADA_POR_SUSPENSION";
+// KAN-44 (DEC-050, PM 2026-11-23): la bandeja de consultas del Centro de ayuda
+export const ACCION_CONSULTA_ATENDIDA = "CONSULTA_ATENDIDA";
+export const ACCION_CONSULTA_REGRESADA_A_PENDIENTES = "CONSULTA_REGRESADA_A_PENDIENTES";
 
 export type ActorBitacora =
     | { tipo: typeof ACTOR_ADMIN; adminId: number; nombre?: string | null }

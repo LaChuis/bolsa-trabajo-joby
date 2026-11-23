@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { Users, Building2, Briefcase, FileWarning, Ban, FilePen } from "lucide-react";
+import { Users, Building2, Briefcase, FileWarning, Ban, FilePen, Inbox } from "lucide-react";
 import Link from "next/link";
 import { filtroVacanteVisibleParaEstudiantes } from "@/lib/vacanteEstatus";
 import { ESTADO_CATALOGO } from "@/lib/vacantesAdmin";
@@ -17,7 +17,8 @@ export default async function AdminDashboardPage() {
         empresasActivas,
         empresasSuspendidas,
         empresasRechazadas,
-        vacantesActivas
+        vacantesActivas,
+        consultasPendientes
     ] = await Promise.all([
         prisma.admin.findUnique({ where: { usuarioId }, select: { esSuperAdmin: true } }),
         // HZ-18 (KAN-47): las que se registraron y todavía no envían su solicitud
@@ -28,7 +29,9 @@ export default async function AdminDashboardPage() {
         prisma.empresa.count({ where: { estatus_verificacion: "SUSPENDIDA" } }),
         prisma.empresa.count({ where: { estatus_verificacion: "RECHAZADA" } }),
         // RN-ADM-06 (DEC-046): cuenta lo mismo que ve el estudiante en el catálogo
-        prisma.vacante.count({ where: filtroVacanteVisibleParaEstudiantes() })
+        prisma.vacante.count({ where: filtroVacanteVisibleParaEstudiantes() }),
+        // RN-NOT-10 (DEC-056, KAN-44): las consultas del Centro de ayuda que nadie ha atendido
+        prisma.consultaSoporte.count({ where: { atendidaAt: null } })
     ]);
 
     // RN-ADM-02 (DEC-048): «Configurar sistema» lleva a «Personal y Config», que es solo del superadmin
@@ -99,6 +102,16 @@ export default async function AdminDashboardPage() {
             href: `/admin/vacantes?estado=${ESTADO_CATALOGO}`,
             color: "text-primary",
             bg: "bg-primary/10"
+        },
+        {
+            // Texto provisional (KAN-44)
+            title: "Consultas Pendientes",
+            value: consultasPendientes,
+            description: "Preguntas del Centro de ayuda sin atender",
+            icon: Inbox,
+            href: "/admin/consultas",
+            color: "text-sky-600",
+            bg: "bg-sky-100/50"
         }
     ];
 

@@ -37,6 +37,17 @@ describe("permisosAdmin", () => {
         expect(puedeAcceder({ rol: RolUsuario.EMPRESA }, "admin.empresas.nombre.cambiar")).toBe(false);
     });
 
+    it("RN-NOT-10 cualquier admin ve la bandeja de consultas y las marca como atendidas (DEC-056)", () => {
+        for (const esSuperAdmin of [false, true]) {
+            const admin = { rol: RolUsuario.ADMIN, esSuperAdmin };
+            expect(puedeAcceder(admin, "admin.consultas.ver")).toBe(true);
+            expect(puedeAcceder(admin, "admin.consultas.atender")).toBe(true);
+        }
+        expect(puedeAcceder({ rol: RolUsuario.EMPRESA }, "admin.consultas.ver")).toBe(false);
+        expect(puedeAcceder({ rol: RolUsuario.ESTUDIANTE }, "admin.consultas.atender")).toBe(false);
+        expect(esAccionReservadaSuperAdmin("admin.consultas.atender")).toBe(false);
+    });
+
     it("restringe configuración al SUPERADMIN", () => {
         const admin = { rol: RolUsuario.ADMIN, esSuperAdmin: false };
         expect(puedeAcceder(admin, "admin.configuracion.ver")).toBe(false);
