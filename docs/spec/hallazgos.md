@@ -576,6 +576,9 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 - **Impacto:** una empresa o un usuario puede meter enlaces o formato engañoso en un correo que sale
   con el remitente de Joby (riesgo de *phishing*).
 - **Ticket:** `[HZ-71] Escapar los textos de usuario en las plantillas de correo`
+- **Mitigado en un caso (2026-11-22, revisión de KAN-43):** el correo a los admins por cada solicitud de empresa lleva
+  el nombre comercial solo en el asunto (texto plano), no en el cuerpo HTML, porque la escuela todavía no lo revisa.
+  Cuando `sendEmail` escape los textos (KAN-29), el nombre puede volver al cuerpo.
 
 ### HZ-74 · El chat entrega el documento compartido aunque el permiso esté revocado
 - **Severidad:** 🟠 Alto · **Verificado en código** (no se ejecutó)
