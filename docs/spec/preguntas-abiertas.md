@@ -104,7 +104,8 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
 - **Actualización (2026-10-21):** "como están" significa sin funciones nuevas; chat y comunidad sí
   aplican las restricciones por estado de la empresa y de la cuenta, en la web y en la app (DEC-064). La
   creación automática de experiencias se elimina (DEC-065, decidida el 2026-10-28). El riesgo de
-  la cuota de correos (chat, Centro de ayuda, cierres masivos) queda por determinar (DEC-066).
+  la cuota de correos (chat, Centro de ayuda, cierres masivos) queda por determinar (DEC-066). El del Centro
+  de ayuda quedó en KAN-44 (precisión de DEC-056, 2026-11-23).
 
 ### P-GEN-03 · ¿Cuál es la zona horaria oficial y la fecha límite incluye el día completo? 🟠
 - **Hoy:** el catálogo oculta la vacante antes de terminar el día en Chetumal si el servidor está en
@@ -127,7 +128,8 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
   mencionar al proveedor de IA (DEC-021, DEC-057, DEC-060); logo, descripción y foto como requisito
   (DEC-028, se aparta de D-04); texto del aviso de estadías (DEC-044); vacantes sin revisión previa
   (DEC-046); compromisos de operación: revisar solicitudes, atender consultas y nombrar al superadmin
-  (DEC-048, DEC-051, DEC-055, DEC-056).
+  (DEC-048, DEC-051, DEC-055, DEC-056); cuánto tiempo se conservan las consultas del Centro de ayuda, que
+  hoy no se borran (DEC-056, KAN-44).
 - **Nota (2026-10-21):** la validación será entre el PM y Vinculación; el mecanismo está por
   determinarse.
 - **Respuesta (2026-10-28):** se pospone. El PM decide y se avanza con el núcleo; los temas de

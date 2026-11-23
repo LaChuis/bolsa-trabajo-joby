@@ -988,6 +988,16 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 - **Alternativas descartadas:** solo correo a una dirección de Vinculación; ambas; solo campana y
   bandeja sin correo.
 - **Reglas afectadas:** RN-NOT-10. Corrige HZ-68.
+- **Precisión (PM, 2026-11-23, KAN-44):**
+  - **Límite:** 3 consultas por correo en 24 horas y 10 por conexión por hora. La conexión es más holgada porque en
+    la red de la UT muchos alumnos salen por la misma IP.
+  - **Tope diario:** solo las primeras 20 consultas del día mandan correo; las demás llegan a la bandeja y a la
+    campana. Así, aunque alguien llene el formulario desde muchas redes, no gasta la cuota que usan los códigos de
+    registro (DEC-066).
+  - **Bitácora:** marcar como atendida queda en la bitácora (DEC-050), y la consulta dice quién y cuándo.
+  - **Archivo:** no se borra nada. «Atendidas» funciona como archivo y una consulta se puede regresar a
+    «Pendientes». Cuánto tiempo se conservan se decide con Vinculación y el aviso de privacidad.
+  - **Avisos:** solo a los admins activos, como las solicitudes (precisión de DEC-055).
 
 ### DEC-057 · Se quitan los interruptores de alertas hasta que existan
 - **Fecha:** 2026-10-21 · **Decidió:** PM · **Estado:** Vigente
@@ -1189,8 +1199,8 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
   usuarios reales.
 - **Tope diario (2026-10-30):** el agente de envío de ZeptoMail tiene un tope de 1,000 correos al día
   ("Sending limits"); en el peor caso son unos US$7.50 al mes.
-- **Pendiente:** confirmar el precio del crédito al comprarlo; límite de envíos del formulario del
-  Centro de ayuda (HZ-68), porque cada correo cuesta.
+- **Pendiente:** confirmar el precio del crédito al comprarlo. El límite de envíos del Centro de ayuda
+  quedó en KAN-44 (precisión de DEC-056, 2026-11-23).
 - **Alternativas descartadas:** Resend Pro (US$20 al mes); seguir en el plan gratuito de Resend; Brevo
   gratuito (300 al día, sigue con tope diario); Amazon SES (más configuración).
 - **Reglas afectadas:** ninguna (cambia el proveedor, no qué se envía). Relacionado: HZ-68, HZ-70; el

@@ -41,7 +41,7 @@ Avisos dentro de la app, correos y tareas programadas (cron).
 |---|---|
 | Estudiante | Campana con contador (últimos 10, consulta cada 30 s, `CampanaNotificaciones.tsx`) y página `/notificaciones` (20 por página; sus filtros solo cubren comunidad) |
 | Empresa | Desde KAN-43: campana en celular y en computadora (`DashboardShellEmpresa.tsx`) y página `/empresa/notificaciones`. Arriba, una fila por vacante con sus postulaciones sin abrir (siguen en «Enviada» con la gracia terminada); el contador las suma y bajan al abrir cada expediente. Si abre `/notificaciones`, va a su panel |
-| Admin | Desde KAN-43: campana (`DashboardShellAdmin.tsx`) y página `/admin/notificaciones`. Las consultas de soporte (enlace `mailto:`) se abren con el navegador; su bandeja es KAN-44 |
+| Admin | Desde KAN-43: campana (`DashboardShellAdmin.tsx`) y página `/admin/notificaciones`. Desde KAN-44, el aviso de cada consulta del Centro de ayuda abre su página en la sección **Consultas** (`/admin/consultas`); los avisos de consultas anteriores (enlace `mailto:`) se siguen abriendo con el navegador |
 | App móvil | ❌ Sin campana; push "Próximamente" |
 
 Los avisos nunca se borran, salvo al borrar al usuario.
@@ -69,7 +69,7 @@ Los avisos nunca se borran, salvo al borrar al usuario.
 | Comunidad (reacción, comentario, respuesta, compartido, seguimiento) | Autor | ✅ (la empresa, en su campana desde KAN-43) | ⬜ |
 | Experiencias (recordatorio de acreditación, insignia) | Empresa / estudiante | ✅ | — Se quitaron (PM, 2026-11-22, KAN-43) |
 | Recordatorio de candidatos sin respuesta (días 15 y 27) | Empresa | ✅ (KAN-43) | Cola |
-| Consulta del Centro de ayuda | Admins | ✅ En la campana del admin desde KAN-43; la bandeja es KAN-44 (HZ-68) | ⬜ (KAN-44) |
+| Consulta del Centro de ayuda | Admins activos | ✅ Con enlace a la consulta en la bandeja (KAN-44) | Cola, las primeras 20 del día (KAN-44, DEC-066) |
 | Vacante nueva afín | Estudiante | Código sin usar (HZ-73) | Código sin usar |
 
 ### 1.4 Procesos automáticos (cron)
@@ -133,7 +133,7 @@ no crea ese aviso: descarta los correos de «nueva postulación» que quedaron e
 avisos de la empresa y del admin se crean en la misma operación del evento (`avisarEnCampana`).
 
 ### RN-NOT-03 · Qué avisos van por correo
-Decisión: 🟢 Aprobada (DEC-053) · Código: ✅ Cumple (KAN-43; los cierres, en KAN-50, KAN-46, KAN-45, KAN-37 y KAN-28), salvo el correo de cada consulta del Centro de ayuda, que es KAN-44 (RN-NOT-10). Los correos salen de la cola con la tarea diaria hasta que KAN-29 los mande al momento (RN-NOT-01)
+Decisión: 🟢 Aprobada (DEC-053) · Código: ✅ Cumple (KAN-43; los cierres, en KAN-50, KAN-46, KAN-45, KAN-37 y KAN-28; el correo de cada consulta del Centro de ayuda, en KAN-44, con tope diario, RN-NOT-10). Los correos salen de la cola con la tarea diaria hasta que KAN-29 los mande al momento (RN-NOT-01)
 
 | Destinatario | Por correo | Solo en la campana |
 |---|---|---|
@@ -198,9 +198,27 @@ Decisión: 🟢 Aprobada (DEC-052, DEC-061, DEC-067) · Código: ✅ Cumple (la 
 - **Implementado (KAN-43):** el resumen diario a las empresas (`resumenPostulaciones`), con su interruptor.
 
 ### RN-NOT-10 · Las consultas del Centro de ayuda llegan a una bandeja del panel admin
-Decisión: 🟢 Aprobada (DEC-056) · Código: ❌ No cumple (HZ-68)
+Decisión: 🟢 Aprobada (DEC-056) · Código: ✅ Cumple (KAN-44)
 Con el correo de quien escribió, para responderle; se pueden marcar como atendidas. Cada consulta
 avisa por correo y en la campana a todos los admins.
+- **Cómo quedó (KAN-44, PM 2026-11-23):**
+  - **Tabla y bandeja:** cada consulta se guarda en `ConsultaSoporte`, aunque no haya admins activos. La sección
+    **Consultas** del panel (`/admin/consultas`) tiene:
+    - «Pendientes», de la más antigua a la más reciente;
+    - «Atendidas», que es el archivo: no se borra nada; cuánto se conservan se decide con Vinculación;
+    - la página de cada consulta (`/admin/consultas/<id>`), a la que llevan el aviso y el correo.
+  - **Qué muestra cada consulta:** quién escribió, su perfil, la fecha, el mensaje, «Responder por correo» y «Marcar
+    como atendida». Una atendida dice quién y cuándo, y se puede «Regresar a pendientes».
+  - **Bitácora:** las dos acciones quedan en la bitácora (DEC-050), sin datos de quien escribió.
+  - **Avisos:**
+    - van solo a los admins activos, como las solicitudes;
+    - el correo no lleva el texto de la persona (HZ-71), solo su perfil y el enlace;
+    - solo las primeras 20 consultas del día (de Chetumal) mandan correo; las demás, bandeja y campana (DEC-066).
+  - **Límite:** 3 consultas por correo en 24 horas y 10 por conexión por hora, contadas en `ContadorIntentos`
+    antes de guardar. Al pasarlo, el formulario dice cuánto falta.
+  - **Propuestas del implementador:**
+    - un campo oculto que, si llega lleno, responde como enviado sin guardar ni contar;
+    - no hay correo de confirmación a quien escribió.
 
 ### RN-NOT-11 · Cada mensaje de chat no leído en el último minuto manda un correo
 Decisión: ❓ Abierta (P-GEN-05: el chat se define al completar el MVP; antes DEC-053) · Código: 🟠 Parcial (compartir un documento crea un mensaje sin correo, `src/actions/chat/documentos.ts:259`; el envío corre sin esperar el resultado, `src/actions/chat/mensajes.ts:203`, y no está verificado que termine en Vercel)

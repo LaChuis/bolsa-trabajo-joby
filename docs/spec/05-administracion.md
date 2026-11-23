@@ -26,13 +26,14 @@ Qué puede controlar Vinculación desde el panel de administración y qué le fa
 - **Layout** (`admin/(dashboard)/layout.tsx:11-35`): sin sesión → `/admin/login`; si no es ADMIN →
   `/inicio`; si el admin no tiene nombre, muestra "Completar perfil". No revisa si la cuenta está
   activa (HZ-32).
-- **Menú** (`src/components/SidebarAdmin.tsx:60-82`): Dashboard (`/admin`) · Gestión de Empresas
-  (`/admin/empresas`) · Personal y Config (`/admin/configuracion`, solo en el menú del superadmin) ·
-  Cerrar sesión.
+- **Menú** (`src/components/SidebarAdmin.tsx`): Dashboard (`/admin`) · Gestión de Empresas
+  (`/admin/empresas`) · Vacantes (`/admin/vacantes`) · Estudiantes (`/admin/estudiantes`) · Consultas
+  (`/admin/consultas`, la bandeja del Centro de ayuda desde KAN-44, RN-NOT-10) · Personal y Config
+  (`/admin/configuracion`, solo en el menú del superadmin) · Cerrar sesión.
 - **Fuera del menú:** `/admin/moderacion` (solo escribiendo la dirección). Desde KAN-47, `/admin/configuracion`
   revisa en el servidor que sea superadmin (`exigirPermisoAdmin("admin.configuracion.ver")`): un admin normal vuelve
   al Dashboard, y el botón "Configurar sistema" solo lo ve el superadmin.
-- El panel no tiene campana de avisos (HZ-68).
+- Desde KAN-43 el panel tiene campana de avisos (RN-NOT-08).
 
 ### 1.2 Dashboard — `admin/(dashboard)/page.tsx`
 
@@ -45,6 +46,7 @@ Qué puede controlar Vinculación desde el panel de administración y qué le fa
 | Cuentas Rechazadas | RECHAZADA | su pestaña |
 | Sin Enviar | SIN_ENVIAR: registradas que no han enviado su solicitud (KAN-47) | su pestaña |
 | Vacantes Activas | Lo que ve el estudiante en el catálogo (`filtroVacanteVisibleParaEstudiantes`, KAN-46) | `/admin/vacantes?estado=CATALOGO`, con el mismo filtro (KAN-46) |
+| Consultas Pendientes | Consultas del Centro de ayuda sin atender (KAN-44) | `/admin/consultas` |
 
 ### 1.3 Empresas — `admin/(dashboard)/empresas`
 

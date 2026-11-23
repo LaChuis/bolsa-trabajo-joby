@@ -84,7 +84,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-65 | 🟠 Alto | 0 | CTA | El borrado definitivo de un estudiante con chat o invitaciones fallaría (duplicado de HZ-37) | DEC-080 | KAN-28 🟠, KAN-34 ✅ |
 | HZ-66 | ⚪ Bajo | 0 | POS | Con una postulación cancelada, la vacante muestra "Solicitud Enviada con Éxito" | ✅ DEC-038 | KAN-54 ✅ |
 | HZ-67 | ⚪ Bajo | 0 | POS | "Mensaje de la empresa" muestra textos del sistema y del estudiante | ✅ DEC-031 | KAN-42 ✅ |
-| HZ-68 | 🟠 Alto | 0 | ADM/NOT | Las consultas del Centro de ayuda no le llegan a nadie | ✅ DEC-056 · límite de envíos pendiente (DEC-066) | KAN-44 |
+| HZ-68 | 🟠 Alto | 0 | ADM/NOT | Las consultas del Centro de ayuda no le llegan a nadie | ✅ DEC-056 (límite: precisión del 2026-11-23) | KAN-44 ✅ |
 | HZ-69 | ⚪ Bajo | 2 | GEN | Controles de comunidad que no hacen lo que dicen | DEC-049 · DEC-058 (se define después) | — |
 | HZ-70 | 🟠 Alto | 2 | NOT | Cada mensaje de chat manda un correo, sin límite | P-GEN-05 (chat por definir) · DEC-066 (ZeptoMail) | — |
 | HZ-71 | 🟠 Alto | 0 | NOT | Los correos insertan textos de usuarios sin escapar HTML | — | KAN-29 |
@@ -566,6 +566,10 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 - **Decisión:** DEC-056: bandeja en el panel admin, con correo y campana a todos los admins. El riesgo
   para la cuota de correos queda por determinar (DEC-066).
 - **Ticket:** `[HZ-68] Bandeja de consultas del Centro de ayuda en el panel admin`
+- **Resuelto (KAN-44, 2026-11-23):**
+  - cada consulta se guarda en la sección **Consultas** del panel, con «Pendientes» y «Atendidas»;
+  - avisa en la campana a los admins activos y, las primeras 20 del día, por correo;
+  - límite de 3 por correo en 24 horas y 10 por conexión por hora (precisión de DEC-056).
 
 ### HZ-71 · Los correos insertan textos de usuarios sin escapar HTML
 - **Severidad:** 🟠 Alto · **Verificado en código** (no se probó un envío)
