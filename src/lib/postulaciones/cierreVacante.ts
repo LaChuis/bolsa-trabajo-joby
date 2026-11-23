@@ -1,6 +1,7 @@
 import { ActorEvento, AutorMensaje, EstatusPostulacion, Prisma } from "@prisma/client";
 import { ErrorProcesoSeleccion } from "@/lib/postulaciones/transaccion";
 import { CAUSA_RETIRO_ESCUELA, MENSAJE_VACANTE_RETIRADA } from "@/lib/vacanteRetiroTextos";
+import { enviarCorreosAlMomento } from "@/lib/notificaciones/envioAlMomento";
 
 /** Causa de conclusión de una vacante que retiró la escuela (RN-VAC-12, DEC-046, KAN-46). */
 export { CAUSA_RETIRO_ESCUELA, MENSAJE_VACANTE_RETIRADA };
@@ -233,6 +234,7 @@ export async function resolverCandidaturaPorCierre(tx: Prisma.TransactionClient,
             DO UPDATE SET "revision" = "BandejaEstado"."revision" + 1, "updatedAt" = NOW()
         `;
         await tx.outboxEvento.create({ data: armarCorreo(post, estudiante, resolucion, ahora, nuevaVersion) });
+        enviarCorreosAlMomento();
     }
 
     await tx.solicitudContacto.updateMany({
@@ -291,6 +293,7 @@ export async function responderPendientesAlCerrar(tx: Prisma.TransactionClient, 
         await tx.outboxEvento.createMany({
             data: conCuenta.map(({ post, estudiante }) => armarCorreo(post, estudiante, resolucion, ahora, post.version + 1)),
         });
+        enviarCorreosAlMomento();
     }
 
     await tx.solicitudContacto.updateMany({

@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { adminsQueRecibenAvisos, avisarEnCampana } from "@/lib/notificaciones/avisos";
 import { reservarConsulta, reservarCorreoDelDia, type LimiteConsulta } from "./limiteConsultas";
 import { ETIQUETA_PERFIL_CONSULTA, claveCorreoAlAdmin, rutaConsulta } from "./perfilesConsulta";
+import { enviarCorreosAlMomento } from "@/lib/notificaciones/envioAlMomento";
 
 /**
  * Textos del aviso y del correo a los admins (provisionales). El correo no lleva nada de lo que escribió la persona,
@@ -77,6 +78,7 @@ export async function registrarConsulta(datos: DatosConsulta, ip: string, ahora 
                     })),
                     skipDuplicates: true,
                 });
+                enviarCorreosAlMomento();
             }
             return { guardada: true as const, consultaId: consulta.id, admins: admins.length, conCorreo };
         });

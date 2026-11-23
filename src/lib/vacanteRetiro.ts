@@ -6,6 +6,7 @@ import {
     ErrorProcesoSeleccion, bloquearCuentaActor, bloquearVacante, ejecutarTransaccionSeleccion,
 } from "@/lib/postulaciones/transaccion";
 import { AVISO_VACANTE_YA_CONCLUIDA, MAX_CARACTERES_MOTIVO_RETIRO, avisoRetiroEmpresa } from "@/lib/vacanteRetiroTextos";
+import { enviarCorreosAlMomento } from "@/lib/notificaciones/envioAlMomento";
 
 export { AVISO_VACANTE_YA_CONCLUIDA, MAX_CARACTERES_MOTIVO_RETIRO, avisoRetiroEmpresa };
 
@@ -55,6 +56,7 @@ async function avisarEmpresa(tx: Prisma.TransactionClient, vacante: VacanteBloqu
         enlace, enlaceTexto: "Ver mis vacantes", tipoColor: "WARNING",
         claveDeduplicacion: `vacante-retirada:${registroId}`, notBefore: ahora, estado: "PENDIENTE",
     } });
+    enviarCorreosAlMomento();
 }
 
 /**

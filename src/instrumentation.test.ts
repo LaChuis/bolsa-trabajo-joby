@@ -40,6 +40,24 @@ describe("register (arranque del servidor)", () => {
         expect(registrarError).toHaveBeenCalledWith(expect.stringContaining("exactamente 32 caracteres"));
     });
 
+    it("HZ-87 en producción, sin ZEPTOMAIL_TOKEN, avisa que no saldrán correos pero no detiene el servidor", async () => {
+        vi.stubEnv("NODE_ENV", "production");
+        vi.stubEnv("ZEPTOMAIL_TOKEN", "");
+        await register();
+        expect(salir).not.toHaveBeenCalled();
+        expect(registrarError).toHaveBeenCalledWith(expect.stringContaining("Falta ZEPTOMAIL_TOKEN"));
+    });
+
+    it("HZ-87 con la clave, o fuera de producción, no avisa nada del correo", async () => {
+        vi.stubEnv("NODE_ENV", "production");
+        vi.stubEnv("ZEPTOMAIL_TOKEN", "clave");
+        await register();
+        vi.stubEnv("NODE_ENV", "development");
+        vi.stubEnv("ZEPTOMAIL_TOKEN", "");
+        await register();
+        expect(registrarError).not.toHaveBeenCalled();
+    });
+
     it("no revisa en el runtime edge del middleware, que no usa las claves", async () => {
         vi.stubEnv("NEXT_RUNTIME", "edge");
         vi.stubEnv("SESSION_SECRET", undefined);

@@ -2,7 +2,7 @@
 
 Rules for **Joby / bolsa-trabajo** — a **Next.js 16 (App Router) + React 19 + TypeScript** job
 board for UT Chetumal, with **Prisma** (PostgreSQL), **server actions**, custom **cookie/JWT auth**
-(`jose` + `bcryptjs`), **shadcn/ui + Radix + Tailwind v4**, **Resend** email, and AI features
+(`jose` + `bcryptjs`), **shadcn/ui + Radix + Tailwind v4**, **ZeptoMail** email, and AI features
 (CV assistant/optimizer). Deployed on **Vercel**. Package manager is **npm**.
 
 Rules load on demand — the `inject-rules.sh` hook injects the path-matched set on edit/write.

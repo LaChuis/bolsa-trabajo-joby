@@ -102,8 +102,12 @@ AI calls go out via `fetch` (MiniMax) or `@google/genai` (Gemini) from a route h
 
 - File uploads go through `@/lib/uploadService` and land under `public/uploads/` (or the configured
   store). Image cropping via `@/lib/cropImage`.
-- Transactional email is `sendEmail()` from `@/lib/mail` (Resend) — pass `{ to, subject, title,
-  message, buttonText?, buttonUrl?, type? }`. Absolute URLs must be built from
-  `NEXT_PUBLIC_APP_URL` / `VERCEL_*` env, never hardcoded.
+- Transactional email is `sendEmail()` from `@/lib/mail` (ZeptoMail API) — pass `{ to, subject, title,
+  message, buttonText?, buttonUrl?, codigo?, nota?, type? }`. Every text is HTML-escaped by the template, and the button
+  only links to Joby (relative paths or `urlDeLaApp()` origins). Build absolute URLs with `urlDeLaApp()`, never hardcoded.
+- Emails queued in `OutboxEvento` inside a transaction go out right after the response: call
+  `enviarCorreosAlMomento()` (`@/lib/notificaciones/envioAlMomento`) next to the `create`/`createMany`. A guard test fails
+  if a file queues emails without it (except the daily task, which sends at its end). Work that already runs inside
+  `after()` must be wrapped in `enviarCorreosAlTerminar(...)`: a nested `after()` starts before the transaction commits.
 
 See also: architecture.md, state-management.md, auth.md, reactivity-loading.md.

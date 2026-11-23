@@ -18,6 +18,7 @@ import {
     ACCION_CSF_REVISADA, ACCION_EMPRESA_APROBADA, ACCION_EMPRESA_CORRECCIONES_PEDIDAS, ACCION_EMPRESA_REACTIVADA,
     ACCION_EMPRESA_RECHAZADA, ACCION_EMPRESA_SUSPENDIDA,
 } from "@/lib/empresas/accionesBitacora"
+import { enviarCorreosAlMomento } from "@/lib/notificaciones/envioAlMomento"
 
 type AdminConPermiso = {
     id: number;
@@ -159,6 +160,7 @@ async function encolarNotificacionEmpresa(tx: Prisma.TransactionClient, empresa:
             estado: "PENDIENTE",
         },
     });
+    enviarCorreosAlMomento();
     await avisarEnCampana(tx, {
         usuarioId: empresa.usuarioId, titulo: notificacion.titulo, mensaje: notificacion.mensaje, enlace: "/empresa/inicio",
     });

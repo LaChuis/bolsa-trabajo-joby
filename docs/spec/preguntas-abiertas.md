@@ -157,6 +157,19 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
 - **Hoy:** Joby está en Vercel porque la escuela pidió verlo en producción para una presentación; el
   PM indica que probablemente se cambie (2026-10-28). La universidad quizá quiere alojarlo en su propio
   servidor. Presupuesto: unos US$20 al mes para todo (DEC-066), y lo menos posible si paga la escuela.
+- **Actualización (PM, 2026-11-23):**
+  - **Tope:** «a lo mucho $1000 anuales» para todos los servicios (casi seguro pesos, unos US$50–55). El software se
+    lo queda la escuela, y todavía no se le ha preguntado si tiene servidor.
+  - **Dominio:** `jobychetumal.online` solo está registrado en Hostinger (vence el 2027-04-09; renueva en ~US$36 al año)
+    y no muestra nada. No hay plan de hosting; Joby corre en Vercel, en su dirección `*.vercel.app`.
+  - **Para la presentación** y unos primeros usuarios de prueba, Joby se queda en Vercel con una base gratis y
+    ZeptoMail (KAN-29).
+  - **Para la definitiva**, el PM preguntará a la escuela entre tres opciones:
+    1. el equipo paga y deja listo el primer año;
+    2. la escuela pone su servidor y el equipo lo instala (quizá con Docker);
+    3. se deja como está, se paga lo del primer mes y la escuela se encarga después.
+
+    Un servidor pagado no cabe en ese tope.
 - **Qué usa Joby (verificado en el código, 2026-10-28):**
   - **Web y servidor:** Next.js. No usa nada exclusivo de Vercel: corre en cualquier servidor con
     Node.js (`next build` y `next start`). Solo hay que definir `NEXT_PUBLIC_APP_URL`, porque hay
@@ -165,9 +178,9 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
     está.
   - **Archivos (fotos, logos, CV, constancia fiscal, documentos del chat):** no hay un servicio de
     archivos; se guardan como texto base64 dentro de la base de datos (`src/lib/uploadService.ts:22-25`,
-    `src/actions/cv.ts:35-41`), un tercio más grandes que el original. Cada postulación guarda otra
-    copia del CV (`cv_url_snapshot`, hasta 5 MB). La base de datos crece rápido con el uso.
-  - **Correos:** ZeptoMail por API (DEC-066); no depende de dónde se aloje.
+    `src/actions/cv.ts:35-41`), un tercio más grandes que el original. Desde KAN-42 cada CV se guarda una
+    sola vez, en binario (`ArchivoCV`); las fotos y los logos siguen en base64. La base de datos crece con el uso.
+  - **Correos:** ZeptoMail por API desde KAN-29 (DEC-066); no depende de dónde se aloje.
   - **IA del CV:** MiniMax y Gemini por API, pago por uso; no depende de dónde se aloje (DEC-060).
   - **Tarea diaria:** no está programada (HZ-02). En Vercel sería Vercel Cron; en un servidor propio, el
     cron del sistema llamando a la misma ruta.

@@ -1,20 +1,22 @@
 import type { Prisma } from "@prisma/client";
 import { adminsQueRecibenAvisos, avisarEnCampana } from "@/lib/notificaciones/avisos";
+import { enviarCorreosAlMomento } from "@/lib/notificaciones/envioAlMomento";
 
 /**
  * Textos del aviso y del correo a los admins (provisionales). El nombre comercial lo escribe la empresa y la escuela
- * todavía no lo revisa: en el correo va solo en el asunto, que es texto plano, porque `sendEmail` mete el mensaje en
- * el HTML sin escapar (HZ-71, revisión de KAN-43). La campana lo muestra con React, que sí lo escapa.
+ * todavía no lo revisa; desde KAN-29 `sendEmail` lo escapa, así que vuelve al cuerpo del correo (HZ-71). La campana lo
+ * muestra con React, que también lo escapa.
  */
 export function textosSolicitudEmpresa(nombreComercial: string | null, reenvio: boolean) {
-    const nombre = nombreComercial?.trim() ? `«${nombreComercial.trim()}»` : "Una empresa";
+    const nombreLimpio = nombreComercial?.trim();
+    const nombre = nombreLimpio ? `«${nombreLimpio}»` : "Una empresa";
     const accion = reenvio ? "reenvió su solicitud de verificación con sus correcciones" : "envió su solicitud de verificación";
     return {
         campana: { titulo: "Solicitud de empresa por revisar", mensaje: `${nombre} ${accion}.` },
         correo: {
-            asunto: `Solicitud por revisar: ${nombreComercial?.trim() || "empresa"}`,
+            asunto: `Solicitud por revisar: ${nombreLimpio || "empresa"}`,
             titulo: "Una empresa espera tu revisión",
-            mensaje: `Una empresa ${accion}. Revísala en el panel de administración de Joby.`,
+            mensaje: `${nombreLimpio ? `La empresa «${nombreLimpio}»` : "Una empresa"} ${accion}. Revísala en el panel de administración de Joby.`,
         },
     };
 }
@@ -43,5 +45,6 @@ export async function avisarSolicitudAAdmins(tx: Prisma.TransactionClient, solic
         })),
         skipDuplicates: true,
     });
+    enviarCorreosAlMomento();
     return admins.length;
 }

@@ -20,6 +20,7 @@ import { bloquearCuentaActor, bloquearPostulacion, bloquearVacante, ejecutarTran
 import { z } from "zod";
 import { AVISO_CUENTA_NO_DISPONIBLE } from "@/lib/cuentas/visibilidad";
 import { motivoSinPermiso, permisosEmpresa } from "@/lib/empresas/permisosEmpresa";
+import { enviarCorreosAlMomento } from "@/lib/notificaciones/envioAlMomento";
 
 const CINCO_MINUTOS_MS = 5 * 60 * 1000;
 const identificadorSchema = z.number().int().positive();
@@ -693,6 +694,7 @@ export async function cambiarEstatusPostulacionAction({
                     estado: "PENDIENTE",
                 }
             });
+            enviarCorreosAlMomento();
             return { vacanteId: vacante.id };
         });
         if ("error" in resultado) return { error: resultado.error };

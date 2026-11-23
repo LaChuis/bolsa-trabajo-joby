@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { ErrorProcesoSeleccion, bloquearCuentaActor } from "@/lib/postulaciones/transaccion";
 import { MATRICULA_REGEX, MAX_CARACTERES_MOTIVO_MATRICULA, MENSAJE_MATRICULA_INVALIDA } from "@/lib/registro/esquemas";
 import { ACTOR_ADMIN, OBJETIVO_ESTUDIANTE, quienEnBitacora, registrarEnBitacora } from "@/lib/cuentas/bitacora";
+import { enviarCorreosAlMomento } from "@/lib/notificaciones/envioAlMomento";
 
 // RN-CTA-20 (DEC-013, DEC-045): solo la escuela corrige la matrícula, con un motivo, y queda en la
 // bitácora quién la cambió, cuándo y por qué (RN-ADM-07, DEC-050).
@@ -68,6 +69,7 @@ export async function corregirMatricula(adminUsuarioId: number, estudianteId: nu
                 asunto: aviso.subject, titulo: aviso.title, mensaje: aviso.message, tipoColor: "INFO",
                 claveDeduplicacion: `matricula-corregida:${registro.id}`, notBefore: new Date(), estado: "PENDIENTE",
             } });
+            enviarCorreosAlMomento();
         });
     } catch (error) {
         // Dos correcciones a la vez hacia la misma matrícula: la segunda choca con el índice único

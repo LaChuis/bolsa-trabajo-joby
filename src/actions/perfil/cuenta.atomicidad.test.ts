@@ -40,7 +40,6 @@ vi.mock("@/lib/mail", () => ({ sendEmail: mocks.email }));
 vi.mock("bcryptjs", () => ({ default: { compare: mocks.compare, genSalt: vi.fn(), hash: vi.fn() } }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/headers", () => ({ cookies: vi.fn(async () => ({ delete: mocks.cookieDelete })) }));
-vi.mock("resend", () => ({ Resend: class { emails = { send: vi.fn() }; } }));
 vi.mock("@/lib/intentPostulacion", () => ({ leerIntencionPostular: vi.fn(), esRutaInternaPermitida: vi.fn() }));
 vi.mock("./_shared", () => ({ sincronizarHitoPerfilEstudiante: vi.fn() }));
 

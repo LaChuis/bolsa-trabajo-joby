@@ -2,6 +2,7 @@ import { Prisma, RolUsuario, EstatusPostulacion } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { bloquearAsignacion, ejecutarTransaccionSeleccion, ErrorProcesoSeleccion } from "./transaccion";
 import { nombreEstudianteOBaja } from "@/lib/cuentas/visibilidad";
+import { enviarCorreosAlMomento } from "@/lib/notificaciones/envioAlMomento";
 
 type Reserva = Prisma.AsignacionPlazaGetPayload<{ include: { postulacion: { include: {
     estudiante: true;
@@ -58,6 +59,7 @@ export async function expirarReservaEnTransaccion(tx: Prisma.TransactionClient, 
         claveDeduplicacion: `plaza-vencida:${asignacion.id}:${asignacion.version + 1}`,
         notBefore: ahora, estado: "PENDIENTE",
     } });
+    enviarCorreosAlMomento();
     return true;
 }
 

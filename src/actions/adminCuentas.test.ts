@@ -2,10 +2,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
     session: vi.fn(), findUser: vi.fn(), desactivar: vi.fn(), reactivar: vi.fn(), cierres: vi.fn(), after: vi.fn(),
+    alTerminar: vi.fn(async (trabajo: () => Promise<unknown>) => trabajo()),
     corregir: vi.fn(), revalidar: vi.fn(),
 }));
 
 vi.mock("next/server", () => ({ after: mocks.after }));
+vi.mock("@/lib/notificaciones/envioAlMomento", () => ({ enviarCorreosAlTerminar: mocks.alTerminar }));
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidar, revalidateTag: vi.fn() }));
 vi.mock("@/lib/cuentas/matricula", () => ({ corregirMatricula: mocks.corregir }));
 vi.mock("@/lib/session", () => ({ getSession: mocks.session }));
@@ -48,6 +50,8 @@ describe("acciones de la escuela sobre las cuentas (RN-ADM-05, DEC-045)", () => 
         expect(mocks.after).toHaveBeenCalledOnce();
         await mocks.after.mock.calls[0][0]();
         expect(mocks.cierres).toHaveBeenCalledWith([930]);
+        // RN-NOT-01 (revisión de KAN-29): los correos de los cierres salen cuando cada lote ya se confirmó
+        expect(mocks.alTerminar).toHaveBeenCalledOnce();
     });
 
     it.each([[0, "x"], [-3, "x"], [1.5, "x"], ["7", "x"], [7, "m".repeat(501)]])("valida la entrada (%j)", async (usuarioId, motivo) => {

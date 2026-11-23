@@ -104,7 +104,10 @@ describe("reenviarCodigo (RN-CTA-04, HZ-93)", () => {
         await reenviarCodigo(pendiente());
         const correo = mocks.sendEmail.mock.calls[0][0];
         expect(correo.buttonUrl).toMatch(/\/login\?aviso=verificar$/);
-        expect(correo.message).toContain(SI_NO_FUISTE_TU);
+        expect(correo.nota).toContain(SI_NO_FUISTE_TU);
+        // RN-NOT-01 (KAN-29): el código va en su recuadro, no dentro del mensaje
+        expect(correo.codigo).toMatch(/^\d{6}$/);
+        expect(correo.message).not.toContain(correo.codigo);
         expect(enlaceVerificacion({ rol: "EMPRESA" })).toMatch(/\/login\?tipo=empresa&aviso=verificar$/);
     });
 
