@@ -14,6 +14,7 @@ const m = vi.hoisted(() => ({
         perfilComunidad: { upsert: vi.fn() },
         experienciaEstudiante: { deleteMany: vi.fn(), createMany: vi.fn() },
         educacionExtra: { deleteMany: vi.fn(), createMany: vi.fn() },
+        publicacion: { deleteMany: vi.fn() },
         aIUsageLog: { create: vi.fn() },
     },
 }));
@@ -34,6 +35,7 @@ import { POST as postImportarIa } from "./perfil/importar-ia/route";
 
 const respuestaIa = (texto: string, tokensEntrada = 100, tokensSalida = 20) => ({ texto, tokensEntrada, tokensSalida });
 const DATOS_CV = { resumen: "Desarrolladora", habilidades: ["React"], idiomas: [], experiencias: [], educacion: [] };
+const RESPUESTA_CV = JSON.stringify({ esCV: true, ...DATOS_CV });
 
 function subir(archivo: File) {
     const formData = new FormData();
@@ -41,6 +43,16 @@ function subir(archivo: File) {
     return postCvUpload(new Request("https://joby.test/api/cv-upload", { method: "POST", body: formData }));
 }
 const imagen = () => new File([new Uint8Array([137, 80, 78, 71])], "cv.png", { type: "image/png" });
+/** PDF de una página con `lineas` en Helvetica de 3 pt: pdf-parse solo lee lo que cabe en la página. */
+function pdfConTexto(...lineas: string[]) {
+    const contenido = `BT /F1 3 Tf 3 TL 5 785 Td ${lineas.map((l) => `(${l}) Tj T*`).join(" ")} ET`;
+    return new File([
+        "%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n" +
+        "3 0 obj<</Type/Page/MediaBox[0 0 612 792]/Parent 2 0 R/Resources<</Font<</F1 4 0 R>>>>/Contents 5 0 R>>endobj\n" +
+        "4 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>endobj\n" +
+        `5 0 obj<</Length ${contenido.length}>>stream\n${contenido}\nendstream endobj\ntrailer<</Root 1 0 R>>\n%%EOF`,
+    ], "cv.pdf", { type: "application/pdf" });
+}
 const pdfEnBlanco = () => new File([
     "%PDF-1.1\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n" +
     "3 0 obj<</Type/Page/MediaBox[0 0 612 792]/Parent 2 0 R>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF",
@@ -96,30 +108,45 @@ describe("cv-upload: analizar un CV (RN-GEN-02, HZ-77)", () => {
         expect(m.llamar).not.toHaveBeenCalled();
     });
 
-    it("RN-GEN-02 un análisis exitoso devuelve los datos, los usos que quedan y guarda los tokens de las dos llamadas", async () => {
-        m.llamar
-            .mockResolvedValueOnce(respuestaIa('{"esCV": true}', 50, 5))
-            .mockResolvedValueOnce(respuestaIa("```json\n" + JSON.stringify(DATOS_CV) + "\n```", 900, 300));
+    it("RN-GEN-02 HZ-77 una sola llamada revisa si es un CV y extrae los datos; guarda sus tokens", async () => {
+        m.llamar.mockResolvedValueOnce(respuestaIa("```json\n" + RESPUESTA_CV + "\n```", 900, 300));
         const respuesta = await subir(imagen());
         expect(respuesta.status).toBe(200);
         expect(await respuesta.json()).toEqual({ success: true, data: DATOS_CV, usosRestantes: 2 });
-        expect(m.registrarTokens).toHaveBeenCalledWith(5, { tokensEntrada: 950, tokensSalida: 305 });
+        expect(m.llamar).toHaveBeenCalledTimes(1);
+        expect(m.registrarTokens).toHaveBeenCalledWith(5, { texto: expect.any(String), tokensEntrada: 900, tokensSalida: 300 });
         expect(m.liberar).not.toHaveBeenCalled();
         expect(m.llamar.mock.calls[0][0].mensajes[1].content[1].image_url.url).toMatch(/^data:image\/png;base64,/);
     });
 
-    it("RN-GEN-02 «no es un CV» cuenta: ya costó una llamada", async () => {
-        m.llamar.mockResolvedValueOnce(respuestaIa('{"esCV": false}'));
+    it("acomoda lo que devuelve la IA a los límites del guardado: puesto de 140, fechas AAAA-MM-DD o vacías", async () => {
+        m.llamar.mockResolvedValueOnce(respuestaIa(JSON.stringify({
+            esCV: true, resumen: "Hola", habilidades: ["React", "react", 7],
+            experiencias: [{ empresa: "Acme", puesto: "P".repeat(300), logros: [], fechaInicio: "Enero 2020", fechaFin: "2021-06" }],
+            educacion: [{ titulo: "TSU", institucion: "UT", año: "2026" }],
+        })));
+        const { data } = await (await subir(imagen())).json();
+        expect(data.habilidades).toEqual(["React"]);
+        expect(data.experiencias[0]).toMatchObject({ fechaInicio: "", fechaFin: "2021-06-01" });
+        expect(data.experiencias[0].puesto).toHaveLength(140);
+        expect(data.educacion[0].año).toBe(2026);
+    });
+
+    it("RN-GEN-02 «no es un CV» cuenta: ya costó la llamada", async () => {
+        m.llamar.mockResolvedValueOnce(respuestaIa('{"esCV": false, "resumen": ""}'));
         const respuesta = await subir(imagen());
         expect(respuesta.status).toBe(400);
         expect(await respuesta.json()).toMatchObject({ error: "INVALID_DOCUMENT", usosRestantes: 2 });
-        expect(m.llamar).toHaveBeenCalledTimes(1);
-        expect(m.registrarTokens).toHaveBeenCalledWith(5, { tokensEntrada: 100, tokensSalida: 20 });
+        expect(m.registrarTokens).toHaveBeenCalledWith(5, expect.objectContaining({ tokensEntrada: 100, tokensSalida: 20 }));
         expect(m.liberar).not.toHaveBeenCalled();
     });
 
-    it("RN-GEN-02 HZ-77 una respuesta ilegible cuenta y no se escribe en el registro", async () => {
-        m.llamar.mockResolvedValueOnce(respuestaIa('{"esCV": true}')).mockResolvedValueOnce(respuestaIa("Ana López, desarrolladora {incompleto"));
+    it.each([
+        ["un texto que no es JSON", "Ana López, desarrolladora {incompleto"],
+        ["null", "null"],
+        ["un arreglo", "[1, 2]"],
+    ])("RN-GEN-02 HZ-77 una respuesta sin datos (%s) cuenta y no se escribe en el registro", async (_caso, texto) => {
+        m.llamar.mockResolvedValueOnce(respuestaIa(texto));
         const respuesta = await subir(imagen());
         expect(respuesta.status).toBe(422);
         expect(m.liberar).not.toHaveBeenCalled();
@@ -127,12 +154,30 @@ describe("cv-upload: analizar un CV (RN-GEN-02, HZ-77)", () => {
         expect(registrado).not.toContain("Ana López");
     });
 
-    it("RN-GEN-02 si MiniMax falla, el intento no cuenta y responde 502", async () => {
-        m.llamar.mockRejectedValue(new ErrorProveedorIa("MiniMax respondió 500."));
+    it("RN-GEN-02 si MiniMax responde vacío, ya se cobró: cuenta", async () => {
+        m.llamar.mockRejectedValue(new ErrorProveedorIa("MiniMax respondió sin texto.", true));
+        const respuesta = await subir(imagen());
+        expect(respuesta.status).toBe(422);
+        expect(m.liberar).not.toHaveBeenCalled();
+    });
+
+    it("RN-GEN-02 si MiniMax no responde, el intento no cuenta y responde 502", async () => {
+        m.llamar.mockRejectedValue(new ErrorProveedorIa("MiniMax no respondió en 50 segundos."));
         const respuesta = await subir(imagen());
         expect(respuesta.status).toBe(502);
         expect(await respuesta.json()).toMatchObject({ error: "IA_NO_DISPONIBLE" });
         expect(m.liberar).toHaveBeenCalledWith(5);
+    });
+
+    it("HZ-77 un PDF con más de 40,000 caracteres no gasta un uso ni llega a MiniMax", async () => {
+        const respuesta = await subir(pdfConTexto(...Array.from({ length: 125 }, () => "x".repeat(340))));
+        expect(respuesta.status).toBe(400);
+        expect(await respuesta.json()).toMatchObject({ error: "CV_MUY_LARGO" });
+        expect(m.reservar).not.toHaveBeenCalled();
+
+        m.llamar.mockResolvedValueOnce(respuestaIa(RESPUESTA_CV));
+        expect((await subir(pdfConTexto("Ana Lopez, desarrolladora web"))).status).toBe(200);
+        expect(m.llamar.mock.calls[0][0].mensajes[1].content).toContain("Ana Lopez, desarrolladora web");
     });
 
     it("un PDF que no se puede leer o sin texto no gasta un uso", async () => {
@@ -181,12 +226,21 @@ describe("cv-assistant: mensajes al asistente (RN-GEN-02, HZ-77)", () => {
         expect(mensajes.at(-1).content).toHaveLength(2_000);
     });
 
-    it("RN-GEN-02 si MiniMax falla, el mensaje no cuenta y no se devuelve el detalle del error", async () => {
+    it("RN-GEN-02 si MiniMax no responde, el mensaje no cuenta y no se devuelve el detalle del error", async () => {
         m.llamar.mockRejectedValue(new ErrorProveedorIa("MiniMax respondió 401."));
         const respuesta = await preguntar({ messages: [{ role: "user", text: "¿Cómo mejoro mi biografía?" }] });
         expect(respuesta.status).toBe(502);
         expect(JSON.stringify(await respuesta.json())).not.toContain("401");
         expect(m.liberar).toHaveBeenCalledWith(5);
+    });
+
+    it("RN-GEN-02 si MiniMax responde vacío, el mensaje cuenta y el estudiante ve cómo reintentar", async () => {
+        m.llamar.mockRejectedValue(new ErrorProveedorIa("MiniMax respondió sin texto.", true));
+        const respuesta = await preguntar({ messages: [{ role: "user", text: "¿Cómo mejoro mi biografía?" }] });
+        expect(await respuesta.json()).toEqual({
+            success: true, data: { mensaje: "No pude generar una respuesta. Intenta preguntarlo de otra forma." }, usosRestantes: 2,
+        });
+        expect(m.liberar).not.toHaveBeenCalled();
     });
 
     it("HZ-77 si la IA no devuelve JSON, su texto es el mensaje y no se escribe en el registro", async () => {
@@ -216,11 +270,12 @@ describe("importar-ia: guardar lo que confirmó el estudiante (HZ-77, DEC-039)",
         expect(m.tx.estudiante.update).toHaveBeenCalledWith({
             where: { id: 70 }, data: { bio: "Desarrolladora web", habilidades: ["React"], idiomas: ["Inglés B2"] },
         });
-        expect(m.tx.experienciaEstudiante.deleteMany).toHaveBeenCalledWith({
-            where: { estudianteId: 70, postulacionId: null, estatusConfirmacion: "DECLARADA" },
-        });
+        const declaradas = { estudianteId: 70, postulacionId: null, estatusConfirmacion: "DECLARADA" };
+        expect(m.tx.publicacion.deleteMany).toHaveBeenCalledWith({ where: { experiencia: declaradas } });
+        expect(m.tx.experienciaEstudiante.deleteMany).toHaveBeenCalledWith({ where: declaradas });
         expect(m.tx.experienciaEstudiante.createMany.mock.calls[0][0].data[0]).toMatchObject({
             puestoFuncion: "Practicante", aportacionLogro: "Hice A", actividades: "• Hice B", esActual: true,
+            fechaInicio: new Date("2025-01-01T00:00:00Z"), fechaFin: null,
         });
         expect(m.tx.educacionExtra.deleteMany).toHaveBeenCalledWith({ where: { estudianteId: 70 } });
         expect(m.tx.aIUsageLog.create).not.toHaveBeenCalled();
@@ -237,13 +292,16 @@ describe("importar-ia: guardar lo que confirmó el estudiante (HZ-77, DEC-039)",
     });
 
     it.each([
-        ["un resumen de más de 2,000 caracteres", { resumen: "x".repeat(2_001) }],
-        ["más de 50 habilidades", { habilidades: Array.from({ length: 51 }, (_, i) => `H${i}`) }],
-        ["un año fuera de rango", { educacion: [{ ...estudio, año: 3000 }] }],
-        ["un cuerpo que no es JSON válido", null],
-    ])("rechaza %s sin tocar la base", async (_caso, cuerpo) => {
+        ["un resumen de más de 2,000 caracteres", { resumen: "x".repeat(2_001) }, "Revisa el resumen: máximo 2000 caracteres."],
+        ["más de 50 habilidades", { habilidades: Array.from({ length: 51 }, (_, i) => `H${i}`) }, "Revisa las habilidades: máximo 50."],
+        ["un puesto de más de 140 caracteres", { experiencias: [{ ...experiencia, puesto: "P".repeat(141) }] }, "Revisa las experiencias (1): máximo 140 caracteres."],
+        ["una fecha que no se entiende", { experiencias: [{ ...experiencia, fechaInicio: "Enero 2020" }] }, "Revisa las experiencias (1): fecha en formato AAAA-MM-DD."],
+        ["un año fuera de rango", { educacion: [{ ...estudio, año: 3000 }] }, undefined],
+        ["un cuerpo que no es JSON válido", null, "Los datos proporcionados no son válidos."],
+    ])("rechaza %s sin tocar la base y dice qué revisar", async (_caso, cuerpo, mensaje) => {
         const respuesta = await importar(cuerpo);
         expect(respuesta.status).toBe(400);
+        if (mensaje) expect((await respuesta.json()).message).toBe(mensaje);
         expect(m.tx.estudiante.update).not.toHaveBeenCalled();
     });
 

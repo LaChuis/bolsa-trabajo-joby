@@ -3,13 +3,19 @@
 
 export const URL_API_MINIMAX = "https://api.minimax.io/v1/chat/completions";
 export const MODELO_MINIMAX = "MiniMax-M3";
-const ESPERA_MAXIMA_MS = 60_000;
+// Las rutas declaran `maxDuration = 60` (lo permite cualquier plan de Vercel): la llamada debe caber con margen
+const ESPERA_MAXIMA_MS = 50_000;
 
-/** MiniMax no respondió bien (red, tiempo, estado o respuesta vacía): ese intento no cuenta como uso. */
+/**
+ * MiniMax no respondió bien. `respondio` dice si contestó 2xx (vacío o sin JSON): esa llamada ya se cobró y cuenta como
+ * uso. Si no contestó (red, tiempo agotado u otro estado), no cuenta.
+ */
 export class ErrorProveedorIa extends Error {
-    constructor(mensaje: string) {
+    readonly respondio: boolean;
+    constructor(mensaje: string, respondio = false) {
         super(mensaje);
         this.name = "ErrorProveedorIa";
+        this.respondio = respondio;
     }
 }
 
@@ -55,10 +61,10 @@ export async function llamarMiniMax({ mensajes, temperatura = 0, maxTokens = 409
     try {
         datos = await respuesta.json();
     } catch {
-        throw new ErrorProveedorIa("MiniMax respondió sin JSON.");
+        throw new ErrorProveedorIa("MiniMax respondió sin JSON.", true);
     }
     const texto = datos.choices?.[0]?.message?.content;
-    if (typeof texto !== "string" || !texto.trim()) throw new ErrorProveedorIa("MiniMax respondió sin texto.");
+    if (typeof texto !== "string" || !texto.trim()) throw new ErrorProveedorIa("MiniMax respondió sin texto.", true);
     return {
         texto,
         tokensEntrada: enteroNoNegativo(datos.usage?.prompt_tokens),

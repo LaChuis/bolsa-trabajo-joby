@@ -83,7 +83,7 @@ En Vercel, el cambio se aplica en el siguiente despliegue.
 | Variable | Apagada |
 |---|---|
 | `INTERRUPTOR_RELOJ` | Oculta "Reloj Inteligente" en Configuración; `/reloj` responde "no encontrado"; vincular y desvincular se niegan; `/api/smartwatch/code` y `/api/smartwatch/poll` responden 404 |
-| `INTERRUPTOR_SUSCRIPCIONES` | El límite gratis/premium de la IA (hoy comentado en `/api/perfil/importar-ia`) no puede correr |
+| `INTERRUPTOR_SUSCRIPCIONES` | Hoy no controla nada: desde KAN-48 el límite de la IA es el de RN-GEN-02, sin planes. Se deja por si vuelven las suscripciones |
 | `INTERRUPTOR_CV_IA` | Oculta "Importar datos desde mi CV con IA", "Importar datos desde CV" y "Asistente"; `/api/cv-upload`, `/api/cv-assistant` y `/api/perfil/importar-ia` responden 404. Subir un PDF y el Magic Resume siguen funcionando |
 | `INTERRUPTOR_RESUMEN_POSTULACIONES` | La tarea diaria deja de mandar a cada empresa el correo con sus postulaciones nuevas (KAN-43). La campana de la empresa las sigue contando |
 | `INTERRUPTOR_TESTIMONIOS` | Apagado por defecto. Oculta la sección de testimonios del perfil público de la empresa y el botón "Evaluar Empresa" del estudiante; el servidor no acepta testimonios nuevos. La moderación del admin sigue funcionando |

@@ -63,13 +63,16 @@ describe("llamarMiniMax", () => {
     });
 
     it.each([
-        ["la red falla", () => fetchMock.mockRejectedValue(new TypeError("fetch failed")), "No se pudo conectar con MiniMax."],
-        ["se agota el tiempo", () => fetchMock.mockRejectedValue(new DOMException("timeout", "TimeoutError")), "MiniMax no respondió en 60 segundos."],
-        ["responde sin texto", () => fetchMock.mockResolvedValue(respuesta(200, { choices: [] })), "MiniMax respondió sin texto."],
-        ["responde sin JSON", () => fetchMock.mockResolvedValue(new Response("<html>", { status: 200 })), "MiniMax respondió sin JSON."],
-    ])("lanza ErrorProveedorIa si %s", async (_caso, preparar, mensaje) => {
+        ["la red falla", () => fetchMock.mockRejectedValue(new TypeError("fetch failed")), "No se pudo conectar con MiniMax.", false],
+        ["se agota el tiempo", () => fetchMock.mockRejectedValue(new DOMException("timeout", "TimeoutError")), "MiniMax no respondió en 50 segundos.", false],
+        ["responde un error", () => fetchMock.mockResolvedValue(respuesta(429, { error: "límite" })), "MiniMax respondió 429.", false],
+        ["responde sin texto", () => fetchMock.mockResolvedValue(respuesta(200, { choices: [] })), "MiniMax respondió sin texto.", true],
+        ["responde sin JSON", () => fetchMock.mockResolvedValue(new Response("<html>", { status: 200 })), "MiniMax respondió sin JSON.", true],
+    ])("RN-GEN-02 si %s lanza ErrorProveedorIa y dice si ya respondió (y se cobró)", async (_caso, preparar, mensaje, respondio) => {
         preparar();
-        await expect(llamarMiniMax({ mensajes })).rejects.toThrow(new ErrorProveedorIa(mensaje));
+        const error = await llamarMiniMax({ mensajes }).catch((e) => e);
+        expect(error).toBeInstanceOf(ErrorProveedorIa);
+        expect(error).toMatchObject({ message: mensaje, respondio });
     });
 });
 

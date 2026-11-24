@@ -1,20 +1,24 @@
 import { NextResponse } from 'next/server';
 import { estaEncendido, responderFuncionApagada } from '@/lib/interruptores';
 import { estudianteParaIa } from '@/lib/ia/estudianteIa';
-import { ErrorProveedorIa, limpiarRespuestaJson, llamarMiniMax } from '@/lib/ia/minimax';
+import { ErrorProveedorIa, limpiarRespuestaJson, llamarMiniMax, type RespuestaIa } from '@/lib/ia/minimax';
 import {
   consultarUsoIa, liberarUsoIa, mensajeLimiteIa, registrarTokensUsoIa, reservarUsoIa, textoUsoIa,
 } from '@/lib/ia/usoIa';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
+// Una llamada a MiniMax de hasta 50 s; 60 s caben en cualquier plan de Vercel
+export const maxDuration = 60;
 
-// RN-GEN-02 (KAN-48): cada mensaje que llega a la IA gasta uno de los mensajes del día. Los que se contestan sin IA
-// (texto sin sentido) y los que fallan en MiniMax no cuentan.
+// RN-GEN-02 (KAN-48): cada mensaje que llega a la IA gasta uno de los mensajes del día en cuanto MiniMax responde (también
+// si responde vacío: ya se cobró). Los que se contestan sin IA (texto sin sentido) y los que MiniMax no responde no
+// cuentan.
 const ACCION = 'CV_ASSISTANT' as const;
 const MAX_CARACTERES_MENSAJE = 2_000;
 const MAX_CARACTERES_SECCION = 20_000;
 const IA_NO_DISPONIBLE = 'El asistente no respondió. Inténtalo más tarde; este mensaje no cuenta.';
+const SIN_RESPUESTA = 'No pude generar una respuesta. Intenta preguntarlo de otra forma.';
 
 const assistantResponseSchema = {
   type: "object",
@@ -153,11 +157,20 @@ ${JSON.stringify(assistantResponseSchema, null, 2)}`;
       ...messagesList
     ];
 
-    const respuesta = await llamarMiniMax({
-      mensajes: messagesPayload,
-      temperatura: 0.2, // Muy baja temperatura para evitar alucinaciones y desvíos
-      maxTokens: 1000,
-    });
+    let respuesta: RespuestaIa;
+    try {
+      respuesta = await llamarMiniMax({
+        mensajes: messagesPayload,
+        temperatura: 0.2, // Muy baja temperatura para evitar alucinaciones y desvíos
+        maxTokens: 1000,
+      });
+    } catch (error) {
+      // Respondió sin texto: ya se cobró y cuenta; el estudiante ve un mensaje para reintentar
+      if (!(error instanceof ErrorProveedorIa) || !error.respondio) throw error;
+      reservaId = null;
+      return NextResponse.json({ success: true, data: { mensaje: SIN_RESPUESTA }, usosRestantes: reserva.restantes });
+    }
+    reservaId = null;
     await registrarTokensUsoIa(reserva.id, respuesta);
 
     const textResponse = limpiarRespuestaJson(respuesta.texto);

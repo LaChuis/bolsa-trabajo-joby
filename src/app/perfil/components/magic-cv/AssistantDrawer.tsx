@@ -17,6 +17,8 @@ export interface AssistantMessage {
     text: string;
     propuestaCambio?: PropuestaCambio;
     propuestaAplicada?: boolean;
+    /** Saludo, límite del día o error: se muestra, pero no se manda a la IA como parte de la conversación. */
+    soloLocal?: boolean;
 }
 
 export interface AssistantDrawerProps {

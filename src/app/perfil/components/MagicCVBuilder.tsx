@@ -118,6 +118,7 @@ export default function MagicCVBuilder({ asistenteDisponible, onClose }: MagicCV
         {
             role: 'assistant',
             text: '¡Hola! Soy tu Asistente de Perfil Joby. Selecciona una sección arriba y pregúntame cómo mejorarla o corregirla. ¡Puedo sugerir cambios redactados y ayudarte a aplicarlos en un clic!',
+            soloLocal: true,
         },
     ]);
     const [userInput, setUserInput] = useState('');
@@ -513,7 +514,7 @@ export default function MagicCVBuilder({ asistenteDisponible, onClose }: MagicCV
             const response = await fetch('/api/cv-assistant', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ messages: updatedMessages, activeSectionData, activeSectionName }),
+                body: JSON.stringify({ messages: updatedMessages.filter(m => !m.soloLocal), activeSectionData, activeSectionName }),
             });
             const result = await response.json().catch(() => ({}));
             void refrescarUsoAsistente();
@@ -522,6 +523,7 @@ export default function MagicCVBuilder({ asistenteDisponible, onClose }: MagicCV
                 setChatMessages(prev => [...prev, {
                     role: 'assistant',
                     text: typeof result?.message === 'string' ? result.message : 'Lo siento, he tenido problemas para conectarme. Por favor, intenta de nuevo.',
+                    soloLocal: true,
                 }]);
                 return;
             }
@@ -539,6 +541,7 @@ export default function MagicCVBuilder({ asistenteDisponible, onClose }: MagicCV
             setChatMessages(prev => [...prev, {
                 role: 'assistant',
                 text: 'Lo siento, he tenido problemas para conectarme. Por favor, intenta de nuevo.',
+                soloLocal: true,
             }]);
         } finally {
             setSendingChat(false);

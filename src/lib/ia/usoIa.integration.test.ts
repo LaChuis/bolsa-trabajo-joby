@@ -104,12 +104,14 @@ describe.skipIf(!runtime.url)("CV con IA en PostgreSQL (RN-GEN-02, HZ-77)", () =
         expect((await consultarUsoIa(usuarioId, "CV_PDF_PARSE", ahora)).usados).toBe(0);
     });
 
-    it("DEC-039 HZ-77 importar sin biografía ni habilidades las conserva, reemplaza las experiencias declaradas y no toca las acreditadas", async () => {
+    it("DEC-039 HZ-77 importar sin biografía ni habilidades las conserva, reemplaza las declaradas con su publicación y no toca las acreditadas ni en revisión", async () => {
         const { usuarioId, estudianteId } = await crearEstudiante();
         const perfil = await db().perfilComunidad.create({ data: { estudianteId } });
         const base = { estudianteId, perfilId: perfil.id, tipo: "EMPLEO_FORMAL" as const, fechaInicio: new Date("2024-01-01"), habilidades: [] };
-        await db().experienciaEstudiante.create({ data: { ...base, puestoFuncion: "Declarada vieja" } });
+        const vieja = await db().experienciaEstudiante.create({ data: { ...base, puestoFuncion: "Declarada vieja" } });
+        await db().publicacion.create({ data: { autorPerfilId: perfil.id, contenido: "Mi experiencia vieja", experienciaId: vieja.id } });
         await db().experienciaEstudiante.create({ data: { ...base, puestoFuncion: "Acreditada", estatusConfirmacion: "CONFIRMADA_EMPRESA" } });
+        await db().experienciaEstudiante.create({ data: { ...base, puestoFuncion: "En revisión", estatusConfirmacion: "SOLICITADA_EMPRESA" } });
         await db().educacionExtra.create({ data: { estudianteId, titulo: "Curso viejo", institucion: "Platzi" } });
 
         const respuesta = await runtime.actores.run(usuarioId, () => importarIa(new Request("http://localhost/api/perfil/importar-ia", {
@@ -126,7 +128,9 @@ describe.skipIf(!runtime.url)("CV con IA en PostgreSQL (RN-GEN-02, HZ-77)", () =
         const estudiante = await db().estudiante.findUniqueOrThrow({ where: { id: estudianteId } });
         expect(estudiante).toMatchObject({ bio: "Mi biografía", habilidades: ["React", "SQL"], idiomas: ["Inglés B2"] });
         const experiencias = await db().experienciaEstudiante.findMany({ where: { estudianteId }, orderBy: { id: "asc" } });
-        expect(experiencias.map((e) => e.puestoFuncion)).toEqual(["Acreditada", "Practicante"]);
+        expect(experiencias.map((e) => e.puestoFuncion)).toEqual(["Acreditada", "En revisión", "Practicante"]);
+        // Su publicación del muro se borra con ella, como al eliminarla a mano
+        expect(await db().publicacion.count({ where: { autorPerfilId: perfil.id } })).toBe(0);
         expect(await db().educacionExtra.count({ where: { estudianteId } })).toBe(1);
         expect(await db().aIUsageLog.count({ where: { usuarioId } })).toBe(0);
     });

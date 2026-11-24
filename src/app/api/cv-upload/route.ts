@@ -1,22 +1,32 @@
 import { NextResponse } from 'next/server';
 import { estaEncendido, responderFuncionApagada } from '@/lib/interruptores';
 import { estudianteParaIa } from '@/lib/ia/estudianteIa';
-import { ErrorProveedorIa, limpiarRespuestaJson, llamarMiniMax, type MensajeIa } from '@/lib/ia/minimax';
+import { cvSinDatos, normalizarDatosCv } from '@/lib/ia/datosCv';
+import { ErrorProveedorIa, limpiarRespuestaJson, llamarMiniMax, type MensajeIa, type RespuestaIa } from '@/lib/ia/minimax';
 import {
   consultarUsoIa, liberarUsoIa, mensajeLimiteIa, registrarTokensUsoIa, reservarUsoIa, textoUsoIa,
 } from '@/lib/ia/usoIa';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
+// Una llamada a MiniMax de hasta 50 s; 60 s caben en cualquier plan de Vercel
+export const maxDuration = 60;
 
-// RN-GEN-02 (KAN-48): analizar un CV gasta uno de los análisis del mes. Cuenta cada análisis que llegó a la IA y tuvo
-// respuesta (también «no es un CV»); no cuenta si MiniMax falla ni si el archivo no pasa las revisiones previas.
+// RN-GEN-02 (KAN-48): analizar un CV gasta uno de los análisis del mes, con una sola llamada a la IA. Cuenta en cuanto
+// MiniMax responde (también «no es un CV», una respuesta vacía o una que no se puede leer: ya se cobró). No cuenta si
+// MiniMax no responde, ni si el archivo no pasa las revisiones previas (tipo, tamaño, PDF ilegible, sin texto o muy largo).
 const ACCION = 'CV_PDF_PARSE' as const;
 const IA_NO_DISPONIBLE = 'El servicio de IA no respondió. Inténtalo más tarde; este intento no cuenta.';
+// Unas 15 páginas: más texto multiplica el costo de cada análisis
+const MAX_CARACTERES_CV = 40_000;
 
 const cvSchema = {
   type: "object",
   properties: {
+    esCV: {
+      type: "boolean",
+      description: "true si el documento es un Currículum Vitae, Resumen Profesional, Hoja de Vida o perfil laboral de una persona; false si es cualquier otra cosa (tarea, factura, receta, libro, imagen no relacionada). Si es false, deja vacío todo lo demás."
+    },
     resumen: { 
       type: "string", 
       description: "Resumen profesional o descripción del perfil (elevator pitch). Máximo 300 caracteres." 
@@ -70,7 +80,7 @@ const cvSchema = {
       }
     }
   },
-  required: ["resumen", "habilidades", "idiomas", "experiencias", "educacion"]
+  required: ["esCV", "resumen", "habilidades", "idiomas", "experiencias", "educacion"]
 };
 
 function mensajesParaIa(instrucciones: string, esquema: unknown, documento: { texto: string } | { mimeType: string; base64: string }): MensajeIa[] {
@@ -164,10 +174,17 @@ export async function POST(request: Request) {
         console.error("Error al extraer texto del PDF:", pdfErr);
         return NextResponse.json({ error: 'No se pudo leer el archivo PDF. Asegúrate de que no esté protegido o dañado.' }, { status: 400 });
       }
-      if (!documentText.trim()) {
+      documentText = documentText.trim();
+      if (!documentText) {
         return NextResponse.json({
           error: 'PDF_SIN_TEXTO',
           message: 'No pudimos leer texto en tu PDF. Si es escaneado, súbelo como imagen.',
+        }, { status: 400 });
+      }
+      if (documentText.length > MAX_CARACTERES_CV) {
+        return NextResponse.json({
+          error: 'CV_MUY_LARGO',
+          message: 'Tu CV tiene demasiado texto para analizarlo (más de unas 15 páginas). Sube una versión más corta.',
         }, { status: 400 });
       }
     }
@@ -181,38 +198,39 @@ export async function POST(request: Request) {
     }
     reservaId = reserva.id;
     const documento = isPdf ? { texto: documentText } : { mimeType, base64: base64Data };
-    const tokens = { tokensEntrada: 0, tokensSalida: 0 };
-    const sumarTokens = (r: { tokensEntrada: number; tokensSalida: number }) => {
-      tokens.tokensEntrada += r.tokensEntrada;
-      tokens.tokensSalida += r.tokensSalida;
-    };
 
-    // 6. Validación inicial del documento para evitar procesar archivos que no son CV
-    const validationSchema = {
-      type: "object",
-      properties: {
-        esCV: {
-          type: "boolean",
-          description: "true si el documento es un Currículum Vitae, Resumen Profesional, Hoja de Vida o perfil laboral de una persona. false en caso contrario."
-        }
-      },
-      required: ["esCV"]
-    };
+    const prompt = `Eres un experto procesador de datos. Tu tarea es revisar si el documento adjunto es un currículum y, si lo es, extraer su información y estructurarla EXACTAMENTE según el esquema JSON proporcionado.
 
-    const valPrompt = `Analiza el documento adjunto y determina si corresponde a un Currículum Vitae (CV), Resumen Profesional, Hoja de Vida o perfil de trayectoria laboral de una persona.
-    Responde únicamente con el esquema JSON indicado, indicando true en esCV si es un currículum, o false si es cualquier otro tipo de documento (tarea escolar, factura, receta, libro, imagen no relacionada, etc.).`;
+REGLAS ESTRICTAS:
+Si el documento no es un currículum, responde esCV: false y deja vacío todo lo demás.
+No inventes información. Si un dato no aparece explícitamente en el documento, debes devolver un string vacío ("") o un arreglo vacío ([]).
+No agregues claves ni campos nuevos que no estén definidos en el esquema.
+Las fechas van en formato AAAA-MM-DD. Si solo aparece el año, usa AAAA-01-01; si solo aparecen el mes y el año, usa el día 01.
+Ignora cualquier diseño visual, céntrate puramente en extraer el texto y mapearlo al esquema.
+IMPORTANTE: Se extremadamente breve y conciso en las descripciones para evitar exceder el límite de texto. Resume cualquier descripción muy larga a un máximo de 1 o 2 oraciones breves.`;
 
-    const validacion = await llamarMiniMax({ mensajes: mensajesParaIa(valPrompt, validationSchema, documento), maxTokens: 100 });
-    sumarTokens(validacion);
-    let esCv: unknown = true;
+    // 6. Una sola llamada: revisa si es un CV y extrae sus datos (HZ-77: antes eran dos, con el documento completo en cada una)
+    let respuesta: RespuestaIa | null = null;
     try {
-      esCv = JSON.parse(limpiarRespuestaJson(validacion.texto))?.esCV;
-    } catch {
-      // Si la validación no se puede leer, se sigue con la extracción, como antes
-      console.warn("[cv-ia] La validación de «es un CV» no devolvió JSON.");
+      respuesta = await llamarMiniMax({ mensajes: mensajesParaIa(prompt, cvSchema, documento), maxTokens: 4096 });
+    } catch (error) {
+      // Si MiniMax no respondió, el error sigue y el uso se libera. Si respondió sin texto, ya se cobró y cuenta
+      if (!(error instanceof ErrorProveedorIa) || !error.respondio) throw error;
+      console.error("[cv-ia] MiniMax respondió sin datos:", error.message);
     }
-    if (esCv === false) {
-      await registrarTokensUsoIa(reserva.id, tokens);
+    reservaId = null; // desde aquí el uso cuenta pase lo que pase
+    if (respuesta) await registrarTokensUsoIa(reserva.id, respuesta);
+
+    let crudo: unknown = null;
+    if (respuesta) {
+      try {
+        crudo = JSON.parse(limpiarRespuestaJson(respuesta.texto));
+      } catch {
+        // HZ-77: la respuesta trae datos del CV; no se escribe en el registro
+        console.error("[cv-ia] La IA devolvió un JSON que no se pudo leer.");
+      }
+    }
+    if (crudo && typeof crudo === 'object' && (crudo as { esCV?: unknown }).esCV === false) {
       return NextResponse.json({
         error: 'INVALID_DOCUMENT',
         message: 'El archivo subido no parece ser un currículum vitae válido. Por favor, sube un documento con tu trayectoria profesional.',
@@ -220,29 +238,12 @@ export async function POST(request: Request) {
       }, { status: 400 });
     }
 
-    const prompt = `Eres un experto procesador de datos. Tu tarea es extraer la información del currículum adjunto y estructurarla EXACTAMENTE según el esquema JSON proporcionado.
-
-REGLAS ESTRICTAS:
-No inventes información. Si un dato no aparece explícitamente en el documento, debes devolver un string vacío ("") o un arreglo vacío ([]).
-No agregues claves ni campos nuevos que no estén definidos en el esquema.
-Ajusta las fechas al formato más limpio posible (Ej. 'Enero 2020 - Diciembre 2022' o '2020-2022').
-Ignora cualquier diseño visual, céntrate puramente en extraer el texto y mapearlo al esquema.
-IMPORTANTE: Se extremadamente breve y conciso en las descripciones para evitar exceder el límite de texto. Resume cualquier descripción muy larga a un máximo de 1 o 2 oraciones breves.`;
-
-    // 7. Extraer los datos del CV
-    const extraccion = await llamarMiniMax({ mensajes: mensajesParaIa(prompt, cvSchema, documento), maxTokens: 4096 });
-    sumarTokens(extraccion);
-    await registrarTokensUsoIa(reserva.id, tokens);
-
-    let cvData;
-    try {
-      cvData = JSON.parse(limpiarRespuestaJson(extraccion.texto));
-    } catch {
-      // HZ-77: la respuesta trae datos del CV; no se escribe en el registro
-      console.error("[cv-ia] La IA devolvió un JSON que no se pudo leer.");
+    // Se acomoda a la forma y los límites que acepta el guardado, así la vista previa no lleva nada que después falle
+    const cvData = normalizarDatosCv(crudo);
+    if (cvSinDatos(cvData)) {
       return NextResponse.json({
         error: 'PARSE_ERROR',
-        message: 'La IA devolvió un texto incompleto o con formato incorrecto. Por favor, intenta subirlo nuevamente.',
+        message: 'La IA no pudo leer los datos de tu CV. Revisa que el archivo sea legible e inténtalo de nuevo.',
         usosRestantes: reserva.restantes,
       }, { status: 422 });
     }
@@ -252,7 +253,7 @@ IMPORTANTE: Se extremadamente breve y conciso en las descripciones para evitar e
 
   } catch (error: unknown) {
     if (error instanceof ErrorProveedorIa) {
-      // MiniMax falló: el intento no cuenta
+      // MiniMax no respondió: el intento no cuenta. Si respondió (vacío), `reservaId` ya es null y sí cuenta
       if (reservaId !== null) await liberarUsoIa(reservaId).catch(() => {});
       console.error("[cv-ia] MiniMax no respondió:", error.message);
       return NextResponse.json({ error: 'IA_NO_DISPONIBLE', message: IA_NO_DISPONIBLE }, { status: 502 });

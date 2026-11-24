@@ -4,48 +4,62 @@ import { prisma } from '@/lib/prisma';
 import { estaEncendido, responderFuncionApagada } from '@/lib/interruptores';
 import { estudianteParaIa } from '@/lib/ia/estudianteIa';
 import { z } from 'zod';
+import { LIMITES_IMPORTAR, normalizarFecha } from '@/lib/ia/datosCv';
 
 // Guarda en el perfil lo que el estudiante confirmó de su CV analizado (RN-GEN-02, KAN-48). No llama a la IA, así que
 // no gasta un uso. Reemplaza por sección (PM 2026-11-23) y una sección vacía conserva lo que había: nunca deja sin
 // biografía ni habilidades, que hacen falta para postularse (DEC-039, HZ-77). Los datos llegan del navegador, así que
 // se validan con límites de tamaño.
 
-const texto = (max: number) => z.string().trim().max(max);
+const L = LIMITES_IMPORTAR;
+const texto = (max: number) => z.string().trim().max(max, `máximo ${max} caracteres`);
 const lista = (maxElementos: number, maxCaracteres: number) =>
-  z.array(z.string().trim().max(maxCaracteres)).max(maxElementos).default([])
+  z.array(z.string().trim().max(maxCaracteres, `máximo ${maxCaracteres} caracteres`)).max(maxElementos, `máximo ${maxElementos}`).default([])
     .transform((elementos) => elementos.filter((e) => e.length > 0));
+// Una fecha que no se entiende ya no se guarda como «hoy»: el importador la pide antes de guardar
+const fecha = z.string().trim().refine((valor) => normalizarFecha(valor) === valor, "fecha en formato AAAA-MM-DD");
 
 const ExperienciaSchema = z.object({
-  empresa: texto(200).min(1, "El nombre de la empresa es obligatorio"),
-  puesto: texto(200).min(1, "El puesto es obligatorio"),
-  logros: z.array(texto(1_000)).max(20).default([]),
-  fechaInicio: texto(30).min(1, "La fecha de inicio es obligatoria"),
-  fechaFin: texto(30).nullable().optional(),
+  empresa: texto(L.empresa).min(1, "falta la empresa"),
+  puesto: texto(L.puesto).min(1, "falta el puesto"),
+  logros: z.array(texto(L.logro)).max(L.logros, `máximo ${L.logros} logros`).default([]),
+  fechaInicio: fecha,
+  fechaFin: z.union([fecha, z.literal("")]).nullable().optional(),
 });
 
 const ImportarPerfilSchema = z.object({
-  resumen: texto(2_000).default(""),
-  habilidades: lista(50, 100),
-  idiomas: lista(20, 100),
-  experiencias: z.array(ExperienciaSchema).max(30).default([]),
+  resumen: texto(L.resumen).default(""),
+  habilidades: lista(L.habilidades, L.etiqueta),
+  idiomas: lista(L.idiomas, L.etiqueta),
+  experiencias: z.array(ExperienciaSchema).max(L.experiencias, `máximo ${L.experiencias} experiencias`).default([]),
   educacion: z.array(z.object({
-    titulo: texto(200).min(1, "El título/curso es obligatorio"),
-    institucion: texto(200).min(1, "La institución es obligatoria"),
-    año: z.number().int().min(1950).max(2100).nullable().optional(),
-  })).max(30).default([]),
+    titulo: texto(L.titulo).min(1, "falta el título"),
+    institucion: texto(L.institucion).min(1, "falta la institución"),
+    año: z.number().int().min(L.anioMinimo).max(L.anioMaximo).nullable().optional(),
+  })).max(L.estudios, `máximo ${L.estudios} estudios`).default([]),
 });
+
+const NOMBRES_CAMPO: Record<string, string> = {
+  resumen: "el resumen", habilidades: "las habilidades", idiomas: "los idiomas", experiencias: "las experiencias",
+  educacion: "la educación",
+};
+
+/** El primer problema, dicho para el estudiante: «Revisa las experiencias (2): falta el puesto». */
+function primerProblema(error: z.ZodError): string {
+  const problema = error.issues[0];
+  if (!problema) return "Los datos proporcionados no son válidos.";
+  const [seccion, indice] = problema.path;
+  const donde = NOMBRES_CAMPO[String(seccion)] ?? "los datos";
+  const numero = typeof indice === "number" ? ` (${indice + 1})` : "";
+  return `Revisa ${donde}${numero}: ${problema.message}.`;
+}
 
 /** Secciones que llegaron vacías y por eso se conservaron como estaban. */
 export type SeccionConservada = 'biografia' | 'habilidades' | 'idiomas' | 'experiencias' | 'educacion';
 
-// Función helper para parsear fechas de forma segura
-function parseFechaSegura(fechaStr: string | null | undefined, esObligatoria = false): Date | null {
-  if (!fechaStr) return esObligatoria ? new Date() : null;
-  const fecha = new Date(fechaStr);
-  if (isNaN(fecha.getTime())) {
-    return esObligatoria ? new Date() : null;
-  }
-  return fecha;
+/** Las fechas ya vienen validadas como AAAA-MM-DD; se guardan como las demás fechas de calendario (00:00Z). */
+function fechaGuardada(valor: string): Date {
+  return new Date(`${valor}T00:00:00Z`);
 }
 
 export async function POST(request: Request) {
@@ -63,8 +77,7 @@ export async function POST(request: Request) {
     if (!result.success) {
       return NextResponse.json({
         error: 'INVALID_DATA',
-        message: 'Los datos proporcionados no son válidos.',
-        details: result.error.format()
+        message: body && typeof body === 'object' ? primerProblema(result.error) : 'Los datos proporcionados no son válidos.',
       }, { status: 400 });
     }
 
@@ -101,15 +114,12 @@ export async function POST(request: Request) {
           update: {},
         });
 
-        // C. Reemplazar SOLO las experiencias declaradas (sin postulacionId).
-        // Nunca se borran las acreditadas ni las ligadas a una vacante.
-        await tx.experienciaEstudiante.deleteMany({
-          where: {
-            estudianteId: estudiante.estudianteId,
-            postulacionId: null,
-            estatusConfirmacion: "DECLARADA",
-          }
-        });
+        // C. Reemplazar SOLO las experiencias declaradas (sin postulacionId). Nunca se borran las acreditadas, las que
+        // están en revisión con una empresa ni las ligadas a una vacante. Sus publicaciones del muro se borran con
+        // ellas, como al eliminar una experiencia a mano (`eliminarExperienciaAction`).
+        const declaradas = { estudianteId: estudiante.estudianteId, postulacionId: null, estatusConfirmacion: "DECLARADA" as const };
+        await tx.publicacion.deleteMany({ where: { experiencia: declaradas } });
+        await tx.experienciaEstudiante.deleteMany({ where: declaradas });
 
         await tx.experienciaEstudiante.createMany({
           data: experiencias.map((exp) => {
@@ -118,7 +128,7 @@ export async function POST(request: Request) {
             const actividadesRestantes = logrosLimpios.slice(1)
               .map(l => `• ${l}`)
               .join("\n");
-            const fechaFinParsed = exp.fechaFin ? parseFechaSegura(exp.fechaFin, false) : null;
+            const fechaFinParsed = exp.fechaFin ? fechaGuardada(exp.fechaFin) : null;
             return {
               estudianteId: estudiante.estudianteId,
               perfilId: perfilComunidad.id,
@@ -126,7 +136,7 @@ export async function POST(request: Request) {
               empresaNombreExterno: exp.empresa || null,
               tipo: "EMPLEO_FORMAL" as const,
               puestoFuncion: exp.puesto,
-              fechaInicio: parseFechaSegura(exp.fechaInicio, true) as Date,
+              fechaInicio: fechaGuardada(exp.fechaInicio),
               fechaFin: fechaFinParsed,
               esActual: !fechaFinParsed,
               aportacionLogro,
