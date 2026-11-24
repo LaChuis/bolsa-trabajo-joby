@@ -103,13 +103,21 @@ describe("procesarOutboxEventos", () => {
         expect(rows.find((row) => row.id === 2)).toMatchObject({ estado: "PENDIENTE", intentos: 1 });
     });
 
-    it("sin ZEPTOMAIL_TOKEN no toca la cola: los correos esperan sin gastar intentos", async () => {
+    it("sin ninguna clave de correo no toca la cola: los correos esperan sin gastar intentos", async () => {
         vi.stubEnv("ZEPTOMAIL_TOKEN", "");
+        vi.stubEnv("RESEND_API_KEY", "");
         vi.spyOn(console, "warn").mockImplementation(() => {});
         expect(await procesarOutboxEventos()).toEqual({ procesados: 0, omitidos: 0, errores: 0 });
         expect(mocks.transaction).not.toHaveBeenCalled();
         expect(mocks.send).not.toHaveBeenCalled();
         expect(rows[0]).toMatchObject({ estado: "PENDIENTE", intentos: 0 });
+    });
+
+    it("con solo RESEND_API_KEY (respaldo) sí procesa la cola", async () => {
+        vi.stubEnv("ZEPTOMAIL_TOKEN", "");
+        vi.stubEnv("RESEND_API_KEY", "re_clave");
+        expect(await procesarOutboxEventos()).toEqual({ procesados: 1, omitidos: 0, errores: 0 });
+        expect(mocks.send).toHaveBeenCalledTimes(1);
     });
 
     it("parallel claim callbacks use disjoint mocked SQL results", async () => {

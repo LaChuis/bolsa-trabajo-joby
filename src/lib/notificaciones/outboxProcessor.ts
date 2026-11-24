@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { sendEmail } from "@/lib/mail";
 import { claveAntiduplicados } from "@/lib/correo/zeptomail";
+import { proveedorDeCorreo } from "@/lib/correo/proveedor";
 import { bloquearPostulacion } from "@/lib/postulaciones/transaccion";
 import { consultaDelCorreoAlAdmin } from "@/lib/soporte/perfilesConsulta";
 import { Prisma, type OutboxEvento } from "@prisma/client";
@@ -24,12 +25,13 @@ let avisoSinClave = false;
  *
  * - `soloNuevos` (envío al momento, KAN-29): solo los que nunca se intentaron. Los reintentos (3, 9 y 27 minutos de
  *   espera, cuatro intentos) quedan para la tarea diaria, así una falla de ZeptoMail de unos minutos no los agota.
- * - Sin ZEPTOMAIL_TOKEN no se toca la cola: los correos esperan en PENDIENTE, sin gastar intentos, hasta que haya clave.
- *   Así un `next dev` sin clave contra una base compartida tampoco marca como enviados correos que no salieron.
+ * - Sin clave de correo (ZEPTOMAIL_TOKEN, o RESEND_API_KEY de respaldo) no se toca la cola: los correos esperan en
+ *   PENDIENTE, sin gastar intentos, hasta que haya clave. Así un `next dev` sin clave contra una base compartida tampoco
+ *   marca como enviados correos que no salieron.
  */
 export async function procesarOutboxEventos(limite = 25, opciones: { soloNuevos?: boolean } = {}) {
-    if (!process.env.ZEPTOMAIL_TOKEN?.trim()) {
-        if (!avisoSinClave) console.warn("[correo] Sin ZEPTOMAIL_TOKEN: la cola de correos no se procesa; esperan en PENDIENTE.");
+    if (!proveedorDeCorreo()) {
+        if (!avisoSinClave) console.warn("[correo] Sin clave de correo: la cola de correos no se procesa; esperan en PENDIENTE.");
         avisoSinClave = true;
         return { procesados: 0, omitidos: 0, errores: 0 };
     }

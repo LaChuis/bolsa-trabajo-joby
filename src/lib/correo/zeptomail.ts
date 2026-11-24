@@ -8,7 +8,7 @@ export const REMITENTE_POR_DEFECTO = "no-reply@jobychetumal.online";
 export const NOMBRE_REMITENTE = "Joby";
 const ESPERA_MAXIMA_MS = 10_000;
 
-export interface EnvioZeptoMail {
+export interface EnvioCorreo {
     to: string;
     subject: string;
     html: string;
@@ -73,7 +73,7 @@ function claveValida(token: string): boolean {
     return /^[\x21-\x7e]+( [\x21-\x7e]+)?$/.test(token.trim());
 }
 
-export async function enviarConZeptoMail(envio: EnvioZeptoMail, token: string): Promise<ResultadoEnvio> {
+export async function enviarConZeptoMail(envio: EnvioCorreo, token: string): Promise<ResultadoEnvio> {
     if (!claveValida(token)) {
         return { success: false, error: "ZEPTOMAIL_TOKEN tiene espacios, saltos de línea u otros caracteres que no van en una clave. Cópiala de nuevo." };
     }

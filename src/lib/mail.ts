@@ -1,8 +1,11 @@
 import { armarCorreo, enlaceDeJoby, type TipoCorreo } from "@/lib/correo/plantilla"
+import { proveedorDeCorreo } from "@/lib/correo/proveedor"
+import { enviarConResend } from "@/lib/correo/resend"
 import { enviarConZeptoMail, type ResultadoEnvio } from "@/lib/correo/zeptomail"
 
 // Único camino de los correos de Joby (RN-NOT-01, KAN-29): plantilla escapada (HZ-71) y envío por ZeptoMail
-// (DEC-066). No crea ningún cliente al cargar el módulo, así que `next build` no necesita la clave (HZ-87).
+// (DEC-066), o por Resend mientras ZeptoMail no esté listo (`proveedor.ts`). No crea ningún cliente al cargar el módulo,
+// así que `next build` no necesita claves (HZ-87).
 
 interface MailOptions {
     to: string
@@ -16,12 +19,12 @@ interface MailOptions {
     /** Texto chico debajo del código, por ejemplo cuándo vence y «Si no fuiste tú». */
     nota?: string
     type?: TipoCorreo
-    /** Clave antiduplicados de ZeptoMail: el mismo correo reintentado dentro de 24 horas no sale dos veces. */
+    /** Clave antiduplicados del proveedor: el mismo correo reintentado dentro de 24 horas no sale dos veces. */
     idempotencyKey?: string
 }
 
 export const FALTA_CLAVE_CORREO =
-    "Falta ZEPTOMAIL_TOKEN: Joby no puede enviar correos. Defínela en las variables de entorno (ver .env.example)."
+    "Falta ZEPTOMAIL_TOKEN (o RESEND_API_KEY, mientras ZeptoMail no esté listo): Joby no puede enviar correos. Defínela en las variables de entorno (ver .env.example)."
 
 export async function sendEmail({
     to,
@@ -45,20 +48,23 @@ export async function sendEmail({
             buttonUrl: enlace ?? undefined,
         })
 
-        const token = process.env.ZEPTOMAIL_TOKEN?.trim()
-        if (!token) {
+        const proveedor = proveedorDeCorreo()
+        if (!proveedor) {
             if (process.env.NODE_ENV === "production") {
                 console.error(`[correo] ${FALTA_CLAVE_CORREO}`)
                 return { success: false, error: FALTA_CLAVE_CORREO }
             }
             // En local, sin clave, el correo se muestra en la terminal: así se ve el código de verificación
-            console.info(`[correo] Sin ZEPTOMAIL_TOKEN, no se envió. Para: ${to} · Asunto: ${subject}\n${texto}`)
+            console.info(`[correo] Sin clave de correo, no se envió. Para: ${to} · Asunto: ${subject}\n${texto}`)
             return { success: true, id: undefined }
         }
 
         // El asunto puede llevar texto de una empresa (nombre comercial, título de la vacante): va en una sola línea
         const asunto = subject.replace(/[\r\n\t]+/g, " ").trim()
-        const resultado = await enviarConZeptoMail({ to, subject: asunto, html, texto, idempotencyKey }, token)
+        const envio = { to, subject: asunto, html, texto, idempotencyKey }
+        const resultado = proveedor.nombre === "ZeptoMail"
+            ? await enviarConZeptoMail(envio, proveedor.clave)
+            : await enviarConResend(envio, proveedor.clave)
         if (!resultado.success) console.error("[correo] No se pudo enviar:", resultado.error)
         return resultado
     } catch (err: unknown) {

@@ -57,6 +57,7 @@ cp .env.example .env
 | `NEXT_PUBLIC_APP_URL` | URL base de los enlaces absolutos (correos, QR, perfiles públicos); en local `http://localhost:3000` |
 | `ZEPTOMAIL_TOKEN` | Clave del Agent de ZeptoMail para enviar los correos. Sin ella compila y arranca: en local los correos directos se muestran en la terminal (ahí se ve el código de verificación), en producción no sale ninguno, y los de la cola esperan hasta que haya clave |
 | `ZEPTOMAIL_API_URL` | Opcional. Dirección del API de ZeptoMail si no es `https://cpaas.zoho.com/v1.1/email` |
+| `RESEND_API_KEY` | Respaldo temporal mientras Zoho no deje verificar el dominio: si no hay `ZEPTOMAIL_TOKEN`, los correos salen por Resend (100 al día en su plan gratis). Con las dos claves gana ZeptoMail |
 | `CORREO_REMITENTE` | Opcional. Remitente verificado en ZeptoMail; por defecto `no-reply@jobychetumal.online` |
 | `MINIMAX_API_KEY` | CV con IA. Si está vacía, el código manda `GEMINI_API_KEY` en su lugar |
 | `CRON_SECRET` | Token que exigen las rutas `/api/cron/*` |
@@ -150,7 +151,7 @@ Una sola ruta hace, una vez al día, lo que ninguna persona dispara (regla RN-NO
   ```bash
   curl -H "Authorization: Bearer $CRON_SECRET" http://localhost:3000/api/cron/diaria
   ```
-  Necesita `CRON_SECRET`. Sin `ZEPTOMAIL_TOKEN`, en local los correos se muestran en la terminal en lugar de enviarse.
+  Necesita `CRON_SECRET`. Sin `ZEPTOMAIL_TOKEN` ni `RESEND_API_KEY`, en local los correos se muestran en la terminal en lugar de enviarse.
 * **Agregar un trabajo:** súmalo a la lista `TRABAJOS` de `ejecutarTareaDiaria.ts`, con `recorrerPorLotes` (`src/lib/tareaDiaria/lotes.ts`) y una prueba con el ID de su regla.
 
 ---

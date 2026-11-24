@@ -1,3 +1,4 @@
+import { proveedorDeCorreo } from "@/lib/correo/proveedor";
 import { verificarSecretosObligatorios } from "@/lib/env";
 import { FALTA_CLAVE_CORREO } from "@/lib/mail";
 
@@ -15,10 +16,10 @@ export function detenerSiFaltanSecretos(): void {
     }
 }
 
-// HZ-87 (KAN-29): sin la clave de ZeptoMail Joby compila y atiende, pero en producción no sale ningún correo. Se avisa al
-// arrancar para que se note en el registro del servidor; no se detiene, porque lo demás funciona.
+// HZ-87 (KAN-29): sin clave de correo (ZeptoMail, o Resend de respaldo) Joby compila y atiende, pero en producción no sale
+// ningún correo. Se avisa al arrancar para que se note en el registro del servidor; no se detiene, porque lo demás funciona.
 export function avisarSiFaltaClaveDeCorreo(): void {
-    if (process.env.NODE_ENV === "production" && !process.env.ZEPTOMAIL_TOKEN?.trim()) {
+    if (process.env.NODE_ENV === "production" && !proveedorDeCorreo()) {
         console.error(`[correo] ${FALTA_CLAVE_CORREO}`);
     }
 }
