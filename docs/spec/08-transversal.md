@@ -103,12 +103,26 @@ Evidencia: `src/lib/interruptores.ts`, `src/app/(dashboard)/configuracion/page.t
 `src/app/(dashboard)/perfil/page.tsx`
 
 ### RN-GEN-02 · El CV con IA se puede apagar con un interruptor
-Decisión: 🟢 Aprobada (DEC-060; encendido por defecto, 2026-11-03) · límite de uso: se decide al
-encenderlo · Código: ✅ Cumple
+Decisión: 🟢 Aprobada (DEC-060; encendido por defecto, 2026-11-03; límite de uso, PM 2026-11-23) · Código: ✅ Cumple
+(KAN-48)
 Con `INTERRUPTOR_CV_IA` apagado, "Importar datos desde mi CV con IA", "Importar datos desde CV" y
 "Asistente" no aparecen (en Mi Perfil y en el paso 3 del perfil), y `/api/cv-upload`,
-`/api/cv-assistant`, `/api/cv-optimize` ("optimizar", sin botón) y `/api/perfil/importar-ia` responden
-404 sin llamar a MiniMax ni tocar la base de datos. Subir un PDF y el generador de CV ("Generar Magic
+`/api/cv-assistant` y `/api/perfil/importar-ia` responden 404 sin llamar a MiniMax ni tocar la base de datos.
+"Optimizar" (`/api/cv-optimize`), que no tenía botón, se quitó (KAN-48).
+
+**Límite de uso (KAN-48, PM 2026-11-23, provisional: «después evaluaremos»):** cada estudiante puede analizar 3 CV
+por mes calendario y mandar 4 mensajes al asistente por día, en la zona de Chetumal.
+- **Cuenta** cada llamada que llegó a la IA y tuvo respuesta, también «no es un CV».
+- **No cuenta** si MiniMax falla, si el archivo no pasa las revisiones previas o si el asistente contesta sin IA un
+  texto sin sentido.
+- **Al llegar al tope:** Joby no llama a la IA y el estudiante ve cuándo se renueva.
+- **Antes de usarlo:** el importador y el asistente muestran cuántos quedan.
+- **Atómico:** dos peticiones a la vez no pasan el límite.
+- **Solo estudiantes:** las tres APIs responden 403 a quien no sea un estudiante con su cuenta activa.
+
+**Importar** reemplaza la biografía, las habilidades, los idiomas, la educación y las experiencias declaradas, con un
+aviso que lo dice todo. Una sección que llega vacía conserva lo que había, así el estudiante nunca se queda sin
+biografía ni habilidades (DEC-039). Las experiencias acreditadas y las ligadas a una vacante no se tocan. Subir un PDF y el generador de CV ("Generar Magic
 Resume con mis datos") siguen funcionando.
 Si la variable no existe, queda encendido, como hoy; se apaga con los mismos valores que RN-GEN-01
 (DEC-060, 2026-11-03).
@@ -116,7 +130,7 @@ Estado al lanzar: encendido si se termina de corregir a tiempo (es de lo último
 (DEC-060, 2026-10-28).
 Evidencia: `src/lib/interruptores.ts`, `src/app/perfil/components/GestionCV.tsx`,
 `src/app/perfil/components/magic-cv/MagicCVHeader.tsx`, `src/app/perfil/components/MagicCVBuilder.tsx`,
-`src/app/api/{cv-upload,cv-assistant,cv-optimize,perfil/importar-ia}/route.ts`
+`src/app/api/{cv-upload,cv-assistant,perfil/importar-ia}/route.ts`, `src/lib/ia/{minimax,usoIa,estudianteIa}.ts`
 
 ### RN-GEN-03 · El perfil público nunca muestra la matrícula; el CV solo si el estudiante lo elige
 Decisión: 🟢 Aprobada (DEC-059, DEC-069, DEC-072) · Código: ✅ Cumple (KAN-39)

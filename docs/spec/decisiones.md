@@ -1082,8 +1082,16 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
   lanza sigue igual: encendido si KAN-48 termina a tiempo; si no, se pone la variable en apagado.
   Apagado oculta "Importar datos desde mi CV con IA", "Importar datos desde CV" y "Asistente", y
   niega `/api/cv-upload`, `/api/cv-assistant`, `/api/cv-optimize` y `/api/perfil/importar-ia` (KAN-30).
-- **Pendiente para cuando se encienda:** límite de uso; mencionar al proveedor de IA en el aviso de
-  privacidad (con Vinculación, DEC-076).
+- **Precisión (PM, 2026-11-23; KAN-48):**
+  - **Límite provisional:** 3 análisis de CV al mes y 4 mensajes al asistente al día por estudiante, «si es la versión
+    gratis; después evaluaremos». Cada uso guarda sus tokens en `AIUsageLog`, para evaluarlo.
+  - **Importar:** reemplaza con un aviso claro. La biografía y las habilidades nunca quedan vacías; por propuesta del
+    implementador, tampoco otra sección que llegue vacía.
+  - **`cv-optimize`:** se quitó porque nada lo usaba.
+  - **Aviso de privacidad:** queda pendiente, «dado que no estamos totalmente seguros que IA se usará». Mientras no se
+    decida, en producción va `INTERRUPTOR_CV_IA=apagado` (ticket 28).
+- **Pendiente para cuando se encienda:** mencionar al proveedor de IA en el aviso de privacidad (con Vinculación,
+  DEC-076).
 - **Alternativas consideradas:** límite mensual (3 importaciones al mes y 20 mensajes del asistente al
   día); sin límite midiendo el consumo; como hoy.
 - **Reglas afectadas:** RN-GEN-02. Relacionado: HZ-77.

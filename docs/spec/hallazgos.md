@@ -93,7 +93,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-74 | 🟠 Alto | 0 | GEN | El chat entrega el documento compartido aunque el permiso esté revocado | DEC-058 (se define después) | — |
 | HZ-75 | 🟠 Alto | 0 | GEN | El perfil público publica matrícula y CV contra lo que promete | ✅ DEC-059 | KAN-39 ✅ |
 | HZ-76 | 🟡 Medio | 0 | GEN | El enlace del perfil público se podría falsificar | — | KAN-39 ✅ |
-| HZ-77 | 🟠 Alto | 3-4 | GEN | CV con IA sin límite de uso, sin control de rol y con borrado de datos del perfil | DEC-060 (pendiente al trabajarlo) | KAN-48 |
+| HZ-77 | 🟠 Alto | 3-4 | GEN | CV con IA sin límite de uso, sin control de rol y con borrado de datos del perfil | DEC-060 | KAN-48 ✅ (falta el aviso de privacidad) |
 | HZ-78 | 🟡 Medio | 2 | GEN | El reloj no funciona y sus APIs públicas permiten probar códigos | ✅ DEC-058 (se congela) | KAN-30 🟠 |
 | HZ-79 | 🟡 Medio | 2 | GEN | Insignias y tarjetas de logro que no reflejan una acreditación real | DEC-058 (se define después) · DEC-065 (sin acreditación automática) | KAN-41 🟠 |
 | HZ-80 | ⚪ Bajo | 2 | GEN | Detalles del chat: descarga rota, invitación sin aviso y texto de monitoreo falso | DEC-058 (se define después) | — |
@@ -1352,6 +1352,16 @@ cuando el PM lo pida (DEC-077).
     (`cv-upload/route.ts:299`, `cv-assistant/route.ts:182`). Si solo existe `GEMINI_API_KEY`, esa clave
     se manda a MiniMax (`cv-upload/route.ts:102`).
 - **Decisión:** DEC-060: interruptor para apagarlo; límite y correcciones al trabajarlo.
+- **Resuelto (2026-11-23, KAN-48), menos el aviso de privacidad:**
+  - **Costo:** el límite de RN-GEN-02 se reserva antes de llamar a la IA y guarda los tokens; las 2 llamadas de un
+    análisis cuentan como un uso.
+  - **Rol:** solo estudiantes con su cuenta activa (`estudianteParaIa`).
+  - **Datos:** importar ya no deja vacía ninguna sección que llegue sin datos, y el aviso dice todo lo que reemplaza.
+    `importar-ia` valida los tamaños de lo que llega del navegador.
+  - **`cv-optimize`:** se borró.
+  - **Registros:** ya no se escriben la respuesta de la IA ni el cuerpo de los errores de MiniMax.
+  - **Pendiente:** mencionar a MiniMax en el aviso de privacidad (DEC-060, DEC-076). El respaldo a `GEMINI_API_KEY`
+    sigue como lo documenta `.env.example`.
 
 ### HZ-103 · El CV que genera Joby lleva el correo del estudiante, así que la empresa lo ve antes de seleccionarlo
 - **Severidad:** ⚪ Bajo · **Verificado en código** (2026-11-09, revisión de KAN-41)
