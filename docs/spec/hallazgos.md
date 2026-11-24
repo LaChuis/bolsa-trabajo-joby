@@ -129,6 +129,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-110 | ⚪ Bajo | 0 | POS | El vencimiento de reservas de plaza quedó sin uso | ✅ DEC-024 (sin plazas) | — |
 | HZ-111 | ⚪ Bajo | 0 | CTA | El script del primer superadmin guarda el correo sin normalizar | — | KAN-47 ✅ |
 | HZ-112 | 🟡 Medio | 0 | VAC/NOT | El enlace «Revisar candidatos» del recordatorio no abre la vacante | — | KAN-43 ✅ |
+| HZ-113 | 🟡 Medio | 0 | GEN | En Vercel, un archivo de más de 4.5 MB truena con un error técnico | P-GEN-06 | ✅ (arreglo previo a producción) |
 
 ---
 
@@ -1478,3 +1479,22 @@ cuando el PM lo pida (DEC-077).
 - **Resuelto (2026-11-22, KAN-43):** `rutaCandidatosVacante` (`src/lib/vacanteUrls.ts`) arma ese enlace con el
   codificador que usa la página, y lo usan el recordatorio, su aviso en la campana, las postulaciones sin abrir y
   `vacanteEliminacion.ts`.
+
+### HZ-113 · En Vercel, un archivo de más de 4.5 MB truena con un error técnico
+- **Severidad:** 🟡 Medio · **Verificado** (límite documentado de Vercel; revisado al analizar el hosting, P-GEN-06)
+- **Evidencia:** Vercel no acepta peticiones de más de 4.5 MB: responde 413 (`FUNCTION_PAYLOAD_TOO_LARGE`) antes de que
+  llegue a Joby. Joby dejaba subir 5 MB:
+  - el CV del perfil (`MAX_BYTES_CV`);
+  - el CV de una postulación (`src/actions/postulaciones.ts`);
+  - los documentos del chat (`src/actions/chat/documentos.ts`).
+
+  `next.config.ts` permitía 6 MB en las acciones del servidor.
+- **Impacto:** un estudiante con un PDF de entre 4.5 y 5 MB veía un error técnico al subirlo o al postularse, en lugar
+  de un mensaje que le dijera qué hacer.
+- **Resuelto (2026-11-23, antes de producción):** `src/lib/limitesSubida.ts` pone el tope en 4 MB, con margen para el
+  resto del formulario. Lo usan:
+  - el CV del perfil, la postulación y el chat;
+  - `validarPdfSeguro` por defecto;
+  - las pantallas, que avisan antes de enviar: «El archivo no debe pesar más de 4 MB.».
+
+  `next.config.ts` queda en 4.5 MB. La constancia fiscal ya era de 4 MB, y las imágenes de 2 y 3 MB.
