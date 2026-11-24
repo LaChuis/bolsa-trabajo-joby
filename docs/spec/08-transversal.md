@@ -73,7 +73,8 @@ interruptor (§3).
 ## 3. Reglas
 
 ### RN-GEN-01 · Cada función congelada tiene un interruptor que la oculta por completo
-Decisión: 🟢 Aprobada (DEC-058; encendido por defecto, 2026-11-03; testimonios apagados por defecto, DEC-085) ·
+Decisión: 🟢 Aprobada (DEC-058; encendido por defecto, 2026-11-03; testimonios apagados por defecto, DEC-085; chat y
+comunidad apagados por defecto, PM 2026-11-24) ·
 Código: ✅ Cumple
 - **Dado** una función que se congela (reloj, suscripciones) con su interruptor apagado
 - **Entonces** sus menús y botones no aparecen, sus páginas responden "no encontrado" y sus acciones y
@@ -93,6 +94,29 @@ Código: ✅ Cumple
   no consulta ni muestra testimonios, el estudiante no ve «Evaluar Empresa», sus acciones responden «Esta función no
   está disponible.» sin consultar la base y no se pueden reportar. La moderación del admin de lo ya reportado sigue
   igual (KAN-39).
+- Chat (`INTERRUPTOR_CHAT`) y comunidad (`INTERRUPTOR_COMUNIDAD`), PM 2026-11-24: **vienen apagados**, como los
+  testimonios, hasta que se definan (P-GEN-05, DEC-058). Se encienden con `true`. Las acciones que ya existían se conservan.
+  - **Chat apagado:**
+    - no aparecen «Mensajes», el chat flotante, «Invitar a Conversar» en el expediente, el aviso de invitación en
+      «Mis postulaciones» ni «Mensaje» en las conexiones;
+    - `/mensajes`, `/empresa/mensajes` y `/m/chat` responden «no encontrado»;
+    - sus acciones y `/api/chat/*` se niegan sin tocar la base, y no sale ningún correo de chat (RN-NOT-11);
+    - el panel del estudiante ya no consulta conversaciones ni crea el perfil de comunidad al cargar (HZ-22).
+  - **Comunidad apagada:**
+    - no aparecen «Comunidad» (web, empresa y app), «Presumir en Muro» ni «Retirar del Muro»;
+    - en los perfiles públicos no aparecen seguir, seguidores, «Reportar» ni publicaciones, y no se consultan;
+    - no aparece su sección en Configuración, y sus avisos ya guardados no se muestran ni se cuentan en la campana;
+    - `/comunidad`, `/empresa/comunidad` y `/m/comunidad` responden «no encontrado», y sus acciones se niegan sin
+      tocar la base;
+    - en la app, el inicio de sesión lleva al perfil en lugar del muro.
+  - **Siguen igual con los dos apagados:**
+    - las experiencias, importar el CV con IA y aprobar empresas, que crean el perfil de comunidad cuando lo
+      necesitan;
+    - la moderación del admin de lo ya reportado;
+    - los cierres y bajas que tocan invitaciones o mensajes;
+    - quitar una publicación ya hecha.
+  - Abrir un chat desde una conexión pide los dos interruptores. Reportar un testimonio depende del de testimonios, y
+    reportar cualquier otra cosa, del de comunidad.
 - Resumen diario de postulaciones (`INTERRUPTOR_RESUMEN_POSTULACIONES`, KAN-43, DEC-053): no es una función extra,
   pero usa el mismo mecanismo y viene encendido. Apagado, la tarea diaria no manda el resumen a las empresas; su
   campana las sigue contando (PM, 2026-11-22).

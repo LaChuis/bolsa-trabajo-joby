@@ -240,6 +240,7 @@ avisa por correo y en la campana a todos los admins.
 ### RN-NOT-11 · Cada mensaje de chat no leído en el último minuto manda un correo
 Decisión: ❓ Abierta (P-GEN-05: el chat se define al completar el MVP; antes DEC-053) · Código: 🟠 Parcial (compartir un documento crea un mensaje sin correo, `src/actions/chat/documentos.ts:259`; el envío corre sin esperar el resultado, `src/actions/chat/mensajes.ts:203`, y no está verificado que termine en Vercel)
 Riesgo aceptado mientras exista: no tiene límite y, con ZeptoMail (DEC-066), cada correo se paga (HZ-70).
+Con el chat apagado, como viene desde el 2026-11-24 (RN-GEN-01), no sale ningún correo de chat.
 
 ## 3. Preguntas abiertas de este dominio
 

@@ -1040,6 +1040,11 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
   distinguir mayúsculas. Para congelar el reloj y las suscripciones hay que poner `INTERRUPTOR_RELOJ` e
   `INTERRUPTOR_SUSCRIPCIONES` en apagado en cada entorno (Vercel). Las variables están en el
   `README.md` y se leen en `src/lib/interruptores.ts` (KAN-30).
+- **Precisión (PM, 2026-11-24):** el chat y la comunidad, que estaban «como están, se definen después», se apagan con
+  su interruptor hasta que se definan, para no lanzar con sus defectos conocidos: un documento revocado sigue llegando
+  (HZ-74), cada mensaje manda un correo (HZ-70) y el tiempo real no funciona en Vercel (HZ-24). Sus interruptores
+  vienen **apagados**, como los testimonios (DEC-085), y se encienden con `true`. Las experiencias e insignias y las
+  recomendaciones siguen visibles. Detalle en RN-GEN-01.
 - **Reglas afectadas:** RN-GEN-01, RN-POS-13, RN-NOT-11. Relacionado: HZ-22 a HZ-26, HZ-59 a HZ-61, HZ-69, HZ-70,
   HZ-74 a HZ-83.
 
