@@ -1,10 +1,18 @@
 import { NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
-import { getSession } from '@/lib/session';
 import { estaEncendido, responderFuncionApagada } from '@/lib/interruptores';
+import { estudianteParaIa } from '@/lib/ia/estudianteIa';
+import { ErrorProveedorIa, limpiarRespuestaJson, llamarMiniMax, type MensajeIa } from '@/lib/ia/minimax';
+import {
+  consultarUsoIa, liberarUsoIa, mensajeLimiteIa, registrarTokensUsoIa, reservarUsoIa, textoUsoIa,
+} from '@/lib/ia/usoIa';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
+
+// RN-GEN-02 (KAN-48): analizar un CV gasta uno de los análisis del mes. Cuenta cada análisis que llegó a la IA y tuvo
+// respuesta (también «no es un CV»); no cuenta si MiniMax falla ni si el archivo no pasa las revisiones previas.
+const ACCION = 'CV_PDF_PARSE' as const;
+const IA_NO_DISPONIBLE = 'El servicio de IA no respondió. Inténtalo más tarde; este intento no cuenta.';
 
 const cvSchema = {
   type: "object",
@@ -65,86 +73,46 @@ const cvSchema = {
   required: ["resumen", "habilidades", "idiomas", "experiencias", "educacion"]
 };
 
-function cleanJsonResponse(text: string): string {
-  let cleaned = text.trim();
-  if (cleaned.includes("<think>")) {
-    const thinkEndIndex = cleaned.indexOf("</think>");
-    if (thinkEndIndex !== -1) {
-      cleaned = cleaned.substring(thinkEndIndex + 8).trim();
-    }
+function mensajesParaIa(instrucciones: string, esquema: unknown, documento: { texto: string } | { mimeType: string; base64: string }): MensajeIa[] {
+  const sistema: MensajeIa = {
+    role: 'system',
+    content: `Eres un asistente de IA experto que responde únicamente con JSON válido.\n\nEsquema requerido:\n${JSON.stringify(esquema, null, 2)}`,
+  };
+  if ('texto' in documento) {
+    return [sistema, { role: 'user', content: `${instrucciones}\n\nContenido del documento:\n${documento.texto}` }];
   }
-  if (cleaned.startsWith("```json")) {
-    cleaned = cleaned.substring(7);
-  } else if (cleaned.startsWith("```")) {
-    cleaned = cleaned.substring(3);
-  }
-  if (cleaned.endsWith("```")) {
-    cleaned = cleaned.substring(0, cleaned.length - 3);
-  }
-  cleaned = cleaned.trim();
-
-  if (!cleaned.startsWith("{") && !cleaned.startsWith("[")) {
-    const firstBrace = cleaned.indexOf("{");
-    const lastBrace = cleaned.lastIndexOf("}");
-    if (firstBrace !== -1 && lastBrace !== -1 && lastBrace > firstBrace) {
-      cleaned = cleaned.substring(firstBrace, lastBrace + 1);
-    } else {
-      const firstBracket = cleaned.indexOf("[");
-      const lastBracket = cleaned.lastIndexOf("]");
-      if (firstBracket !== -1 && lastBracket !== -1 && lastBracket > firstBracket) {
-        cleaned = cleaned.substring(firstBracket, lastBracket + 1);
-      }
-    }
-  }
-  return cleaned.trim();
+  return [sistema, {
+    role: 'user',
+    content: [
+      { type: 'text', text: instrucciones },
+      { type: 'image_url', image_url: { url: `data:${documento.mimeType};base64,${documento.base64}` } },
+    ],
+  }];
 }
 
-async function callMiniMax(messages: any[], temperature = 0.0, model = "MiniMax-M3", maxTokens = 8192) {
-  const apiKey = process.env.MINIMAX_API_KEY || process.env.GEMINI_API_KEY;
-  const res = await fetch("https://api.minimax.io/v1/chat/completions", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "Authorization": `Bearer ${apiKey}`
-    },
-    body: JSON.stringify({
-      model,
-      messages,
-      temperature,
-      max_tokens: maxTokens
-    })
-  });
-
-  if (!res.ok) {
-    const errorText = await res.text();
-    throw new Error(`MiniMax API error: ${res.status} - ${errorText}`);
-  }
-
-  const resJson = await res.json();
-  const textResponse = resJson.choices?.[0]?.message?.content;
-  if (!textResponse) {
-    throw new Error("No se obtuvo respuesta de la IA (MiniMax)");
-  }
-  return cleanJsonResponse(textResponse);
+/** Uso del mes para el importador: cuántos análisis quedan y cuándo se renuevan. */
+export async function GET() {
+  if (!estaEncendido('cvIa')) return responderFuncionApagada();
+  const estudiante = await estudianteParaIa();
+  if ('respuesta' in estudiante) return estudiante.respuesta;
+  const uso = await consultarUsoIa(estudiante.usuarioId, ACCION);
+  return NextResponse.json({ ...uso, mensaje: textoUsoIa(ACCION, uso) });
 }
 
 export async function POST(request: Request) {
   if (!estaEncendido('cvIa')) return responderFuncionApagada();
 
+  let reservaId: number | null = null;
   try {
-    // 1. Validar autenticación
-    const session = await getSession();
-    if (!session?.userId) {
-      return NextResponse.json({ error: 'No autorizado' }, { status: 401 });
-    }
-
-    const userId = Number(session.userId);
+    // 1. Solo estudiantes con su cuenta activa (HZ-77)
+    const estudiante = await estudianteParaIa();
+    if ('respuesta' in estudiante) return estudiante.respuesta;
 
     // 2. Recibir el archivo del FormData
     const formData = await request.formData();
-    const file = formData.get('file') as File;
-    
-    if (!file) {
+    const file = formData.get('file');
+
+    if (!(file instanceof File)) {
       return NextResponse.json({ error: 'Archivo no encontrado en la petición' }, { status: 400 });
     }
 
@@ -162,7 +130,7 @@ export async function POST(request: Request) {
     const base64Data = Buffer.from(arrayBuffer).toString('base64');
     const mimeType = file.type;
 
-    // 4. Extraer texto o preparar mensaje de contenido según el tipo
+    // 4. Extraer el texto del PDF antes de gastar un uso
     let documentText = "";
     const isPdf = mimeType === 'application/pdf';
 
@@ -189,17 +157,37 @@ export async function POST(request: Request) {
         const buffer = Buffer.from(arrayBuffer);
         const parser = new PDFParse({ data: buffer });
         const pdfData = await parser.getText();
-        documentText = pdfData.text || "";
+        // pdf-parse agrega «-- 1 of 2 --» por página: sin quitarlo, un PDF escaneado no parecería vacío
+        documentText = (pdfData.text || "").replace(/^\s*-- \d+ of \d+ --\s*$/gm, "");
         await parser.destroy();
       } catch (pdfErr) {
         console.error("Error al extraer texto del PDF:", pdfErr);
         return NextResponse.json({ error: 'No se pudo leer el archivo PDF. Asegúrate de que no esté protegido o dañado.' }, { status: 400 });
       }
+      if (!documentText.trim()) {
+        return NextResponse.json({
+          error: 'PDF_SIN_TEXTO',
+          message: 'No pudimos leer texto en tu PDF. Si es escaneado, súbelo como imagen.',
+        }, { status: 400 });
+      }
     }
 
-    const modelToUse = "MiniMax-M3";
+    // 5. Reservar uno de los análisis del mes (RN-GEN-02)
+    const reserva = await reservarUsoIa(estudiante.usuarioId, ACCION);
+    if (!reserva.ok) {
+      return NextResponse.json({
+        error: 'LIMITE_IA', message: mensajeLimiteIa(ACCION, reserva.renuevaEl), renuevaEl: reserva.renuevaEl,
+      }, { status: 429 });
+    }
+    reservaId = reserva.id;
+    const documento = isPdf ? { texto: documentText } : { mimeType, base64: base64Data };
+    const tokens = { tokensEntrada: 0, tokensSalida: 0 };
+    const sumarTokens = (r: { tokensEntrada: number; tokensSalida: number }) => {
+      tokens.tokensEntrada += r.tokensEntrada;
+      tokens.tokensSalida += r.tokensSalida;
+    };
 
-    // 4.5. Validación inicial del documento para evitar procesar archivos que no son CV
+    // 6. Validación inicial del documento para evitar procesar archivos que no son CV
     const validationSchema = {
       type: "object",
       properties: {
@@ -214,43 +202,22 @@ export async function POST(request: Request) {
     const valPrompt = `Analiza el documento adjunto y determina si corresponde a un Currículum Vitae (CV), Resumen Profesional, Hoja de Vida o perfil de trayectoria laboral de una persona.
     Responde únicamente con el esquema JSON indicado, indicando true en esCV si es un currículum, o false si es cualquier otro tipo de documento (tarea escolar, factura, receta, libro, imagen no relacionada, etc.).`;
 
-    let valMessages: any[] = [];
-    if (isPdf) {
-      valMessages = [
-        { role: "system", content: `Eres un asistente de IA experto que responde únicamente con JSON válido.\n\nEsquema requerido:\n${JSON.stringify(validationSchema, null, 2)}` },
-        { role: "user", content: `${valPrompt}\n\nContenido del documento:\n${documentText}` }
-      ];
-    } else {
-      valMessages = [
-        { role: "system", content: `Eres un asistente de IA experto que responde únicamente con JSON válido.\n\nEsquema requerido:\n${JSON.stringify(validationSchema, null, 2)}` },
-        { 
-          role: "user", 
-          content: [
-            { type: "text", text: valPrompt },
-            { type: "image_url", image_url: { url: `data:${mimeType};base64,${base64Data}` } }
-          ]
-        }
-      ];
+    const validacion = await llamarMiniMax({ mensajes: mensajesParaIa(valPrompt, validationSchema, documento), maxTokens: 100 });
+    sumarTokens(validacion);
+    let esCv: unknown = true;
+    try {
+      esCv = JSON.parse(limpiarRespuestaJson(validacion.texto))?.esCV;
+    } catch {
+      // Si la validación no se puede leer, se sigue con la extracción, como antes
+      console.warn("[cv-ia] La validación de «es un CV» no devolvió JSON.");
     }
-
-    const valText = await callMiniMax(valMessages, 0.0, modelToUse, 100);
-    if (valText) {
-      try {
-        let cleanVal = valText.trim();
-        if (cleanVal.startsWith("```json")) cleanVal = cleanVal.substring(7);
-        else if (cleanVal.startsWith("```")) cleanVal = cleanVal.substring(3);
-        if (cleanVal.endsWith("```")) cleanVal = cleanVal.substring(0, cleanVal.length - 3);
-        
-        const valResult = JSON.parse(cleanVal.trim());
-        if (valResult.esCV === false) {
-          return NextResponse.json({
-            error: 'INVALID_DOCUMENT',
-            message: 'El archivo subido no parece ser un currículum vitae válido. Por favor, sube un documento con tu trayectoria profesional.'
-          }, { status: 400 });
-        }
-      } catch (e) {
-        console.error("Error validando esCV con JSON:", e);
-      }
+    if (esCv === false) {
+      await registrarTokensUsoIa(reserva.id, tokens);
+      return NextResponse.json({
+        error: 'INVALID_DOCUMENT',
+        message: 'El archivo subido no parece ser un currículum vitae válido. Por favor, sube un documento con tu trayectoria profesional.',
+        usosRestantes: reserva.restantes,
+      }, { status: 400 });
     }
 
     const prompt = `Eres un experto procesador de datos. Tu tarea es extraer la información del currículum adjunto y estructurarla EXACTAMENTE según el esquema JSON proporcionado.
@@ -262,58 +229,38 @@ Ajusta las fechas al formato más limpio posible (Ej. 'Enero 2020 - Diciembre 20
 Ignora cualquier diseño visual, céntrate puramente en extraer el texto y mapearlo al esquema.
 IMPORTANTE: Se extremadamente breve y conciso en las descripciones para evitar exceder el límite de texto. Resume cualquier descripción muy larga a un máximo de 1 o 2 oraciones breves.`;
 
-    let extractMessages: any[] = [];
-    if (isPdf) {
-      extractMessages = [
-        { role: "system", content: `Eres un asistente de IA experto que responde únicamente con JSON válido.\n\nEsquema requerido:\n${JSON.stringify(cvSchema, null, 2)}` },
-        { role: "user", content: `${prompt}\n\nContenido del documento:\n${documentText}` }
-      ];
-    } else {
-      extractMessages = [
-        { role: "system", content: `Eres un asistente de IA experto que responde únicamente con JSON válido.\n\nEsquema requerido:\n${JSON.stringify(cvSchema, null, 2)}` },
-        { 
-          role: "user", 
-          content: [
-            { type: "text", text: prompt },
-            { type: "image_url", image_url: { url: `data:${mimeType};base64,${base64Data}` } }
-          ]
-        }
-      ];
-    }
+    // 7. Extraer los datos del CV
+    const extraccion = await llamarMiniMax({ mensajes: mensajesParaIa(prompt, cvSchema, documento), maxTokens: 4096 });
+    sumarTokens(extraccion);
+    await registrarTokensUsoIa(reserva.id, tokens);
 
-    // 5. Llamada Multimodal o de Texto a MiniMax
-    const textResponse = await callMiniMax(extractMessages, 0.0, modelToUse, 4096);
-    
     let cvData;
     try {
-        let cleanText = textResponse.trim();
-        if (cleanText.startsWith("```json")) {
-            cleanText = cleanText.substring(7);
-        } else if (cleanText.startsWith("```")) {
-            cleanText = cleanText.substring(3);
-        }
-        if (cleanText.endsWith("```")) {
-            cleanText = cleanText.substring(0, cleanText.length - 3);
-        }
-        cleanText = cleanText.trim();
-        cvData = JSON.parse(cleanText);
-    } catch (parseError) {
-        console.error("Error al parsear el JSON de la IA:", parseError);
-        console.log("Respuesta cruda de la IA:", textResponse);
-        return NextResponse.json({ 
-          error: 'PARSE_ERROR',
-          message: 'La IA devolvió un texto incompleto o con formato incorrecto. Por favor, intenta subirlo nuevamente.' 
-        }, { status: 422 });
+      cvData = JSON.parse(limpiarRespuestaJson(extraccion.texto));
+    } catch {
+      // HZ-77: la respuesta trae datos del CV; no se escribe en el registro
+      console.error("[cv-ia] La IA devolvió un JSON que no se pudo leer.");
+      return NextResponse.json({
+        error: 'PARSE_ERROR',
+        message: 'La IA devolvió un texto incompleto o con formato incorrecto. Por favor, intenta subirlo nuevamente.',
+        usosRestantes: reserva.restantes,
+      }, { status: 422 });
     }
 
     // Devolvemos los datos para vista previa del frontend sin guardarlos en la BD
-    return NextResponse.json({ success: true, data: cvData });
+    return NextResponse.json({ success: true, data: cvData, usosRestantes: reserva.restantes });
 
-  } catch (error: any) {
-    console.error("Error al procesar el CV con IA:", error);
-    return NextResponse.json({ 
+  } catch (error: unknown) {
+    if (error instanceof ErrorProveedorIa) {
+      // MiniMax falló: el intento no cuenta
+      if (reservaId !== null) await liberarUsoIa(reservaId).catch(() => {});
+      console.error("[cv-ia] MiniMax no respondió:", error.message);
+      return NextResponse.json({ error: 'IA_NO_DISPONIBLE', message: IA_NO_DISPONIBLE }, { status: 502 });
+    }
+    console.error("Error al procesar el CV con IA:", error instanceof Error ? error.message : error);
+    return NextResponse.json({
       error: 'ERROR_PROCESSING',
-      message: 'Ocurrió un error al analizar el documento con la IA. Asegúrate de que el formato sea legible.' 
+      message: 'Ocurrió un error al analizar el documento con la IA. Asegúrate de que el formato sea legible.'
     }, { status: 500 });
   }
 }

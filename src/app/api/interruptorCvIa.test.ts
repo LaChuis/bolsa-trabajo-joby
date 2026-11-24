@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { prismaMock, getSessionMock } = vi.hoisted(() => ({
     prismaMock: {
+        user: { findUnique: vi.fn() },
         estudiante: { findUnique: vi.fn() },
         subscription: { findUnique: vi.fn() },
         aIUsageLog: { count: vi.fn(), create: vi.fn() },
@@ -17,7 +18,6 @@ vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
 import { POST as postCvUpload } from "./cv-upload/route";
 import { POST as postCvAssistant } from "./cv-assistant/route";
-import { POST as postCvOptimize } from "./cv-optimize/route";
 import { POST as postImportarIa } from "./perfil/importar-ia/route";
 
 const fetchMock = vi.fn();
@@ -38,7 +38,6 @@ const rutas = [
         nombre: "/api/cv-assistant",
         llamar: () => postCvAssistant(crearPeticion("/api/cv-assistant", JSON.stringify({ messages: [{ role: "user", text: "hola" }] }))),
     },
-    { nombre: "/api/cv-optimize", llamar: () => postCvOptimize(crearPeticion("/api/cv-optimize", JSON.stringify({ bio: "x" }))) },
     {
         nombre: "/api/perfil/importar-ia",
         llamar: () => postImportarIa(crearPeticion("/api/perfil/importar-ia", JSON.stringify({ resumen: "x" }))),
@@ -46,6 +45,7 @@ const rutas = [
 ];
 
 function esperarSinBaseDeDatos() {
+    expect(prismaMock.user.findUnique).not.toHaveBeenCalled();
     expect(prismaMock.estudiante.findUnique).not.toHaveBeenCalled();
     expect(prismaMock.subscription.findUnique).not.toHaveBeenCalled();
     expect(prismaMock.aIUsageLog.count).not.toHaveBeenCalled();
@@ -92,16 +92,15 @@ describe("APIs del CV con IA con su interruptor", () => {
         esperarSinBaseDeDatos();
     });
 
-    it("RN-GEN-01 con las suscripciones apagadas importar-ia no consulta suscripciones ni límites", async () => {
+    it("HZ-77 importar-ia ya no consulta suscripciones ni gasta un uso de IA, y pide ser estudiante", async () => {
         vi.stubEnv("INTERRUPTOR_CV_IA", "true");
-        vi.stubEnv("INTERRUPTOR_SUSCRIPCIONES", "off");
-        prismaMock.estudiante.findUnique.mockResolvedValue(null);
+        prismaMock.user.findUnique.mockResolvedValue({ rol: "EMPRESA", estadoCuenta: "ACTIVA", estudiante: null });
 
         const respuesta = await postImportarIa(crearPeticion("/api/perfil/importar-ia", JSON.stringify({ resumen: "x" })));
 
-        expect(respuesta.status).toBe(404);
-        await expect(respuesta.json()).resolves.toEqual({ error: "Perfil de estudiante no encontrado" });
+        expect(respuesta.status).toBe(403);
         expect(prismaMock.subscription.findUnique).not.toHaveBeenCalled();
         expect(prismaMock.aIUsageLog.count).not.toHaveBeenCalled();
+        expect(prismaMock.aIUsageLog.create).not.toHaveBeenCalled();
     });
 });

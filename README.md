@@ -59,7 +59,8 @@ cp .env.example .env
 | `ZEPTOMAIL_API_URL` | Opcional. Dirección del API de ZeptoMail si no es `https://cpaas.zoho.com/v1.1/email` |
 | `RESEND_API_KEY` | Respaldo temporal mientras Zoho no deje verificar el dominio: si no hay `ZEPTOMAIL_TOKEN`, los correos salen por Resend (100 al día en su plan gratis). Con las dos claves gana ZeptoMail |
 | `CORREO_REMITENTE` | Opcional. Remitente verificado en ZeptoMail; por defecto `no-reply@jobychetumal.online` |
-| `MINIMAX_API_KEY` | CV con IA. Si está vacía, el código manda `GEMINI_API_KEY` en su lugar |
+| `MINIMAX_API_KEY` | CV con IA. Si está vacía, el código manda `GEMINI_API_KEY` en su lugar. Cada estudiante tiene 3 análisis de CV al mes y 4 mensajes al asistente al día (RN-GEN-02) |
+| `MINIMAX_API_URL` | Opcional. Dirección del API de MiniMax si no es `https://api.minimax.io/v1/chat/completions` (para probar con uno falso) |
 | `CRON_SECRET` | Token que exigen las rutas `/api/cron/*` |
 
 **Variables de los scripts de datos** (no las usa la app):
@@ -83,7 +84,7 @@ En Vercel, el cambio se aplica en el siguiente despliegue.
 |---|---|
 | `INTERRUPTOR_RELOJ` | Oculta "Reloj Inteligente" en Configuración; `/reloj` responde "no encontrado"; vincular y desvincular se niegan; `/api/smartwatch/code` y `/api/smartwatch/poll` responden 404 |
 | `INTERRUPTOR_SUSCRIPCIONES` | El límite gratis/premium de la IA (hoy comentado en `/api/perfil/importar-ia`) no puede correr |
-| `INTERRUPTOR_CV_IA` | Oculta "Importar datos desde mi CV con IA", "Importar datos desde CV" y "Asistente"; `/api/cv-upload`, `/api/cv-assistant`, `/api/cv-optimize` y `/api/perfil/importar-ia` responden 404. Subir un PDF y el Magic Resume siguen funcionando |
+| `INTERRUPTOR_CV_IA` | Oculta "Importar datos desde mi CV con IA", "Importar datos desde CV" y "Asistente"; `/api/cv-upload`, `/api/cv-assistant` y `/api/perfil/importar-ia` responden 404. Subir un PDF y el Magic Resume siguen funcionando |
 | `INTERRUPTOR_RESUMEN_POSTULACIONES` | La tarea diaria deja de mandar a cada empresa el correo con sus postulaciones nuevas (KAN-43). La campana de la empresa las sigue contando |
 | `INTERRUPTOR_TESTIMONIOS` | Apagado por defecto. Oculta la sección de testimonios del perfil público de la empresa y el botón "Evaluar Empresa" del estudiante; el servidor no acepta testimonios nuevos. La moderación del admin sigue funcionando |
 
