@@ -102,7 +102,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-83 | ⚪ Bajo | 2 | GEN | El catálogo de frases de testimonios podría estar vacío | DEC-058 (se define después) | — |
 | HZ-84 | 🟡 Medio | 0 | CTA | El login acepta cualquier valor de `tipo` y deja entrar a cualquier rol | — | KAN-52 ✅ |
 | HZ-85 | ⚪ Bajo | 0 | POS | El aviso de estadía solo lo exige el navegador | ✅ DEC-044, DEC-064 | KAN-51 ✅ |
-| HZ-86 | ⚪ Bajo | 0 | EMP | Una prueba de integración de la cola de correos falla siempre | — | — |
+| HZ-86 | ⚪ Bajo | 0 | EMP | Una prueba de integración de la cola de correos falla siempre | — | ✅ ya pasa (2026-11-24) |
 | HZ-87 | 🟡 Medio | 0 | NOT | Sin `RESEND_API_KEY`, `npm run build` falla y la tarea diaria no corre | — | KAN-29 ✅ |
 | HZ-88 | ⚪ Bajo | 0 | VAC | Al editar una vacante, el formulario no deja acortar la fecha límite y el servidor sí | ✅ PM 2026-11-09 | KAN-40 ✅ |
 | HZ-89 | 🟡 Medio | 0 | CTA | El aviso de baja dice "tienes hasta el X", pero la cuenta se borra en la madrugada del día X | DEC-081 | KAN-34 ✅ |
@@ -673,7 +673,9 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 - **Sospecha:** la suspensión también encola correos para los candidatos de la empresa, y la prueba es
   anterior a eso.
 - **Impacto:** ninguno en producción; la prueba no protege lo que dice.
-
+- **Resuelto (verificado el 2026-11-24):** la prueba, hoy «a standalone admin-produced company event is delivered
+  without a post; the worker adds no inbox mutation», pasa en una base nueva con todas las migraciones, junto con las
+  otras 141 de integración.
 
 ### HZ-87 · Sin `RESEND_API_KEY`, `npm run build` falla y la tarea diaria no corre
 - **Severidad:** 🟡 Medio · **Verificado** (2026-11-03)

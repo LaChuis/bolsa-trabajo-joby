@@ -137,10 +137,10 @@ Mensaje (provisional): «Solo las empresas verificadas pueden publicar | reactiv
 eliminar | cerrar vacantes.»
 
 ### RN-VAC-02 · Una vacante recibe postulaciones solo si está abierta, vigente y su empresa aprobada
-Decisión: 🟢 Aprobada (DEC-073) · Código: 🟠 Parcial (postular lo cumple, en la web y en la app, con pruebas desde KAN-40; fuera del catálogo se mostraban vacantes de empresas no aprobadas: las recomendaciones y el enlace ya usan la misma regla (KAN-45, KAN-27) y las vacantes se pausan en correcciones (KAN-37); lo que falta del perfil público es de KAN-39, HZ-30)
+Decisión: 🟢 Aprobada (DEC-073) · Código: ✅ Cumple (postular, en la web y en la app, desde KAN-40; recomendaciones y enlace con la misma regla, KAN-45 y KAN-27; vacantes pausadas en correcciones, KAN-37; el perfil público solo muestra empresas aprobadas, KAN-39)
 
 ### RN-VAC-03 · Las vacantes se ven sin cuenta, pero no se indexan en buscadores; postular exige sesión
-Decisión: 🟢 Aprobada (D-01, DEC-036, DEC-072) · Código: 🟠 Públicas y con sesión para postular; `/vacantes` y `/tv` llevan `noindex` (KAN-40); falta el perfil público de la empresa (KAN-39)
+Decisión: 🟢 Aprobada (D-01, DEC-036, DEC-072) · Código: ✅ Cumple (públicas y con sesión para postular; `/vacantes` y `/tv` llevan `noindex` desde KAN-40, y el perfil público de la empresa y `/p` desde KAN-39)
 - El catálogo `/vacantes` y el detalle de la vacante en el perfil público de la empresa se ven sin
   cuenta y llevan `noindex`. La cartelera `/tv` también (PM, 2026-11-09).
 - Todo el perfil público de la empresa y el perfil público del estudiante (`/p`) también llevan
