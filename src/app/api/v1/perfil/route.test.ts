@@ -20,9 +20,9 @@ const ESTUDIANTE = {
     reubicacion: "NO", tipos_contrato: [], perfil_completado_at: null, cvArchivoId: 55,
 };
 
-const pedir = (metodo: "GET" | "PATCH", cuerpo?: unknown) => new Request("http://localhost/api/v1/perfil", {
+const pedir = (metodo: "GET" | "PATCH", cuerpo?: unknown, crudo?: string) => new Request("http://localhost/api/v1/perfil", {
     method: metodo, headers: { authorization: "Bearer t", "content-type": "application/json" },
-    body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
+    body: crudo ?? (cuerpo === undefined ? undefined : JSON.stringify(cuerpo)),
 });
 
 beforeEach(() => {
@@ -43,9 +43,12 @@ describe("GET /api/v1/perfil (f502330, adaptado)", () => {
         expect(data).toMatchObject({
             id: 30, usuarioId: 3, correo: "ana@utchetumal.edu.mx", nombreCompleto: "Ana Pérez", matricula: "2300012345",
             periodo_academico_texto: "4° cuatrimestre", carrera: { id: 2, nombre: "Software" }, municipio: "Othón P. Blanco",
-            tieneCV: true,
+            tieneCV: true, tieneFoto: false, foto_perfil_url: null,
         });
         expect(data).not.toHaveProperty("cvArchivoId");
+
+        m.estudiante.mockResolvedValue({ ...ESTUDIANTE, cvArchivoId: null });
+        expect((await (await GET(pedir("GET"))).json()).data.tieneCV).toBe(false);
     });
 
     it("sin sesión responde 401 sin consultar la base", async () => {
@@ -58,6 +61,7 @@ describe("GET /api/v1/perfil (f502330, adaptado)", () => {
         ["una empresa", { rol: "EMPRESA", estadoCuenta: "ACTIVA", estudiante: null }],
         ["un estudiante con la cuenta desactivada (DEC-014)", { rol: "ESTUDIANTE", estadoCuenta: "DESACTIVADA", estudiante: { id: 30 } }],
         ["un estudiante con la baja solicitada", { rol: "ESTUDIANTE", estadoCuenta: "BAJA_SOLICITADA", estudiante: { id: 30 } }],
+        ["un estudiante que no ha verificado su correo", { rol: "ESTUDIANTE", estadoCuenta: "PENDIENTE", estudiante: { id: 30 } }],
     ])("%s recibe 403", async (_caso, cuenta) => {
         m.usuario.mockResolvedValue({ id: 3, correo: "x@y.test", ...cuenta });
         expect((await GET(pedir("GET"))).status).toBe(403);
@@ -66,22 +70,41 @@ describe("GET /api/v1/perfil (f502330, adaptado)", () => {
 });
 
 describe("PATCH /api/v1/perfil (f502330, adaptado)", () => {
-    it("actualiza solo lo que llega, con las habilidades como en la web, y revisa si el perfil quedó completo", async () => {
-        const respuesta = await PATCH(pedir("PATCH", { bio: "  Desarrolladora  ", habilidades: ["react", " TYPESCRIPT ", ""] }));
+    it("actualiza solo lo que llega, con las reglas de la web, y revisa si el perfil quedó completo", async () => {
+        const respuesta = await PATCH(pedir("PATCH", {
+            bio: "  Desarrolladora  ", habilidades: ["react", " REACT ", " typescript ", ""], idiomas: ["Inglés - B2", "Francés - Nativo"],
+            estado: "Quintana Roo", municipio: "Bacalar",
+        }));
         expect(respuesta.status).toBe(200);
         expect(m.actualizar).toHaveBeenCalledWith(expect.objectContaining({
-            where: { id: 30 }, data: { bio: "Desarrolladora", habilidades: ["React", "Typescript"] },
+            where: { id: 30 },
+            data: {
+                bio: "Desarrolladora", habilidades: ["React", "Typescript"], idiomas: ["Inglés - B2", "Francés - Nativo"],
+                estado: "Quintana Roo", municipio: "Bacalar",
+            },
         }));
         expect(m.completo).toHaveBeenCalledWith(30);
     });
 
     it.each([
-        ["una biografía de más de 1,000 caracteres", { bio: "x".repeat(1_001) }],
-        ["más de 50 habilidades", { habilidades: Array.from({ length: 51 }, (_, i) => `H${i}`) }],
-        ["un campo que no se puede cambiar desde la app", { matricula: "999" }],
-        ["un cuerpo que no es JSON", null],
-    ])("rechaza %s sin escribir", async (_caso, cuerpo) => {
-        expect((await PATCH(pedir("PATCH", cuerpo))).status).toBe(400);
+        ["una biografía de más de 500 caracteres", { bio: "x".repeat(501) }, "La biografía puede tener hasta 500 caracteres."],
+        ["las habilidades vacías (DEC-039)", { habilidades: ["  ", ""] }, "Ingresa al menos una habilidad."],
+        ["más de 50 habilidades", { habilidades: Array.from({ length: 51 }, (_, i) => `H${i}`) }, "Puedes guardar hasta 50 habilidades."],
+        ["un idioma fuera del catálogo", { idiomas: ["Klingon - B2"] }, "Idioma no válido: «Klingon - B2». Usa el formato «Inglés - B2»."],
+        ["un idioma repetido", { idiomas: ["Inglés - B2", "Inglés - C1"] }, "Ya agregaste Inglés."],
+        ["el estado sin el municipio", { estado: "Yucatán" }, "El estado y el municipio se cambian juntos."],
+        ["un municipio de otro estado", { estado: "Yucatán", municipio: "Bacalar" }, "El municipio no es de ese estado."],
+        ["un campo que no se puede cambiar desde la app", { matricula: "999" }, "Esto no se puede cambiar desde la app: matricula."],
+        ["un tipo equivocado", { habilidades: "React" }, "Las habilidades deben ser una lista de textos."],
+    ])("rechaza %s sin escribir, con un mensaje en español", async (_caso, cuerpo, error) => {
+        const respuesta = await PATCH(pedir("PATCH", cuerpo));
+        expect(respuesta.status).toBe(400);
+        expect(await respuesta.json()).toEqual({ error });
+        expect(m.actualizar).not.toHaveBeenCalled();
+    });
+
+    it("rechaza un cuerpo que no es JSON", async () => {
+        expect((await PATCH(pedir("PATCH", undefined, "{no es json"))).status).toBe(400);
         expect(m.actualizar).not.toHaveBeenCalled();
     });
 

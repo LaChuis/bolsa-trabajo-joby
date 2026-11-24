@@ -25,7 +25,11 @@ export function textoPeriodoAcademico(periodo: number | null, tipoPeriodo?: stri
     return `${periodo}° ${tipo}`;
 }
 
-export function datosAcademicos(estudiante: EstudianteAcademico) {
+/**
+ * `incluirFoto`: la foto se guarda como data URL y puede pesar megas; al entrar solo viaja `tieneFoto`, y la foto, en
+ * `GET /api/v1/perfil`.
+ */
+export function datosAcademicos(estudiante: EstudianteAcademico, { incluirFoto = false }: { incluirFoto?: boolean } = {}) {
     const nombreCompleto = [estudiante.nombre, estudiante.apellidoPaterno, estudiante.apellidoMaterno]
         .filter(Boolean).join(" ");
     return {
@@ -46,7 +50,8 @@ export function datosAcademicos(estudiante: EstudianteAcademico) {
                 tipo_periodo: estudiante.universidad.tipo_periodo,
             }
             : null,
-        foto_perfil_url: estudiante.foto_perfil_url,
+        tieneFoto: !!estudiante.foto_perfil_url,
+        ...(incluirFoto ? { foto_perfil_url: estudiante.foto_perfil_url } : {}),
         estatus_academico: estudiante.estatus_academico,
     };
 }

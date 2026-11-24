@@ -72,6 +72,14 @@ describe("POST /api/v1/auth/verify-otp (HZ-93, RN-CTA-04)", () => {
             estudiante: { matricula: "2300012345", nombreCompleto: "Ana Pérez", periodo_academico_texto: null, estatus_academico: "EGRESADO" },
         });
     });
+
+    it("f502330 con un código incorrecto no consulta la cuenta ni devuelve sus datos", async () => {
+        mocks.comprobarCodigo.mockResolvedValue({ ok: false, error: "Código incorrecto" });
+        const respuesta = await verificar(peticion({ tokenVerificacion: "t", otp: "000000" }));
+        expect(respuesta.status).toBe(400);
+        expect(await respuesta.json()).not.toHaveProperty("usuario");
+        expect(mocks.cuenta).not.toHaveBeenCalled();
+    });
 });
 
 describe("POST /api/v1/auth/verify-otp/reenviar (HZ-93)", () => {

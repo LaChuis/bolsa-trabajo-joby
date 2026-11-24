@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
-import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/session";
 import { cuentaUtilizable } from "@/lib/auth/estadoCuenta";
 import { SELECT_DATOS_ACADEMICOS, datosAcademicos } from "@/lib/estudiantes/datosAcademicos";
 import { marcarPerfilCompletoSiAplica } from "@/lib/syncPerfilEstudiante";
+import { getMunicipios, listaEstados } from "@/lib/ubicacionesMexico";
+import catalogoIdiomas from "@/lib/data/idiomas.json";
 
 export const dynamic = "force-dynamic";
 
@@ -50,7 +51,7 @@ export async function GET(request: Request): Promise<NextResponse> {
         return NextResponse.json({
             success: true,
             data: {
-                ...datosAcademicos(est),
+                ...datosAcademicos(est, { incluirFoto: true }),
                 usuarioId: sesion.usuarioId,
                 correo: sesion.correo,
                 estado: est.estado,
@@ -70,45 +71,100 @@ export async function GET(request: Request): Promise<NextResponse> {
     }
 }
 
-const texto = (max: number) => z.string().trim().max(max, `Máximo ${max} caracteres`);
-const lista = z.array(texto(100)).max(50, "Máximo 50 elementos").transform((l) => l.filter((e) => e.length > 0));
-const ActualizarPerfilSchema = z.object({
-    bio: texto(1000).optional(),
-    habilidades: lista.optional(),
-    idiomas: lista.optional(),
-    municipio: texto(100).optional(),
-    estado: texto(100).optional(),
-}).strict();
+// Las mismas reglas que el perfil en la web (pasos 1 y 2): biografía de hasta 500 caracteres, estado y municipio del
+// catálogo y juntos, al menos una habilidad y sin repetir, e idiomas con el formato «Inglés - B2» del catálogo.
+const CAMPOS = ["bio", "habilidades", "idiomas", "estado", "municipio"] as const;
+const MAX_BIO = 500;
+const MAX_HABILIDADES = 50;
+const NIVELES = catalogoIdiomas.niveles.map((nivel) => nivel.split(" - ")[0]);
+
+type Cambios = { bio?: string; habilidades?: string[]; idiomas?: string[]; estado?: string; municipio?: string };
+
+function esListaDeTexto(valor: unknown): valor is string[] {
+    return Array.isArray(valor) && valor.every((e) => typeof e === "string");
+}
 
 /** Igual que el paso 2 del perfil en la web: cada habilidad con mayúscula inicial. */
 function normalizarHabilidad(habilidad: string): string {
     return habilidad.charAt(0).toUpperCase() + habilidad.slice(1).toLowerCase();
 }
 
+/** Revisa el cuerpo y devuelve los cambios, o el primer problema dicho para el estudiante. */
+function validarCambiosPerfil(cuerpo: unknown): { ok: true; cambios: Cambios } | { ok: false; error: string } {
+    if (!cuerpo || typeof cuerpo !== "object" || Array.isArray(cuerpo)) return { ok: false, error: "Datos inválidos." };
+    const datos = cuerpo as Record<string, unknown>;
+    const ajenos = Object.keys(datos).filter((campo) => !(CAMPOS as readonly string[]).includes(campo));
+    if (ajenos.length) return { ok: false, error: `Esto no se puede cambiar desde la app: ${ajenos.join(", ")}.` };
+    const cambios: Cambios = {};
+
+    if (datos.bio !== undefined) {
+        if (typeof datos.bio !== "string") return { ok: false, error: "La biografía debe ser texto." };
+        const bio = datos.bio.trim();
+        if (bio.length > MAX_BIO) return { ok: false, error: `La biografía puede tener hasta ${MAX_BIO} caracteres.` };
+        cambios.bio = bio;
+    }
+
+    if (datos.habilidades !== undefined) {
+        if (!esListaDeTexto(datos.habilidades)) return { ok: false, error: "Las habilidades deben ser una lista de textos." };
+        const vistas = new Set<string>();
+        const habilidades: string[] = [];
+        for (const cruda of datos.habilidades) {
+            const habilidad = normalizarHabilidad(cruda.trim().slice(0, 100));
+            if (!habilidad || vistas.has(habilidad.toLowerCase())) continue;
+            vistas.add(habilidad.toLowerCase());
+            habilidades.push(habilidad);
+        }
+        // DEC-039: sin habilidades no se puede postular, así que la app no las deja vacías
+        if (habilidades.length === 0) return { ok: false, error: "Ingresa al menos una habilidad." };
+        if (habilidades.length > MAX_HABILIDADES) return { ok: false, error: `Puedes guardar hasta ${MAX_HABILIDADES} habilidades.` };
+        cambios.habilidades = habilidades;
+    }
+
+    if (datos.idiomas !== undefined) {
+        if (!esListaDeTexto(datos.idiomas)) return { ok: false, error: "Los idiomas deben ser una lista de textos." };
+        const idiomas: string[] = [];
+        const vistos = new Set<string>();
+        for (const crudo of datos.idiomas) {
+            const [idioma, nivel, ...resto] = crudo.trim().split(" - ");
+            if (resto.length || !catalogoIdiomas.lista.includes(idioma) || !NIVELES.includes(nivel)) {
+                return { ok: false, error: `Idioma no válido: «${crudo}». Usa el formato «Inglés - B2».` };
+            }
+            if (vistos.has(idioma)) return { ok: false, error: `Ya agregaste ${idioma}.` };
+            vistos.add(idioma);
+            idiomas.push(`${idioma} - ${nivel}`);
+        }
+        cambios.idiomas = idiomas;
+    }
+
+    if (datos.estado !== undefined || datos.municipio !== undefined) {
+        const { estado, municipio } = datos;
+        if (typeof estado !== "string" || typeof municipio !== "string") {
+            return { ok: false, error: "El estado y el municipio se cambian juntos." };
+        }
+        if (!listaEstados.includes(estado)) return { ok: false, error: "Estado no válido." };
+        if (!getMunicipios(estado).includes(municipio)) return { ok: false, error: "El municipio no es de ese estado." };
+        cambios.estado = estado;
+        cambios.municipio = municipio;
+    }
+
+    return { ok: true, cambios };
+}
+
 /**
- * PATCH /api/v1/perfil — actualiza la biografía, las habilidades, los idiomas y la ubicación. Después revisa si el
- * perfil quedó completo, como la web.
+ * PATCH /api/v1/perfil — actualiza la biografía, las habilidades, los idiomas y la ubicación, con las reglas de la web.
+ * Después revisa si el perfil quedó completo, como la web.
  */
 export async function PATCH(request: Request): Promise<NextResponse> {
     try {
         const sesion = await estudianteDeLaSesion(request);
         if ("respuesta" in sesion) return sesion.respuesta;
 
-        const parsed = ActualizarPerfilSchema.safeParse(await request.json().catch(() => null));
-        if (!parsed.success) {
-            return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Datos inválidos" }, { status: 400 });
-        }
-        const { bio, habilidades, idiomas, municipio, estado } = parsed.data;
+        const validacion = validarCambiosPerfil(await request.json().catch(() => null));
+        if (!validacion.ok) return NextResponse.json({ error: validacion.error }, { status: 400 });
 
         const actualizado = await prisma.estudiante.update({
             where: { id: sesion.estudianteId },
-            data: {
-                ...(bio !== undefined ? { bio } : {}),
-                ...(habilidades !== undefined ? { habilidades: habilidades.map(normalizarHabilidad) } : {}),
-                ...(idiomas !== undefined ? { idiomas } : {}),
-                ...(municipio !== undefined ? { municipio } : {}),
-                ...(estado !== undefined ? { estado } : {}),
-            },
+            data: validacion.cambios,
             select: { id: true, bio: true, habilidades: true, idiomas: true, municipio: true, estado: true },
         });
         await marcarPerfilCompletoSiAplica(sesion.estudianteId);

@@ -104,9 +104,21 @@ describe("POST /api/v1/auth/login · datos académicos (f502330)", () => {
             matricula: "2300012345", periodo_academico: 3, periodo_academico_texto: "3° cuatrimestre",
             carrera: { id: 2, nombre: "Software" },
             universidad: { id: 1, nombre: "Universidad Tecnológica de Chetumal", siglas: "UTCH", tipo_periodo: "CUATRIMESTRAL" },
-            foto_perfil_url: null, estatus_academico: "ACTIVO",
+            tieneFoto: false, estatus_academico: "ACTIVO",
         });
+        expect(cuerpo.usuario.estudiante).not.toHaveProperty("foto_perfil_url");
         expect(mocks.academico).toHaveBeenCalledWith(expect.objectContaining({ where: { id: 30 } }));
+    });
+
+    it.each([
+        ["pendiente de verificar", { estadoCuenta: "PENDIENTE" as const, verifiedAt: null }],
+        ["con la baja solicitada", { estadoCuenta: "BAJA_SOLICITADA" as const }],
+        ["desactivada", { estadoCuenta: "DESACTIVADA" as const }],
+    ])("una cuenta %s no recibe datos académicos", async (_caso, cambios) => {
+        mocks.credenciales.mockResolvedValue({ ok: true, usuario: usuario(cambios) });
+        mocks.firmarAcceso.mockResolvedValue("token-verificacion");
+        expect((await POST(peticion({ email: ANA, password: "Correcta1" }))).status).toBe(403);
+        expect(mocks.academico).not.toHaveBeenCalled();
     });
 
     it("una empresa entra sin datos académicos y sin consultar estudiantes", async () => {
