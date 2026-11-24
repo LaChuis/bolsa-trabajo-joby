@@ -40,20 +40,25 @@ describe("register (arranque del servidor)", () => {
         expect(registrarError).toHaveBeenCalledWith(expect.stringContaining("exactamente 32 caracteres"));
     });
 
-    it("HZ-87 en producción, sin ZEPTOMAIL_TOKEN, avisa que no saldrán correos pero no detiene el servidor", async () => {
+    it("HZ-87 en producción, sin ninguna clave de correo, avisa que no saldrán correos pero no detiene el servidor", async () => {
         vi.stubEnv("NODE_ENV", "production");
         vi.stubEnv("ZEPTOMAIL_TOKEN", "");
+        vi.stubEnv("RESEND_API_KEY", "");
         await register();
         expect(salir).not.toHaveBeenCalled();
         expect(registrarError).toHaveBeenCalledWith(expect.stringContaining("Falta ZEPTOMAIL_TOKEN"));
     });
 
-    it("HZ-87 con la clave, o fuera de producción, no avisa nada del correo", async () => {
+    it("HZ-87 con una clave (ZeptoMail o Resend de respaldo), o fuera de producción, no avisa nada del correo", async () => {
         vi.stubEnv("NODE_ENV", "production");
         vi.stubEnv("ZEPTOMAIL_TOKEN", "clave");
+        vi.stubEnv("RESEND_API_KEY", "");
+        await register();
+        vi.stubEnv("ZEPTOMAIL_TOKEN", "");
+        vi.stubEnv("RESEND_API_KEY", "re_clave");
         await register();
         vi.stubEnv("NODE_ENV", "development");
-        vi.stubEnv("ZEPTOMAIL_TOKEN", "");
+        vi.stubEnv("RESEND_API_KEY", "");
         await register();
         expect(registrarError).not.toHaveBeenCalled();
     });

@@ -1,9 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FALTA_CLAVE_CORREO, sendEmail } from "./mail";
+import { enviarConResend } from "@/lib/correo/resend";
 import { enviarConZeptoMail } from "@/lib/correo/zeptomail";
 
 vi.mock("@/lib/correo/zeptomail", () => ({ enviarConZeptoMail: vi.fn() }));
+vi.mock("@/lib/correo/resend", () => ({ enviarConResend: vi.fn() }));
 const enviar = vi.mocked(enviarConZeptoMail);
+const enviarResend = vi.mocked(enviarConResend);
 
 const TOKEN = "clave-secreta-de-prueba";
 const mail = {
@@ -16,7 +19,10 @@ const mail = {
 beforeEach(() => {
     enviar.mockReset();
     enviar.mockResolvedValue({ success: true, id: "req-1" });
+    enviarResend.mockReset();
+    enviarResend.mockResolvedValue({ success: true, id: "re-1" });
     vi.stubEnv("ZEPTOMAIL_TOKEN", TOKEN);
+    vi.stubEnv("RESEND_API_KEY", "");
     vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://joby.test");
     vi.spyOn(console, "error").mockImplementation(() => {});
     vi.spyOn(console, "warn").mockImplementation(() => {});
@@ -81,21 +87,51 @@ describe("sendEmail", () => {
         });
     });
 
-    it("HZ-87 sin ZEPTOMAIL_TOKEN, fuera de producción, muestra el correo en la terminal y no lo envía", async () => {
+    it("sin ZEPTOMAIL_TOKEN y con RESEND_API_KEY, manda el mismo correo por Resend (respaldo)", async () => {
+        vi.stubEnv("ZEPTOMAIL_TOKEN", "");
+        vi.stubEnv("RESEND_API_KEY", " re_clave ");
+
+        expect(await sendEmail({ ...mail, idempotencyKey: "clave" })).toEqual({ success: true, id: "re-1" });
+        expect(enviar).not.toHaveBeenCalled();
+        const [envio, clave] = enviarResend.mock.calls[0];
+        expect(clave).toBe("re_clave");
+        expect(envio).toMatchObject({ to: mail.to, subject: mail.subject, idempotencyKey: "clave" });
+        expect(envio.html).toContain(mail.title);
+    });
+
+    it("con las dos claves, ZeptoMail tiene prioridad", async () => {
+        vi.stubEnv("RESEND_API_KEY", "re_clave");
+        await sendEmail(mail);
+        expect(enviar).toHaveBeenCalledTimes(1);
+        expect(enviarResend).not.toHaveBeenCalled();
+    });
+
+    it("devuelve y registra el error de Resend", async () => {
+        vi.stubEnv("ZEPTOMAIL_TOKEN", "");
+        vi.stubEnv("RESEND_API_KEY", "re_clave");
+        enviarResend.mockResolvedValue({ success: false, error: "Resend respondió 429 (daily_quota_exceeded): …" });
+        expect(await sendEmail(mail)).toEqual({ success: false, error: "Resend respondió 429 (daily_quota_exceeded): …" });
+        expect(console.error).toHaveBeenCalledWith("[correo] No se pudo enviar:", "Resend respondió 429 (daily_quota_exceeded): …");
+    });
+
+    it("HZ-87 sin ninguna clave, fuera de producción, muestra el correo en la terminal y no lo envía", async () => {
         vi.stubEnv("ZEPTOMAIL_TOKEN", "");
         vi.stubEnv("NODE_ENV", "development");
 
         expect(await sendEmail({ ...mail, codigo: "111222" })).toEqual({ success: true, id: undefined });
         expect(enviar).not.toHaveBeenCalled();
+        expect(enviarResend).not.toHaveBeenCalled();
         expect(console.info).toHaveBeenCalledWith(expect.stringContaining("Código: 111222"));
     });
 
-    it("HZ-87 sin ZEPTOMAIL_TOKEN, en producción, falla con un error claro", async () => {
+    it("HZ-87 sin ninguna clave, en producción, falla con un error claro", async () => {
         vi.stubEnv("ZEPTOMAIL_TOKEN", "  ");
+        vi.stubEnv("RESEND_API_KEY", " ");
         vi.stubEnv("NODE_ENV", "production");
 
         expect(await sendEmail(mail)).toEqual({ success: false, error: FALTA_CLAVE_CORREO });
         expect(enviar).not.toHaveBeenCalled();
+        expect(enviarResend).not.toHaveBeenCalled();
         expect(console.error).toHaveBeenCalledWith(`[correo] ${FALTA_CLAVE_CORREO}`);
     });
 });

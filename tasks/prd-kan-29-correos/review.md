@@ -73,3 +73,25 @@ La revisión confirmó que:
   - con el envío de vuelta, el mismo correo se registró: el código llegó en la plantilla común, en su recuadro y con su
     nota, y la empresa verificó su cuenta con él;
   - después de la revisión, otro rechazo salió en 0.04 s con su clave antiduplicados.
+
+## Después de la revisión: Resend de respaldo (PM, 2026-11-23)
+
+Zoho no dejó agregar `jobychetumal.online` (`TM_3601 / DE_150`, bloqueo antispam que solo libera su soporte). El PM pidió
+que se pudiera seguir probando los correos mientras tanto:
+
+- **Cómo elige:** `proveedorDeCorreo()` usa ZeptoMail si hay `ZEPTOMAIL_TOKEN`, Resend si solo está `RESEND_API_KEY`, y
+  ninguno sin claves. Lo usan `sendEmail`, la cola y el aviso al arrancar.
+- **Resend:** `enviarConResend` llama a su API con `fetch`, sin volver a instalar el paquete `resend`. Tiene las mismas
+  protecciones que ZeptoMail:
+  - clave validada antes de enviar y tapada en los errores;
+  - espera máxima de 10 s;
+  - clave antiduplicados en `Idempotency-Key`.
+- **Lo demás no cambia:** plantilla escapada, botón solo a Joby, envío al momento y registro sin cuenta si el código no
+  sale.
+- **Verificación:**
+  - 2,965 pruebas unitarias y 138 de integración en verde;
+  - `tsc` sin errores;
+  - lint en 444;
+  - el build compila sin claves de correo;
+  - contra el API real de Resend, con una clave falsa, el error se lee bien: «Resend respondió 401 (validation_error):
+    API key is invalid». No salió ningún correo.

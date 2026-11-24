@@ -32,6 +32,11 @@ Fuente: ticket KAN-29 (ticket 4 de `docs/spec/tickets.md`).
    pudimos enviar el código a tu correo. Revisa que esté bien escrito e inténtalo de nuevo.» y se puede reintentar al
    momento.
 
+**Actualización (PM, 2026-11-23, después de la revisión):** Zoho no dejó agregar el dominio (`DE_150`, un bloqueo
+antispam que solo libera su soporte). Para no dejar Joby sin correos mientras tanto, Resend queda de respaldo: si no hay
+`ZEPTOMAIL_TOKEN` y sí `RESEND_API_KEY`, los correos salen por Resend, con la misma plantilla y el mismo envío al
+momento. Cuando ZeptoMail funcione basta poner su clave; después se quita el respaldo.
+
 El alta de la cuenta de ZeptoMail (hoy Zoho CPaaS) la hace el PM: cuenta, dominio, Agent, formulario de validación,
 tope de 1,000 al día y crédito. El código no depende de dónde se aloje Joby (P-GEN-06).
 
@@ -40,7 +45,8 @@ tope de 1,000 al día y crédito. El código no depende de dónde se aloje Joby 
 ### Un solo camino (RN-NOT-01)
 
 - Todo correo pasa por `sendEmail` y sale con la misma plantilla, también el código del registro de empresa.
-- Se borran las instancias de Resend de `registro.ts` y `registroEmpresa.ts` y el paquete `resend`.
+- Se borran las instancias de Resend de `registro.ts` y `registroEmpresa.ts` y el paquete `resend`. Resend solo queda
+  como respaldo temporal dentro de `sendEmail`, por su API (actualización del PM).
 
 ### Al momento (RN-NOT-01, DEC-052)
 

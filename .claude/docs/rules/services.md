@@ -102,7 +102,8 @@ AI calls go out via `fetch` (MiniMax) or `@google/genai` (Gemini) from a route h
 
 - File uploads go through `@/lib/uploadService` and land under `public/uploads/` (or the configured
   store). Image cropping via `@/lib/cropImage`.
-- Transactional email is `sendEmail()` from `@/lib/mail` (ZeptoMail API) — pass `{ to, subject, title,
+- Transactional email is `sendEmail()` from `@/lib/mail` (ZeptoMail API; Resend API as a temporary fallback when only
+  `RESEND_API_KEY` is set, `@/lib/correo/proveedor`) — pass `{ to, subject, title,
   message, buttonText?, buttonUrl?, codigo?, nota?, type? }`. Every text is HTML-escaped by the template, and the button
   only links to Joby (relative paths or `urlDeLaApp()` origins). Build absolute URLs with `urlDeLaApp()`, never hardcoded.
 - Emails queued in `OutboxEvento` inside a transaction go out right after the response: call

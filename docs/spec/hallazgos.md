@@ -684,8 +684,9 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
   Vercel, el despliegue fallaría y la tarea diaria no correría.
 - **Ticket:** KAN-29, que cambia `mail.ts` y el envío de `registroEmpresa.ts`: crear el cliente al enviar,
   no al cargar el módulo.
-- **Resuelto (2026-11-23, KAN-29):** Joby ya no usa Resend. `sendEmail` llama al API de ZeptoMail con `fetch` al
-  enviar, así que compila sin claves. Sin `ZEPTOMAIL_TOKEN`, en local el correo directo se muestra en la terminal; en
+- **Resuelto (2026-11-23, KAN-29):** `sendEmail` llama al API de ZeptoMail (o al de Resend, de respaldo mientras
+  ZeptoMail no esté listo, DEC-066) con `fetch` al enviar, sin el paquete `resend`, así que compila sin claves. Sin
+  ninguna clave de correo, en local el correo directo se muestra en la terminal; en
   producción el servidor avisa al arrancar y cada envío directo falla con un error claro. La cola no se procesa sin
   clave: sus correos esperan en PENDIENTE hasta que la haya.
 

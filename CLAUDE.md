@@ -18,7 +18,7 @@ OTP email verification, QR/smartwatch device linking, and public shareable profi
   `getSession()` / `createSession()` in `@/lib/session`. Not NextAuth/Supabase/Firebase.
 - **UI**: shadcn/ui (new-york) + Radix + Tailwind v4 + `cva` + `cn()` (`@/lib/utils`); icons
   `lucide-react`; toasts `sonner`; dark mode via `next-themes`.
-- **Validation**: `zod` (+ `react-hook-form`). **Email**: ZeptoMail by API (`sendEmail` in `@/lib/mail`; escaped template in `@/lib/correo`).
+- **Validation**: `zod` (+ `react-hook-form`). **Email**: ZeptoMail by API (`sendEmail` in `@/lib/mail`; escaped template in `@/lib/correo`); Resend by API is a temporary fallback when only `RESEND_API_KEY` is set (DEC-066).
 - **AI**: MiniMax / `@google/genai` from route handlers; usage logged to `prisma.aIUsageLog`.
 - **Language**: Spanish (UI copy + domain vocabulary + DB fields). Deploy: **Vercel**.
 - `@/` alias → `src/`. Commands: `npm run dev` (port 3000), `npm run build`, `npm run lint`.

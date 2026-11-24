@@ -44,6 +44,21 @@ Ver el [PRD](prd.md). Respuestas del PM del 2026-11-23. Sin cambios en la base.
 - **La clave antiduplicados de la cola** sale de `claveDeduplicacion` y del destinatario: si la empresa cambió su correo,
   el aviso al correo nuevo no cuenta como duplicado (revisión).
 
+## Respaldo de Resend (`src/lib/correo/resend.ts`, actualización del PM)
+
+Zoho no dejó agregar el dominio (`DE_150`), así que Resend queda de respaldo mientras tanto:
+
+- `proveedorDeCorreo()` (`src/lib/correo/proveedor.ts`): ZeptoMail si hay `ZEPTOMAIL_TOKEN`; si no, Resend si hay
+  `RESEND_API_KEY`; si no, ninguno. Lo usan `sendEmail`, la cola y el aviso al arrancar.
+- `enviarConResend`: `POST https://api.resend.com/emails` con `Authorization: Bearer`, sin el paquete `resend`.
+  - Cuerpo: `from` «Joby <remitente>», `to`, `subject`, `html` y `text`.
+  - La clave antiduplicados va en el encabezado `Idempotency-Key` (24 horas, hasta 256 caracteres).
+  - `409 invalid_idempotent_request` (la misma clave con otro contenido) se toma como enviado; cualquier otro error
+    devuelve el estado, el `name` y el `message` de Resend.
+  - Espera máxima de 10 segundos; la clave se valida antes de `fetch` y se tapa en los errores, como en ZeptoMail.
+- Cuando ZeptoMail funcione se pone su clave, que tiene prioridad, y después se borran `resend.ts`, `proveedor.ts` y
+  `RESEND_API_KEY`.
+
 ## `sendEmail` (`src/lib/mail.ts`)
 
 - Misma firma que hoy, más `codigo?`. Arma el correo con la plantilla y lo envía con ZeptoMail.
@@ -125,7 +140,8 @@ Ver el [PRD](prd.md). Respuestas del PM del 2026-11-23. Sin cambios en la base.
   - `npm uninstall resend`;
   - `.env.example` cambia `RESEND_API_KEY` por `ZEPTOMAIL_TOKEN`, `ZEPTOMAIL_API_URL` y `CORREO_REMITENTE`;
   - se actualizan el README, `CLAUDE.md` y las reglas que nombran Resend.
-- **Producción (ticket 28):** poner `ZEPTOMAIL_TOKEN` en Vercel y quitar `RESEND_API_KEY`.
+- **Producción (ticket 28):** poner `ZEPTOMAIL_TOKEN` en Vercel cuando Zoho deje verificar el dominio, y quitar
+  `RESEND_API_KEY` cuando ZeptoMail ya envíe.
 
 ## Textos (provisionales)
 
@@ -144,6 +160,9 @@ Ver el [PRD](prd.md). Respuestas del PM del 2026-11-23. Sin cambios en la base.
   - `enlaceDeJoby`: relativa, mismo origen, otro origen, `javascript:` y `mailto:`;
   - ZeptoMail: cuerpo y encabezados, prefijo de la clave, clave antiduplicados, éxito, errores de Zoho en sus tres
     formas, duplicado tomado como enviado, red caída y tiempo agotado;
+  - Resend (respaldo): cuerpo y encabezados, `Idempotency-Key`, éxito, errores con su nombre, la misma clave con otro
+    contenido tomada como enviada, red caída, tiempo agotado y la clave nunca en un error;
+  - `sendEmail` elige ZeptoMail si hay su clave, Resend si solo está `RESEND_API_KEY`, y ninguno sin claves;
   - `sendEmail` sin clave en local y en producción, sin que aparezca la clave en ningún mensaje;
   - `enviarCorreosAlMomento` dentro y fuera de una petición, `enviarCorreosEnCola` por lotes de correos nuevos y con
     presupuesto, el tope de vueltas y `enviarCorreosAlTerminar` (manda una vez al terminar, también si el trabajo falla);
