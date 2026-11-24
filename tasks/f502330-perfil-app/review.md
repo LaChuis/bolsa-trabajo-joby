@@ -46,3 +46,6 @@ corrigieron.
 - `npx vitest run`: 3,060 pruebas en verde. Las del cambio son 64: perfil, login, verificación y periodo.
 - `npx tsc --noEmit`: sin errores.
 - `eslint` en los archivos del cambio: limpio.
+- `npm run build`: compila.
+- `npm run test:integracion`: 142 en verde.
+- `npm run lint`: 431 problemas, como en `develop`.
