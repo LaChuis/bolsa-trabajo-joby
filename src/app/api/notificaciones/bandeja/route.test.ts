@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi, afterEach } from "vitest";
 
 vi.mock("@/lib/session", () => ({ getSession: vi.fn() }));
 vi.mock("@/lib/notificaciones/postulacionesNuevas", () => ({ contarPostulacionesSinAbrir: vi.fn() }));
@@ -15,6 +15,11 @@ import { getSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { USUARIO_NO_DISPONIBLE } from "@/lib/cuentas/visibilidad";
 import { contarPostulacionesSinAbrir } from "@/lib/notificaciones/postulacionesNuevas";
+
+// Los interruptores que apaga una prueba no deben quedar apagados para las siguientes
+afterEach(() => {
+    vi.unstubAllEnvs();
+});
 
 const fecha = new Date("2026-11-04T15:00:00Z");
 

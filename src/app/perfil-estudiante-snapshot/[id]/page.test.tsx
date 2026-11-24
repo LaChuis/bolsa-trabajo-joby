@@ -35,6 +35,11 @@ vi.mock("@/components/empresa/ExpedienteDecisionBar", () => ({ default: mocks.ba
 
 import PerfilSnapshotPage from "./page";
 
+// Los interruptores que apaga una prueba no deben quedar apagados para las siguientes
+afterEach(() => {
+    vi.unstubAllEnvs();
+});
+
 /** RN-POS-05: el expediente abre el CV por su dirección, con el id ofuscado de la postulación. */
 const URL_CV = "/api/cv/postulacion/hash-10";
 

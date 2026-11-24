@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi, afterEach } from "vitest";
 
 const mocks = vi.hoisted(() => ({
     sesion: vi.fn(), estudiante: vi.fn(), usuario: vi.fn(), perfilComunidad: vi.fn(),
@@ -18,6 +18,11 @@ vi.mock("@/components/notificaciones/NotificacionesListener", () => ({ default: 
 
 import type { ReactElement } from "react";
 import DashboardLayout from "./layout";
+
+// Los interruptores que apaga una prueba no deben quedar apagados para las siguientes
+afterEach(() => {
+    vi.unstubAllEnvs();
+});
 
 beforeEach(() => {
     vi.clearAllMocks();

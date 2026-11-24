@@ -85,7 +85,6 @@ const ACCIONES_COMUNIDAD: Record<string, Accion> = {
     obtenerSolicitudesSeguimientoRecibidasAction: solicitudesSeguimiento.obtenerSolicitudesSeguimientoRecibidasAction,
     obtenerEstadoRelacionCompletoAction: solicitudesSeguimiento.obtenerEstadoRelacionCompletoAction,
     publicarTarjetaLogroAction: publicacionTarjeta.publicarTarjetaLogroAction,
-    retirarTarjetaLogroAction: publicacionTarjeta.retirarTarjetaLogroAction,
 };
 
 /** Una respuesta de «apagado»: lleva el mensaje, o viene vacía/negativa sin datos. */
@@ -126,6 +125,13 @@ describe("acciones con su interruptor apagado (RN-GEN-01)", () => {
         vi.stubEnv("INTERRUPTOR_COMUNIDAD", "");
         expect(esRespuestaApagada(await accion({} as never))).toBe(true);
         esperarSinSesionNiBase();
+    });
+
+    it("retirar del muro una estadía ya compartida sigue disponible con la comunidad apagada", async () => {
+        vi.stubEnv("INTERRUPTOR_COMUNIDAD", "");
+        m.getUsuarioAutenticado.mockResolvedValue(null);
+        expect(await publicacionTarjeta.retirarTarjetaLogroAction({ experienciaId: 1 })).not.toEqual({ success: false, error: MENSAJE_FUNCION_APAGADA });
+        expect(m.getUsuarioAutenticado).toHaveBeenCalled();
     });
 
     it("abrir un chat desde una conexión pide los dos: con la comunidad apagada también se niega", async () => {

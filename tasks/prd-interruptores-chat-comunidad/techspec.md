@@ -55,7 +55,7 @@ Ver el [PRD](prd.md). Decisión del PM del 2026-11-24. Sin cambios en la base.
     seguidores ni las publicaciones, y no aparecen seguir, contadores, «Reportar» ni publicaciones.
 - **Campana:** `filtroAvisosVisibles()` (`src/lib/notificaciones/avisosVisibles.ts`) deja fuera los tipos de la
   comunidad, todos salvo `GENERAL`, con la comunidad apagada. Se aplica en la bandeja, el conteo de no leídas
-  (`version`), el historial, `leerNotificaciones` y `obtenerNotificacionesAction`.
+  (`version`), el historial, `leerNotificaciones`, `obtenerNotificacionesUsuarioAction` y «Marcar todas como leídas», que no toca los ocultos.
 
 ## Configuración y spec
 

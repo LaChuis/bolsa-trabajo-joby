@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import type { ReactElement } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi, afterEach } from "vitest";
 import { EstadoCuenta } from "@prisma/client";
 import { PERFIL_VISIBLE } from "@/lib/cuentas/visibilidad";
 import { enlacePerfilPublico } from "@/lib/perfilPublico/enlace";
@@ -35,6 +35,11 @@ vi.mock("@/components/comunidad/BotonSeguirEstudiante", () => ({ default: () => 
 vi.mock("@/components/comunidad/PublicacionCard", () => ({ default: (props: unknown) => { mocks.tarjeta(props); return null; } }));
 
 import PublicProfilePage, { metadata } from "./page";
+
+// Los interruptores que apaga una prueba no deben quedar apagados para las siguientes
+afterEach(() => {
+    vi.unstubAllEnvs();
+});
 
 const ESTUDIANTE_ID = 3;
 const USUARIO_ID = 7;

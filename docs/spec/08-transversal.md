@@ -103,9 +103,10 @@ Código: ✅ Cumple
     - sus acciones y `/api/chat/*` se niegan sin tocar la base, y no sale ningún correo de chat (RN-NOT-11);
     - el panel del estudiante ya no consulta conversaciones ni crea el perfil de comunidad al cargar (HZ-22).
   - **Comunidad apagada:**
-    - no aparecen «Comunidad» (web, empresa y app), «Presumir en Muro» ni «Retirar del Muro»;
+    - no aparecen «Comunidad» (web, empresa y app) ni «Presumir en Muro»; «Retirar del Muro» sigue para lo ya compartido;
     - en los perfiles públicos no aparecen seguir, seguidores, «Reportar» ni publicaciones, y no se consultan;
-    - no aparece su sección en Configuración, y sus avisos ya guardados no se muestran ni se cuentan en la campana;
+    - no aparece su sección en Configuración, y sus avisos ya guardados no se muestran ni se cuentan en la campana ni en
+      `/notificaciones`; «Marcar todas como leídas» no los toca;
     - `/comunidad`, `/empresa/comunidad` y `/m/comunidad` responden «no encontrado», y sus acciones se niegan sin
       tocar la base;
     - en la app, el inicio de sesión lleva al perfil en lugar del muro.
@@ -114,7 +115,8 @@ Código: ✅ Cumple
       necesitan;
     - la moderación del admin de lo ya reportado;
     - los cierres y bajas que tocan invitaciones o mensajes;
-    - quitar una publicación ya hecha.
+    - quitar una publicación ya hecha, también retirar del muro una estadía ya compartida (sigue visible en el perfil
+      público de la empresa).
   - Abrir un chat desde una conexión pide los dos interruptores. Reportar un testimonio depende del de testimonios, y
     reportar cualquier otra cosa, del de comunidad.
 - Resumen diario de postulaciones (`INTERRUPTOR_RESUMEN_POSTULACIONES`, KAN-43, DEC-053): no es una función extra,

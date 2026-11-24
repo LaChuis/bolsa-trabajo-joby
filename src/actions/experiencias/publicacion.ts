@@ -117,7 +117,8 @@ export async function publicarTarjetaLogroAction(input: {
  * Retira la tarjeta de logro del muro comunitario sin eliminar el registro del currículum personal.
  */
 export async function retirarTarjetaLogroAction(input: { experienciaId: number }) {
-    if (!estaEncendido("comunidad")) return { success: false, error: MENSAJE_FUNCION_APAGADA };
+    // Quitar lo ya publicado sigue disponible con la comunidad apagada (RN-GEN-01): la estadía compartida se ve en el
+    // perfil público de la empresa, y el estudiante debe poder retirarla
     const usuario = await getUsuarioAutenticado();
     if (!usuario || !usuario.estudiante) {
         return { success: false, error: "No autorizado." };

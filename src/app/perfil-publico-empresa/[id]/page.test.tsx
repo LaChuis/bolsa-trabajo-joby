@@ -61,6 +61,11 @@ vi.mock("@/components/empresa/SeccionTestimoniosEmpresa", () => ({ default: mock
 import EmpresaPublicPage, { generateMetadata } from "./page";
 import EmpresaNoDisponible, { AVISO_VISTA_PREVIA_ADMIN, AVISO_VISTA_PREVIA_EMPRESA } from "@/components/empresa/EmpresaNoDisponible";
 
+// Los interruptores que apaga una prueba no deben quedar apagados para las siguientes
+afterEach(() => {
+    vi.unstubAllEnvs();
+});
+
 const EMPRESA_ID = 4;
 const USUARIO_EMPRESA_ID = 9;
 const PERFIL_EMPRESA_ID = 21;

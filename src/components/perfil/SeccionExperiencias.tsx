@@ -546,7 +546,8 @@ export function SeccionExperiencias({
                                                 )}
                                             </div>
 
-                                            {estadia.compartidaEnMuro && comunidadDisponible && (
+                                            {/* Retirar lo ya compartido sigue aunque la comunidad esté apagada */}
+                                            {estadia.compartidaEnMuro && (
                                                 <JobyButton
                                                     variant="ghost"
                                                     size="xs"

@@ -56,7 +56,15 @@ describe("barras de navegación con los interruptores (RN-GEN-01)", () => {
     });
 
     it("sin la prop, las tres barras quedan con todo apagado", () => {
-        render(<MobileBottomNav />);
+        const { unmount } = render(<MobileBottomNav />);
         expect(screen.getAllByRole("link")).toHaveLength(2);
+        unmount();
+        const estudiante = render(<Sidebar />);
+        expect(screen.queryByText("Comunidad")).toBeNull();
+        expect(screen.queryByText("Mensajes")).toBeNull();
+        estudiante.unmount();
+        render(<SidebarEmpresa perfil={perfilEmpresa} />);
+        expect(screen.queryByText("Comunidad")).toBeNull();
+        expect(screen.queryByText("Mensajes")).toBeNull();
     });
 });

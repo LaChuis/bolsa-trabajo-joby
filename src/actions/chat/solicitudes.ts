@@ -508,5 +508,6 @@ export async function obtenerSolicitudesContactoAction() {
  * Invalida la caché de solicitudes de contacto. Llamar al crear/responder/cancelar invitaciones.
  */
 export async function invalidarCacheSolicitudes() {
+    if (!estaEncendido("chat")) return;
     revalidateTag("chat-solicitudes", "max");
 }

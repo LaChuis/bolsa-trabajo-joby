@@ -4,6 +4,7 @@ import { bloquearCuentaActor, bloquearAsignacion, contarOcupacionVigente, ejecut
 import { expirarReservaEnTransaccion } from "./expirarReservas";
 import { nombreEstudianteOBaja } from "@/lib/cuentas/visibilidad";
 import { enviarCorreosAlMomento } from "@/lib/notificaciones/envioAlMomento";
+import { estaEncendido } from "@/lib/interruptores";
 
 export interface ResponderOfertaInput {
     asignacionId: number;
@@ -115,7 +116,8 @@ async function responderOferta(input: ResponderOfertaInput, confirmar: boolean):
                 destinatarioEmail: empresa.usuario.correo, destinatarioNombre: empresa.nombre_comercial,
                 asunto: `${titulo} - ${post.vacante.titulo}`, titulo,
                 mensaje: `${estudianteNombre}: ${mensaje} Vacante: "${post.vacante.titulo}".`,
-                enlace: confirmar ? "/empresa/mensajes" : "/empresa/vacantes",
+                // Con el chat apagado (RN-GEN-01), «Mensajes» no existe
+                enlace: confirmar && estaEncendido("chat") ? "/empresa/mensajes" : "/empresa/vacantes",
                 enlaceTexto: "Ir al Panel de Empresa", tipoColor: confirmar ? "SUCCESS" : "INFO",
                 claveDeduplicacion: `${prefijo}:${asignacion.id}:${asignacionActualizada.version}`,
                 notBefore: ahora, estado: "PENDIENTE",

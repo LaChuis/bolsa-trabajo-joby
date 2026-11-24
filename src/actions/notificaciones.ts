@@ -58,6 +58,8 @@ export async function marcarTodasNotificacionesLeidasAction() {
             where: {
                 usuarioId: usuario.id,
                 leidaAt: null,
+                // Los avisos ocultos de la comunidad apagada vuelven como estaban al encenderla
+                ...filtroAvisosVisibles(),
             },
             data: { leidaAt: new Date() }
         });
