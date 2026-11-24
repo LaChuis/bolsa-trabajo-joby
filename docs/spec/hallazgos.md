@@ -1353,8 +1353,8 @@ cuando el PM lo pida (DEC-077).
     se manda a MiniMax (`cv-upload/route.ts:102`).
 - **Decisión:** DEC-060: interruptor para apagarlo; límite y correcciones al trabajarlo.
 - **Resuelto (2026-11-23, KAN-48), menos el aviso de privacidad:**
-  - **Costo:** el límite de RN-GEN-02 se reserva antes de llamar a la IA y guarda los tokens; las 2 llamadas de un
-    análisis cuentan como un uso.
+  - **Costo:** analizar un CV es una sola llamada, antes eran dos, y el texto del PDF tiene tope (40,000 caracteres).
+    El límite de RN-GEN-02 se reserva antes de llamar, cuenta en cuanto MiniMax responde y guarda los tokens.
   - **Rol:** solo estudiantes con su cuenta activa (`estudianteParaIa`).
   - **Datos:** importar ya no deja vacía ninguna sección que llegue sin datos, y el aviso dice todo lo que reemplaza.
     `importar-ia` valida los tamaños de lo que llega del navegador.

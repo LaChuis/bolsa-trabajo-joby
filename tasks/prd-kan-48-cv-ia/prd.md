@@ -31,10 +31,13 @@ Fuente: ticket KAN-48 (ticket 23 de `docs/spec/tickets.md`). Regla RN-GEN-02, de
 ### Límite de uso (RN-GEN-02)
 
 - **Analizar un CV:** 3 veces por mes calendario de Chetumal (se renueva el día 1).
-  - Cuenta cada análisis que llegó a la IA y recibió respuesta, también si la IA dice que el archivo no es un CV o si
-    su respuesta no se puede leer: esas llamadas ya costaron.
-  - No cuenta si MiniMax falla o no responde, ni si el archivo no pasa las revisiones previas (tipo, tamaño o un PDF que
-    no se puede leer).
+  - Analizar un CV es una sola llamada a la IA, que revisa si es un CV y extrae los datos (revisión).
+  - **Cuenta** en cuanto MiniMax responde, también si dice que el archivo no es un CV o si su respuesta llega vacía o no
+    se puede leer: ya se cobró (revisión).
+  - **No cuenta:**
+    - si MiniMax no responde (red, tiempo agotado o error);
+    - si el archivo no pasa las revisiones previas: tipo, tamaño, PDF ilegible, PDF sin texto o más de 40,000
+      caracteres. El tope de texto es de la revisión.
 - **Asistente:** 4 mensajes por día de Chetumal. No cuentan los mensajes que se contestan sin llamar a la IA (texto sin
   sentido) ni los que fallan en MiniMax.
 - Dos peticiones al mismo tiempo no pueden pasar el límite.
@@ -52,13 +55,20 @@ Fuente: ticket KAN-48 (ticket 23 de `docs/spec/tickets.md`). Regla RN-GEN-02, de
 ### Importar sin perder datos
 
 - **El aviso** dice exactamente qué se reemplaza: la biografía, las habilidades, los idiomas, la educación y las
-  experiencias que el estudiante declaró. También dice que no se tocan las experiencias acreditadas ni las ligadas a una
-  vacante.
+  experiencias que el estudiante declaró. También dice que no se tocan las experiencias acreditadas, las que una empresa
+  está revisando ni las ligadas a una vacante.
+- Las experiencias declaradas se borran con sus publicaciones del muro, como al eliminarlas a mano (revisión).
 - **Lo que se conserva:**
   - la biografía y las habilidades, si la IA no las trae (respuesta del PM);
   - **propuesta del implementador:** también los idiomas, la educación o las experiencias, si esa sección llega vacía.
     Así importar nunca deja en blanco algo que el estudiante ya tenía, y la vista previa lo dice.
 - **Validación:** los datos que se guardan se revisan con límites de tamaño, porque llegan del navegador.
+- **Los mismos límites en la vista previa** (revisión):
+  - lo que devuelve la IA se acomoda a ellos (el puesto mide hasta 140 caracteres, como su columna);
+  - una fecha que no se entiende queda vacía para que el estudiante la llene, en lugar de guardarse como «hoy»;
+  - un error dice qué revisar.
+- **Confirmar al descartar:** cerrar la vista previa o cargar otro archivo pide confirmarlo, porque el análisis ya contó
+  (revisión).
 
 ### Sin `cv-optimize`
 

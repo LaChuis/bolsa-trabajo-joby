@@ -10,10 +10,23 @@ Ver el [PRD](prd.md). Respuestas del PM del 2026-11-23. Sin cambios en la base: 
     configurable sirve para probar con un MiniMax falso.
   - La clave es `MINIMAX_API_KEY` o, si falta, `GEMINI_API_KEY`, como hoy (`.env.example`). Sin ninguna lanza
     `ErrorProveedorIa` sin llamar.
-  - Modelo `MiniMax-M3`. Espera máxima de 60 segundos.
+  - Modelo `MiniMax-M3`. Espera máxima de 50 segundos: las rutas declaran `maxDuration = 60`, que cabe en cualquier
+    plan de Vercel (revisión).
   - Los tokens salen de `usage.prompt_tokens` y `usage.completion_tokens`, o 0 si MiniMax no los manda.
   - Cualquier falla (red, tiempo agotado, estado no 2xx, respuesta sin texto) lanza `ErrorProveedorIa`. Su mensaje
     trae el estado y no el cuerpo, que podría repetir el CV.
+  - `respondio` es `true` si MiniMax contestó 2xx, aunque sea vacío o sin JSON: esa llamada ya se cobró y cuenta
+    (revisión).
+
+## Datos del CV (`src/lib/ia/datosCv.ts`, revisión)
+
+- Sin dependencias de servidor; lo usan `cv-upload`, el importador y `importar-ia`.
+- `LIMITES_IMPORTAR` reúne los límites. El puesto mide 140 caracteres, como `ExperienciaEstudiante.puestoFuncion`.
+- **`normalizarDatosCv`** acomoda cualquier respuesta (`null`, un arreglo, campos de más) a la forma esperada:
+  - recorta a los límites;
+  - quita repetidos y vacíos;
+  - pasa las fechas a AAAA-MM-DD. «2020» y «2020-03» se completan; lo demás queda vacío.
+- `cvSinDatos` dice si no quedó nada.
 - `limpiarRespuestaJson(texto)`: quita `<think>…</think>`, los bloques de código y lo que rodea al JSON (lo que hacían
   las rutas).
 
@@ -60,17 +73,20 @@ Ver el [PRD](prd.md). Respuestas del PM del 2026-11-23. Sin cambios en la base: 
   1. el interruptor;
   2. el rol;
   3. el archivo (tipo y 3 MB);
-  4. el texto del PDF. Si no trae texto (escaneado), responde 400 «No pudimos leer texto en tu PDF. Si es escaneado,
-     súbelo como imagen.» sin gastar un uso.
+  4. el texto del PDF. Se quitan las marcas «-- 1 of 2 --» de pdf-parse. Sin texto (escaneado), responde 400 «No
+     pudimos leer texto en tu PDF. Si es escaneado, súbelo como imagen.». Con más de 40,000 caracteres, responde 400
+     `CV_MUY_LARGO` (revisión). Ninguno de los dos gasta un uso.
 - **Después, la reserva:**
   - al límite, 429 `{ error: "LIMITE_IA", message, renuevaEl }`;
-  - si hay uso, las dos llamadas: la validación de «es un CV» y la extracción.
+  - si hay uso, **una sola llamada** que revisa si es un CV (`esCV` en el esquema) y extrae los datos. Antes eran dos,
+    con el documento completo en cada una (revisión).
 - **Resultados:**
-  - «no es un CV» responde 400 y cuenta;
-  - si la respuesta de la IA no se puede leer, responde 422 y cuenta;
-  - si MiniMax falla, se libera el uso y responde 502 «El servicio de IA no respondió. Inténtalo más tarde; este
-    intento no cuenta.»;
-  - en todos los casos que cuentan se guardan los tokens de las dos llamadas.
+  - si MiniMax no responde, se libera el uso y responde 502 «El servicio de IA no respondió. Inténtalo más tarde;
+    este intento no cuenta.»;
+  - en cuanto responde, el uso cuenta y se guardan sus tokens:
+    - «no es un CV» responde 400;
+    - una respuesta vacía, ilegible o sin datos responde 422;
+    - lo demás pasa por `normalizarDatosCv`.
 - **Respuesta exitosa:** `{ success, data, usosRestantes }`.
 - Ya no se escribe la respuesta cruda de la IA en el registro.
 
@@ -85,7 +101,8 @@ Ver el [PRD](prd.md). Respuestas del PM del 2026-11-23. Sin cambios en la base: 
   4. reserva y llama a la IA.
 - **Resultados:**
   - al límite, 429;
-  - si MiniMax falla, se libera el uso y responde 502;
+  - si MiniMax no responde, se libera el uso y responde 502;
+  - si responde vacío, cuenta y contesta «No pude generar una respuesta. Intenta preguntarlo de otra forma.» (revisión);
   - si la IA no devuelve JSON, su texto se usa como mensaje, como hoy, sin escribirlo en el registro.
 - **Respuesta exitosa:** `{ success, data, usosRestantes }`.
 - Ya no se devuelve `error.message` al navegador.
@@ -93,7 +110,9 @@ Ver el [PRD](prd.md). Respuestas del PM del 2026-11-23. Sin cambios en la base: 
 ### `perfil/importar-ia`
 
 - El interruptor y el rol. Ya no registra un uso en `AIUsageLog`: guardar no llama a la IA.
-- **Esquema con límites:**
+- **Esquema con límites** (`LIMITES_IMPORTAR`; el puesto, hasta 140 caracteres). Las fechas deben ser AAAA-MM-DD y el
+  error dice qué revisar, por ejemplo «Revisa las experiencias (2): falta el puesto.» (revisión). Antes de la revisión
+  eran estos:
   - el resumen, hasta 2,000 caracteres;
   - hasta 50 habilidades y 20 idiomas, de 100 caracteres cada uno;
   - hasta 30 experiencias:
@@ -104,8 +123,9 @@ Ver el [PRD](prd.md). Respuestas del PM del 2026-11-23. Sin cambios en la base: 
 - **Reemplaza por sección**, y una sección vacía conserva lo que había:
   - la biografía, si el resumen trae texto (respuesta del PM);
   - las habilidades e idiomas, si traen al menos uno (habilidades: respuesta del PM; idiomas: propuesta);
-  - las experiencias declaradas (`DECLARADA`, sin `postulacionId`), si llega al menos una (propuesta). Las acreditadas
-    y las ligadas a una vacante nunca se tocan, como hoy;
+  - las experiencias declaradas (`DECLARADA`, sin `postulacionId`), si llega al menos una (propuesta). Se borran con
+    sus publicaciones del muro (revisión). Las acreditadas, las que una empresa está revisando y las ligadas a una
+    vacante nunca se tocan, como hoy;
   - la educación, si llega al menos un estudio (propuesta).
 - La respuesta dice qué se conservó.
 
@@ -123,11 +143,18 @@ Se borra.
     conserva lo que ya tienes.»
   - **Vista previa:** repite el aviso. El botón dice «Reemplazar mi perfil con estos datos».
   - El resumen vacío ya no impide guardar: se conserva la biografía.
+  - **Límites** (revisión):
+    - los campos tienen el `maxLength` de `LIMITES_IMPORTAR`;
+    - agregar se detiene en el tope;
+    - lo que devuelve el servidor se vuelve a pasar por `normalizarDatosCv`.
+  - **Confirmar al descartar** (revisión): en la vista previa, la X y «Atrás (Cargar otro)» piden confirmarlo, porque el
+    análisis ya contó.
   - El 429 y el 502 muestran el mensaje del servidor.
 - **`MagicCVBuilder` y `AssistantDrawer`:**
   - **Al abrir el asistente:** pide el uso con `GET /api/cv-assistant` y lo muestra bajo la caja de texto.
   - **Después de cada respuesta:** actualiza el uso.
   - **Al límite:** el mensaje del servidor aparece como respuesta del asistente y la caja se desactiva.
+  - **No se reenvían a la IA** (revisión): el saludo, el mensaje del límite y los de error se marcan `soloLocal`.
 
 ## Spec y configuración
 
