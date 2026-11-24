@@ -1201,11 +1201,20 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
   ("Sending limits"); en el peor caso son unos US$7.50 al mes.
 - **Implementado (2026-11-23, KAN-29):** Joby envía con el API de ZeptoMail, que desde septiembre de 2026 se llama
   Zoho CPaaS (`https://cpaas.zoho.com/v1.1/email`, configurable con `ZEPTOMAIL_API_URL`). Se quitaron Resend y su
-  variable. Respuestas del PM:
+  variable; después se dejó Resend de respaldo (ver abajo). Respuestas del PM:
   - **Respuestas a los correos:** se pierden (`no-reply@` no tiene buzón); las dudas van al Centro de ayuda.
   - **Remitente:** «Joby» en todos los correos.
   - **Resend:** «no importa, nada de esto está en producción real»; se quitó como pedía el ticket. ZeptoMail deja
     enviar antes de validar la cuenta, con un tope diario, y eso alcanza para la presentación.
+- **Resend de respaldo (PM, 2026-11-23):** al dar de alta la cuenta, Zoho no dejó agregar `jobychetumal.online`
+  (`TM_3601 / DE_150`, «Antispam validation failed for your domain»). Es un bloqueo que solo libera su soporte, y se le
+  escribió ese mismo día. Para seguir probando los correos mientras tanto, el PM pidió no dejar Joby sin envío:
+  - `sendEmail` usa ZeptoMail si hay `ZEPTOMAIL_TOKEN`; si no, Resend si hay `RESEND_API_KEY`, por su API y sin el
+    paquete `resend`;
+  - el resto no cambia (plantilla, envío al momento, clave antiduplicados);
+  - cuando ZeptoMail funcione, basta poner su clave, que tiene prioridad; después se quitan `RESEND_API_KEY` y el
+    respaldo (`src/lib/correo/resend.ts` y `proveedor.ts`);
+  - con Resend sigue el tope de su plan gratis: 100 correos al día.
 - **Pasos del PM en ZeptoMail:**
   1. crear la cuenta;
   2. verificar `jobychetumal.online` con su TXT de DKIM y su CNAME de rebotes en el DNS de Hostinger;

@@ -26,7 +26,7 @@ Avisos dentro de la app, correos y tareas programadas (cron).
 |---|---|---|
 | Correo directo | `sendEmail` (`src/lib/mail.ts`), al momento, fuera de transacciones, por el API de ZeptoMail | ✅ Con `ZEPTOMAIL_TOKEN`. Sin ella compila y arranca: en local el correo se muestra en la terminal y en producción falla con un error claro (KAN-29, HZ-87) |
 | Aviso en la app | Tabla `Notificacion`, creada en la misma operación (`avisarEnCampana`) | ✅ El estudiante, la empresa y el admin lo ven en su campana (KAN-43) |
-| Correo por cola | Tabla `OutboxEvento` → `enviarCorreosAlMomento` después de responder (`after()`); la tarea diaria (`/api/cron/diaria`) reintenta | ✅ Al momento desde KAN-29 (RN-NOT-01). Cada correo se intenta una vez al momento; si falla, lo reintenta la tarea diaria, hasta 4 intentos (después queda en `ERROR`). Sin `ZEPTOMAIL_TOKEN` la cola no se procesa y los correos esperan |
+| Correo por cola | Tabla `OutboxEvento` → `enviarCorreosAlMomento` después de responder (`after()`); la tarea diaria (`/api/cron/diaria`) reintenta | ✅ Al momento desde KAN-29 (RN-NOT-01). Cada correo se intenta una vez al momento; si falla, lo reintenta la tarea diaria, hasta 4 intentos (después queda en `ERROR`). Sin clave de correo (`ZEPTOMAIL_TOKEN`, o `RESEND_API_KEY` de respaldo mientras ZeptoMail no esté listo, DEC-066) la cola no se procesa y los correos esperan |
 
 - Remitente único: `Joby <no-reply@jobychetumal.online>` (o `CORREO_REMITENTE`); las respuestas se pierden (PM,
   2026-11-23). Todos los correos, también el código del registro de empresa, usan la misma plantilla

@@ -12,3 +12,5 @@ Ver el [PRD](prd.md) y la [techspec](techspec.md).
 - [x] 6.0 Quitar `resend`; `.env.example`, README, `CLAUDE.md` y reglas
 - [x] 7.0 Pruebas unitarias y de integración; lint, `tsc` y build
 - [x] 8.0 Spec: reglas, decisiones, hallazgos y tickets
+- [x] 9.0 Resend de respaldo mientras Zoho no libere el dominio (PM, 2026-11-23): `proveedor.ts`, `resend.ts` por API,
+  pruebas y documentos
