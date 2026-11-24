@@ -156,7 +156,7 @@ Si son tres personas, la fila de vacante y postulación la toma quien termine pr
 | # | Ticket | Reglas y decisiones | Hallazgos | Notas | Jira |
 |---|---|---|---|---|---|
 | 23 | [CV con IA] Corregir el CV con IA para poder encenderlo | RN-GEN-02 (límite de uso) · DEC-060 | HZ-77 | ✅ En `develop` (MR !49, 2026-11-23): límite de 3 análisis de CV al mes y 4 mensajes al asistente al día, atómico y con tokens guardados; solo estudiantes; importar reemplaza con un aviso claro sin dejar secciones vacías; sin `cv-optimize`. El aviso de privacidad queda pendiente: en producción va apagado (`INTERRUPTOR_CV_IA=apagado`, en el 28) | KAN-48 |
-| 24 | [App móvil] La app solo para estudiantes y lista para compilar | DEC-058, DEC-064 | HZ-25, HZ-92 | Va después del 27, porque toca el mismo login | KAN-49 |
+| 24 | [App móvil] La app solo para estudiantes y lista para compilar | DEC-058, DEC-064 | HZ-25, HZ-92 | Va después del 27, porque toca el mismo login. El commit `f502330` que estaba solo en `main` (`GET`/`PATCH /api/v1/perfil` y los datos académicos al entrar) ya está en `develop`, adaptado al esquema actual (PM, 2026-11-24) | KAN-49 |
 
 ## Tickets redactados completos
 

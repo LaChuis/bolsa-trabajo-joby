@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ registroDelAcceso: vi.fn(), comprobarCodigo: vi.fn(), reenviarCodigo: vi.fn(), firmar: vi.fn() }));
+const mocks = vi.hoisted(() => ({ registroDelAcceso: vi.fn(), comprobarCodigo: vi.fn(), reenviarCodigo: vi.fn(), firmar: vi.fn(), cuenta: vi.fn() }));
 
 vi.mock("@/lib/session", () => ({ signSessionToken: mocks.firmar }));
 vi.mock("@/lib/registro/accesoPendiente", () => ({ registroDelAcceso: mocks.registroDelAcceso }));
 vi.mock("@/lib/registro/codigoVerificacion", () => ({ comprobarCodigo: mocks.comprobarCodigo, reenviarCodigo: mocks.reenviarCodigo }));
+vi.mock("@/lib/prisma", () => ({ prisma: { user: { findUnique: mocks.cuenta } } }));
 
 import { POST as verificar } from "./route";
 import { POST as reenviar } from "./reenviar/route";
@@ -21,6 +22,14 @@ beforeEach(() => {
     vi.resetAllMocks();
     mocks.registroDelAcceso.mockResolvedValue(pendiente);
     mocks.firmar.mockResolvedValue("token-de-sesion");
+    mocks.cuenta.mockResolvedValue({
+        correo: "ana@utchetumal.edu.mx", empresa: null,
+        estudiante: {
+            id: 30, nombre: "Ana", apellidoPaterno: "Pérez", apellidoMaterno: null, matricula: "2300012345", periodo_academico: null,
+            foto_perfil_url: null, estatus_academico: "EGRESADO", carrera: { id: 2, nombre: "Software" },
+            universidad: { id: 1, nombre: "UT Chetumal", siglas: "UTCH", tipo_periodo: "SEMESTRAL" },
+        },
+    });
     vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
@@ -53,6 +62,15 @@ describe("POST /api/v1/auth/verify-otp (HZ-93, RN-CTA-04)", () => {
         expect(respuesta.status).toBe(200);
         expect(await respuesta.json()).toMatchObject({ success: true, token: "token-de-sesion", rol: "ESTUDIANTE" });
         expect(mocks.comprobarCodigo).toHaveBeenCalledWith(pendiente, "123456");
+    });
+
+    it("f502330 la respuesta trae al usuario y sus datos académicos, como el inicio de sesión", async () => {
+        mocks.comprobarCodigo.mockResolvedValue({ ok: true });
+        const cuerpo = await (await verificar(peticion({ tokenVerificacion: "t", otp: "123456" }))).json();
+        expect(cuerpo.usuario).toMatchObject({
+            id: 3, correo: "ana@utchetumal.edu.mx", nombre: "Ana Pérez",
+            estudiante: { matricula: "2300012345", nombreCompleto: "Ana Pérez", periodo_academico_texto: null, estatus_academico: "EGRESADO" },
+        });
     });
 });
 
