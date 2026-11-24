@@ -79,7 +79,6 @@ The real route handlers to smoke-test (only the ones your module touches):
 |----------|---------|
 | `GET /api/vacantes` | Vacancy listing |
 | `POST /api/cv-assistant` | AI CV building |
-| `POST /api/cv-optimize` | AI text optimization |
 | `POST /api/cv-upload` | CV PDF upload + parse |
 | `POST /api/perfil/importar-ia` | AI profile import |
 | `GET /api/qr` | QR code generation |

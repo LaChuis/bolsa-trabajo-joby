@@ -90,13 +90,15 @@ export async function POST(request: Request) {
 ```
 
 ### AI endpoints
-AI calls go out via `fetch` (MiniMax) or `@google/genai` (Gemini) from a route handler — keys from
-`process.env` (`MINIMAX_API_KEY`, `GEMINI_API_KEY`). Two non-negotiables, already in place in
-`api/cv-assistant`:
+AI calls go out from a route handler through `llamarMiniMax` (`@/lib/ia/minimax`: timeout, token counts, and it never
+logs the AI response or an error body, which can echo the CV) — keys from `process.env` (`MINIMAX_API_KEY`,
+`GEMINI_API_KEY`). Only active students may call them (`estudianteParaIa`, `@/lib/ia/estudianteIa`), and every call
+reserves a use first (`reservarUsoIa`, `@/lib/ia/usoIa`: 3 CV analyses a month, 4 assistant messages a day, RN-GEN-02),
+releasing it if MiniMax fails. Two more non-negotiables, already in place in `api/cv-assistant`:
 - **Guardrails / jailbreak prevention** in the system prompt, and **user data wrapped in delimiters**
   (`<PERFIL_ESTUDIANTE>…</PERFIL_ESTUDIANTE>`) with an explicit instruction to treat it as data, not
   instructions.
-- **Log usage** to `prisma.aIUsageLog` (`{ usuarioId, action, modelUsed }`) and cap tokens.
+- **Cap tokens** and the size of what is sent (each message and the profile section).
 
 ## Uploads & email
 

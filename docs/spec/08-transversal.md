@@ -58,7 +58,7 @@ interruptor (§3).
 | Función | Qué es | Defectos |
 |---|---|---|
 | **Reloj** | Vincular un reloj con un código de 6 dígitos (Configuración > "Reloj Inteligente", `/reloj`, `/api/smartwatch/*`). Se congela con `INTERRUPTOR_RELOJ` apagado. ~430 líneas, modelo `DeviceLinkCode` | No funciona y sus APIs públicas permiten probar códigos (HZ-78) |
-| **Suscripciones** | Plan gratis o premium para limitar la IA. `INTERRUPTOR_SUSCRIPCIONES` | Solo existe el modelo `Subscription` y el límite comentado en `importar-ia`, que solo puede correr con el interruptor encendido |
+| **Suscripciones** | Plan gratis o premium para limitar la IA. `INTERRUPTOR_SUSCRIPCIONES` | Solo existe el modelo `Subscription`. Desde KAN-48 el límite de la IA es el de RN-GEN-02, sin planes, así que el interruptor hoy no controla nada |
 | **Testimonios** | Reseña con estrellas y frases de catálogo en el perfil público de la empresa. `INTERRUPTOR_TESTIMONIOS`, que viene apagado (DEC-085, KAN-39). ~950 líneas | Depende de una experiencia acreditada; HZ-83 |
 
 ### 2.3 Se quedan como están; se definen después
@@ -86,8 +86,8 @@ Código: ✅ Cumple
 - Reloj (`INTERRUPTOR_RELOJ`): sin la sección "Reloj Inteligente" de Configuración, `/reloj` responde
   "no encontrado", `vincularRelojAction` y `desvincularRelojAction` se niegan, y `/api/smartwatch/code`
   y `/api/smartwatch/poll` responden 404 sin crear ni consultar códigos.
-- Suscripciones (`INTERRUPTOR_SUSCRIPCIONES`): no tienen pantallas ni APIs; el límite gratis o premium,
-  comentado en `importar-ia`, solo puede volver a correr con el interruptor encendido.
+- Suscripciones (`INTERRUPTOR_SUSCRIPCIONES`): no tienen pantallas ni APIs. KAN-48 quitó el límite gratis o premium
+  que estaba comentado en `importar-ia` (el límite de la IA es el de RN-GEN-02), así que hoy no controla nada.
 - Testimonios (`INTERRUPTOR_TESTIMONIOS`, DEC-085): **viene apagado** aunque la variable no exista o esté vacía; se
   enciende con cualquier valor que no sea de apagado (por ejemplo, `true`). Apagado, el perfil público de la empresa
   no consulta ni muestra testimonios, el estudiante no ve «Evaluar Empresa», sus acciones responden «Esta función no
@@ -98,17 +98,37 @@ Código: ✅ Cumple
   campana las sigue contando (PM, 2026-11-22).
 Evidencia: `src/lib/interruptores.ts`, `src/app/(dashboard)/configuracion/page.tsx`,
 `src/app/(dashboard)/reloj/page.tsx`, `src/actions/smartwatch.ts`, `src/app/api/smartwatch/*`,
-`src/app/api/perfil/importar-ia/route.ts`; testimonios: `src/actions/empresas/testimonios.ts`,
+testimonios: `src/actions/empresas/testimonios.ts`,
 `src/actions/comunidad/moderacion.ts` (no se reportan), `src/app/perfil-publico-empresa/[id]/page.tsx` y
 `src/app/(dashboard)/perfil/page.tsx`
 
 ### RN-GEN-02 · El CV con IA se puede apagar con un interruptor
-Decisión: 🟢 Aprobada (DEC-060; encendido por defecto, 2026-11-03) · límite de uso: se decide al
-encenderlo · Código: ✅ Cumple
+Decisión: 🟢 Aprobada (DEC-060; encendido por defecto, 2026-11-03; límite de uso, PM 2026-11-23) · Código: ✅ Cumple
+(KAN-48)
 Con `INTERRUPTOR_CV_IA` apagado, "Importar datos desde mi CV con IA", "Importar datos desde CV" y
 "Asistente" no aparecen (en Mi Perfil y en el paso 3 del perfil), y `/api/cv-upload`,
-`/api/cv-assistant`, `/api/cv-optimize` ("optimizar", sin botón) y `/api/perfil/importar-ia` responden
-404 sin llamar a MiniMax ni tocar la base de datos. Subir un PDF y el generador de CV ("Generar Magic
+`/api/cv-assistant` y `/api/perfil/importar-ia` responden 404 sin llamar a MiniMax ni tocar la base de datos.
+"Optimizar" (`/api/cv-optimize`), que no tenía botón, se quitó (KAN-48).
+
+**Límite de uso (KAN-48, PM 2026-11-23, provisional: «después evaluaremos»):** cada estudiante puede analizar 3 CV
+por mes calendario y mandar 4 mensajes al asistente por día, en la zona de Chetumal.
+- **Cuenta en cuanto MiniMax responde:** también «no es un CV», una respuesta vacía o una que no se puede leer, porque
+  ya se cobró. Analizar un CV es una sola llamada.
+- **No cuenta:**
+  - si MiniMax no responde (red, tiempo agotado o error);
+  - si el archivo no pasa las revisiones previas: tipo, tamaño, PDF ilegible, PDF sin texto, o más de 40,000
+    caracteres, unas 15 páginas;
+  - si el asistente contesta sin IA un texto sin sentido.
+- **Al llegar al tope:** Joby no llama a la IA y el estudiante ve cuándo se renueva.
+- **Antes de usarlo:** el importador y el asistente muestran cuántos quedan.
+- **Atómico:** dos peticiones a la vez no pasan el límite.
+- **Solo estudiantes:** las tres APIs responden 403 a quien no sea un estudiante con su cuenta activa.
+
+**Importar** reemplaza la biografía, las habilidades, los idiomas, la educación y las experiencias declaradas, con un
+aviso que lo dice todo. Una sección que llega vacía conserva lo que había, así el estudiante nunca se queda sin
+biografía ni habilidades (DEC-039). Las experiencias acreditadas, las que una empresa está revisando y las ligadas a una
+vacante no se tocan. Las declaradas se borran con sus publicaciones del muro, como al eliminarlas a mano. La vista previa
+tiene los mismos límites que el guardado y lo que devuelve la IA se acomoda a ellos. Subir un PDF y el generador de CV ("Generar Magic
 Resume con mis datos") siguen funcionando.
 Si la variable no existe, queda encendido, como hoy; se apaga con los mismos valores que RN-GEN-01
 (DEC-060, 2026-11-03).
@@ -116,7 +136,7 @@ Estado al lanzar: encendido si se termina de corregir a tiempo (es de lo último
 (DEC-060, 2026-10-28).
 Evidencia: `src/lib/interruptores.ts`, `src/app/perfil/components/GestionCV.tsx`,
 `src/app/perfil/components/magic-cv/MagicCVHeader.tsx`, `src/app/perfil/components/MagicCVBuilder.tsx`,
-`src/app/api/{cv-upload,cv-assistant,cv-optimize,perfil/importar-ia}/route.ts`
+`src/app/api/{cv-upload,cv-assistant,perfil/importar-ia}/route.ts`, `src/lib/ia/{minimax,usoIa,estudianteIa}.ts`
 
 ### RN-GEN-03 · El perfil público nunca muestra la matrícula; el CV solo si el estudiante lo elige
 Decisión: 🟢 Aprobada (DEC-059, DEC-069, DEC-072) · Código: ✅ Cumple (KAN-39)
