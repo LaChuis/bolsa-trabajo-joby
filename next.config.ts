@@ -18,7 +18,8 @@ const nextConfig: NextConfig = {
   },
   experimental: {
     serverActions: {
-      bodySizeLimit: "6mb",
+      // HZ-113: Vercel corta en 4.5 MB por petición; los archivos llegan hasta 4 MB (`src/lib/limitesSubida.ts`)
+      bodySizeLimit: "4.5mb",
     },
   },
 };

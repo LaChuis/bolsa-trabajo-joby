@@ -21,6 +21,7 @@ import { z } from "zod";
 import { AVISO_CUENTA_NO_DISPONIBLE } from "@/lib/cuentas/visibilidad";
 import { motivoSinPermiso, permisosEmpresa } from "@/lib/empresas/permisosEmpresa";
 import { enviarCorreosAlMomento } from "@/lib/notificaciones/envioAlMomento";
+import { MAX_BYTES_ARCHIVO, ARCHIVO_MUY_GRANDE } from "@/lib/limitesSubida";
 
 const CINCO_MINUTOS_MS = 5 * 60 * 1000;
 const identificadorSchema = z.number().int().positive();
@@ -124,9 +125,9 @@ export async function postularVacanteAction(formData: FormData) {
             }
 
             // Validaciones de seguridad para el archivo
-            const MAX_SIZE = 5 * 1024 * 1024; // 5 MB
-            if (nuevoCV.size > MAX_SIZE) {
-                return { error: "El archivo excede el tamaño máximo permitido de 5 MB." };
+            // HZ-113: 4 MB, por el tope de 4.5 MB de Vercel por petición
+            if (nuevoCV.size > MAX_BYTES_ARCHIVO) {
+                return { error: ARCHIVO_MUY_GRANDE };
             }
 
             const buffer = Buffer.from(await nuevoCV.arrayBuffer());

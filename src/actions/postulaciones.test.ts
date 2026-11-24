@@ -719,6 +719,16 @@ describe("mutaciones de estudiante", () => {
             return datos;
         }
 
+        it("HZ-113 un CV de más de 4 MB se rechaza con un mensaje claro, sin escribir nada", async () => {
+            nueva();
+            const datos = formulario();
+            datos.set("opcionCV", "nuevo");
+            datos.set("nuevo_cv", new File([new Uint8Array(4 * 1024 * 1024 + 1)], "cv.pdf", { type: "application/pdf" }));
+            expect(await postularVacanteAction(datos)).toEqual({ error: "El archivo no debe pesar más de 4 MB." });
+            expect(mocks.tx.postulacion.create).not.toHaveBeenCalled();
+            expect(mocks.tx.archivoCV.upsert).not.toHaveBeenCalled();
+        });
+
         it("RN-POS-05 con el CV del perfil reutiliza su archivo, sin guardar otro", async () => {
             nueva();
             expect(await postularVacanteAction(formulario())).toMatchObject({ success: true });

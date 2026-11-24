@@ -22,6 +22,7 @@ import {
     AVISO_CONFIRMAR_TRAMITES_ESTADIA, CAMPO_ACEPTA_TRAMITES_ESTADIA, esVacanteEstadiaProfesional, MENSAJE_AVISO_ESTADIA,
 } from "@/lib/avisoEstadia";
 import type { TipoContrato } from "@prisma/client";
+import { MAX_BYTES_ARCHIVO, ARCHIVO_MUY_GRANDE, TEXTO_MAX_ARCHIVO } from "@/lib/limitesSubida";
 
 interface ModalPostulacionProps {
     vacanteId: number;
@@ -203,7 +204,7 @@ export default function ModalPostulacion({
                                         <p className={cn("text-sm font-black", opcionCV === "nuevo" ? "text-teal-900" : "text-gray-700")}>
                                             Subir un CV específico
                                         </p>
-                                        <p className="text-xs font-bold text-gray-400">Sólo archivos PDF (máx. 5MB)</p>
+                                        <p className="text-xs font-bold text-gray-400">Sólo archivos PDF (máx. {TEXTO_MAX_ARCHIVO})</p>
                                     </div>
                                     <div className={cn(
                                         "w-6 h-6 rounded-full border-2 flex items-center justify-center",
@@ -218,7 +219,17 @@ export default function ModalPostulacion({
                                         <input 
                                             type="file" 
                                             accept=".pdf"
-                                            onChange={(e) => setArchivoNuevo(e.target.files?.[0] || null)}
+                                            onChange={(e) => {
+                                                const archivo = e.target.files?.[0] || null;
+                                                // HZ-113: se avisa antes de enviar, en lugar del error de Vercel
+                                                if (archivo && archivo.size > MAX_BYTES_ARCHIVO) {
+                                                    toast.error(ARCHIVO_MUY_GRANDE);
+                                                    e.target.value = "";
+                                                    setArchivoNuevo(null);
+                                                    return;
+                                                }
+                                                setArchivoNuevo(archivo);
+                                            }}
                                             className="block w-full text-xs text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-black file:bg-teal-50 file:text-teal-700 hover:file:bg-teal-100"
                                         />
                                     </div>

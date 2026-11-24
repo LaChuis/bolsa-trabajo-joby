@@ -6,6 +6,7 @@ import { FileText, Trash2, ExternalLink, Loader2, UploadCloud, Sparkles } from "
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import dynamic from 'next/dynamic';
+import { MAX_BYTES_ARCHIVO, ARCHIVO_MUY_GRANDE, TEXTO_MAX_ARCHIVO } from "@/lib/limitesSubida";
 
 const MagicCVBuilder = dynamic(() => import('./MagicCVBuilder'), { 
     ssr: false 
@@ -37,8 +38,8 @@ export default function GestionCV({ cvUrl, cvIaDisponible }: GestionCVProps) {
             return;
         }
 
-        if (file.size > 5 * 1024 * 1024) {
-            toast.error("El archivo no debe superar los 5MB");
+        if (file.size > MAX_BYTES_ARCHIVO) {
+            toast.error(ARCHIVO_MUY_GRANDE);
             if (fileInputRef.current) fileInputRef.current.value = "";
             return;
         }
@@ -279,7 +280,7 @@ export default function GestionCV({ cvUrl, cvIaDisponible }: GestionCVProps) {
                                   : "Haz clic o arrastra tu PDF"}
                         </p>
                         <p className="text-xs text-muted-foreground mt-1">
-                            Máximo 5MB · Solo PDF
+                            Máximo {TEXTO_MAX_ARCHIVO} · Solo PDF
                         </p>
                     </div>
                 </div>
