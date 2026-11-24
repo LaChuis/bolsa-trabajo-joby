@@ -1,9 +1,10 @@
 import { Metadata } from "next";
 import { getUsuarioAutenticado } from "@/lib/auth/requireUser";
-import { redirect } from "next/navigation";
+import { redirect, notFound } from "next/navigation";
 import { obtenerMiGrupoCarreraAction } from "@/actions/comunidad/gruposCarrera";
 import GrupoCarreraClient from "@/components/comunidad/GrupoCarreraClient";
 import { MobileHeader } from "@/components/mobile/MobileHeader";
+import { estaEncendido } from "@/lib/interruptores";
 
 export const metadata: Metadata = {
     title: "Mi carrera",
@@ -18,6 +19,7 @@ interface Props {
 }
 
 export default async function MobileCarreraPage({ searchParams }: Props) {
+    if (!estaEncendido("comunidad")) notFound();
     const usuario = await getUsuarioAutenticado({ incluirDetalles: false });
     if (!usuario) {
         redirect("/m/login");

@@ -7,6 +7,8 @@ import CrearPublicacionModal from "@/components/comunidad/CrearPublicacionModal"
 import CrearPublicacionEstudianteModal from "@/components/comunidad/CrearPublicacionEstudianteModal";
 import Link from "next/link";
 import { Sparkles, Users } from "lucide-react";
+import { notFound } from "next/navigation";
+import { estaEncendido } from "@/lib/interruptores";
 
 export const metadata: Metadata = {
     title: "Comunidad Profesional | Joby UTCH",
@@ -16,6 +18,7 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function ComunidadPage() {
+    if (!estaEncendido("comunidad")) notFound();
     const usuario = await getUsuarioAutenticado({ incluirDetalles: false });
     const muroRes = await obtenerMuroComunidadAction({ limite: 10 });
     const publicacionesIniciales = muroRes.publicaciones || [];

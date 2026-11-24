@@ -3,10 +3,12 @@ import { prisma } from "@/lib/prisma";
 import { getUsuarioAutenticado } from "@/lib/auth/requireUser";
 import { obtenerOCrearPerfilComunidad, existeBloqueoBilateral } from "@/actions/comunidad/helpers";
 import { AVISO_CUENTA_NO_DISPONIBLE, perfilVisible, SELECT_VISIBILIDAD_PERFIL } from "@/lib/cuentas/visibilidad";
+import { estaEncendido, responderFuncionApagada } from "@/lib/interruptores";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
+    if (!estaEncendido("chat")) return responderFuncionApagada();
     try {
         const { id } = await context.params;
         const permisoId = parseInt(id, 10);

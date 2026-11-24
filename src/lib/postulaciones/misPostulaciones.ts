@@ -6,6 +6,7 @@ import { getFiltroPostulacionDef, type FiltroPostulaciones } from "@/lib/vacante
 import { FILTRO_EVENTO_TARJETA, mensajeParaTarjeta } from "./mensajeTarjeta";
 import { leerSnapshotPerfil } from "./snapshot";
 import { avisoEstadoEmpresa } from "@/lib/empresas/permisosEmpresa";
+import { estaEncendido } from "@/lib/interruptores";
 
 const TERMINADAS = [EstatusPostulacion.RECHAZADA, EstatusPostulacion.CANCELADA];
 
@@ -93,7 +94,8 @@ export function aTarjetaPostulacion(postulacion: PostulacionLeidaTarjeta) {
     return {
         ...datos,
         vacante: { ...vacante, empresa: { id, nombre_comercial, logo_url, disponible } },
-        tieneInvitacionChat: disponible && solicitudesContacto.length > 0,
+        // Con el chat apagado (RN-GEN-01, P-GEN-05) la invitación no se anuncia
+        tieneInvitacionChat: estaEncendido("chat") && disponible && solicitudesContacto.length > 0,
         mensaje: mensajeParaTarjeta(eventos[0]),
         avisoEmpresa: avisoEmpresaDePostulacion(postulacion.estatus, vacante.empresa),
         // RN-POS-03: lo cancelado con la baja o la desactivación de la cuenta ya no se reactiva

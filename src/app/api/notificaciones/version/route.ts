@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/session";
+import { filtroAvisosVisibles } from "@/lib/notificaciones/avisosVisibles";
 
 export const dynamic = "force-dynamic";
 
@@ -47,7 +48,8 @@ export async function GET() {
         const noLeidas = await prisma.notificacion.count({
             where: {
                 usuarioId: usuario.id,
-                leidaAt: null
+                leidaAt: null,
+                ...filtroAvisosVisibles(),
             }
         });
 

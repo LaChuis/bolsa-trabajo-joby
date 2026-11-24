@@ -8,6 +8,7 @@ import { existeBloqueoBilateral, obtenerOCrearPerfilComunidad } from "./helpers"
 import { checkRateLimit } from "@/lib/rateLimit";
 import { crearNotificacion } from "@/lib/notificaciones/crearNotificacion";
 import { AVISO_CUENTA_NO_DISPONIBLE, PERFIL_VISIBLE, perfilVisible, SELECT_VISIBILIDAD_PERFIL } from "@/lib/cuentas/visibilidad";
+import { estaEncendido, MENSAJE_FUNCION_APAGADA } from "@/lib/interruptores";
 
 /**
  * Envía una solicitud de seguimiento a otro perfil (estudiante o empresa).
@@ -17,6 +18,7 @@ export async function enviarSolicitudSeguimientoAction(input: {
     receptorPerfilId: number;
     mensaje?: string;
 }) {
+    if (!estaEncendido("comunidad")) return { error: MENSAJE_FUNCION_APAGADA };
     try {
         const usuario = await getUsuarioAutenticado();
         if (!usuario) {
@@ -141,6 +143,7 @@ export async function responderSolicitudSeguimientoAction(input: {
     solicitudId: number;
     aceptar: boolean;
 }) {
+    if (!estaEncendido("comunidad")) return { error: MENSAJE_FUNCION_APAGADA };
     try {
         const usuario = await getUsuarioAutenticado();
         if (!usuario) {
@@ -246,6 +249,7 @@ export async function responderSolicitudSeguimientoAction(input: {
  * Cancela una solicitud de seguimiento pendiente (solo el solicitante).
  */
 export async function cancelarSolicitudSeguimientoAction(input: { solicitudId: number }) {
+    if (!estaEncendido("comunidad")) return { error: MENSAJE_FUNCION_APAGADA };
     try {
         const usuario = await getUsuarioAutenticado();
         if (!usuario) {
@@ -301,6 +305,7 @@ export async function obtenerSolicitudesSeguimientoRecibidasAction(input?: {
     cursor?: number;
     limite?: number;
 }) {
+    if (!estaEncendido("comunidad")) return { error: MENSAJE_FUNCION_APAGADA, solicitudes: [], siguienteCursor: null };
     try {
         const usuario = await getUsuarioAutenticado();
         if (!usuario) {
@@ -367,6 +372,7 @@ export async function obtenerSolicitudesSeguimientoRecibidasAction(input?: {
  * Incluye seguimiento directo, solicitud pendiente enviada/recibida y bloqueos.
  */
 export async function obtenerEstadoRelacionCompletoAction(destinoPerfilId: number) {
+    if (!estaEncendido("comunidad")) return { siguiendo: false, bloqueadoPorMi: false, meTieneBloqueado: false, esMismoPerfil: false, solicitudEnviada: false, solicitudRecibida: false };
     try {
         const usuario = await getUsuarioAutenticado();
         if (!usuario) {

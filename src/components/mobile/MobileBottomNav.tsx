@@ -15,13 +15,15 @@ interface Tab {
     href: string;
     label: string;
     icon: LucideIcon;
+    /** Interruptor del que depende la pestaña (RN-GEN-01): apagado, no aparece. */
+    funcion?: "chat" | "comunidad";
     /** Si la pestaña debe mostrar un badge (ej: chats sin leer). */
     badge?: number;
 }
 
 const tabs: Tab[] = [
-    { href: "/m/comunidad", label: "Comunidad", icon: Users },
-    { href: "/m/chat", label: "Chat", icon: MessageCircle },
+    { href: "/m/comunidad", label: "Comunidad", icon: Users, funcion: "comunidad" },
+    { href: "/m/chat", label: "Chat", icon: MessageCircle, funcion: "chat" },
     { href: "/m/perfil", label: "Perfil", icon: User },
     { href: "/m/configuracion", label: "Config", icon: Settings },
 ];
@@ -38,7 +40,9 @@ const tabs: Tab[] = [
  * - Feedback de presión con la clase `m-press` (ver globals.css).
  * - min-h-[44px] en cada celda para cumplir WCAG touch target.
  */
-export function MobileBottomNav() {
+export function MobileBottomNav({ funciones = { chat: false, comunidad: false } }: {
+    funciones?: { chat: boolean; comunidad: boolean };
+}) {
     const pathname = usePathname();
 
     return (
@@ -47,7 +51,7 @@ export function MobileBottomNav() {
             aria-label="Navegación principal"
         >
             <ul className="flex items-stretch justify-around h-16">
-                {tabs.map((tab) => {
+                {tabs.filter((tab) => !tab.funcion || funciones[tab.funcion]).map((tab) => {
                     const active = pathname.startsWith(tab.href);
                     const Icon = tab.icon;
                     return (

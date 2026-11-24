@@ -14,6 +14,7 @@ import {
     SELECT_VISIBILIDAD_PERFIL,
 } from "@/lib/cuentas/visibilidad";
 import { MAX_BYTES_ARCHIVO, ARCHIVO_MUY_GRANDE } from "@/lib/limitesSubida";
+import { estaEncendido, MENSAJE_FUNCION_APAGADA } from "@/lib/interruptores";
 
 export interface SubirDocumentoInput {
     titulo: string;
@@ -24,6 +25,7 @@ export interface SubirDocumentoInput {
  * Obtiene la lista de documentos subidos por el estudiante ("Mis Documentos").
  */
 export async function obtenerMisDocumentosAction() {
+    if (!estaEncendido("chat")) return [];
     const usuario = await getUsuarioAutenticado();
     if (!usuario || !usuario.estudiante) {
         return [];
@@ -76,6 +78,7 @@ export async function obtenerMisDocumentosAction() {
  * Sube un nuevo documento al repositorio personal del estudiante.
  */
 export async function subirDocumentoEstudianteAction(formData: FormData) {
+    if (!estaEncendido("chat")) return { success: false, error: MENSAJE_FUNCION_APAGADA };
     const usuario = await getUsuarioAutenticado();
     if (!usuario || !usuario.estudiante) {
         return { success: false, error: "Solo los estudiantes pueden subir documentos a su biblioteca." };
@@ -160,6 +163,7 @@ export async function subirDocumentoEstudianteAction(formData: FormData) {
  * Desactiva (soft-delete) un documento de la biblioteca personal del estudiante.
  */
 export async function eliminarDocumentoEstudianteAction(input: { documentoId: number }) {
+    if (!estaEncendido("chat")) return { success: false, error: MENSAJE_FUNCION_APAGADA };
     const usuario = await getUsuarioAutenticado();
     if (!usuario || !usuario.estudiante) {
         return { success: false, error: "No autorizado." };
@@ -204,6 +208,7 @@ export async function eliminarDocumentoEstudianteAction(input: { documentoId: nu
  * IMPORTANTE: No toca snapshots de postulaciones previas.
  */
 export async function compartirDocumentoEnChatAction(input: { documentoId: number; conversacionId: number }) {
+    if (!estaEncendido("chat")) return { success: false, error: MENSAJE_FUNCION_APAGADA };
     const usuario = await getUsuarioAutenticado();
     if (!usuario || !usuario.estudiante) {
         return { success: false, error: "Solo los estudiantes pueden compartir documentos desde su biblioteca." };
@@ -328,6 +333,7 @@ export async function compartirDocumentoEnChatAction(input: { documentoId: numbe
  * Garantía de producto: Revocar este permiso NUNCA altera ni destruye el snapshot de una postulación.
  */
 export async function revocarPermisoDocumentoAction(input: { permisoId: number }) {
+    if (!estaEncendido("chat")) return { success: false, error: MENSAJE_FUNCION_APAGADA };
     const usuario = await getUsuarioAutenticado();
     if (!usuario) {
         return { success: false, error: "No autorizado." };
@@ -376,6 +382,7 @@ export async function revocarPermisoDocumentoAction(input: { permisoId: number }
  * Valida si el usuario actual tiene autorización legal y activa para descargar o visualizar un documento compartido en chat.
  */
 export async function validarDescargaDocumentoAction(input: { permisoId: number }) {
+    if (!estaEncendido("chat")) return { autorizado: false, error: MENSAJE_FUNCION_APAGADA };
     const usuario = await getUsuarioAutenticado();
     if (!usuario) {
         return { autorizado: false, error: "Debe iniciar sesión para descargar documentos." };

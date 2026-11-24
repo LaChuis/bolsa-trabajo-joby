@@ -7,6 +7,8 @@ import { obtenerMiPerfilComunidadAction } from "@/actions/comunidad/perfil";
 import MuroClient from "@/components/comunidad/MuroClient";
 import CrearPublicacionEstudianteModal from "@/components/comunidad/CrearPublicacionEstudianteModal";
 import { MobileHeader } from "@/components/mobile/MobileHeader";
+import { notFound } from "next/navigation";
+import { estaEncendido } from "@/lib/interruptores";
 
 export const metadata: Metadata = {
     title: "Comunidad",
@@ -16,6 +18,7 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function MobileComunidadPage() {
+    if (!estaEncendido("comunidad")) notFound();
     const usuario = await getUsuarioAutenticado({ incluirDetalles: false });
 
     const [muroRes, perfilRes] = await Promise.all([

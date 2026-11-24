@@ -7,6 +7,7 @@ import { revalidatePath } from "next/cache";
 import {
     AVISO_CUENTA_NO_DISPONIBLE, ESTUDIANTE_VISIBLE, PERFIL_VISIBLE, SELECT_VISIBILIDAD_ESTUDIANTE, estudianteVisible,
 } from "@/lib/cuentas/visibilidad";
+import { estaEncendido, MENSAJE_FUNCION_APAGADA } from "@/lib/interruptores";
 
 const URL_REGEX = /(https?:\/\/|www\.|\.com|\.org|\.net|\.edu)/i;
 
@@ -14,6 +15,7 @@ const URL_REGEX = /(https?:\/\/|www\.|\.com|\.org|\.net|\.edu)/i;
  * Envía una solicitud de conexión académica mutua entre estudiantes.
  */
 export async function solicitarConexionAction(input: { receptorPerfilId: number; mensaje?: string }) {
+    if (!estaEncendido("comunidad")) return { success: false, error: MENSAJE_FUNCION_APAGADA };
     const usuario = await getUsuarioAutenticado();
     if (!usuario || !usuario.estudiante) {
         return { success: false, error: "Solo los estudiantes pueden solicitar conexiones académicas." };
@@ -107,6 +109,7 @@ export async function solicitarConexionAction(input: { receptorPerfilId: number;
  * Responde a una solicitud de conexión recibida (ACEPTAR o RECHAZAR).
  */
 export async function responderSolicitudConexionAction(input: { conexionId: number; respuesta: "ACEPTAR" | "RECHAZAR" }) {
+    if (!estaEncendido("comunidad")) return { success: false, error: MENSAJE_FUNCION_APAGADA };
     const usuario = await getUsuarioAutenticado();
     if (!usuario || !usuario.estudiante) {
         return { success: false, error: "No autorizado." };
@@ -160,6 +163,7 @@ export async function responderSolicitudConexionAction(input: { conexionId: numb
  * Cancela una solicitud de conexión enviada mientras siga PENDIENTE.
  */
 export async function cancelarSolicitudConexionAction(input: { conexionId: number }) {
+    if (!estaEncendido("comunidad")) return { success: false, error: MENSAJE_FUNCION_APAGADA };
     const usuario = await getUsuarioAutenticado();
     if (!usuario || !usuario.estudiante) {
         return { success: false, error: "No autorizado." };
@@ -198,6 +202,7 @@ export async function cancelarSolicitudConexionAction(input: { conexionId: numbe
  * Disuelve una conexión existente entre dos estudiantes.
  */
 export async function eliminarConexionAction(input: { conexionId: number }) {
+    if (!estaEncendido("comunidad")) return { success: false, error: MENSAJE_FUNCION_APAGADA };
     const usuario = await getUsuarioAutenticado();
     if (!usuario || !usuario.estudiante) {
         return { success: false, error: "No autorizado." };
@@ -233,6 +238,7 @@ export async function eliminarConexionAction(input: { conexionId: number }) {
  * Obtiene las conexiones aceptadas, recibidas y enviadas del estudiante activo.
  */
 export async function obtenerConexionesAction() {
+    if (!estaEncendido("comunidad")) return { conexiones: [], recibidas: [], enviadas: [] };
     const usuario = await getUsuarioAutenticado();
     if (!usuario || !usuario.estudiante) {
         return { conexiones: [], recibidas: [], enviadas: [] };
@@ -353,6 +359,7 @@ export async function obtenerConexionesAction() {
  * Obtiene sugerencias de compañeros de la misma carrera o universidad.
  */
 export async function obtenerSugerenciasConexionesAction() {
+    if (!estaEncendido("comunidad")) return [];
     const usuario = await getUsuarioAutenticado();
     if (!usuario || !usuario.estudiante) {
         return [];

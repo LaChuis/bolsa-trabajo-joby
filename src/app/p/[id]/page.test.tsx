@@ -137,6 +137,21 @@ describe("/p/[id] (perfil público del estudiante)", () => {
         });
     });
 
+    it("RN-GEN-01 con la comunidad apagada no consulta su perfil, seguidores ni publicaciones, y no los muestra", async () => {
+        mocks.findEstudiante.mockResolvedValue(estudianteFixture(EstadoCuenta.ACTIVA));
+        vi.stubEnv("INTERRUPTOR_COMUNIDAD", "");
+
+        const html = await abrirPerfil();
+
+        expect(html).toContain("Ana");
+        expect(html).not.toContain("seguidores");
+        expect(mocks.findPerfil).not.toHaveBeenCalled();
+        expect(mocks.findPerfilVisitante).not.toHaveBeenCalled();
+        expect(mocks.findPublicaciones).not.toHaveBeenCalled();
+        expect(mocks.contarSeguimientos).not.toHaveBeenCalled();
+        vi.unstubAllEnvs();
+    });
+
     it("RN-GEN-03 (DEC-072) pide a los buscadores no indexarlo", () => {
         expect(metadata.robots).toEqual({ index: false });
     });

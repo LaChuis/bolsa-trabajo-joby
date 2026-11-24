@@ -325,6 +325,13 @@ describe("PerfilSnapshotPage autorizacion sensible", () => {
         });
     });
 
+    it("RN-GEN-01 con el chat apagado no ofrece «Invitar a Conversar», ni a la empresa aprobada", async () => {
+        vi.stubEnv("INTERRUPTOR_CHAT", "");
+        await htmlSnapshot();
+        expect(mocks.bar.mock.calls[0][0]).toMatchObject({ puedeSeleccionar: true, puedeInvitarAConversar: false });
+        vi.unstubAllEnvs();
+    });
+
     it("no muta en render ni prefetch y nunca lee el perfil vivo del candidato", async () => {
         Object.freeze(postulacion);
         const antes = JSON.stringify(postulacion);

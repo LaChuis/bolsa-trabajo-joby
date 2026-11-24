@@ -20,12 +20,13 @@ vi.mock("@/components/comunidad/SeccionComunidadConfiguracion", () => ({ default
 
 import ConfiguracionPage from "./page";
 import FormConfiguracion from "./FormConfiguracion";
+import SeccionComunidadConfiguracion from "@/components/comunidad/SeccionComunidadConfiguracion";
 
 type PropsFormulario = { relojDisponible: boolean; relojVinculado: boolean };
 
 async function obtenerPropsFormulario() {
     const pagina = (await ConfiguracionPage()) as ReactElement<{ children: ReactElement[] }>;
-    const formulario = pagina.props.children.find((hijo) => hijo.type === FormConfiguracion);
+    const formulario = pagina.props.children.find((hijo) => hijo && hijo.type === FormConfiguracion);
     return formulario?.props as PropsFormulario;
 }
 
@@ -63,6 +64,20 @@ describe("página de Configuración con el interruptor del reloj", () => {
 
         expect(props).toMatchObject({ relojDisponible: false, relojVinculado: false });
         expect(prismaMock.deviceLinkCode.findFirst).not.toHaveBeenCalled();
+    });
+
+    it("RN-GEN-01 con la comunidad apagada no consulta su perfil ni muestra su sección; encendida, sí", async () => {
+        const tieneSeccion = async () => {
+            const pagina = (await ConfiguracionPage()) as ReactElement<{ children: (ReactElement | false)[] }>;
+            return pagina.props.children.some((hijo) => hijo && hijo.type === SeccionComunidadConfiguracion);
+        };
+        vi.stubEnv("INTERRUPTOR_COMUNIDAD", "");
+        expect(await tieneSeccion()).toBe(false);
+        expect(prismaMock.perfilComunidad.findUnique).not.toHaveBeenCalled();
+
+        vi.stubEnv("INTERRUPTOR_COMUNIDAD", "true");
+        expect(await tieneSeccion()).toBe(true);
+        expect(prismaMock.perfilComunidad.findUnique).toHaveBeenCalledWith({ where: { estudianteId: 3 } });
     });
 
     it("RN-GEN-01 con el reloj encendido consulta el reloj vinculado, como hoy", async () => {

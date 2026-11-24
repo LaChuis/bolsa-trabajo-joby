@@ -15,6 +15,10 @@ export default defineConfig({
       SESSION_SECRET: "clave-de-sesion-solo-para-pruebas",
       ENCRYPTION_KEY: "clave-cifrado-pruebas-32-chars!!", // exactamente 32 caracteres
       POSTULAR_INTENT_SECRET: "clave-de-intencion-solo-para-pruebas",
+      // El chat y la comunidad vienen apagados si no existe su variable (RN-GEN-01). Las pruebas de esas funciones las
+      // prueban encendidas; las de los interruptores los apagan con vi.stubEnv.
+      INTERRUPTOR_CHAT: "true",
+      INTERRUPTOR_COMUNIDAD: "true",
     },
     coverage: {
       provider: "v8",

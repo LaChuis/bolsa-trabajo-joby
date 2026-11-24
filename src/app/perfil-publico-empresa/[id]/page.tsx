@@ -295,9 +295,13 @@ export default async function EmpresaPublicPage({ params, searchParams }: Params
 
     // RN-EMP-14 (DEC-027, HZ-48): abrir el perfil no escribe en la base. El perfil de comunidad se crea al aprobar a
     // la empresa; si no lo tiene, no hay «Seguir» ni «Reportar».
-    const perfilEmpresa = await prisma.perfilComunidad.findUnique({
-        where: { empresaId: empresa.id }
-    });
+    // Con la comunidad apagada (RN-GEN-01) no se consulta nada suyo: sin «Seguir», «Reportar» ni publicaciones
+    const comunidadDisponible = estaEncendido("comunidad");
+    const perfilEmpresa = comunidadDisponible
+        ? await prisma.perfilComunidad.findUnique({
+            where: { empresaId: empresa.id }
+        })
+        : null;
 
     // RN-GEN-05: solo cuentan los seguidores que se pueden mostrar.
     const conteoSeguidores = perfilEmpresa
@@ -306,7 +310,7 @@ export default async function EmpresaPublicPage({ params, searchParams }: Params
 
     let siguiendoEmpresa = false;
     let miPerfilId: number | null = null;
-    if (usuarioInfo?.estudiante) {
+    if (usuarioInfo?.estudiante && comunidadDisponible) {
         const perfilEstudiante = await prisma.perfilComunidad.findUnique({
             where: { estudianteId: usuarioInfo.estudiante.id }
         });
@@ -325,7 +329,7 @@ export default async function EmpresaPublicPage({ params, searchParams }: Params
     }
 
     // Publicaciones de la empresa
-    const publicacionesEmpresaRaw = await prisma.publicacion.findMany({
+    const publicacionesEmpresaRaw = !comunidadDisponible ? [] : await prisma.publicacion.findMany({
         where: {
             empresaId: empresa.id,
             activa: true,

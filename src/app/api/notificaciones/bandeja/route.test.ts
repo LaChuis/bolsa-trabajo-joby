@@ -81,3 +81,22 @@ describe("GET /api/notificaciones/bandeja · postulaciones nuevas (RN-NOT-02, RN
         expect(cuerpo).not.toHaveProperty("postulacionesNuevas");
     });
 });
+
+describe("GET /api/notificaciones/bandeja · comunidad apagada (RN-GEN-01, PM 2026-11-24)", () => {
+    it("RN-GEN-01 con la comunidad apagada no lista ni cuenta sus avisos; encendida, sí", async () => {
+        const deComunidad = { tipo: { notIn: expect.arrayContaining(["REACCION_PUBLICACION", "SOLICITUD_SEGUIMIENTO", "COMPARTO_PUBLICACION"]) } };
+        vi.stubEnv("INTERRUPTOR_COMUNIDAD", "");
+        await GET();
+        expect(prisma.notificacion.count).toHaveBeenCalledWith({ where: { usuarioId: 1, leidaAt: null, ...deComunidad } });
+        expect(vi.mocked(prisma.notificacion.findMany).mock.calls[0][0]).toMatchObject({ where: { usuarioId: 1, ...deComunidad } });
+
+        vi.clearAllMocks();
+        vi.mocked(prisma.user.findUnique).mockResolvedValue({ id: 1 } as never);
+        vi.mocked(prisma.bandejaEstado.upsert).mockResolvedValue({ revision: BigInt(3) } as never);
+        vi.mocked(prisma.notificacion.findMany).mockResolvedValue([]);
+        vi.stubEnv("INTERRUPTOR_COMUNIDAD", "true");
+        await GET();
+        expect(prisma.notificacion.count).toHaveBeenCalledWith({ where: { usuarioId: 1, leidaAt: null } });
+        vi.unstubAllEnvs();
+    });
+});

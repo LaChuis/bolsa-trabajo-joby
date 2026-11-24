@@ -74,6 +74,8 @@ interface SugerenciaItem {
 }
 
 interface RedEstudiantilClientProps {
+    /** Con el chat apagado (RN-GEN-01) no aparece «Mensaje» en las conexiones. */
+    chatDisponible?: boolean;
     tabInicial?: string;
     conexionesIniciales: ConexionItem[];
     solicitudesRecibidasIniciales: SolicitudRecibidaItem[];
@@ -86,7 +88,8 @@ export function RedEstudiantilClient({
     conexionesIniciales,
     solicitudesRecibidasIniciales,
     solicitudesEnviadasIniciales,
-    sugerenciasIniciales
+    sugerenciasIniciales,
+    chatDisponible = false,
 }: RedEstudiantilClientProps) {
     const router = useRouter();
     const [tabActiva, setTabActiva] = useState<"conexiones" | "solicitudes" | "sugerencias">(
@@ -434,7 +437,7 @@ export function RedEstudiantilClient({
                                         </div>
 
                                         <div className="mt-4 pt-3 border-t border-gray-100 flex items-center justify-between gap-2">
-                                            <button
+                                            {chatDisponible && <button
                                                 onClick={() => handleIniciarChat(c.conexionPerfilId)}
                                                 disabled={isPending || esAbriendo}
                                                 className="flex-1 px-3 py-2 bg-teal-50 hover:bg-teal-100 text-teal-800 font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 transition-colors border border-teal-200/60 disabled:opacity-60"
@@ -445,7 +448,7 @@ export function RedEstudiantilClient({
                                                     <MessageSquare className="w-3.5 h-3.5 text-teal-700" />
                                                 )}
                                                 <span>Mensaje</span>
-                                            </button>
+                                            </button>}
 
                                             <button
                                                 onClick={() => setConexionAEliminar(c)}

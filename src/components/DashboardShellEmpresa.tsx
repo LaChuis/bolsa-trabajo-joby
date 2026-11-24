@@ -5,7 +5,12 @@ import { useState } from "react";
 import SidebarEmpresa from "./SidebarEmpresa";
 import { NotificacionesBellRoot, NotificacionesBellButton } from "@/components/notificaciones/CampanaNotificaciones";
 
-export default function DashboardShellEmpresa({ children, perfil }: { children: React.ReactNode, perfil: any }) {
+export default function DashboardShellEmpresa({ children, perfil, funciones = { chat: false, comunidad: false } }: {
+    children: React.ReactNode,
+    perfil: any,
+    /** Interruptores del chat y la comunidad (RN-GEN-01). */
+    funciones?: { chat: boolean; comunidad: boolean },
+}) {
     const [sidebarOpen, setSidebarOpen] = useState(false);
 
     return (
@@ -20,7 +25,7 @@ export default function DashboardShellEmpresa({ children, perfil }: { children: 
 
             {/* Contenedor del Sidebar con animación para móvil */}
             <div className={`fixed inset-y-0 left-0 z-50 transform ${sidebarOpen ? "translate-x-0" : "-translate-x-full"} md:relative md:translate-x-0 transition duration-300 ease-in-out`}>
-                <SidebarEmpresa perfil={perfil} onClose={() => setSidebarOpen(false)} />
+                <SidebarEmpresa perfil={perfil} funciones={funciones} onClose={() => setSidebarOpen(false)} />
             </div>
 
             <main className="flex-1 flex flex-col w-full md:w-auto min-w-0">

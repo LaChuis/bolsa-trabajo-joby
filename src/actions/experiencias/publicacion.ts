@@ -6,6 +6,7 @@ import { obtenerOCrearPerfilComunidad } from "@/actions/comunidad/helpers";
 import { revalidatePath } from "next/cache";
 import { formatearFechaGuardada } from "@/lib/fechasChetumal";
 import { AVISO_CUENTA_NO_DISPONIBLE, SELECT_VISIBILIDAD_EMPRESA, empresaVisible } from "@/lib/cuentas/visibilidad";
+import { estaEncendido, MENSAJE_FUNCION_APAGADA } from "@/lib/interruptores";
 
 /**
  * Publicación voluntaria de una tarjeta de logro en el muro de comunidad.
@@ -16,6 +17,7 @@ export async function publicarTarjetaLogroAction(input: {
     experienciaId: number;
     mensajePersonal?: string;
 }) {
+    if (!estaEncendido("comunidad")) return { success: false, error: MENSAJE_FUNCION_APAGADA };
     const usuario = await getUsuarioAutenticado();
     if (!usuario || !usuario.estudiante) {
         return { success: false, error: "Solo los estudiantes pueden publicar tarjetas de logros." };
@@ -115,6 +117,7 @@ export async function publicarTarjetaLogroAction(input: {
  * Retira la tarjeta de logro del muro comunitario sin eliminar el registro del currículum personal.
  */
 export async function retirarTarjetaLogroAction(input: { experienciaId: number }) {
+    if (!estaEncendido("comunidad")) return { success: false, error: MENSAJE_FUNCION_APAGADA };
     const usuario = await getUsuarioAutenticado();
     if (!usuario || !usuario.estudiante) {
         return { success: false, error: "No autorizado." };

@@ -315,6 +315,7 @@ export default async function PerfilPage() {
                         estadiasJobyIniciales={estadiasJoby as unknown as Parameters<typeof SeccionExperiencias>[0]["estadiasJobyIniciales"]}
                         empresasDisponibles={empresasDisponibles as EmpresaDisponible[]}
                         testimoniosDisponibles={estaEncendido("testimonios")}
+                        comunidadDisponible={estaEncendido("comunidad")}
                     />
 
                     <JobyCard variant="default" padding="default">

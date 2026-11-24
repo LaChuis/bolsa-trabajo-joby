@@ -227,6 +227,21 @@ describe("/perfil-publico-empresa/[id]", () => {
         expect(propsDe(pagina, mocks.ShareButton)).not.toBeNull();
     });
 
+    it("RN-GEN-01 con la comunidad apagada no consulta ni muestra «Seguir», «Reportar» ni sus publicaciones", async () => {
+        mocks.findEmpresa.mockResolvedValue(empresaFixture(EstatusEmpresa.APROBADA, EstadoCuenta.ACTIVA));
+        vi.stubEnv("INTERRUPTOR_COMUNIDAD", "");
+
+        const pagina = await abrirPerfil();
+
+        expect(mocks.findPerfil).not.toHaveBeenCalled();
+        expect(mocks.contarSeguimientos).not.toHaveBeenCalled();
+        expect(mocks.findPublicaciones).not.toHaveBeenCalled();
+        expect(propsDe(pagina, mocks.BotonSeguirEmpresa)).toBeNull();
+        expect(propsDe(pagina, mocks.ModalReportar)).toBeNull();
+        expect(propsDe(pagina, mocks.ShareButton)).not.toBeNull();
+        vi.unstubAllEnvs();
+    });
+
     it("RN-EMP-14 (HZ-46) sus publicaciones llevan el estado real de la empresa", async () => {
         mocks.findEmpresa.mockResolvedValue(empresaFixture(EstatusEmpresa.PENDIENTE, EstadoCuenta.ACTIVA));
         mocks.getSession.mockResolvedValue({ userId: USUARIO_EMPRESA_ID });

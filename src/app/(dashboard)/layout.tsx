@@ -9,6 +9,7 @@ import { getUsuarioAutenticado } from '@/lib/auth/requireUser';
 import { obtenerOCrearPerfilComunidad } from '@/actions/comunidad/helpers';
 import { obtenerConversacionesBandejaAction } from '@/actions/chat/mensajes';
 import { obtenerSolicitudesContactoAction } from '@/actions/chat/solicitudes';
+import { estaEncendido } from '@/lib/interruptores';
 
 import NotificacionesListener from '@/components/notificaciones/NotificacionesListener';
 
@@ -18,6 +19,11 @@ export default async function DashboardLayout({ children }: { children: React.Re
     if (!session) {
         redirect('/login');
     }
+
+    // P-GEN-05 / DEC-058 (PM 2026-11-24): con el chat apagado no se consulta ni se crea nada suyo al cargar (HZ-22);
+    // sus acciones ya responden vacío sin tocar la base
+    const chatEncendido = estaEncendido('chat');
+    const funciones = { chat: chatEncendido, comunidad: estaEncendido('comunidad') };
 
     const [resultado, usuarioAuth, conversaciones, solicitudes] = await Promise.all([
         obtenerEstudianteYSincronizarHito(session.userId),
@@ -57,9 +63,9 @@ export default async function DashboardLayout({ children }: { children: React.Re
         buscando,
     };
 
-    const perfilInfo = usuarioAuth ? await obtenerOCrearPerfilComunidad(usuarioAuth) : null;
+    const perfilInfo = chatEncendido && usuarioAuth ? await obtenerOCrearPerfilComunidad(usuarioAuth) : null;
 
-    const chatInicial = {
+    const chatInicial = !chatEncendido ? undefined : {
         usuario: usuarioAuth ? {
             id: usuarioAuth.id,
             correo: usuarioAuth.correo,
@@ -88,7 +94,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
             defaultTheme="system"
             enableSystem
         >
-            <DashboardShell perfil={perfilReal} chatInicial={chatInicial}>
+            <DashboardShell perfil={perfilReal} chatInicial={chatInicial} funciones={funciones}>
                 <NotificacionesListener />
                 {children}
             </DashboardShell>

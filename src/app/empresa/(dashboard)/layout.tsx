@@ -4,6 +4,7 @@ import { prisma } from '@/lib/prisma';
 import { redirect } from 'next/navigation';
 import { calcularProgresoEmpresa } from '@/lib/perfilEmpresa';
 import VigiaSesion from '@/components/VigiaSesion';
+import { estaEncendido } from '@/lib/interruptores';
 
 export default async function EmpresaLayout({ children }: { children: React.ReactNode; }) {
     const usuario = await getUsuarioAutenticado({
@@ -52,7 +53,8 @@ export default async function EmpresaLayout({ children }: { children: React.Reac
     };
 
     return (
-        <DashboardShellEmpresa perfil={perfilReal}>
+        // P-GEN-05 / DEC-058 (PM 2026-11-24): apagados, «Comunidad» y «Mensajes» no aparecen
+        <DashboardShellEmpresa perfil={perfilReal} funciones={{ chat: estaEncendido('chat'), comunidad: estaEncendido('comunidad') }}>
             {/* RN-CTA-10: si la escuela desactiva la cuenta con el panel abierto, lo lleva al login */}
             <VigiaSesion rutaLogin="/login?tipo=empresa" />
             {children}

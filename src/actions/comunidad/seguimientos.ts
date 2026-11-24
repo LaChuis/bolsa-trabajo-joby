@@ -9,6 +9,7 @@ import {
 } from "./helpers";
 import { checkRateLimit } from "@/lib/rateLimit";
 import { AVISO_CUENTA_NO_DISPONIBLE, perfilVisible, SELECT_VISIBILIDAD_PERFIL } from "@/lib/cuentas/visibilidad";
+import { estaEncendido, MENSAJE_FUNCION_APAGADA } from "@/lib/interruptores";
 
 /**
  * Establece el estado de seguimiento deseado hacia un perfil objetivo (idempotente).
@@ -18,6 +19,7 @@ export async function establecerSeguimientoAction(input: {
     destinoPerfilId: number;
     seguir: boolean;
 }) {
+    if (!estaEncendido("comunidad")) return { error: MENSAJE_FUNCION_APAGADA };
     try {
         const usuario = await getUsuarioAutenticado();
         if (!usuario) {
@@ -115,6 +117,7 @@ export async function establecerBloqueoAction(input: {
     destinoPerfilId: number;
     bloquear: boolean;
 }) {
+    if (!estaEncendido("comunidad")) return { error: MENSAJE_FUNCION_APAGADA };
     try {
         const usuario = await getUsuarioAutenticado();
         if (!usuario) {
@@ -186,6 +189,7 @@ export async function establecerBloqueoAction(input: {
  * Consulta el estado de relación entre el usuario activo y un perfil objetivo.
  */
 export async function obtenerEstadoRelacionAction(destinoPerfilId: number) {
+    if (!estaEncendido("comunidad")) return { siguiendo: false, bloqueadoPorMi: false, meTieneBloqueado: false, esMismoPerfil: false };
     try {
         const usuario = await getUsuarioAutenticado();
         if (!usuario) {

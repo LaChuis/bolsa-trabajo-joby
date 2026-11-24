@@ -18,6 +18,7 @@ import {
     perfilVisible,
     SELECT_VISIBILIDAD_PERFIL,
 } from "@/lib/cuentas/visibilidad";
+import { estaEncendido, MENSAJE_FUNCION_APAGADA } from "@/lib/interruptores";
 
 const INCLUDE_AUTOR_COMENTARIO = {
     autorPerfil: {
@@ -86,6 +87,7 @@ export async function crearComentarioAction(input: {
     contenido: string;
     parentId?: number | null;
 }) {
+    if (!estaEncendido("comunidad")) return { success: false, error: MENSAJE_FUNCION_APAGADA };
     const usuario = await getUsuarioAutenticado();
     if (!usuario) {
         return { success: false, error: "Inicia sesión para comentar en la comunidad." };
@@ -224,6 +226,7 @@ export async function crearComentarioAction(input: {
  * Mantiene el contador materializado Publicacion.conteoComentarios.
  */
 export async function eliminarComentarioAction(input: { comentarioId: number }) {
+    if (!estaEncendido("comunidad")) return { success: false, error: MENSAJE_FUNCION_APAGADA };
     const usuario = await getUsuarioAutenticado();
     if (!usuario) {
         return { success: false, error: "No autorizado." };
@@ -311,6 +314,7 @@ export async function obtenerComentariosPublicacionAction(input: {
     cursor?: number;
     limite?: number;
 }) {
+    if (!estaEncendido("comunidad")) return { comentarios: [], siguienteCursor: null };
     const limite = input.limite ?? 10;
     const usuario = await getUsuarioAutenticado({ incluirDetalles: false });
     const miUsuarioId = usuario?.id ?? null;
@@ -409,6 +413,7 @@ export async function obtenerMasRespuestasHiloAction(input: {
     cursor?: number;
     limite?: number;
 }) {
+    if (!estaEncendido("comunidad")) return { success: false, error: MENSAJE_FUNCION_APAGADA, respuestas: [], siguienteCursor: null };
     const usuario = await getUsuarioAutenticado();
     if (!usuario) {
         return { success: false, error: "No autorizado.", respuestas: [], siguienteCursor: null };

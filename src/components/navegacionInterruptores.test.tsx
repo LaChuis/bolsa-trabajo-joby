@@ -1,0 +1,62 @@
+// @vitest-environment jsdom
+// RN-GEN-01 (P-GEN-05, DEC-058; PM 2026-11-24): con el chat o la comunidad apagados, sus entradas no aparecen en la
+// barra del estudiante, en la de la empresa ni en la de la app.
+import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("next/navigation", () => ({ usePathname: () => "/inicio", useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
+vi.mock("@/actions/perfilEmpresa", () => ({ enviarSolicitudVerificacion: vi.fn() }));
+vi.mock("./ModalSalir", () => ({ ModalSalir: () => null }));
+
+import Sidebar from "./Sidebar";
+import SidebarEmpresa from "./SidebarEmpresa";
+import { MobileBottomNav } from "./mobile/MobileBottomNav";
+
+const APAGADOS = { chat: false, comunidad: false };
+const ENCENDIDOS = { chat: true, comunidad: true };
+const perfilEmpresa = {
+    nombre_comercial: "Acme", nombre_contacto: "Rita López", cargo_contacto: "RH", ubicacion: null, progreso: 100,
+    faltantes: [], faltantesAlerta: [], logoUrl: null, estatus: "APROBADA" as const,
+};
+
+afterEach(cleanup);
+
+describe("barras de navegación con los interruptores (RN-GEN-01)", () => {
+    it("estudiante: apagados no aparecen «Comunidad» ni «Mensajes»; encendidos, sí", () => {
+        const { unmount } = render(<Sidebar funciones={APAGADOS} />);
+        expect(screen.queryByText("Comunidad")).toBeNull();
+        expect(screen.queryByText("Mensajes")).toBeNull();
+        expect(screen.getByText("Mis Postulaciones")).toBeTruthy();
+        unmount();
+
+        render(<Sidebar funciones={ENCENDIDOS} />);
+        expect(screen.getByText("Comunidad")).toBeTruthy();
+        expect(screen.getByText("Mensajes")).toBeTruthy();
+    });
+
+    it("empresa: apagados no aparecen «Comunidad» ni «Mensajes»; encendidos, sí", () => {
+        const { unmount } = render(<SidebarEmpresa perfil={perfilEmpresa} funciones={APAGADOS} />);
+        expect(screen.queryByText("Comunidad")).toBeNull();
+        expect(screen.queryByText("Mensajes")).toBeNull();
+        expect(screen.getByText("Mis Vacantes")).toBeTruthy();
+        unmount();
+
+        render(<SidebarEmpresa perfil={perfilEmpresa} funciones={ENCENDIDOS} />);
+        expect(screen.getByText("Comunidad")).toBeTruthy();
+        expect(screen.getByText("Mensajes")).toBeTruthy();
+    });
+
+    it("app: apagados quedan solo «Perfil» y «Config»; encendidos, las cuatro pestañas", () => {
+        const { unmount } = render(<MobileBottomNav funciones={APAGADOS} />);
+        expect(screen.getAllByRole("link").map((enlace) => enlace.textContent)).toEqual(["Perfil", "Config"]);
+        unmount();
+
+        render(<MobileBottomNav funciones={ENCENDIDOS} />);
+        expect(screen.getAllByRole("link").map((enlace) => enlace.textContent)).toEqual(["Comunidad", "Chat", "Perfil", "Config"]);
+    });
+
+    it("sin la prop, las tres barras quedan con todo apagado", () => {
+        render(<MobileBottomNav />);
+        expect(screen.getAllByRole("link")).toHaveLength(2);
+    });
+});

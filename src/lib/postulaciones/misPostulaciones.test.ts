@@ -98,6 +98,15 @@ describe("lo que recibe cada tarjeta (RN-POS-12, RN-POS-05)", () => {
         } as PostulacionLeidaTarjeta;
     }
 
+    it("RN-GEN-01 la invitación de chat se anuncia solo con el chat encendido", () => {
+        const conInvitacion = leida({ solicitudesContacto: [{ id: 1 }] } as Partial<PostulacionLeidaTarjeta>);
+        vi.stubEnv("INTERRUPTOR_CHAT", "true");
+        expect(aTarjetaPostulacion(conInvitacion).tieneInvitacionChat).toBe(true);
+        vi.stubEnv("INTERRUPTOR_CHAT", "");
+        expect(aTarjetaPostulacion(conInvitacion).tieneInvitacionChat).toBe(false);
+        vi.unstubAllEnvs();
+    });
+
     it("RN-POS-12 RN-POS-05 sin la copia completa, el id del archivo ni datos de verificación de la empresa", () => {
         const tarjeta = aTarjetaPostulacion(leida());
         expect(tarjeta).not.toHaveProperty("perfil_snapshot");
