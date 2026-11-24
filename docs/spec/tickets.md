@@ -17,13 +17,13 @@ hallazgos (DEC-077). Se crearon en Jira (proyecto **KAN**) el 2026-10-30, de KAN
 - **Estado (2026-11-23):** en `develop` están el 1 (MR !15), el 2 (!20), el 3 (!17), el 5 (!16), el 6 (!18),
   el 7 (!21), el 27 (!22 y !23), el 20 (!25, !26 y !27), el 8 (!29), el 9 (!30), el 10 (!31), el 29 (!33),
   el 26 (!34), el 25 (!35), el 15 (!36), el 16 (!37), el 17 (!38), el 21 (!39), el 13 (!40), el 11 (!41), el
-  12 (!42), el 14 (!43), el 22 (!44), el 18 (!45), el 19 (!46) y el 4 (!47).
+  12 (!42), el 14 (!43), el 22 (!44), el 18 (!45), el 19 (!46), el 4 (!47 y !48) y el 23 (!49).
   Están marcados con ✅ en su fila y como Finalizado en Jira. Sus pasos en producción van en el 28 (KAN-53);
   el 29, el 26, el 25, el 15 y el 21 no cambiaron la base ni agregan pasos; el 16 agrega la migración
   `kan41_telefono_estudiante`, el 17, `kan42_cv_una_sola_vez`, el 13, `kan38_cambio_correo`, el 11,
   `kan36_revision_empresa`, el 12, `kan37_suspension_empresa`, el 14, `kan39_perfil_publico`, el 22,
   `kan47_admins_bitacora`, el 18, `kan43_resumen_postulaciones` y el 19, `kan44_consultas_soporte`. El 4 no cambia
-  la base; agrega la clave de correo en Vercel.
+  la base; agrega la clave de correo en Vercel. El 23 no cambia la base; pide `INTERRUPTOR_CV_IA=apagado` en Vercel.
 
 ## Cómo se escribe un ticket
 
@@ -85,7 +85,7 @@ En Jira cada ticket es un ticket normal (Historia o Tarea), sin subtareas. KAN t
 
 | Fila | Empieza con | Sigue con | Después |
 |---|---|---|---|
-| Base y arquitectura (PM) | 1 ✅, 2 ✅ | 4 ✅, 5 ✅, 3 ✅, 28 (producción) | 18 ✅, 19 ✅ y, al final, 23 |
+| Base y arquitectura (PM) | 1 ✅, 2 ✅ | 4 ✅, 5 ✅, 3 ✅, 28 (producción) | 18 ✅, 19 ✅ y, al final, 23 ✅ |
 | Cuentas | 6 ✅, 7 ✅ | 27 ✅, 20 ✅, 8 ✅, 9 ✅, 10 ✅, 29 ✅ | 24 |
 | Empresa | 13 ✅, 11 ✅ | 12 ✅ | 14 ✅, 22 ✅ |
 | Vacante y postulación | 25 ✅, 26 ✅ | 15 ✅, 16 ✅, 17 ✅ | 21 ✅ |
@@ -155,7 +155,7 @@ Si son tres personas, la fila de vacante y postulación la toma quien termine pr
 
 | # | Ticket | Reglas y decisiones | Hallazgos | Notas | Jira |
 |---|---|---|---|---|---|
-| 23 | [CV con IA] Corregir el CV con IA para poder encenderlo | RN-GEN-02 (límite de uso) · DEC-060 | HZ-77 | Límite de 3 análisis de CV al mes y 4 mensajes al asistente al día, atómico y con tokens guardados; solo estudiantes; importar reemplaza con un aviso claro sin dejar secciones vacías; sin `cv-optimize`. El aviso de privacidad queda pendiente: en producción va apagado (`INTERRUPTOR_CV_IA=apagado`, en el 28) | KAN-48 |
+| 23 | [CV con IA] Corregir el CV con IA para poder encenderlo | RN-GEN-02 (límite de uso) · DEC-060 | HZ-77 | ✅ En `develop` (MR !49, 2026-11-23): límite de 3 análisis de CV al mes y 4 mensajes al asistente al día, atómico y con tokens guardados; solo estudiantes; importar reemplaza con un aviso claro sin dejar secciones vacías; sin `cv-optimize`. El aviso de privacidad queda pendiente: en producción va apagado (`INTERRUPTOR_CV_IA=apagado`, en el 28) | KAN-48 |
 | 24 | [App móvil] La app solo para estudiantes y lista para compilar | DEC-058, DEC-064 | HZ-25, HZ-92 | Va después del 27, porque toca el mismo login | KAN-49 |
 
 ## Tickets redactados completos

@@ -3,6 +3,7 @@ import { RolUsuario, type Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { encodeId } from "@/lib/utils/hash";
 import { bloquearCuentaActor, ejecutarTransaccionSeleccion, ErrorProcesoSeleccion } from "@/lib/postulaciones/transaccion";
+import { MAX_BYTES_ARCHIVO } from "@/lib/limitesSubida";
 
 /**
  * RN-POS-05 (DEC-042, KAN-42): el CV vive en `ArchivoCV`, una sola vez por estudiante y contenido. El perfil y
@@ -10,7 +11,8 @@ import { bloquearCuentaActor, ejecutarTransaccionSeleccion, ErrorProcesoSeleccio
  * después a un servicio de archivos sin tocar lo demás.
  */
 
-export const MAX_BYTES_CV = 5 * 1024 * 1024;
+// HZ-113: 4 MB por el tope de 4.5 MB de Vercel por petición
+export const MAX_BYTES_CV = MAX_BYTES_ARCHIVO;
 
 /** Dirección del CV con que se envió una postulación; revisa los permisos del expediente. */
 export function urlCVPostulacion(postulacionId: number): string {

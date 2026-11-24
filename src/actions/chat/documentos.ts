@@ -13,6 +13,7 @@ import {
     perfilVisible,
     SELECT_VISIBILIDAD_PERFIL,
 } from "@/lib/cuentas/visibilidad";
+import { MAX_BYTES_ARCHIVO, ARCHIVO_MUY_GRANDE } from "@/lib/limitesSubida";
 
 export interface SubirDocumentoInput {
     titulo: string;
@@ -105,9 +106,9 @@ export async function subirDocumentoEstudianteAction(formData: FormData) {
         return { success: false, error: "Formato no permitido. Solo se aceptan PDF, DOCX, PNG o JPG." };
     }
 
-    const MAX_SIZE = 5 * 1024 * 1024; // 5 MB
-    if (file.size > MAX_SIZE) {
-        return { success: false, error: "El archivo no debe exceder 5 MB." };
+    // HZ-113: 4 MB, por el tope de 4.5 MB de Vercel por petición
+    if (file.size > MAX_BYTES_ARCHIVO) {
+        return { success: false, error: ARCHIVO_MUY_GRANDE };
     }
 
     try {
