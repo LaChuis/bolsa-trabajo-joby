@@ -1537,6 +1537,31 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
   hay que aplicarles la misma regla que a las experiencias compartidas (HZ-63) y resolver HZ-83.
 - **Reglas afectadas:** RN-GEN-01, RN-EMP-14. Precisa DEC-058 y D-07.
 
+### DEC-086 · La portada solo dice lo que Joby hace y muestra datos generales en vez de cifras
+- **Fecha:** 2026-11-25 · **Decidió:** PM · **Estado:** Vigente
+- **Pregunta:** — (D-07, HZ-82)
+- **Decisión:**
+  - Joby se presenta como la plataforma oficial de vinculación de la UT Chetumal: es un producto que responde a la
+    universidad. «Oficial» se queda en la portada.
+  - Mientras no haya cuentas reales, los indicadores muestran datos generales: «+4 Carreras» (licenciaturas e
+    ingenierías; los TSU no cuentan como carrera y la UT tiene más), 3 tipos de vacante, 3 modalidades de trabajo y
+    «100 % Empresas revisadas por la UT». Los conteos reales (`obtenerIndicadoresPublicos`) se conservan para volver
+    a mostrarlos.
+  - Se quitan las frases sin respaldo: «Más de 1,200 estudiantes», «Convenio institucional», «Estadía garantizada»,
+    «el programa más grande del estado», el «servicio social» (no es un tipo de vacante), las insignias,
+    «cumple con la Ley Federal de Protección de Datos» y «expediente oficial verificado». Las insignias no se
+    anuncian: la UT no emite ninguna y hoy el estudiante tampoco puede pedirle una a la empresa (HZ-114; se definen
+    después, DEC-058). Su tarjeta cuenta el perfil: experiencias, proyectos y habilidades, el CV en PDF y el perfil
+    público con enlace y QR. La privacidad se cuenta con lo que el estudiante controla (RN-GEN-03, RN-POS-15) y
+    enlaza al aviso.
+  - «Carreras populares» y las 8 carreras de la portada se quedan como están. Las vacantes no tienen carrera, así que
+    cada botón busca una palabra que sí aparece en ellas (Software, Gastronomía, Mecatrónica, Mercadotecnia).
+- **Motivo:** D-07 (solo cifras verificables). Al lanzar, los contadores reales saldrían en cero y la portada se vería
+  vacía; los datos generales conservan la animación sin inventar nada.
+- **Alternativas descartadas:** mostrar los conteos reales desde el lanzamiento; quitar la fila de indicadores.
+- **Pendiente:** confirmar con Vinculación la dirección del pie (ver «Pendientes» en `tickets.md`).
+- **Reglas afectadas:** D-07. Resuelve HZ-82.
+
 ## Acuerdos heredados por ratificar
 
 Acuerdos registrados por el equipo antes de este spec, en `LINEA_BASE_UX.md` y `LINEA_BASE_EMPRESA.md`
@@ -1554,7 +1579,7 @@ Resultado: ✅ ratificado · ✏️ modificado · ⚫ retirado · ❓ pendiente 
 | D-04 | Verificación con razón social, RFC, ubicación, contacto autorizado y CSF; logo, descripción y fotos son "información pública, no de verificación"; CSF privada y temporal | ✏️ **Modificado:** logo, descripción y una foto pasan a ser requisito para enviar y aprobar (DEC-028) · ✅ CSF ratificada y ampliada con retención y bitácora (DEC-021) |
 | D-05 | Matriz de estados; editar en SIN_ENVIAR, PENDIENTE y REQUIERE_CAMBIOS; APROBADA bloqueada; reactivar → PENDIENTE | ✏️ **Modificado:** no se edita en PENDIENTE (DEC-016); la aprobada edita sus datos públicos (DEC-017); reactivar → estado de origen de la suspensión (DEC-063) o REQUIERE_CAMBIOS (rechazada) (DEC-022); se puede suspender desde REQUIERE_CAMBIOS (DEC-026) · ✅ orígenes de rechazar y suspender definidos (DEC-047) |
 | D-06 | Gracia de 5 min; mensajes de 1000 caracteres; ocultar terminadas a 30 días; snapshot | ✅ gracia ratificada (DEC-038) · ✅ 1000 caracteres (DEC-040) · ✏️ **Modificado:** a los 30 días salen de "Todas" pero siguen en su pestaña (DEC-041) · ✅ snapshot ratificado, con el CV guardado una sola vez (DEC-042) |
-| D-07 | Solo cifras verificables en portada; testimonios diferidos | ⚪ Fuera del núcleo · hoy la portada muestra cifras fijas (HZ-82; se quitan después, PM 2026-11-19) · los testimonios se apagan con un interruptor que viene apagado (DEC-085) |
+| D-07 | Solo cifras verificables en portada; testimonios diferidos | ✅ Ratificado: la portada muestra datos generales ciertos en vez de cifras hasta que haya cuentas reales (DEC-086; resuelve HZ-82) · los testimonios se apagan con un interruptor que viene apagado (DEC-085) |
 | D-08 | Formulario de ayuda conectado a notificaciones de admin | ✏️ **Modificado:** las consultas llegan a una bandeja del panel admin, con campana y correo a los admins (DEC-056); hoy no le llegan a nadie (HZ-68) |
 | D-09 | Roles ADMIN y SUPERADMIN | ✅ Ratificado; el superadmin crea y desactiva admins desde el panel (DEC-048) |
 | Fase 3 (2026-10-05) | Solo la empresa aprobada evalúa candidatos y concluye la selección; PAUSADA y VENCIDA solo bloquean postulaciones nuevas; "Cerrar recepción" y "Concluir selección" separados; reservas confirmables hasta su plazo tras concluir o suspender; suspender no altera vacantes cerradas o vencidas | ✏️ **Mayormente reemplazado:** se retiran las reservas (DEC-024); la suspensión congela todos los procesos y los cierra a los 30 días (DEC-026); en correcciones la empresa marca EN_REVISION, rechaza y concluye, pero no selecciona (DEC-019), y tras reenviar solo ve (DEC-029); se retira "Cerrar recepción" y "Concluir selección" pasa a ser "Cerrar vacante", que resuelve a los pendientes en el momento (DEC-033) · ✅ PAUSADA y VENCIDA siguen bloqueando solo postulaciones nuevas, con cierre de pendientes a 30 días de la fecha límite (DEC-031) |

@@ -470,9 +470,9 @@ No son ticket todavía.
 |---|---|---|
 | Chat | Decidir si entra en la versión final (P-GEN-05). Será un ticket: corregirlo o apagarlo con un interruptor | RN-NOT-11 · HZ-22, HZ-24, HZ-70, HZ-74, HZ-80 |
 | Producción | Decidir dónde se aloja Joby (P-GEN-06). Será un ticket: sacar imágenes y PDFs de la base de datos, mover las claves y la tarea diaria al nuevo servidor, etc. Los pasos en Vercel de lo que ya está en `develop` van en el 28 | — |
-| Comunidad, testimonios, experiencias e insignias | Se definen después (DEC-058). Lo que sí entra al MVP de HZ-59 y HZ-79 está en el 16, y lo de HZ-60 para empresas suspendidas, en el 12. Los testimonios quedan apagados con un interruptor (DEC-085, 14) | HZ-26, HZ-69, HZ-83, HZ-91, HZ-106, HZ-108, HZ-109; resto de HZ-59, HZ-60 y HZ-79 |
+| Comunidad, testimonios, experiencias e insignias | Se definen después (DEC-058). Lo que sí entra al MVP de HZ-59 y HZ-79 está en el 16, y lo de HZ-60 para empresas suspendidas, en el 12. Los testimonios quedan apagados con un interruptor (DEC-085, 14) | HZ-26, HZ-69, HZ-83, HZ-91, HZ-106, HZ-108, HZ-109, HZ-114; resto de HZ-59, HZ-60 y HZ-79 |
 | Retirarse después de 5 minutos | No se corrige (DEC-038) | HZ-43 |
-| Portada | Quitar las cifras fijas («1,200 estudiantes», el «100%» de «Convenio institucional»); salió del 14 (PM, 2026-11-19) | HZ-82 |
+| Portada | Confirmar con Vinculación la dirección del pie (hoy «Acceso Universidad Tecnológica de Chetumal, 77040»). Las cifras inventadas ya se quitaron (DEC-086) | HZ-82 ✅ |
 
 ## Tickets anteriores
 

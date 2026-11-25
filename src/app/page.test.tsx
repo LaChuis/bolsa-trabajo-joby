@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/indicadoresPublicos", () => ({ obtenerIndicadoresPublicos: vi.fn() }));
 vi.mock("./page-components/LandingClient", () => ({ default: () => null }));
 vi.mock("next/font/google", () => ({ Inter: () => ({ className: "inter" }) }));
 vi.mock("@/components/ui/sonner", () => ({ Toaster: () => null }));
