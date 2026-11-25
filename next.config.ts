@@ -8,14 +8,6 @@ verificarSecretosObligatorios();
 
 const nextConfig: NextConfig = {
   reactCompiler: true,
-  images: {
-    remotePatterns: [
-      {
-        protocol: "https",
-        hostname: "images.unsplash.com",
-      },
-    ],
-  },
   experimental: {
     serverActions: {
       // HZ-113: Vercel corta en 4.5 MB por petición; los archivos llegan hasta 4 MB (`src/lib/limitesSubida.ts`)
