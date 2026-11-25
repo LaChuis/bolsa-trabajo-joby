@@ -5,6 +5,8 @@ import { comprobarCredenciales } from "@/lib/auth/credenciales";
 import { ipDeEncabezados } from "@/lib/auth/conexion";
 import { firmarAcceso } from "@/lib/registro/accesoPendiente";
 import { AVISO_ADMIN_SIN_CONTRASENA, AVISO_CUENTA_DESACTIVADA } from "@/lib/auth/estadoCuenta";
+import { prisma } from "@/lib/prisma";
+import { SELECT_DATOS_ACADEMICOS, datosAcademicos } from "@/lib/estudiantes/datosAcademicos";
 
 export const dynamic = "force-dynamic";
 
@@ -95,6 +97,10 @@ export async function POST(request: Request) {
         }
 
         const token = await signSessionToken(user.id, user.sesionVersion);
+        // f502330: la app recibe los datos académicos del estudiante al entrar, sin pedir el perfil aparte
+        const academico = user.estudiante
+            ? await prisma.estudiante.findUnique({ where: { id: user.estudiante.id }, select: SELECT_DATOS_ACADEMICOS })
+            : null;
 
         return NextResponse.json({
             success: true,
@@ -109,6 +115,7 @@ export async function POST(request: Request) {
                     user.estudiante
                         ? `${user.estudiante.nombre} ${user.estudiante.apellidoPaterno}`
                         : user.empresa?.nombre_comercial ?? null,
+                estudiante: academico ? datosAcademicos(academico) : null,
             },
         });
     } catch (error) {

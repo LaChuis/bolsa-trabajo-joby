@@ -3,6 +3,8 @@ import { z } from "zod";
 import { signSessionToken } from "@/lib/session";
 import { registroDelAcceso } from "@/lib/registro/accesoPendiente";
 import { comprobarCodigo } from "@/lib/registro/codigoVerificacion";
+import { prisma } from "@/lib/prisma";
+import { SELECT_DATOS_ACADEMICOS, datosAcademicos } from "@/lib/estudiantes/datosAcademicos";
 
 export const dynamic = "force-dynamic";
 
@@ -42,12 +44,29 @@ export async function POST(request: Request) {
         }
 
         const token = await signSessionToken(user.id, user.sesionVersion);
+        // f502330: igual que el inicio de sesión, la respuesta trae al usuario y, si es estudiante, sus datos académicos
+        const cuenta = await prisma.user.findUnique({
+            where: { id: user.id },
+            select: {
+                correo: true,
+                estudiante: { select: SELECT_DATOS_ACADEMICOS },
+                empresa: { select: { nombre_comercial: true } },
+            },
+        });
         return NextResponse.json({
             success: true,
             token,
             tokenType: "Bearer",
             expiresIn: "7d",
             rol: user.rol,
+            usuario: {
+                id: user.id,
+                correo: cuenta?.correo ?? user.correo,
+                nombre: cuenta?.estudiante
+                    ? `${cuenta.estudiante.nombre} ${cuenta.estudiante.apellidoPaterno}`
+                    : cuenta?.empresa?.nombre_comercial ?? null,
+                estudiante: cuenta?.estudiante ? datosAcademicos(cuenta.estudiante) : null,
+            },
         });
     } catch (error) {
         console.error("Error en POST /api/v1/auth/verify-otp:", error);

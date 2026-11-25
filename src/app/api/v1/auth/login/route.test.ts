@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ credenciales: vi.fn(), firmar: vi.fn(), firmarAcceso: vi.fn() }));
+const mocks = vi.hoisted(() => ({ credenciales: vi.fn(), firmar: vi.fn(), firmarAcceso: vi.fn(), academico: vi.fn() }));
 
 vi.mock("@/lib/session", () => ({ signSessionToken: mocks.firmar }));
 vi.mock("@/lib/auth/credenciales", () => ({ comprobarCredenciales: mocks.credenciales }));
 vi.mock("@/lib/registro/accesoPendiente", () => ({ firmarAcceso: mocks.firmarAcceso }));
+vi.mock("@/lib/prisma", () => ({ prisma: { estudiante: { findUnique: mocks.academico } } }));
 
 import { POST } from "./route";
 
@@ -14,7 +15,7 @@ function usuario(cambios: Record<string, unknown> = {}) {
     return {
         id: 3, correo: ANA, rol: "ESTUDIANTE", password_hash: "hash", verifiedAt: new Date("2026-10-01"), estadoCuenta: "ACTIVA" as const,
         deletedAt: null, scheduledDeletionAt: null, otpExpiresAt: null,
-        estudiante: { nombre: "Ana", apellidoPaterno: "Pérez" }, empresa: null, ...cambios,
+        estudiante: { id: 30, nombre: "Ana", apellidoPaterno: "Pérez" }, empresa: null, ...cambios,
     };
 }
 
@@ -28,6 +29,11 @@ beforeEach(() => {
     vi.resetAllMocks();
     mocks.credenciales.mockResolvedValue({ ok: true, usuario: usuario() });
     mocks.firmar.mockResolvedValue("token-de-prueba");
+    mocks.academico.mockResolvedValue({
+        id: 30, nombre: "Ana", apellidoPaterno: "Pérez", apellidoMaterno: "Can", matricula: "2300012345", periodo_academico: 3,
+        foto_perfil_url: null, estatus_academico: "ACTIVO", carrera: { id: 2, nombre: "Software" },
+        universidad: { id: 1, nombre: "Universidad Tecnológica de Chetumal", siglas: "UTCH", tipo_periodo: "CUATRIMESTRAL" },
+    });
     mocks.firmarAcceso.mockResolvedValue("token-de-verificacion");
 });
 
@@ -87,5 +93,38 @@ describe("POST /api/v1/auth/login: las mismas reglas que la web (RN-CTA-08, RN-C
         expect(await respuesta.json()).toMatchObject({ requiereVerificacion: true, tokenVerificacion: "token-de-verificacion" });
         expect(mocks.firmarAcceso).toHaveBeenCalledWith(expect.objectContaining({ id: 3 }), "app");
         expect(mocks.firmar).not.toHaveBeenCalled();
+    });
+});
+
+describe("POST /api/v1/auth/login · datos académicos (f502330)", () => {
+    it("un estudiante recibe sus datos académicos al entrar", async () => {
+        const cuerpo = await (await POST(peticion({ email: ANA, password: "Correcta1" }))).json();
+        expect(cuerpo.usuario.estudiante).toEqual({
+            id: 30, nombre: "Ana", apellidoPaterno: "Pérez", apellidoMaterno: "Can", nombreCompleto: "Ana Pérez Can",
+            matricula: "2300012345", periodo_academico: 3, periodo_academico_texto: "3° cuatrimestre",
+            carrera: { id: 2, nombre: "Software" },
+            universidad: { id: 1, nombre: "Universidad Tecnológica de Chetumal", siglas: "UTCH", tipo_periodo: "CUATRIMESTRAL" },
+            tieneFoto: false, estatus_academico: "ACTIVO",
+        });
+        expect(cuerpo.usuario.estudiante).not.toHaveProperty("foto_perfil_url");
+        expect(mocks.academico).toHaveBeenCalledWith(expect.objectContaining({ where: { id: 30 } }));
+    });
+
+    it.each([
+        ["pendiente de verificar", { estadoCuenta: "PENDIENTE" as const, verifiedAt: null }],
+        ["con la baja solicitada", { estadoCuenta: "BAJA_SOLICITADA" as const }],
+        ["desactivada", { estadoCuenta: "DESACTIVADA" as const }],
+    ])("una cuenta %s no recibe datos académicos", async (_caso, cambios) => {
+        mocks.credenciales.mockResolvedValue({ ok: true, usuario: usuario(cambios) });
+        mocks.firmarAcceso.mockResolvedValue("token-verificacion");
+        expect((await POST(peticion({ email: ANA, password: "Correcta1" }))).status).toBe(403);
+        expect(mocks.academico).not.toHaveBeenCalled();
+    });
+
+    it("una empresa entra sin datos académicos y sin consultar estudiantes", async () => {
+        mocks.credenciales.mockResolvedValue({ ok: true, usuario: usuario({ rol: "EMPRESA", estudiante: null, empresa: { nombre_comercial: "Acme" } }) });
+        const cuerpo = await (await POST(peticion({ email: ANA, password: "Correcta1", tipo: "empresa" }))).json();
+        expect(cuerpo.usuario).toMatchObject({ nombre: "Acme", estudiante: null });
+        expect(mocks.academico).not.toHaveBeenCalled();
     });
 });
