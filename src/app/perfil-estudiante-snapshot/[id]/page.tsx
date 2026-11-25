@@ -33,6 +33,7 @@ import {
 import { puedeVerContacto, SIN_TELEFONO } from "@/lib/postulaciones/contactoSeleccionado";
 import { motivoSinPermiso, permisosEmpresa } from "@/lib/empresas/permisosEmpresa";
 import { ETIQUETA_ESTATUS_POSTULACION } from "@/lib/vacanteEstatus";
+import { estaEncendido } from "@/lib/interruptores";
 import {
     AVISO_CUENTA_NO_DISPONIBLE, ESTUDIANTE_DADO_DE_BAJA, SELECT_VISIBILIDAD_EMPRESA, SELECT_VISIBILIDAD_ESTUDIANTE, USUARIO_NO_DISPONIBLE,
     empresaVisible,
@@ -173,8 +174,8 @@ export default async function PerfilSnapshotPage({ params }: { params: Promise<{
                         registrarPrimeraVista={postulacion.estatus !== "CANCELADA"}
                         puedeDecidir={!postulacion.vacante.procesoConcluidoAt}
                         puedeSeleccionar={permisos.seleccionar}
-                        // El chat sigue como estaba, solo para la empresa aprobada, hasta P-GEN-05
-                        puedeInvitarAConversar={empresa?.estatus_verificacion === "APROBADA"}
+                        // El chat sigue como estaba, solo para la empresa aprobada y con su interruptor encendido (P-GEN-05)
+                        puedeInvitarAConversar={estaEncendido("chat") && empresa?.estatus_verificacion === "APROBADA"}
                     />
                 )}
                 {empresa && permisos && !permisos.avanzarCandidatos && (

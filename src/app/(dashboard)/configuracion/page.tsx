@@ -50,9 +50,13 @@ export default async function ConfiguracionPage() {
         })
         : null;
 
-    const perfilComunidadDb = await prisma.perfilComunidad.findUnique({
-        where: { estudianteId: estudiante.id },
-    });
+    // Con la comunidad apagada (RN-GEN-01) no se consulta su perfil ni aparece su sección
+    const comunidadDisponible = estaEncendido("comunidad");
+    const perfilComunidadDb = comunidadDisponible
+        ? await prisma.perfilComunidad.findUnique({
+            where: { estudianteId: estudiante.id },
+        })
+        : null;
 
     const perfilComunidadData = {
         presenciaSocialActiva: perfilComunidadDb?.presenciaSocialActiva ?? false,
@@ -68,7 +72,7 @@ export default async function ConfiguracionPage() {
                 relojDisponible={relojDisponible}
                 relojVinculado={!!relojVinculadoDb}
             />
-            <SeccionComunidadConfiguracion perfilInicial={perfilComunidadData} />
+            {comunidadDisponible && <SeccionComunidadConfiguracion perfilInicial={perfilComunidadData} />}
         </div>
     );
 }

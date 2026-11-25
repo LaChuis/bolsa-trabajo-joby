@@ -1,8 +1,9 @@
 import { Metadata } from "next";
 import { getUsuarioAutenticado } from "@/lib/auth/requireUser";
-import { redirect } from "next/navigation";
+import { redirect, notFound } from "next/navigation";
 import { obtenerMiGrupoCarreraAction } from "@/actions/comunidad/gruposCarrera";
 import GrupoCarreraClient from "@/components/comunidad/GrupoCarreraClient";
+import { estaEncendido } from "@/lib/interruptores";
 
 export const metadata: Metadata = {
     title: "Comunidad por Carrera | Joby UTCH",
@@ -16,6 +17,7 @@ interface Props {
 }
 
 export default async function CarreraComunidadPage({ searchParams }: Props) {
+    if (!estaEncendido("comunidad")) notFound();
     const usuario = await getUsuarioAutenticado({ incluirDetalles: false });
     if (!usuario) {
         redirect("/login");

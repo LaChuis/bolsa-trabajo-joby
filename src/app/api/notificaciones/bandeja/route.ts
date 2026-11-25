@@ -4,6 +4,7 @@ import { getSession } from "@/lib/session";
 import { SELECT_ACTOR_NOTIFICACION, describirActorNotificacion } from "@/lib/notificaciones/actorNotificacion";
 import { contarPostulacionesSinAbrir, type PostulacionesNuevas } from "@/lib/notificaciones/postulacionesNuevas";
 import { permisosEmpresa } from "@/lib/empresas/permisosEmpresa";
+import { filtroAvisosVisibles } from "@/lib/notificaciones/avisosVisibles";
 
 export const dynamic = "force-dynamic";
 
@@ -44,10 +45,10 @@ export async function GET() {
                 update: {},
             }),
             prisma.notificacion.count({
-                where: { usuarioId: usuario.id, leidaAt: null },
+                where: { usuarioId: usuario.id, leidaAt: null, ...filtroAvisosVisibles() },
             }),
             prisma.notificacion.findMany({
-                where: { usuarioId: usuario.id },
+                where: { usuarioId: usuario.id, ...filtroAvisosVisibles() },
                 orderBy: { createdAt: "desc" },
                 take: 10,
                 include: {

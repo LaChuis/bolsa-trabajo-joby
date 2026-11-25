@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi, afterEach } from "vitest";
 import { AutorMensaje, EstadoCuenta, EstatusEmpresa, EstatusPostulacion, type Prisma } from "@prisma/client";
 
 vi.mock("@/lib/prisma", () => ({ prisma: {} }));
@@ -7,6 +7,11 @@ vi.mock("@/lib/utils/hash", () => ({ encodeId: (id: number) => `hash-${id}` }));
 import { aTarjetaPostulacion, filtroPestanaPostulaciones, type PostulacionLeidaTarjeta } from "./misPostulaciones";
 import { AVISO_EMPRESA_EN_CORRECCIONES, AVISO_EMPRESA_SUSPENDIDA } from "@/lib/empresas/permisosEmpresa";
 import { ETIQUETA_AVISO_JOBY, ETIQUETA_MENSAJE_EMPRESA, mensajeParaTarjeta } from "./mensajeTarjeta";
+
+// Los interruptores que apaga una prueba no deben quedar apagados para las siguientes
+afterEach(() => {
+    vi.unstubAllEnvs();
+});
 
 const HOY = new Date("2026-11-12T12:00:00.000Z");
 const hace = (dias: number) => new Date(HOY.getTime() - dias * 24 * 60 * 60 * 1000);
@@ -97,6 +102,15 @@ describe("lo que recibe cada tarjeta (RN-POS-12, RN-POS-05)", () => {
             ...extra,
         } as PostulacionLeidaTarjeta;
     }
+
+    it("RN-GEN-01 la invitación de chat se anuncia solo con el chat encendido", () => {
+        const conInvitacion = leida({ solicitudesContacto: [{ id: 1 }] } as Partial<PostulacionLeidaTarjeta>);
+        vi.stubEnv("INTERRUPTOR_CHAT", "true");
+        expect(aTarjetaPostulacion(conInvitacion).tieneInvitacionChat).toBe(true);
+        vi.stubEnv("INTERRUPTOR_CHAT", "");
+        expect(aTarjetaPostulacion(conInvitacion).tieneInvitacionChat).toBe(false);
+        vi.unstubAllEnvs();
+    });
 
     it("RN-POS-12 RN-POS-05 sin la copia completa, el id del archivo ni datos de verificación de la empresa", () => {
         const tarjeta = aTarjetaPostulacion(leida());

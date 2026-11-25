@@ -38,6 +38,8 @@ const props = {
     nombreCandidato: "Ana Perez",
     estatusActual: EstatusPostulacion.ENVIADA,
     versionActual: 7,
+    // La barra trae «Invitar a Conversar» apagado por defecto (RN-GEN-01); estas pruebas lo prueban encendido
+    puedeInvitarAConversar: true,
 };
 
 function vistaPendiente() {

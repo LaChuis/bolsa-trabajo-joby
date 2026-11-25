@@ -14,6 +14,7 @@ import {
     perfilVisible,
     SELECT_VISIBILIDAD_PERFIL,
 } from "@/lib/cuentas/visibilidad";
+import { estaEncendido, MENSAJE_FUNCION_APAGADA } from "@/lib/interruptores";
 
 export interface EnviarInvitacionInput {
     contexto: "POSTULACION" | "PROPUESTA_DIRECTA";
@@ -29,6 +30,7 @@ const URL_REGEX = /(https?:\/\/|www\.|\.com|\.org|\.net|\.edu)/i;
  * Envía una invitación formal de contacto con consentimiento previo (Empresa -> Estudiante).
  */
 export async function enviarInvitacionConversarAction(input: EnviarInvitacionInput) {
+    if (!estaEncendido("chat")) return { success: false, error: MENSAJE_FUNCION_APAGADA };
     const usuario = await getUsuarioAutenticado();
     if (!usuario) {
         return { success: false, error: "No autorizado. Inicie sesión para continuar." };
@@ -238,6 +240,7 @@ export async function enviarInvitacionConversarAction(input: EnviarInvitacionInp
  * Responde a una invitación recibida (Estudiante: ACEPTAR o RECHAZAR).
  */
 export async function responderInvitacionAction(input: { solicitudId: number; respuesta: "ACEPTAR" | "RECHAZAR" }) {
+    if (!estaEncendido("chat")) return { success: false, error: MENSAJE_FUNCION_APAGADA };
     const usuario = await getUsuarioAutenticado();
     if (!usuario || !usuario.estudiante) {
         return { success: false, error: "Solo el estudiante destinatario puede responder a esta invitación." };
@@ -370,6 +373,7 @@ export async function responderInvitacionAction(input: { solicitudId: number; re
  * Permite a la empresa cancelar una invitación que envió mientras esté PENDIENTE.
  */
 export async function cancelarInvitacionAction(input: { solicitudId: number }) {
+    if (!estaEncendido("chat")) return { success: false, error: MENSAJE_FUNCION_APAGADA };
     const usuario = await getUsuarioAutenticado();
     if (!usuario || !usuario.empresa) {
         return { success: false, error: "Solo la empresa emisora puede cancelar una invitación." };
@@ -486,6 +490,7 @@ const _obtenerSolicitudesPorPerfilCache = unstable_cache(
  * Cacheada por 10s con tag global para optimizar polling del dock flotante.
  */
 export async function obtenerSolicitudesContactoAction() {
+    if (!estaEncendido("chat")) return { recibidas: [], enviadas: [] };
     const usuario = await getUsuarioAutenticado();
     if (!usuario) {
         return { recibidas: [], enviadas: [] };
@@ -503,5 +508,6 @@ export async function obtenerSolicitudesContactoAction() {
  * Invalida la caché de solicitudes de contacto. Llamar al crear/responder/cancelar invitaciones.
  */
 export async function invalidarCacheSolicitudes() {
+    if (!estaEncendido("chat")) return;
     revalidateTag("chat-solicitudes", "max");
 }

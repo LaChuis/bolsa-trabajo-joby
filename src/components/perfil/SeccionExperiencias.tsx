@@ -87,6 +87,8 @@ interface SeccionExperienciasProps {
     empresasDisponibles?: EmpresaMin[];
     /** DEC-085: con el interruptor de testimonios apagado no se ofrece «Evaluar Empresa». */
     testimoniosDisponibles?: boolean;
+    /** Con la comunidad apagada (RN-GEN-01) no aparecen «Presumir en Muro» ni «Retirar del Muro». */
+    comunidadDisponible?: boolean;
 }
 
 export function SeccionExperiencias({
@@ -94,6 +96,7 @@ export function SeccionExperiencias({
     estadiasJobyIniciales = [],
     empresasDisponibles = [],
     testimoniosDisponibles = false,
+    comunidadDisponible = false,
 }: SeccionExperienciasProps) {
     // Estado derivado del prop: se sincroniza al recibir nuevas referencias tras revalidación.
     const [experienciasExternas, setExperienciasExternas] = useDerivedState(
@@ -513,7 +516,7 @@ export function SeccionExperiencias({
                                         <div className="pt-3 border-t border-border/60 flex flex-wrap items-center justify-between gap-2">
                                             <div className="flex items-center gap-2 flex-wrap">
                                                 {/* RN-GEN-05: no se presume una estadía con una empresa que ya no se muestra */}
-                                                {estadia.empresa.disponible && (
+                                                {estadia.empresa.disponible && comunidadDisponible && (
                                                     <JobyButton
                                                         variant={estadia.compartidaEnMuro ? "soft" : "primary"}
                                                         size="sm"
@@ -543,6 +546,7 @@ export function SeccionExperiencias({
                                                 )}
                                             </div>
 
+                                            {/* Retirar lo ya compartido sigue aunque la comunidad esté apagada */}
                                             {estadia.compartidaEnMuro && (
                                                 <JobyButton
                                                     variant="ghost"
@@ -755,7 +759,7 @@ export function SeccionExperiencias({
             )}
 
             {/* Compartir insignia */}
-            {estadiaParaCompartir && (
+            {estadiaParaCompartir && comunidadDisponible && (
                     <ModalCompartirInsignia
                         isOpen={!!estadiaParaCompartir}
                         onClose={() => setEstadiaParaCompartir(null)}

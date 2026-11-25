@@ -18,6 +18,7 @@ import { crearNotificacion } from "@/lib/notificaciones/crearNotificacion";
 import { logger } from "@/lib/logger";
 import { enlacePerfilPublico } from "@/lib/perfilPublico/enlace";
 import { ACCION_PUBLICACION_RETIRADA, ACTOR_ADMIN, OBJETIVO_PUBLICACION, registrarEnBitacora } from "@/lib/cuentas/bitacora";
+import { estaEncendido, MENSAJE_FUNCION_APAGADA } from "@/lib/interruptores";
 
 const crearPublicacionSchema = z.object({
     contenido: z.string().min(5, "El contenido debe tener al menos 5 caracteres").max(2000, "Máximo 2,000 caracteres"),
@@ -33,6 +34,7 @@ export async function crearPublicacionEmpresaAction(input: {
     audiencia?: "COMUNIDAD_JOBY" | "PUBLICA";
     vacanteId?: number | null;
 }) {
+    if (!estaEncendido("comunidad")) return { error: MENSAJE_FUNCION_APAGADA };
     try {
         const usuario = await getUsuarioAutenticado({ rolesPermitidos: ["EMPRESA"] });
         if (!usuario || !usuario.empresa) {
@@ -160,6 +162,7 @@ export async function establecerReaccionAction(input: {
     publicacionId: number;
     meGusta: boolean;
 }) {
+    if (!estaEncendido("comunidad")) return { error: MENSAJE_FUNCION_APAGADA };
     try {
         const usuario = await getUsuarioAutenticado();
         if (!usuario) {
@@ -361,6 +364,7 @@ export async function obtenerMuroComunidadAction(input?: {
     cursor?: number;
     limite?: number;
 }) {
+    if (!estaEncendido("comunidad")) return { error: MENSAJE_FUNCION_APAGADA, publicaciones: [], siguienteCursor: null };
     try {
         const usuario = await getUsuarioAutenticado();
         const limite = input?.limite || 10;
@@ -520,6 +524,7 @@ export async function compartirPublicacionAction(input: {
     publicacionId: number;
     plataforma: "LINK_COPIADO" | "WHATSAPP" | "FACEBOOK" | "X" | "EMAIL" | "NATIVE_SHARE" | "OTRO";
 }) {
+    if (!estaEncendido("comunidad")) return { error: MENSAJE_FUNCION_APAGADA };
     try {
         const usuario = await getUsuarioAutenticado();
         if (!usuario) {

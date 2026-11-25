@@ -17,6 +17,7 @@ import { logoutAction } from "@/actions/auth";
 import { MobileHeader } from "@/components/mobile/MobileHeader";
 import { ToggleComunidad } from "@/components/mobile/ToggleComunidad";
 import { BotonCerrarSesion } from "@/components/mobile/BotonCerrarSesion";
+import { estaEncendido } from "@/lib/interruptores";
 
 export const metadata: Metadata = {
     title: "Configuración",
@@ -35,8 +36,10 @@ export default async function MobileConfiguracionPage() {
         redirect("/m/login");
     }
 
-    const perfilRes = await obtenerMiPerfilComunidadAction();
-    const presenciaSocialActiva = !!perfilRes?.perfil?.presenciaSocialActiva;
+    // Con la comunidad apagada (RN-GEN-01) no se crea ni se consulta su perfil, y su sección no aparece
+    const comunidadDisponible = estaEncendido("comunidad");
+    const perfilRes = comunidadDisponible ? await obtenerMiPerfilComunidadAction() : null;
+    const presenciaSocialActiva = !!(perfilRes && "perfil" in perfilRes && perfilRes.perfil?.presenciaSocialActiva);
 
     const urlWeb =
         process.env.NEXT_PUBLIC_APP_URL ||
@@ -65,7 +68,7 @@ export default async function MobileConfiguracionPage() {
                 </Section>
 
                 {/* Comunidad */}
-                <Section titulo="Comunidad" icono={<Globe className="w-3.5 h-3.5" />}>
+                {comunidadDisponible && <Section titulo="Comunidad" icono={<Globe className="w-3.5 h-3.5" />}>
                     <ToggleComunidad
                         initialValue={presenciaSocialActiva}
                     />
@@ -78,7 +81,7 @@ export default async function MobileConfiguracionPage() {
                             pudiendo leer el contenido de la comunidad.
                         </span>
                     </div>
-                </Section>
+                </Section>}
 
                 {/* Notificaciones */}
                 <Section titulo="Notificaciones" icono={<Bell className="w-3.5 h-3.5" />}>

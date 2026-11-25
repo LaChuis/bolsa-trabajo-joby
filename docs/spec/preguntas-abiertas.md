@@ -151,7 +151,9 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
   para poder lanzar con el chat apagado si sigue sin definirse.
 - **Afecta:** RN-NOT-11; la columna "Escribir por chat" de RN-EMP-07; la parte del chat de DEC-064;
   HZ-70, HZ-80.
-- **Respuesta:** ❓ (se define al completar el MVP)
+- **Respuesta parcial (PM, 2026-11-24):** opción A mientras se define: el chat se apaga con su interruptor, que viene
+  apagado, y el código se conserva. Lo mismo con la comunidad (DEC-058, RN-GEN-01). Si el chat entra a la versión final
+  sigue ❓.
 
 ### P-GEN-06 · ¿Dónde se aloja Joby en producción y cuánto cuesta? 🔴
 - **Hoy:** Joby está en Vercel porque la escuela pidió verlo en producción para una presentación; el

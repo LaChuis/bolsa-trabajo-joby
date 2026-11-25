@@ -31,7 +31,7 @@ export default function ExpedienteDecisionBar({
     registrarPrimeraVista = false,
     puedeDecidir = true,
     puedeSeleccionar = true,
-    puedeInvitarAConversar = true,
+    puedeInvitarAConversar = false,
 }: ExpedienteDecisionBarProps) {
     const router = useRouter();
     const [showModal, setShowModal] = useState<string | null>(null);

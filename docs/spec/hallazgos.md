@@ -38,7 +38,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-19 | ⚪ Bajo | 0 | ADM | Permisos de superadmin incompletos y contraseña por defecto del admin | ✅ DEC-048 | KAN-31 ✅, KAN-53 (contraseña en producción), KAN-47 ✅ |
 | HZ-20 | ⚪ Bajo | 0 | CTA | La contraseña queda en `sessionStorage` durante el registro | — | KAN-32 ✅ |
 | HZ-21 | ⚪ Bajo | 0 | CTA | Configuración valida la matrícula pero no la guarda | ✅ DEC-013 (solo la escuela la corrige) | KAN-35 ✅ |
-| HZ-22 | 🟠 Alto | 2 | GEN | El panel del estudiante depende de comunidad y chat | DEC-058 (se define después) | — |
+| HZ-22 | 🟠 Alto | 2 | GEN | El panel del estudiante depende de comunidad y chat | DEC-058 (se define después) | 🟠 en parte (chat apagado por defecto) |
 | HZ-23 | 🟠 Alto | 2 | POS | Aceptar a un candidato crea perfiles de comunidad y una invitación de chat | ✅ DEC-037 | KAN-41 ✅ |
 | HZ-24 | 🟡 Medio | 2 | GEN | El chat en tiempo real no funciona entre instancias de Vercel | DEC-058 (se define después) | — |
 | HZ-25 | 🟡 Medio | 0 | GEN | App móvil no lista para producción y API duplicada expuesta | ✅ DEC-058 (sigue activa) · DEC-064 | KAN-49 |
@@ -855,6 +855,9 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 - **Impacto:** si falla alguna tabla de comunidad o chat, cae todo el panel, incluido "Mis
   postulaciones".
 - **Ticket:** `[HZ-22] Desacoplar el layout del estudiante de comunidad y chat`
+- **Resuelto en parte (2026-11-24, interruptores del chat y la comunidad):** con el chat apagado, que es como viene, el
+  layout ya no consulta conversaciones ni invitaciones, no crea el perfil de comunidad y no monta el chat flotante. Con
+  el chat encendido sigue como antes.
 
 ### HZ-23 · Aceptar a un candidato crea perfiles de comunidad y una invitación de chat
 - **Severidad:** 🟠 Alto · **Verificado**

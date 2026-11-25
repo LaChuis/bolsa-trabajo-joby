@@ -2,6 +2,8 @@ import { Metadata } from "next";
 import { BandejaMensajesPageContent } from "@/components/chat/BandejaMensajesPageContent";
 import { MobileHeader } from "@/components/mobile/MobileHeader";
 import { MobileAlertMonitoreo } from "@/components/mobile/MobileAlertMonitoreo";
+import { notFound } from "next/navigation";
+import { estaEncendido } from "@/lib/interruptores";
 
 export const metadata: Metadata = {
     title: "Conversación",
@@ -19,6 +21,7 @@ export default async function MobileChatThreadPage({
     params,
     searchParams,
 }: Props) {
+    if (!estaEncendido("chat")) notFound();
     const { conversacionId } = await params;
     const { c } = await searchParams;
 

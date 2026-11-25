@@ -7,6 +7,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { obtenerOCrearPerfilComunidad } from "./helpers";
 import { PERFIL_VISIBLE } from "@/lib/cuentas/visibilidad";
+import { estaEncendido, MENSAJE_FUNCION_APAGADA } from "@/lib/interruptores";
 
 // RN-GEN-03 (PM, 2026-11-20): lo público del estudiante lo decide solo «Compartir mi Perfil»; Configuración ya no tiene
 // «Visibilidad Pública en Internet» y `mostrarEnInternet` deja de escribirse.
@@ -17,6 +18,7 @@ const actualizarPerfilSchema = z.object({
 });
 
 export async function obtenerMiPerfilComunidadAction() {
+    if (!estaEncendido("comunidad")) return { error: MENSAJE_FUNCION_APAGADA };
     try {
         const usuario = await getUsuarioAutenticado();
         if (!usuario) {
@@ -62,6 +64,7 @@ export async function actualizarConfiguracionComunidadAction(formData: FormData 
     permitirPropuestas: boolean;
     biografiaCorta?: string | null;
 }) {
+    if (!estaEncendido("comunidad")) return { error: MENSAJE_FUNCION_APAGADA };
     try {
         const usuario = await getUsuarioAutenticado();
         if (!usuario) {

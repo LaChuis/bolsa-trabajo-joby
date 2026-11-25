@@ -5,11 +5,13 @@ import { getUsuarioAutenticado } from "@/lib/auth/requireUser";
 import { obtenerOCrearPerfilComunidad, existeBloqueoBilateral } from "@/actions/comunidad/helpers";
 import { revalidatePath } from "next/cache";
 import { AVISO_CUENTA_NO_DISPONIBLE, perfilVisible, SELECT_VISIBILIDAD_PERFIL } from "@/lib/cuentas/visibilidad";
+import { estaEncendido, MENSAJE_FUNCION_APAGADA } from "@/lib/interruptores";
 
 /**
  * Inicia o recupera el canal de conversación privado entre dos estudiantes conectados mutuamente.
  */
 export async function iniciarChatConexionAction(input: { conexionPerfilId: number }) {
+    if (!estaEncendido("chat") || !estaEncendido("comunidad")) return { success: false, error: MENSAJE_FUNCION_APAGADA };
     const usuario = await getUsuarioAutenticado();
     if (!usuario || !usuario.estudiante) {
         return { success: false, error: "Solo estudiantes pueden abrir conversaciones de red académica." };

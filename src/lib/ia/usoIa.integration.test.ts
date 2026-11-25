@@ -114,6 +114,9 @@ describe.skipIf(!runtime.url)("CV con IA en PostgreSQL (RN-GEN-02, HZ-77)", () =
         await db().experienciaEstudiante.create({ data: { ...base, puestoFuncion: "En revisión", estatusConfirmacion: "SOLICITADA_EMPRESA" } });
         await db().educacionExtra.create({ data: { estudianteId, titulo: "Curso viejo", institucion: "Platzi" } });
 
+        // Con el chat y la comunidad apagados, como en producción (RN-GEN-01), importar sigue creando lo que necesita
+        vi.stubEnv("INTERRUPTOR_CHAT", "");
+        vi.stubEnv("INTERRUPTOR_COMUNIDAD", "");
         const respuesta = await runtime.actores.run(usuarioId, () => importarIa(new Request("http://localhost/api/perfil/importar-ia", {
             method: "POST", headers: { "content-type": "application/json" },
             body: JSON.stringify({
@@ -133,6 +136,7 @@ describe.skipIf(!runtime.url)("CV con IA en PostgreSQL (RN-GEN-02, HZ-77)", () =
         expect(await db().publicacion.count({ where: { autorPerfilId: perfil.id } })).toBe(0);
         expect(await db().educacionExtra.count({ where: { estudianteId } })).toBe(1);
         expect(await db().aIUsageLog.count({ where: { usuarioId } })).toBe(0);
+        vi.unstubAllEnvs();
     });
 
     it("HZ-77 una empresa no puede importar en un perfil", async () => {

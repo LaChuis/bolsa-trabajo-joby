@@ -4,6 +4,7 @@ import { getUsuarioAutenticado } from "@/lib/auth/requireUser";
 import { TipoNotificacion } from "@prisma/client";
 import NotificacionesCliente from "@/components/notificaciones/NotificacionesCliente";
 import { leerNotificaciones, leerTipoNotificacion } from "@/lib/notificaciones/listaNotificaciones";
+import { estaEncendido } from "@/lib/interruptores";
 
 export const metadata: Metadata = {
     title: "Notificaciones | Joby UTCH",
@@ -27,14 +28,15 @@ export default async function NotificacionesPage({ searchParams }: Props) {
     const { notificaciones: notificacionesFormateadas, siguienteCursor, total, noLeidas } =
         await leerNotificaciones(usuario.id, { tipo: tipoFiltro, cursor });
 
-    const filtros = [
+    // Con la comunidad apagada (RN-GEN-01) sus avisos no se muestran, así que tampoco sus filtros
+    const filtros = estaEncendido("comunidad") ? [
         { tipo: null, label: "Todas" },
         { tipo: TipoNotificacion.REACCION_PUBLICACION, label: "Reacciones" },
         { tipo: TipoNotificacion.COMENTARIO_PUBLICACION, label: "Comentarios" },
         { tipo: TipoNotificacion.RESPUESTA_COMENTARIO, label: "Respuestas" },
         { tipo: TipoNotificacion.SOLICITUD_SEGUIMIENTO, label: "Solicitudes" },
         { tipo: TipoNotificacion.COMPARTO_PUBLICACION, label: "Compartidos" },
-    ];
+    ] : [{ tipo: null, label: "Todas" }];
 
     return (
         <div className="max-w-3xl mx-auto px-4 py-8 space-y-6">

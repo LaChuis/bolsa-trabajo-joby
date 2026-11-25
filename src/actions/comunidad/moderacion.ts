@@ -45,6 +45,11 @@ export async function crearReporteAction(input: {
     motivo?: string | null;
     claveDeduplicacion: string;
 }) {
+    // DEC-085 y PM 2026-11-24: lo que no se muestra no se reporta. Los testimonios dependen de su interruptor y todo lo
+    // demás (publicaciones, comentarios y perfiles) de la comunidad. Se revisa antes de tocar la base; la moderación de
+    // lo ya reportado sigue igual.
+    const interruptorDelReporte = input?.tipoDestino === "TESTIMONIO_EMPRESA" ? "testimonios" : "comunidad";
+    if (!estaEncendido(interruptorDelReporte)) return { error: MENSAJE_FUNCION_APAGADA };
     try {
         const usuario = await getUsuarioAutenticado();
         if (!usuario) {
@@ -59,10 +64,6 @@ export async function crearReporteAction(input: {
         const parsed = crearReporteSchema.safeParse(input);
         if (!parsed.success) {
             return { error: "Datos del reporte inválidos: " + parsed.error.issues[0]?.message };
-        }
-        // DEC-085: con los testimonios apagados no se reportan (no se muestran); la moderación de lo ya reportado sigue
-        if (parsed.data.tipoDestino === "TESTIMONIO_EMPRESA" && !estaEncendido("testimonios")) {
-            return { error: MENSAJE_FUNCION_APAGADA };
         }
 
         const denunciantePerfilId = resolved.perfil.id;

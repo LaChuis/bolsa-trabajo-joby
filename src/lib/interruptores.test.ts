@@ -51,8 +51,25 @@ describe("estaEncendido", () => {
     ];
 
     it("RN-GEN-01 / RN-GEN-02 lee una variable por función", () => {
-        expect(VARIABLES_INTERRUPTOR).toEqual({ ...Object.fromEntries(casos), testimonios: "INTERRUPTOR_TESTIMONIOS" });
-        expect(APAGADOS_SI_NO_EXISTEN).toEqual(["testimonios"]);
+        expect(VARIABLES_INTERRUPTOR).toEqual({
+            ...Object.fromEntries(casos), testimonios: "INTERRUPTOR_TESTIMONIOS",
+            chat: "INTERRUPTOR_CHAT", comunidad: "INTERRUPTOR_COMUNIDAD",
+        });
+        expect(APAGADOS_SI_NO_EXISTEN).toEqual(["testimonios", "chat", "comunidad"]);
+    });
+
+    it.each([
+        ["chat", "INTERRUPTOR_CHAT"],
+        ["comunidad", "INTERRUPTOR_COMUNIDAD"],
+    ] as const)("RN-GEN-01 (PM 2026-11-24) %s viene apagado si %s no existe o está vacía, y se enciende con true", (interruptor, variable) => {
+        vi.stubEnv(variable, undefined);
+        expect(estaEncendido(interruptor)).toBe(false);
+        vi.stubEnv(variable, "");
+        expect(estaEncendido(interruptor)).toBe(false);
+        vi.stubEnv(variable, "true");
+        expect(estaEncendido(interruptor)).toBe(true);
+        vi.stubEnv(variable, "apagado");
+        expect(estaEncendido(interruptor)).toBe(false);
     });
 
     it.each([undefined, ""])("DEC-085 los testimonios vienen apagados si INTERRUPTOR_TESTIMONIOS es %j", (valor) => {

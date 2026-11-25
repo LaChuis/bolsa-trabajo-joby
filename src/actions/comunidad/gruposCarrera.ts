@@ -7,8 +7,10 @@ import { revalidatePath } from "next/cache";
 import { CategoriaPublicacionGrupo } from "@prisma/client";
 import { PERFIL_VISIBLE } from "@/lib/cuentas/visibilidad";
 import { ACCION_PUBLICACION_GRUPO_ELIMINADA, ACTOR_ADMIN, OBJETIVO_PUBLICACION_GRUPO, registrarEnBitacora } from "@/lib/cuentas/bitacora";
+import { estaEncendido, MENSAJE_FUNCION_APAGADA } from "@/lib/interruptores";
 
 export async function obtenerMiGrupoCarreraAction(carreraIdParam?: number, categoriaFiltro?: CategoriaPublicacionGrupo) {
+    if (!estaEncendido("comunidad")) return { success: false, error: MENSAJE_FUNCION_APAGADA };
     const usuario = await getUsuarioAutenticado();
     if (!usuario) {
         return { success: false, error: "No autenticado." };
@@ -106,6 +108,7 @@ export async function publicarEnGrupoCarreraAction(input: {
     contenido: string;
     categoria?: CategoriaPublicacionGrupo;
 }) {
+    if (!estaEncendido("comunidad")) return { success: false, error: MENSAJE_FUNCION_APAGADA };
     const usuario = await getUsuarioAutenticado();
     if (!usuario || !usuario.estudiante) {
         return { success: false, error: "Solo los estudiantes registrados de la carrera pueden publicar en este grupo." };

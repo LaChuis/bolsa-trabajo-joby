@@ -61,6 +61,11 @@ vi.mock("@/components/empresa/SeccionTestimoniosEmpresa", () => ({ default: mock
 import EmpresaPublicPage, { generateMetadata } from "./page";
 import EmpresaNoDisponible, { AVISO_VISTA_PREVIA_ADMIN, AVISO_VISTA_PREVIA_EMPRESA } from "@/components/empresa/EmpresaNoDisponible";
 
+// Los interruptores que apaga una prueba no deben quedar apagados para las siguientes
+afterEach(() => {
+    vi.unstubAllEnvs();
+});
+
 const EMPRESA_ID = 4;
 const USUARIO_EMPRESA_ID = 9;
 const PERFIL_EMPRESA_ID = 21;
@@ -225,6 +230,21 @@ describe("/perfil-publico-empresa/[id]", () => {
         expect(propsDe(pagina, mocks.BotonSeguirEmpresa)).toBeNull();
         expect(propsDe(pagina, mocks.ModalReportar)).toBeNull();
         expect(propsDe(pagina, mocks.ShareButton)).not.toBeNull();
+    });
+
+    it("RN-GEN-01 con la comunidad apagada no consulta ni muestra «Seguir», «Reportar» ni sus publicaciones", async () => {
+        mocks.findEmpresa.mockResolvedValue(empresaFixture(EstatusEmpresa.APROBADA, EstadoCuenta.ACTIVA));
+        vi.stubEnv("INTERRUPTOR_COMUNIDAD", "");
+
+        const pagina = await abrirPerfil();
+
+        expect(mocks.findPerfil).not.toHaveBeenCalled();
+        expect(mocks.contarSeguimientos).not.toHaveBeenCalled();
+        expect(mocks.findPublicaciones).not.toHaveBeenCalled();
+        expect(propsDe(pagina, mocks.BotonSeguirEmpresa)).toBeNull();
+        expect(propsDe(pagina, mocks.ModalReportar)).toBeNull();
+        expect(propsDe(pagina, mocks.ShareButton)).not.toBeNull();
+        vi.unstubAllEnvs();
     });
 
     it("RN-EMP-14 (HZ-46) sus publicaciones llevan el estado real de la empresa", async () => {

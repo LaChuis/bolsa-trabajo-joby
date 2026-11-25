@@ -15,6 +15,7 @@ import {
     SELECT_VISIBILIDAD_PERFIL,
 } from "@/lib/cuentas/visibilidad";
 import { urlDeLaApp } from "@/lib/urlApp";
+import { estaEncendido, MENSAJE_FUNCION_APAGADA } from "@/lib/interruptores";
 
 // HZ-99: del documento adjunto, el navegador solo recibe sus datos; el archivo se baja por
 // /api/chat/documentos/[id]/descargar, que revisa el permiso y que la cuenta se muestre.
@@ -33,6 +34,7 @@ export interface EnviarMensajeInput {
  * Envía un mensaje en una conversación activa con orden monotónico garantizado e idempotencia estricta.
  */
 export async function enviarMensajeAction(input: EnviarMensajeInput) {
+    if (!estaEncendido("chat")) return { success: false, error: MENSAJE_FUNCION_APAGADA };
     const usuario = await getUsuarioAutenticado();
     if (!usuario) {
         return { success: false, error: "No autorizado. Inicie sesión para enviar mensajes." };
@@ -306,6 +308,7 @@ export async function enviarMensajeAction(input: EnviarMensajeInput) {
  * Consulta los mensajes nuevos a partir de un cursor de secuencia (sincronización delta) y la actividad de los participantes.
  */
 export async function consultarMensajesDeltaAction(input: { conversacionId: number; desdeSecuencia: number }) {
+    if (!estaEncendido("chat")) return { success: false, error: MENSAJE_FUNCION_APAGADA, mensajes: [], participantes: [], resumenBandeja: [] };
     const usuario = await getUsuarioAutenticado({ incluirDetalles: false });
     if (!usuario) {
         return { success: false, error: "No autenticado", mensajes: [], participantes: [], resumenBandeja: [] };
@@ -447,6 +450,7 @@ export async function consultarMensajesDeltaAction(input: { conversacionId: numb
  * Actualiza la última secuencia leída por el participante en la conversación.
  */
 export async function marcarLecturaConversacionAction(input: { conversacionId: number; secuenciaLeida: number }) {
+    if (!estaEncendido("chat")) return { success: false };
     const usuario = await getUsuarioAutenticado({ incluirDetalles: false });
     if (!usuario) return { success: false };
 
@@ -611,6 +615,7 @@ const _obtenerBandejaPorPerfilCache = unstable_cache(
  * (se invalida explícitamente al enviar/recibir mensajes).
  */
 export async function obtenerConversacionesBandejaAction() {
+    if (!estaEncendido("chat")) return [];
     const usuario = await getUsuarioAutenticado();
     if (!usuario) {
         return [];
@@ -630,6 +635,7 @@ export async function obtenerConversacionesBandejaAction() {
  * Se usa cuando queremos que el siguiente poll/server-action vea el cambio inmediatamente.
  */
 export async function invalidarCacheBandeja() {
+    if (!estaEncendido("chat")) return null;
     revalidateTag("chat-bandeja", "max");
 }
 
@@ -637,6 +643,7 @@ export async function invalidarCacheBandeja() {
  * Consulta unificada para inicializar y sincronizar el dock flotante de mensajería (estilo LinkedIn).
  */
 export async function obtenerEstadoMensajeriaFlotanteAction() {
+    if (!estaEncendido("chat")) return null;
     const usuario = await getUsuarioAutenticado();
     if (!usuario) return null;
 

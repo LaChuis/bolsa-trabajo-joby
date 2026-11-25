@@ -28,6 +28,7 @@ import {
     Lock
 } from "lucide-react";
 import { formatearFechaGuardada } from "@/lib/fechasChetumal";
+import { estaEncendido } from "@/lib/interruptores";
 
 interface PublicProfileProps {
     params: Promise<{ id: string }>;
@@ -110,10 +111,14 @@ export default async function PublicProfilePage({ params }: PublicProfileProps) 
         );
     }
 
-    const perfilComunidad = await prisma.perfilComunidad.findUnique({
-        where: { estudianteId: estudiante.id },
-        select: { id: true, presenciaSocialActiva: true },
-    });
+    // Con la comunidad apagada (RN-GEN-01) no se consulta nada suyo: sin seguir, contadores ni publicaciones
+    const comunidadDisponible = estaEncendido("comunidad");
+    const perfilComunidad = comunidadDisponible
+        ? await prisma.perfilComunidad.findUnique({
+            where: { estudianteId: estudiante.id },
+            select: { id: true, presenciaSocialActiva: true },
+        })
+        : null;
 
     const esDueno = visitante?.estudiante?.id === estudiante.id;
     let estadoRelacion: Awaited<ReturnType<typeof obtenerEstadoRelacionCompletoAction>> | null = null;
@@ -130,7 +135,7 @@ export default async function PublicProfilePage({ params }: PublicProfileProps) 
     // Resolver el perfilComunidad del visitante para detectar correctamente
     // si ya le dio "like" a cada publicación. Solo si está autenticado y NO es
     // el dueño del perfil (no necesita "like" en sus propias publicaciones).
-    const visitantePerfil = visitante
+    const visitantePerfil = visitante && comunidadDisponible
         ? await prisma.perfilComunidad.findFirst({
             where: visitante.estudiante
                 ? { estudianteId: visitante.estudiante.id }
@@ -142,7 +147,7 @@ export default async function PublicProfilePage({ params }: PublicProfileProps) 
         : null;
     const visitantePerfilId = visitantePerfil?.id ?? null;
 
-    const [publicacionesRaw, conteoSeguidores, conteoSeguidos] = await Promise.all([
+    const [publicacionesRaw, conteoSeguidores, conteoSeguidos] = !perfilComunidad ? [[], 0, 0] as const : await Promise.all([
         prisma.publicacion.findMany({
             where: {
                 autorPerfilId: perfilComunidad?.id ?? -1,
@@ -291,11 +296,13 @@ export default async function PublicProfilePage({ params }: PublicProfileProps) 
                             </div>
                         )}
 
-                        <div className="flex items-center gap-4 text-xs text-slate-500 font-bold pt-2">
-                            <span>{conteoSeguidores} {conteoSeguidores === 1 ? "seguidor" : "seguidores"}</span>
-                            <span>·</span>
-                            <span>{conteoSeguidos} siguiendo</span>
-                        </div>
+                        {perfilComunidad && (
+                            <div className="flex items-center gap-4 text-xs text-slate-500 font-bold pt-2">
+                                <span>{conteoSeguidores} {conteoSeguidores === 1 ? "seguidor" : "seguidores"}</span>
+                                <span>·</span>
+                                <span>{conteoSeguidos} siguiendo</span>
+                            </div>
+                        )}
                     </div>
                 </div>
 

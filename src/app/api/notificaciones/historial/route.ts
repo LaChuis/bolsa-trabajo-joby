@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/session";
 import { TipoNotificacion } from "@prisma/client";
 import { SELECT_ACTOR_NOTIFICACION, describirActorNotificacion } from "@/lib/notificaciones/actorNotificacion";
+import { filtroAvisosVisibles } from "@/lib/notificaciones/avisosVisibles";
 
 export const dynamic = "force-dynamic";
 
@@ -26,6 +27,7 @@ export async function GET(req: Request) {
         const where = {
             usuarioId: session.userId,
             ...(tipoValido ? { tipo: tipoValido } : {}),
+            AND: [filtroAvisosVisibles()],
         };
 
         const notificaciones = await prisma.notificacion.findMany({

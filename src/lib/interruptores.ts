@@ -13,8 +13,8 @@ import { NextResponse } from "next/server";
  * solo con un valor de apagado explícito (`VALORES_APAGADO`, sin distinguir mayúsculas ni espacios).
  * Si la variable no existe, está vacía o tiene cualquier otro valor, la función sigue como hoy.
  *
- * Los testimonios vienen apagados (DEC-085, PM 2026-11-20): si la variable no existe o está vacía
- * quedan apagados; se encienden con cualquier valor que no sea de apagado (por ejemplo, `true`).
+ * Los testimonios (DEC-085, PM 2026-11-20), el chat y la comunidad (PM 2026-11-24) vienen apagados: si la variable no
+ * existe o está vacía quedan apagados; se encienden con cualquier valor que no sea de apagado (por ejemplo, `true`).
  *
  * Para agregar un interruptor (por ejemplo, el chat) basta una línea en `VARIABLES_INTERRUPTOR`.
  */
@@ -26,12 +26,15 @@ export const VARIABLES_INTERRUPTOR = {
     testimonios: "INTERRUPTOR_TESTIMONIOS",
     // KAN-43 (DEC-053): el resumen diario de postulaciones nuevas a cada empresa; viene encendido (PM, 2026-11-22)
     resumenPostulaciones: "INTERRUPTOR_RESUMEN_POSTULACIONES",
+    // P-GEN-05 / DEC-058 (PM 2026-11-24): el chat y la comunidad vienen apagados hasta que se definan
+    chat: "INTERRUPTOR_CHAT",
+    comunidad: "INTERRUPTOR_COMUNIDAD",
 } as const;
 
 export type Interruptor = keyof typeof VARIABLES_INTERRUPTOR;
 
-/** DEC-085: los que quedan apagados si la variable no existe o está vacía. */
-export const APAGADOS_SI_NO_EXISTEN: readonly Interruptor[] = ["testimonios"];
+/** DEC-085 y PM 2026-11-24: los que quedan apagados si la variable no existe o está vacía. */
+export const APAGADOS_SI_NO_EXISTEN: readonly Interruptor[] = ["testimonios", "chat", "comunidad"];
 
 export const VALORES_APAGADO: readonly string[] = ["false", "0", "off", "no", "apagado"];
 

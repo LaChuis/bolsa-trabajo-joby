@@ -20,7 +20,7 @@ import { Label } from "@/components/ui/label";
 import { loginAction } from "@/actions/auth";
 import { toast } from "sonner";
 
-function MobileLoginContent({ avisoSesion }: { avisoSesion?: string | null }) {
+function MobileLoginContent({ avisoSesion, inicio = "/m/perfil" }: { avisoSesion?: string | null; inicio?: string }) {
     const router = useRouter();
     const searchParams = useSearchParams();
     const redirectParam = searchParams.get("redirect");
@@ -66,7 +66,7 @@ function MobileLoginContent({ avisoSesion }: { avisoSesion?: string | null }) {
 
             if (result?.success) {
                 toast.success("¡Bienvenido a Joby!");
-                router.push("/m/comunidad");
+                router.push(inicio);
             }
         } catch {
             toast.dismiss(idCarga);
@@ -227,7 +227,7 @@ function MobileLoginContent({ avisoSesion }: { avisoSesion?: string | null }) {
     );
 }
 
-export default function MobileLoginClient({ avisoSesion }: { avisoSesion?: string | null }) {
+export default function MobileLoginClient({ avisoSesion, inicio }: { avisoSesion?: string | null; inicio?: string }) {
     return (
         <Suspense
             fallback={
@@ -236,7 +236,7 @@ export default function MobileLoginClient({ avisoSesion }: { avisoSesion?: strin
                 </div>
             }
         >
-            <MobileLoginContent avisoSesion={avisoSesion} />
+            <MobileLoginContent avisoSesion={avisoSesion} inicio={inicio} />
         </Suspense>
     );
 }

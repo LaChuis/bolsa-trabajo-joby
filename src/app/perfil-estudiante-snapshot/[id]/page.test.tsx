@@ -35,6 +35,11 @@ vi.mock("@/components/empresa/ExpedienteDecisionBar", () => ({ default: mocks.ba
 
 import PerfilSnapshotPage from "./page";
 
+// Los interruptores que apaga una prueba no deben quedar apagados para las siguientes
+afterEach(() => {
+    vi.unstubAllEnvs();
+});
+
 /** RN-POS-05: el expediente abre el CV por su dirección, con el id ofuscado de la postulación. */
 const URL_CV = "/api/cv/postulacion/hash-10";
 
@@ -323,6 +328,13 @@ describe("PerfilSnapshotPage autorizacion sensible", () => {
             estatusActual: "ENVIADA", versionActual: 7, registrarPrimeraVista: true, puedeDecidir: true,
             puedeSeleccionar: true, puedeInvitarAConversar: true,
         });
+    });
+
+    it("RN-GEN-01 con el chat apagado no ofrece «Invitar a Conversar», ni a la empresa aprobada", async () => {
+        vi.stubEnv("INTERRUPTOR_CHAT", "");
+        await htmlSnapshot();
+        expect(mocks.bar.mock.calls[0][0]).toMatchObject({ puedeSeleccionar: true, puedeInvitarAConversar: false });
+        vi.unstubAllEnvs();
     });
 
     it("no muta en render ni prefetch y nunca lee el perfil vivo del candidato", async () => {

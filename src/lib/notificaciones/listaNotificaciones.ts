@@ -1,6 +1,7 @@
 import { TipoNotificacion } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { SELECT_ACTOR_NOTIFICACION, describirActorNotificacion } from "@/lib/notificaciones/actorNotificacion";
+import { filtroAvisosVisibles } from "@/lib/notificaciones/avisosVisibles";
 
 export const NOTIFICACIONES_POR_PAGINA = 20;
 
@@ -15,7 +16,8 @@ export function leerTipoNotificacion(tipo: string | undefined): TipoNotificacion
  */
 export async function leerNotificaciones(usuarioId: number, opciones: { tipo?: TipoNotificacion | null; cursor?: string } = {}) {
     const cursor = opciones.cursor ? Number.parseInt(opciones.cursor, 10) : Number.NaN;
-    const where = { usuarioId, ...(opciones.tipo ? { tipo: opciones.tipo } : {}) };
+    const visibles = filtroAvisosVisibles();
+    const where = { usuarioId, ...(opciones.tipo ? { tipo: opciones.tipo } : {}), AND: [visibles] };
 
     const [notificaciones, total, noLeidas] = await Promise.all([
         prisma.notificacion.findMany({
@@ -26,8 +28,8 @@ export async function leerNotificaciones(usuarioId: number, opciones: { tipo?: T
             orderBy: { createdAt: "desc" },
             include: { actorPerfil: { select: SELECT_ACTOR_NOTIFICACION } },
         }),
-        prisma.notificacion.count({ where: { usuarioId } }),
-        prisma.notificacion.count({ where: { usuarioId, leidaAt: null } }),
+        prisma.notificacion.count({ where: { usuarioId, ...visibles } }),
+        prisma.notificacion.count({ where: { usuarioId, leidaAt: null, ...visibles } }),
     ]);
 
     let siguienteCursor: number | null = null;

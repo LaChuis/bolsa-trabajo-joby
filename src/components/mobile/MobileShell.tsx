@@ -5,6 +5,8 @@ import { MobileBottomNav } from "./MobileBottomNav";
 
 interface MobileShellProps {
     children: ReactNode;
+    /** Interruptores del chat y la comunidad (RN-GEN-01). */
+    funciones?: { chat: boolean; comunidad: boolean };
 }
 
 /**
@@ -17,11 +19,11 @@ interface MobileShellProps {
  * en `@layer mobile` de globals.css) para que el contenido nunca quede
  * tapado por la navbar.
  */
-export function MobileShell({ children }: MobileShellProps) {
+export function MobileShell({ children, funciones }: MobileShellProps) {
     return (
         <div className="m-no-tap-highlight min-h-screen bg-background text-foreground flex flex-col">
             <div className="flex-1 flex flex-col">{children}</div>
-            <MobileBottomNav />
+            <MobileBottomNav funciones={funciones} />
         </div>
     );
 }
