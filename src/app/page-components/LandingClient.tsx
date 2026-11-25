@@ -3,6 +3,9 @@
 import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
+// Fotos reales de la UT Chetumal, de su sitio oficial (página de instalaciones)
+import fotoEdificioUT from "../../../public/landing/ut-chetumal-edificio.jpg";
+import fotoFachadaUT from "../../../public/landing/ut-chetumal-fachada.jpg";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import {
@@ -203,11 +206,12 @@ export default function LandingClient({ estudiantes, empresasVerificadas, vacant
                     <div className="relative max-w-lg mx-auto lg:max-w-none lg:ml-auto w-full">
                         <div className="relative rounded-3xl overflow-hidden shadow-2xl shadow-emerald-900/10 border-4 border-white bg-slate-100 aspect-[4/3]">
                             <Image
-                                src="https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=1200&q=80"
-                                alt="Estudiantes UT Chetumal colaborando"
+                                src={fotoEdificioUT}
+                                alt="Edificio de la UT Chetumal visto desde arriba, con dos personas caminando hacia la entrada"
                                 fill
                                 sizes="(max-width: 768px) 100vw, 50vw"
                                 className="object-cover"
+                                placeholder="blur"
                                 priority
                             />
                         </div>
@@ -501,7 +505,16 @@ export default function LandingClient({ estudiantes, empresasVerificadas, vacant
 
             {/* 7. CTA FINAL */}
             <section className="py-20 bg-emerald-700 text-white relative overflow-hidden">
-                <div className="absolute inset-0 bg-gradient-to-br from-emerald-700 via-emerald-800 to-teal-900" />
+                {/* La fachada de la UT, tenue bajo el verde: es decorativa */}
+                <Image
+                    src={fotoFachadaUT}
+                    alt=""
+                    fill
+                    sizes="100vw"
+                    className="object-cover object-[center_25%]"
+                    placeholder="blur"
+                />
+                <div className="absolute inset-0 bg-gradient-to-br from-emerald-700/90 via-emerald-800/90 to-teal-900/95" />
                 <div className="container mx-auto px-6 relative z-10 text-center max-w-3xl">
                     <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight mb-4">
                         Empieza tu camino profesional en la UT Chetumal
