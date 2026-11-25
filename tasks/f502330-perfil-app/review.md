@@ -49,3 +49,21 @@ corrigieron.
 - `npm run build`: compila.
 - `npm run test:integracion`: 142 en verde.
 - `npm run lint`: 431 problemas, como en `develop`.
+- **Chrome, con el build de producción y una base temporal (2026-11-24):**
+  - **Login de la app:** devuelve los datos académicos («7° cuatrimestre», `tieneFoto`, sin la foto; 739 bytes). Una
+    empresa en el acceso de estudiante recibe 403, y una contraseña incorrecta, 401.
+  - **`GET /api/v1/perfil`:** trae los datos académicos, los del perfil y `tieneCV`. Sin token o con uno falso: 401.
+    Con el token de una empresa: 403.
+  - **`PATCH /api/v1/perfil`:** rechazó los 11 casos inválidos con su mensaje en español:
+    - un campo ajeno y una biografía de 501 caracteres;
+    - habilidades vacías o que no son lista;
+    - un idioma libre o repetido;
+    - el estado sin el municipio, un municipio de otro estado o un estado inventado;
+    - un cuerpo que no es JSON o que es una lista.
+  - **El cambio válido** se guardó normalizado: biografía sin espacios, habilidades con mayúscula inicial y sin repetir,
+    e idiomas y ubicación del catálogo. Se ve en `/perfil` y en el perfil público.
+  - **`verify-otp`:** con una cuenta pendiente, el login da `tokenVerificacion`. Sin él, o con un código incorrecto
+    («Te quedan 4 intentos»), responde 400. Con el código correcto da sesión y los datos académicos
+    (`periodo_academico_texto: null` sin periodo).
+  - **Detalle del navegador:** con una cookie `session` vieja en el navegador, el `Bearer` no se lee (la cookie va
+    primero). La app nativa no manda cookies, así que no le afecta.
