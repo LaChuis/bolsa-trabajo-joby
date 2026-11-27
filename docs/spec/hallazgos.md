@@ -98,7 +98,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-79 | 🟡 Medio | 2 | GEN | Insignias y tarjetas de logro que no reflejan una acreditación real | DEC-058 (se define después) · DEC-065 (sin acreditación automática) | KAN-41 🟠 |
 | HZ-80 | ⚪ Bajo | 2 | GEN | Detalles del chat: descarga rota, invitación sin aviso y texto de monitoreo falso | DEC-058 (se define después) | — |
 | HZ-81 | 🟡 Medio | 0 | GEN | El generador de CV guarda cualquier archivo como CV | — | KAN-42 ✅ |
-| HZ-82 | ⚪ Bajo | 0 | GEN | La portada muestra cifras fijas o que incluyen cuentas sin verificar | — (D-07) | — (se quita después, PM 2026-11-19; el conteo ya no incluye cuentas sin verificar desde KAN-45) |
+| HZ-82 | ⚪ Bajo | 0 | GEN | La portada muestra cifras fijas o que incluyen cuentas sin verificar | ✅ DEC-086 | ✅ 2026-11-25, sin ticket (la portada ya no muestra cifras inventadas ni conteos) |
 | HZ-83 | ⚪ Bajo | 2 | GEN | El catálogo de frases de testimonios podría estar vacío | DEC-058 (se define después) | — |
 | HZ-84 | 🟡 Medio | 0 | CTA | El login acepta cualquier valor de `tipo` y deja entrar a cualquier rol | — | KAN-52 ✅ |
 | HZ-85 | ⚪ Bajo | 0 | POS | El aviso de estadía solo lo exige el navegador | ✅ DEC-044, DEC-064 | KAN-51 ✅ |
@@ -130,6 +130,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-111 | ⚪ Bajo | 0 | CTA | El script del primer superadmin guarda el correo sin normalizar | — | KAN-47 ✅ |
 | HZ-112 | 🟡 Medio | 0 | VAC/NOT | El enlace «Revisar candidatos» del recordatorio no abre la vacante | — | KAN-43 ✅ |
 | HZ-113 | 🟡 Medio | 0 | GEN | En Vercel, un archivo de más de 4.5 MB truena con un error técnico | P-GEN-06 | ✅ (arreglo previo a producción) |
+| HZ-114 | ⚪ Bajo | 2 | GEN | El estudiante no puede pedirle a una empresa que confirme su experiencia | — (insignias, DEC-058) | — |
 
 ---
 
@@ -640,6 +641,8 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 - **Ticket:** `[HZ-82] Mostrar en la portada solo cifras reales`
 - **Estado (2026-11-20):** el conteo de estudiantes ya solo cuenta cuentas activas (KAN-45). Las cifras fijas
   («1,200 estudiantes», el «100%» de «Convenio institucional») se quitan después (PM, 2026-11-19); salió de KAN-39.
+- **Resuelto (2026-11-25 y 2026-11-26, DEC-086):** la portada ya no tiene fila de indicadores, ni conteos ni cifras
+  inventadas, y se quitaron las demás frases sin respaldo. La prueba `src/app/page-components/LandingClient.test.tsx` lo revisa.
 
 ### HZ-84 · El login acepta cualquier valor de `tipo` y deja entrar a cualquier rol
 - **Severidad:** 🟡 Medio · **Verificado en código** (no se ejecutó)
@@ -1503,3 +1506,17 @@ cuando el PM lo pida (DEC-077).
   - las pantallas, que avisan antes de enviar: «El archivo no debe pesar más de 4 MB.».
 
   `next.config.ts` queda en 4.5 MB. La constancia fiscal ya era de 4 MB, y las imágenes de 2 y 3 MB.
+
+### HZ-114 · El estudiante no puede pedirle a una empresa que confirme su experiencia
+- **Severidad:** ⚪ Bajo · **Verificado en código** (revisión de la portada, 2026-11-25)
+- **Evidencia:** la «Insignia Verificada de Empresa» existe en el código (`otorgarInsigniaEmpresaAction`, la bandeja
+  `/empresa/experiencias`), pero ninguna pantalla deja pedirla:
+  - `ModalExperiencia.tsx` guarda toda experiencia como externa (`empresaId: null`); la lista de empresas que recibe
+    no se usa;
+  - ningún componente llama a `solicitarConfirmacionEmpresaAction`, que además rechaza las experiencias sin empresa;
+  - desde DEC-065 nada liga una experiencia a una postulación aceptada, así que «Recordar» no tiene qué mostrar;
+  - una experiencia confirmada no lleva marca en `/p`; solo suma un contador en `/perfil`.
+- **Impacto:** la bandeja de confirmaciones de la empresa nunca recibe nada; anunciar las insignias sería prometer algo
+  que no pasa. La portada ya no las anuncia (DEC-086).
+- **Ticket:** — (experiencias e insignias se definen después, DEC-058). Si se encienden: dejar elegir una empresa de
+  Joby al capturar la experiencia, el botón «Pedir confirmación» y la marca en `/p`.
