@@ -6,10 +6,6 @@ import { fireEvent, render, screen } from "@testing-library/react";
 const push = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 vi.mock("next/image", () => ({ default: () => null }));
-// El contador real anima con IntersectionObserver, que jsdom no trae: aquí muestra la cifra final
-vi.mock("@/components/AnimatedCounter", () => ({
-    AnimatedCounter: ({ target, suffix = "" }: { target: number; suffix?: string }) => <span>{`${target}${suffix}`}</span>,
-}));
 
 import LandingClient from "./LandingClient";
 
@@ -26,13 +22,12 @@ describe("portada", () => {
         }
     });
 
-    it("DEC-086 muestra datos generales ciertos: +4 carreras, 3 tipos de vacante, 3 modalidades y 100 % de empresas revisadas", () => {
+    it("DEC-086 (PM 2026-11-26) no tiene la fila de indicadores", () => {
         render(<LandingClient />);
 
-        expect(screen.getByText("Carreras", { selector: "span" }).previousElementSibling).toHaveTextContent("+4");
-        expect(screen.getByText("Tipos de vacante", { selector: "span" }).previousElementSibling).toHaveTextContent("3");
-        expect(screen.getByText("Modalidades de trabajo", { selector: "span" }).previousElementSibling).toHaveTextContent("3");
-        expect(screen.getByText("Empresas revisadas por la UT", { selector: "span" }).previousElementSibling).toHaveTextContent("100%");
+        for (const etiqueta of ["Estudiantes registrados", "Vacantes abiertas", "Tipos de vacante", "Modalidades de trabajo", "Empresas revisadas por la UT"]) {
+            expect(screen.queryByText(etiqueta)).not.toBeInTheDocument();
+        }
     });
 
     it("las carreras buscan una palabra que aparece en las vacantes, no el nombre completo", () => {

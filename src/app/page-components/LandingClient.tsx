@@ -11,7 +11,6 @@ import { Button } from "@/components/ui/button";
 import {
     Search,
     ArrowRight,
-    Briefcase,
     ShieldCheck,
     CheckCircle2,
     Sparkles,
@@ -31,11 +30,10 @@ import {
     Zap,
     Cpu,
 } from "lucide-react";
-import { AnimatedCounter } from "@/components/AnimatedCounter";
 import { anioEnChetumal } from "@/lib/fechasChetumal";
 
-// DEC-086 (D-07, HZ-82): la portada solo dice lo que Joby hace. Hasta que haya cuentas reales muestra datos
-// generales en vez de conteos; los conteos reales siguen en `src/lib/indicadoresPublicos.ts` (los usa «Acerca de»).
+// DEC-086 (D-07, HZ-82): la portada solo dice lo que Joby hace y no muestra indicadores (PM 2026-11-26). Los conteos
+// reales siguen en `src/lib/indicadoresPublicos.ts` (los usa «Acerca de»).
 
 // La búsqueda de vacantes compara palabras del título, la descripción y la empresa (las vacantes no tienen carrera):
 // cada carrera busca una palabra corta que suele aparecer en sus vacantes, no su nombre completo
@@ -252,55 +250,6 @@ export default function LandingClient() {
                                     <p className="text-[10px] text-slate-500 leading-tight">Enviada, vista, en revisión</p>
                                 </div>
                             </div>
-                        </div>
-                    </div>
-                </div>
-
-                {/* INDICADORES */}
-                <div className="container mx-auto px-6 mt-20 max-w-5xl">
-                    <div className="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-100 grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
-                        {/* Licenciaturas e ingenierías (sin contar los TSU); la UT tiene más (PM 2026-11-25) */}
-                        <div className="flex flex-col items-center p-3">
-                            <div className="w-10 h-10 rounded-xl bg-emerald-100/60 text-emerald-700 flex items-center justify-center mb-2">
-                                <GraduationCap className="w-5 h-5" />
-                            </div>
-                            <div className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-                                +<AnimatedCounter target={4} />
-                            </div>
-                            <span className="text-xs sm:text-sm text-slate-500 font-medium mt-0.5">Carreras</span>
-                        </div>
-
-                        {/* Estadía, medio tiempo y tiempo completo (`TipoContrato`) */}
-                        <div className="flex flex-col items-center p-3">
-                            <div className="w-10 h-10 rounded-xl bg-teal-100/60 text-teal-700 flex items-center justify-center mb-2">
-                                <Briefcase className="w-5 h-5" />
-                            </div>
-                            <div className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-                                <AnimatedCounter target={3} />
-                            </div>
-                            <span className="text-xs sm:text-sm text-slate-500 font-medium mt-0.5">Tipos de vacante</span>
-                        </div>
-
-                        {/* Presencial, híbrido y remoto (`ModalidadTrabajo`) */}
-                        <div className="flex flex-col items-center p-3">
-                            <div className="w-10 h-10 rounded-xl bg-blue-100/60 text-blue-700 flex items-center justify-center mb-2">
-                                <Laptop className="w-5 h-5" />
-                            </div>
-                            <div className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-                                <AnimatedCounter target={3} />
-                            </div>
-                            <span className="text-xs sm:text-sm text-slate-500 font-medium mt-0.5">Modalidades de trabajo</span>
-                        </div>
-
-                        {/* Solo se ven vacantes de empresas aprobadas por la escuela (`filtroVacanteVisibleParaEstudiantes`) */}
-                        <div className="flex flex-col items-center p-3">
-                            <div className="w-10 h-10 rounded-xl bg-purple-100/60 text-purple-700 flex items-center justify-center mb-2 font-black">
-                                UTCH
-                            </div>
-                            <div className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-                                <AnimatedCounter target={100} suffix="%" />
-                            </div>
-                            <span className="text-xs sm:text-sm text-slate-500 font-medium mt-0.5">Empresas revisadas por la UT</span>
                         </div>
                     </div>
                 </div>

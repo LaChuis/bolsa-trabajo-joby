@@ -641,9 +641,8 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 - **Ticket:** `[HZ-82] Mostrar en la portada solo cifras reales`
 - **Estado (2026-11-20):** el conteo de estudiantes ya solo cuenta cuentas activas (KAN-45). Las cifras fijas
   («1,200 estudiantes», el «100%» de «Convenio institucional») se quitan después (PM, 2026-11-19); salió de KAN-39.
-- **Resuelto (2026-11-25, DEC-086):** la portada ya no muestra conteos ni cifras inventadas: los indicadores son datos
-  generales ciertos (+4 carreras, 3 tipos de vacante, 3 modalidades, 100 % de empresas revisadas por la UT) y se
-  quitaron las demás frases sin respaldo. La prueba `src/app/page-components/LandingClient.test.tsx` lo revisa.
+- **Resuelto (2026-11-25 y 2026-11-26, DEC-086):** la portada ya no tiene fila de indicadores, ni conteos ni cifras
+  inventadas, y se quitaron las demás frases sin respaldo. La prueba `src/app/page-components/LandingClient.test.tsx` lo revisa.
 
 ### HZ-84 · El login acepta cualquier valor de `tipo` y deja entrar a cualquier rol
 - **Severidad:** 🟡 Medio · **Verificado en código** (no se ejecutó)
