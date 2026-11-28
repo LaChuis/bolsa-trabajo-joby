@@ -122,6 +122,11 @@ describe("registrarEmpresa", () => {
         expect(mocks.establecerAcceso).toHaveBeenCalledWith(expect.objectContaining({ id: 60, correo: "rh@acme.com" }));
     });
 
+    it("HZ-115 la empresa nace con la lista de fotos vacía, no en NULL", async () => {
+        await registrarEmpresa(datosEmpresa());
+        expect(mocks.createUser.mock.calls[0][0].data.empresa.create.fotos_empresa).toEqual([]);
+    });
+
     it.each([
         ["un correo sin @", { correo: "negocio.gmail.com" }, "Correo inválido"],
         ["una contraseña corta", { password: "a" }, "La contraseña debe tener al menos 8 caracteres"],

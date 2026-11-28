@@ -82,6 +82,8 @@ export async function registrarEmpresa(entrada: DatosRegistroEmpresa): Promise<R
                         apellidoPaterno: toTitleCase(datos.apellidoPaterno),
                         apellidoMaterno: datos.apellidoMaterno ? toTitleCase(datos.apellidoMaterno) : null,
                         cargo_contacto: toTitleCase(datos.cargo_contacto),
+                        // HZ-115: sin fotos todavía, pero como lista vacía y no NULL
+                        fotos_empresa: [],
                         // estatus_verificacion queda en SIN_ENVIAR por default
                     }
                 }

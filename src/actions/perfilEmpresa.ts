@@ -30,6 +30,16 @@ function condicionEmpresaActual(empresa: Empresa, usuarioId: number) {
     };
 }
 
+/**
+ * HZ-115: la lista de fotos observada, como condición de la escritura (DEC-070). Una empresa registrada antes de este
+ * arreglo tiene la columna en NULL, que Prisma lee como `[]`; `equals: []` no la encuentra, así que la primera foto
+ * fallaba siempre con «El perfil o el estado de tu empresa cambió».
+ */
+function condicionFotosObservadas(fotos: string[]) {
+    if (fotos.length > 0) return { fotos_empresa: { equals: fotos } };
+    return { OR: [{ fotos_empresa: { equals: null } }, { fotos_empresa: { isEmpty: true } }] };
+}
+
 function revalidarPerfilEmpresa(empresaId: number) {
     revalidatePath("/empresa", "layout");
     revalidatePath("/empresa/inicio");
@@ -465,7 +475,7 @@ export async function agregarFotoEmpresa(formData: FormData) {
         const actualizacion = await prisma.empresa.updateMany({
             where: {
                 ...condicionEmpresaActual(empresa, usuario.id),
-                fotos_empresa: { equals: empresa.fotos_empresa },
+                ...condicionFotosObservadas(empresa.fotos_empresa),
             },
             data: {
                 fotos_empresa: {
@@ -504,7 +514,7 @@ export async function eliminarFotoEmpresa(urlFoto: string) {
         const actualizacion = await prisma.empresa.updateMany({
             where: {
                 ...condicionEmpresaActual(empresa, usuario.id),
-                fotos_empresa: { equals: empresa.fotos_empresa },
+                ...condicionFotosObservadas(empresa.fotos_empresa),
             },
             data: { fotos_empresa: fotosActualizadas }
         });
