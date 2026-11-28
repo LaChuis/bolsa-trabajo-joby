@@ -7,7 +7,8 @@ Scope: testing policy for bolsa-trabajo and the conventions to follow when addin
 **Vitest + Testing Library are installed** (`vitest.config.ts` + `vitest.setup.ts`; run with
 `npm test` → `vitest run`, plus `test:watch` / `test:coverage`). Tests are colocated as
 `*.test.ts` / `*.test.tsx` under `src/**` and cover pure `lib/` helpers and extracted components
-(characterization tests written before each refactor). Playwright (e2e) is **not** set up yet, and
+(characterization tests written before each refactor). End-to-end tests run with **Playwright** in
+`e2e/` (`npm run e2e`, see `e2e/README.md`), and
 there is **no CI test gate** yet — `npm run build` (`next build`) plus `npm run lint` remain the
 type/lint gates.
 
@@ -33,8 +34,12 @@ type/lint gates.
   pointing to a disposable loopback database, and are skipped otherwise. Run them with
   `npm run test:integracion`, which runs the files one at a time. They share that database, and
   `concurrencia.integration.test.ts` expects no active `TrabajoCierre` when it starts.
-- **End-to-end (not set up yet):** when added, use **Playwright** against `npm run dev` (port 3000),
-  covering the key flows per role (registro + OTP, login, publicar vacante, postularse, admin).
+- **End-to-end (Playwright, `e2e/`):** `*.e2e.ts` files run against the built app on port 3046
+  (`npm run e2e:compilar`, then `npm run e2e`) with a local `joby_test_*` database in `E2E_DATABASE_URL` and
+  a fake ZeptoMail on port 3048. They never reset the database: each test creates unique data, and time
+  is moved with the shortcuts in `e2e/apoyo/bd.ts` plus the real `/api/cron/diaria`. Each test attaches
+  video, trace, the database rows it checked («BD · …») and the emails sent; JavaScript, console or 5xx
+  errors fail the test. Name tests after the rule they check (`RN-…`, `HZ-…`).
 
 ```jsonc
 // package.json (scripts already present)
@@ -43,6 +48,6 @@ type/lint gates.
 
 ## Summary
 
-- Vitest + Testing Library installed (unit/component); no Playwright (e2e) and no CI test gate yet.
+- Vitest + Testing Library installed (unit/component); Playwright for end-to-end flows (`e2e/`); no CI test gate yet.
 - `next build` + `eslint` remain the type/lint gates.
 - New non-trivial logic: add meaningful, well-described tests; mock Prisma/actions at the boundary.
