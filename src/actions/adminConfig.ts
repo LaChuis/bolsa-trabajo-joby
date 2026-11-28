@@ -1,5 +1,6 @@
 "use server"
 
+import { revalidatePath } from "next/cache"
 import { getSession } from "@/lib/session"
 import { prisma } from "@/lib/prisma"
 import { ACCION_ADMIN_DATOS_CAMBIADOS, ACTOR_ADMIN, OBJETIVO_ADMIN, nombreDeAdmin, registrarEnBitacora } from "@/lib/cuentas/bitacora"
@@ -58,6 +59,9 @@ export async function completarPerfilAdmin(formData: FormData) {
             }
         })
 
+        // HZ-116: el layout de /admin decide si muestra este formulario o el panel; sin refrescarlo, la pantalla se
+        // quedaba en «Guardando...» aunque el nombre ya estuviera guardado
+        revalidatePath("/admin", "layout")
         return { success: true }
     } catch (error) {
         console.error("Error al completar perfil admin:", error);

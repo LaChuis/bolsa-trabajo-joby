@@ -473,6 +473,7 @@ No son ticket todavía.
 | Comunidad, testimonios, experiencias e insignias | Se definen después (DEC-058). Lo que sí entra al MVP de HZ-59 y HZ-79 está en el 16, y lo de HZ-60 para empresas suspendidas, en el 12. Los testimonios quedan apagados con un interruptor (DEC-085, 14) | HZ-26, HZ-69, HZ-83, HZ-91, HZ-106, HZ-108, HZ-109, HZ-114; resto de HZ-59, HZ-60 y HZ-79 |
 | Retirarse después de 5 minutos | No se corrige (DEC-038) | HZ-43 |
 | Portada | Confirmar con Vinculación la dirección del pie (hoy «Acceso Universidad Tecnológica de Chetumal, 77040»). Las cifras inventadas ya se quitaron (DEC-086) | HZ-82 ✅ |
+| Detalles de pantalla | Nombres en vez de valores internos (HZ-117), «Publicada» con la hora de Chetumal (HZ-118) y los textos del panel de `/login` y de la experiencia con el criterio de DEC-086 (HZ-119) | HZ-117, HZ-118, HZ-119 |
 
 ## Tickets anteriores
 

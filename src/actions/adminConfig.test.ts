@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ sesion: vi.fn(), admin: vi.fn(), actualizar: vi.fn(), bitacora: vi.fn() }));
+const mocks = vi.hoisted(() => ({ sesion: vi.fn(), admin: vi.fn(), actualizar: vi.fn(), bitacora: vi.fn(), revalidar: vi.fn() }));
 vi.mock("@/lib/session", () => ({ getSession: mocks.sesion }));
+vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidar }));
 vi.mock("@/lib/prisma", () => ({
     prisma: {
         admin: { findUnique: mocks.admin },
@@ -47,6 +48,18 @@ describe("completarPerfilAdmin (RN-ADM-02, PM 2026-11-22)", () => {
         mocks.admin.mockResolvedValue({ id: 2, nombre: "", apellidoPaterno: "", esSuperAdmin: false });
         expect(await completarPerfilAdmin(datos())).toEqual({ success: true });
         expect(mocks.bitacora).not.toHaveBeenCalled();
+    });
+
+    it("HZ-116 al guardar refresca el layout del panel, que deja de mostrar el formulario", async () => {
+        mocks.admin.mockResolvedValue({ id: 2, nombre: "", apellidoPaterno: "", esSuperAdmin: false });
+        await completarPerfilAdmin(datos());
+        expect(mocks.revalidar).toHaveBeenCalledExactlyOnceWith("/admin", "layout");
+    });
+
+    it("HZ-116 si no guarda, no refresca nada", async () => {
+        mocks.admin.mockResolvedValue({ id: 2, nombre: "Luis", apellidoPaterno: "Mora", esSuperAdmin: false });
+        await completarPerfilAdmin(datos());
+        expect(mocks.revalidar).not.toHaveBeenCalled();
     });
 
     it("RN-ADM-02 después, un admin normal ya no cambia sus datos desde su cuenta", async () => {

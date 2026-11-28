@@ -104,7 +104,9 @@ const CountdownTimer = memo(function CountdownTimer({
     return (
         <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-2xl border bg-primary/[0.06] text-primary border-primary/20 dark:bg-primary/[0.08]">
             <Clock className="w-4 h-4 animate-pulse" />
-            <span className="text-xs font-black tabular-nums tracking-tight">
+            {/* HZ-120: el servidor y el navegador calculan el tiempo restante en momentos distintos; si cambia el
+                segundo entre los dos, React avisaba de una diferencia de hidratación (#418) */}
+            <span className="text-xs font-black tabular-nums tracking-tight" suppressHydrationWarning>
                 {esCancelada ? "REACTIVABLE: " : "EDITABLE: "}
                 {texto}
             </span>

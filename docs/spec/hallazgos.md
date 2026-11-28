@@ -131,6 +131,12 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-112 | 🟡 Medio | 0 | VAC/NOT | El enlace «Revisar candidatos» del recordatorio no abre la vacante | — | KAN-43 ✅ |
 | HZ-113 | 🟡 Medio | 0 | GEN | En Vercel, un archivo de más de 4.5 MB truena con un error técnico | P-GEN-06 | ✅ (arreglo previo a producción) |
 | HZ-114 | ⚪ Bajo | 2 | GEN | El estudiante no puede pedirle a una empresa que confirme su experiencia | — (insignias, DEC-058) | — |
+| HZ-115 | 🟠 Alto | 0 | EMP | Una empresa recién registrada no puede subir su primera foto de instalaciones | — | ✅ 2026-11-28, sin ticket |
+| HZ-116 | ⚪ Bajo | 0 | ADM | Al guardar su nombre por primera vez, el panel del admin se queda en «Guardando...» | — | ✅ 2026-11-28, sin ticket |
+| HZ-117 | ⚪ Bajo | 0 | VAC | Algunas pantallas muestran valores internos («TIEMPO_COMPLETO», «HIBRIDO») en vez de su nombre | — | — |
+| HZ-118 | ⚪ Bajo | 0 | VAC | En `/vacantes`, «Publicada» dice el día siguiente a partir de las 19:00 de Chetumal | — | — |
+| HZ-119 | ⚪ Bajo | 0 | GEN | El panel de `/login` y el formulario de experiencia prometen cosas que Joby no hace | — (criterio de DEC-086) | — |
+| HZ-120 | ⚪ Bajo | 0 | POS | El contador de «Mis Postulaciones» causa un error de hidratación de React | — | ✅ 2026-11-28, sin ticket |
 
 ---
 
@@ -1520,3 +1526,68 @@ cuando el PM lo pida (DEC-077).
   que no pasa. La portada ya no las anuncia (DEC-086).
 - **Ticket:** — (experiencias e insignias se definen después, DEC-058). Si se encienden: dejar elegir una empresa de
   Joby al capturar la experiencia, el botón «Pedir confirmación» y la marca en `/p`.
+
+### HZ-115 · Una empresa recién registrada no puede subir su primera foto de instalaciones
+- **Severidad:** 🟠 Alto · **Verificado** (prueba de punta a punta con navegador, 2026-11-26)
+- **Evidencia:** `registrarEmpresa` creaba la empresa sin `fotos_empresa`, y la columna (`TEXT[]` sin valor por
+  defecto) quedaba en NULL. Prisma la lee como `[]`, y `agregarFotoEmpresa` condiciona la escritura a la lista observada
+  (DEC-070) con `fotos_empresa: { equals: [] }`, que no encuentra un NULL. La escritura no cambiaba nada y la empresa
+  veía «El perfil o el estado de tu empresa cambió. Recarga la página e intenta de nuevo.», también al recargar.
+  Las empresas de `prisma/seed.ts` no lo tenían porque se crean con `fotos_empresa: []`.
+- **Impacto:** sin al menos una foto el perfil no llega al 100 %: ninguna empresa nueva podía enviar su solicitud ni
+  publicar vacantes.
+- **Resuelto (2026-11-28, sin ticket):** la empresa se registra con `fotos_empresa: []`, y `agregarFotoEmpresa` y
+  `eliminarFotoEmpresa` aceptan como lista vacía tanto `[]` como NULL (`condicionFotosObservadas`), para las que ya se
+  hayan registrado. Sin migración.
+
+### HZ-116 · Al guardar su nombre por primera vez, el panel del admin se queda en «Guardando...»
+- **Severidad:** ⚪ Bajo · **Verificado** (prueba de punta a punta con navegador, 2026-11-26)
+- **Evidencia:** el layout de `/admin` muestra «Bienvenido al Sistema» mientras el admin no tiene nombre.
+  `completarPerfilAdmin` guardaba sin refrescar ese layout, y la pantalla hacía `router.push("/admin")` y
+  `router.refresh()` sobre la misma página: salía «¡Perfil actualizado!» y el botón seguía en «Guardando...» hasta
+  recargar.
+- **Impacto:** le pasa una vez a cada admin sin nombre, empezando por el superadmin de producción, que
+  `src/scripts/superAdmin.ts` crea sin nombre.
+- **Resuelto (2026-11-28, sin ticket):** la acción refresca el layout (`revalidatePath("/admin", "layout")`) y la
+  pantalla solo navega al inicio del panel.
+
+### HZ-117 · Algunas pantallas muestran valores internos en vez de su nombre
+- **Severidad:** ⚪ Bajo · **Verificado** (prueba de punta a punta, 2026-11-26)
+- **Evidencia:** se ven los valores de la base («TIEMPO_COMPLETO», «MEDIO_TIEMPO», «HIBRIDO», «ESTADIA»,
+  «PRESENCIAL») en:
+  - las tarjetas de «Mis Vacantes» de la empresa;
+  - el detalle de la vacante en el perfil público de la empresa (`/perfil-publico-empresa/…?vacante=…`);
+  - las recomendaciones de «Buscar Vacantes» del estudiante.
+
+  `/vacantes` y los filtros ya usan los nombres («Tiempo completo», «Híbrido», «Estadía»).
+- **Impacto:** se ve sin terminar; «HIBRIDO» además va sin acento.
+- **Ticket:** — (detalle de pantalla).
+
+### HZ-118 · En `/vacantes`, «Publicada» dice el día siguiente a partir de las 19:00 de Chetumal
+- **Severidad:** ⚪ Bajo · **Verificado** (prueba de punta a punta, 2026-11-26)
+- **Evidencia:** `src/app/vacantes/page.tsx` muestra `createdAt` con `formatearFechaGuardada`, que es para fechas de
+  calendario guardadas a medianoche UTC (como `fecha_limite`). `createdAt` es un instante: va con `formatearInstante`,
+  que usa la hora de Chetumal.
+- **Impacto:** una vacante publicada a las 22:00 del 26 aparece como «Publicada 27 nov».
+- **Ticket:** — (detalle de pantalla).
+
+### HZ-119 · El panel de `/login` y el formulario de experiencia prometen cosas que Joby no hace
+- **Severidad:** ⚪ Bajo · **Verificado** (prueba de punta a punta, 2026-11-26)
+- **Evidencia:**
+  - el panel lateral de `/login` dice «100% Convenios Acreditados», «empresas vinculadas formalmente con la UT
+    Chetumal», «Directo Vinculación Inmediata» y, para empresas, «100% Validación Universitaria», frases que DEC-086
+    quitó de la portada;
+  - `ModalExperiencia` dice que una estadía aceptada en Joby «aparecerá automáticamente» en «Insignias Verificadas»,
+    lo que no pasa (HZ-114), y tiene una errata («Si te postularas y fuiste aceptado»);
+  - la postulación ofrece «Snapshoot de tu archivo guardado».
+- **Impacto:** las mismas promesas sin sustento que se quitaron de la portada siguen a un clic.
+- **Ticket:** — (textos; aplicar el criterio de DEC-086).
+
+### HZ-120 · El contador de «Mis Postulaciones» causa un error de hidratación de React
+- **Severidad:** ⚪ Bajo · **Verificado** (prueba de punta a punta, 2026-11-28: «Minified React error #418» en la consola)
+- **Evidencia:** `CountdownTimer` (`src/app/(dashboard)/mis-postulaciones/PostulacionCard.tsx`) calcula el tiempo
+  restante con `Date.now()` al renderizar, en el servidor y otra vez en el navegador. Si cambia el segundo entre los dos
+  («EDITABLE: 4:59» contra «4:58»), el texto no coincide.
+- **Impacto:** React avisa en la consola y vuelve a pintar esa parte en el navegador; el estudiante no ve nada raro.
+- **Resuelto (2026-11-28, sin ticket):** el texto del contador lleva `suppressHydrationWarning`, que es lo que React
+  indica para horas y contadores; el intervalo lo corrige en el primer segundo.

@@ -695,6 +695,14 @@ describe("medios de la empresa", () => {
         expectSinEfectos();
     });
 
+    it("HZ-115 la primera foto de una empresa sin fotos se condiciona a la lista vacía o NULL", async () => {
+        mocks.findUsuario.mockResolvedValue(usuarioFixture({ ...empresaFixture(), fotos_empresa: [] }));
+        expect(await agregarFotoEmpresa(formularioArchivo("foto"))).toEqual({ success: true, url: ARCHIVO_NUEVO });
+        const where = mocks.actualizarEmpresa.mock.calls[0][0].where;
+        expect(where?.OR).toEqual([{ fotos_empresa: { equals: null } }, { fotos_empresa: { isEmpty: true } }]);
+        expect(where).not.toHaveProperty("fotos_empresa");
+    });
+
     it("condiciona la carga a la lista observada y conserva la URL de respuesta", async () => {
         expect(await agregarFotoEmpresa(formularioArchivo("foto"))).toEqual({ success: true, url: ARCHIVO_NUEVO });
         expect(mocks.actualizarEmpresa).toHaveBeenCalledWith(expect.objectContaining({
