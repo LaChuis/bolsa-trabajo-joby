@@ -191,6 +191,11 @@ Los correos de cuenta y de la postulación siempre se envían.
 Decisión: 🟢 Aprobada (DEC-053, DEC-055, DEC-068) · Código: ✅ Cumple (KAN-43)
 La campana de la empresa cuenta las postulaciones nuevas al abrirla (consulta al abrir, sin tarea
 programada; RN-NOT-02, DEC-068).
+- Como el número suma los avisos sin leer y las postulaciones sin abrir, al pasar el mouse dice qué cuenta («1 aviso
+  sin leer · 1 postulación sin abrir»), y con postulaciones sin abrir avisa que se quitan al abrir cada expediente,
+  no con «Marcar todas como leídas» (PM, 2026-11-29).
+- Cuando la página de notificaciones marca avisos como leídos, la campana se actualiza en ese momento; con la pestaña
+  oculta deja de consultar y al volver se pone al día (`CampanaNotificaciones.tsx`, `campana.ts`).
 
 ### RN-NOT-09 · Una tarea diaria hace lo que ninguna persona dispara
 Decisión: 🟢 Aprobada (DEC-052, DEC-061, DEC-067) · Código: ✅ Cumple (la tarea, su programación y sus primeros trabajos existen desde KAN-28; KAN-38, KAN-37 y KAN-43 agregaron los suyos)

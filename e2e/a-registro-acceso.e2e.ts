@@ -280,7 +280,9 @@ test.describe("A7-A9 · Recuperar la contraseña, volver a la vacante y limpieza
             await expect(pagina2.getByText("Contraseña actualizada").first()).toBeVisible();
         });
         await paso(page, "La sesión que estaba abierta se cerró", async () => {
-            await page.goto("/mis-postulaciones");
+            // RN-CTA-10: la propia pestaña se va al login cuando su consulta recibe 401; si eso coincide con esta
+            // navegación, el navegador aborta una de las dos. Lo que importa es terminar en el login.
+            await page.goto("/mis-postulaciones").catch(() => {});
             await expect(page).toHaveURL(/\/login/);
         });
         await paso(page, "El mismo enlace ya no sirve", async () => {

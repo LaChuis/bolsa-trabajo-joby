@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import Link from "next/link";
 import { formatearInstante } from "@/lib/fechasChetumal";
 import { abrirEnlaceNotificacion } from "@/lib/notificaciones/enlace";
+import { EVENTO_NOTIFICACIONES_CAMBIARON, explicarCampana } from "./campana";
 
 interface NotificacionReciente {
     id: number;
@@ -57,9 +58,11 @@ function iconoPorTipo(tipo: string) {
 interface BellBadge {
     noLeidas: number;
     badge: string;
+    /** Qué suma el número: avisos sin leer y postulaciones sin abrir, por separado */
+    explicacion: string;
 }
 
-const BellBadgeContext = createContext<BellBadge>({ noLeidas: 0, badge: "" });
+const BellBadgeContext = createContext<BellBadge>({ noLeidas: 0, badge: "", explicacion: "" });
 
 /**
  * `rutaTodas`: la lista completa de avisos de cada rol (RN-NOT-08): `/notificaciones` (estudiante),
@@ -74,18 +77,24 @@ export function NotificacionesBellRoot({ children, rutaTodas = "/notificaciones"
     const [cargando, setCargando] = useState(true);
     const ultimaRevision = useRef<string | null>(null);
     const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+    // Hay tres disparadores (la consulta periódica, el aviso de la página y el regreso a la pestaña): solo cuenta la
+    // respuesta de la última consulta, para que una más vieja no regrese un número ya leído
+    const ultimaConsulta = useRef(0);
 
     async function cargar(mostrarCargaInicial = false) {
+        const consulta = ++ultimaConsulta.current;
         try {
             if (mostrarCargaInicial) setCargando(true);
             const res = await fetch("/api/notificaciones/bandeja", {
                 cache: "no-store",
             });
+            if (consulta !== ultimaConsulta.current) return;
             if (!res.ok) {
                 if (mostrarCargaInicial) setCargando(false);
                 return;
             }
             const data = await res.json();
+            if (consulta !== ultimaConsulta.current) return;
             if (data.ok) {
                 setNoLeidas(data.noLeidas ?? 0);
                 setRecientes(data.recientes ?? []);
@@ -100,10 +109,31 @@ export function NotificacionesBellRoot({ children, rutaTodas = "/notificaciones"
     }
 
     useEffect(() => {
-        cargar(true);
-        intervalRef.current = setInterval(() => cargar(false), POLL_MS);
-        return () => {
+        const detener = () => {
             if (intervalRef.current) clearInterval(intervalRef.current);
+            intervalRef.current = null;
+        };
+        const iniciar = () => {
+            detener();
+            intervalRef.current = setInterval(() => cargar(false), POLL_MS);
+        };
+        // Con la pestaña oculta no se consulta; al volver se pone al día de inmediato
+        const alCambiarVisibilidad = () => {
+            if (document.visibilityState === "hidden") return detener();
+            cargar(false);
+            iniciar();
+        };
+        // La página de notificaciones avisa cuando marca avisos como leídos
+        const alCambiarNotificaciones = () => cargar(false);
+
+        cargar(true);
+        if (document.visibilityState !== "hidden") iniciar();
+        document.addEventListener("visibilitychange", alCambiarVisibilidad);
+        window.addEventListener(EVENTO_NOTIFICACIONES_CAMBIARON, alCambiarNotificaciones);
+        return () => {
+            detener();
+            document.removeEventListener("visibilitychange", alCambiarVisibilidad);
+            window.removeEventListener(EVENTO_NOTIFICACIONES_CAMBIARON, alCambiarNotificaciones);
         };
     }, []);
 
@@ -141,12 +171,13 @@ export function NotificacionesBellRoot({ children, rutaTodas = "/notificaciones"
     // con «Marcar todas como leídas» (PM, 2026-11-22)
     const pendientes = noLeidas + (postulaciones?.total ?? 0);
     const badge = pendientes > 99 ? "99+" : String(pendientes);
+    const explicacion = explicarCampana(noLeidas, postulaciones?.total ?? 0);
     const vacantesNuevas = postulaciones?.vacantes ?? [];
     // La campana muestra las primeras vacantes; las demás, en «Ver todas»
     const vacantesDeMas = Math.max(0, (postulaciones?.totalVacantes ?? 0) - vacantesNuevas.length);
 
     return (
-        <BellBadgeContext.Provider value={{ noLeidas: pendientes, badge }}>
+        <BellBadgeContext.Provider value={{ noLeidas: pendientes, badge, explicacion }}>
             <Popover open={abierto} onOpenChange={setAbierto}>
                 {children}
                 <PopoverContent
@@ -166,6 +197,11 @@ export function NotificacionesBellRoot({ children, rutaTodas = "/notificaciones"
                             </button>
                         )}
                     </div>
+                    {(postulaciones?.total ?? 0) > 0 && (
+                        <p className="px-4 py-2 text-[11px] text-stone-500 dark:text-stone-400 border-b border-stone-100 dark:border-stone-800">
+                            Las postulaciones sin abrir se quitan al abrir cada expediente.
+                        </p>
+                    )}
 
                     <div className="max-h-[400px] overflow-y-auto">
                         {cargando ? (
@@ -266,12 +302,13 @@ export function NotificacionesBellRoot({ children, rutaTodas = "/notificaciones"
 }
 
 export function NotificacionesBellButton() {
-    const { noLeidas, badge } = use(BellBadgeContext);
+    const { noLeidas, badge, explicacion } = use(BellBadgeContext);
     return (
         <PopoverTrigger asChild>
             <button
                 type="button"
                 aria-label="Notificaciones"
+                title={explicacion}
                 className="relative p-2 rounded-xl text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors"
             >
                 <Bell className="w-5 h-5" />

@@ -10,6 +10,7 @@ import {
 import { toast } from "sonner";
 import { formatearInstante } from "@/lib/fechasChetumal";
 import { abrirEnlaceNotificacion } from "@/lib/notificaciones/enlace";
+import { avisarCambioNotificaciones } from "./campana";
 
 interface NotificacionItem {
     id: number;
@@ -65,6 +66,7 @@ export default function NotificacionesCliente({
                 setItems(prev =>
                     prev.map(i => (i.id === n.id ? { ...i, leidaAt: new Date().toISOString() } : i))
                 );
+                avisarCambioNotificaciones();
             }
         }
         abrirEnlaceNotificacion(n.enlace, (ruta) => router.push(ruta));
@@ -99,6 +101,8 @@ export default function NotificacionesCliente({
         const res = await marcarTodasNotificacionesLeidasAction();
         if (res.ok) {
             setItems(prev => prev.map(i => ({ ...i, leidaAt: i.leidaAt ?? new Date().toISOString() })));
+            // La campana se actualiza sin esperar su siguiente consulta
+            avisarCambioNotificaciones();
             toast.success("Todas marcadas como leídas.");
         } else {
             toast.error(res.error || "No se pudieron marcar.");

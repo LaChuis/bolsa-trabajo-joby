@@ -11,6 +11,7 @@ vi.mock("@/actions/notificaciones", () => ({
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 import CampanaNotificaciones from "./CampanaNotificaciones";
+import { avisarCambioNotificaciones } from "./campana";
 
 function bandeja(cuerpo: Record<string, unknown>) {
     vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => ({ ok: true, revision: "1", noLeidas: 0, recientes: [], ...cuerpo }) })));
@@ -79,5 +80,44 @@ describe("Campana (RN-NOT-08, KAN-43)", () => {
         await waitFor(() => expect(assign).toHaveBeenCalledWith("mailto:ana@example.test"));
         expect(mocks.push).not.toHaveBeenCalled();
         expect(mocks.leida).toHaveBeenCalledWith(5);
+    });
+
+    it("HZ-126 DEC-068 el botón explica qué cuenta: con los avisos leídos, el número es la postulación sin abrir", async () => {
+        bandeja({ noLeidas: 0, postulacionesNuevas: { total: 1, totalVacantes: 1, vacantes: [
+            { titulo: "Estadía en mercadotecnia digital", total: 1, enlace: "/empresa/candidatos/ccc333" },
+        ] } });
+        render(<CampanaNotificaciones rutaTodas="/empresa/notificaciones" />);
+        const boton = await screen.findByRole("button", { name: "Notificaciones" });
+        await waitFor(() => expect(boton).toHaveAttribute("title", "1 postulación sin abrir"));
+        fireEvent.click(boton);
+        expect(await screen.findByText("Las postulaciones sin abrir se quitan al abrir cada expediente.")).toBeInTheDocument();
+    });
+
+    it("HZ-126 RN-NOT-08 cuando la página marca avisos como leídos, la campana se actualiza sin esperar su consulta", async () => {
+        bandeja({ noLeidas: 2 });
+        render(<CampanaNotificaciones />);
+        await waitFor(() => expect(screen.getByText("2")).toBeInTheDocument());
+        bandeja({ noLeidas: 0 });
+        avisarCambioNotificaciones();
+        await waitFor(() => expect(screen.queryByText("2")).not.toBeInTheDocument());
+    });
+
+    it("HZ-126 RN-NOT-08 con la pestaña oculta no consulta y al volver se pone al día", async () => {
+        vi.useFakeTimers({ shouldAdvanceTime: true });
+        const visibilidad = vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
+        bandeja({ noLeidas: 1 });
+        render(<CampanaNotificaciones />);
+        await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+
+        visibilidad.mockReturnValue("hidden");
+        document.dispatchEvent(new Event("visibilitychange"));
+        await vi.advanceTimersByTimeAsync(65_000);
+        expect(fetch).toHaveBeenCalledTimes(1);
+
+        visibilidad.mockReturnValue("visible");
+        document.dispatchEvent(new Event("visibilitychange"));
+        await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
+        vi.useRealTimers();
+        visibilidad.mockRestore();
     });
 });

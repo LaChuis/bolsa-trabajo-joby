@@ -21,6 +21,28 @@ describe("filtroVacantesAdmin (RN-ADM-06)", () => {
     });
 });
 
+describe("búsqueda por texto (RN-ADM-06, PM 2026-11-29)", () => {
+    it("RN-ADM-06 busca en el título o en el nombre de la empresa, sin distinguir mayúsculas", () => {
+        expect(filtroVacantesAdmin({ q: "barista" }, ahora)).toEqual({ AND: [{ OR: [
+            { titulo: { contains: "barista", mode: "insensitive" } },
+            { empresa: { nombre_comercial: { contains: "barista", mode: "insensitive" } } },
+        ] }] });
+    });
+
+    it("RN-ADM-06 se combina con la empresa y el estado", () => {
+        const filtro = filtroVacantesAdmin({ empresaId: 4, estado: EstatusVacante.ABIERTA, q: "cocina" }, ahora);
+        expect(filtro.AND).toHaveLength(3);
+    });
+
+    it("RN-ADM-06 lee el texto sin espacios de más, con 100 caracteres como máximo; lo vacío o repetido no filtra", () => {
+        expect(leerFiltrosVacantesAdmin({ q: "  Café Bacalar  " }).q).toBe("Café Bacalar");
+        expect(leerFiltrosVacantesAdmin({ q: "x".repeat(150) }).q).toHaveLength(100);
+        expect(leerFiltrosVacantesAdmin({ q: "   " }).q).toBeUndefined();
+        // ?q=a&q=b llega como lista: no truena
+        expect(leerFiltrosVacantesAdmin({ q: ["a", "b"] }).q).toBeUndefined();
+    });
+});
+
 describe("leerFiltrosVacantesAdmin", () => {
     it("lee empresa, estado y página válidos", () => {
         expect(leerFiltrosVacantesAdmin({ empresa: "4", estado: "VENCIDA", page: "3" })).toEqual({ empresaId: 4, estado: "VENCIDA", pagina: 3 });

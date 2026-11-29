@@ -135,10 +135,12 @@ export default function TablaCandidatosClient({
                         <table className="w-full text-left">
                             <thead>
                                 <tr className="bg-slate-50/70 border-b border-slate-200 text-[10px] font-black text-slate-400 uppercase tracking-wider">
+                                    {/* Con poco ancho se esconden las columnas secundarias para que «Ver» y «Decidir» siempre se vean;
+                                        las habilidades y la fecha siguen en el expediente */}
                                     <th className="px-6 py-5">Candidato / Expediente</th>
-                                    <th className="px-6 py-5">Habilidades (Congeladas)</th>
+                                    <th className="hidden xl:table-cell px-6 py-5">Habilidades (Congeladas)</th>
                                     <th className="px-6 py-5">Estatus Actual</th>
-                                    <th className="px-6 py-5">Fecha Envío</th>
+                                    <th className="hidden lg:table-cell px-6 py-5">Fecha Envío</th>
                                     <th className="px-6 py-5 text-right">Acciones</th>
                                 </tr>
                             </thead>
@@ -179,10 +181,10 @@ export default function TablaCandidatosClient({
                                                 </div>
                                             </td>
 
-                                            <td className="px-6 py-6">
+                                            <td className="hidden xl:table-cell px-6 py-6">
                                                 <div className="flex flex-wrap gap-1 max-w-xs">
                                                     {habilidades.slice(0, 4).map((h: string, idx: number) => (
-                                                        <span key={idx} className="px-2 py-0.5 bg-slate-100 text-slate-600 rounded-md font-bold text-[10px] uppercase">
+                                                        <span key={idx} className="px-2 py-0.5 bg-slate-100 text-slate-600 rounded-md font-semibold text-[11px]">
                                                             {h}
                                                         </span>
                                                     ))}
@@ -209,9 +211,13 @@ export default function TablaCandidatosClient({
                                                 {c.canceladaPorBaja && (
                                                     <p className="mt-1.5 text-[11px] font-semibold text-muted-foreground">{MOTIVO_CANCELADA_POR_BAJA}</p>
                                                 )}
+                                                {/* Cuando la columna «Fecha Envío» se esconde, la fecha va aquí */}
+                                                <p className="lg:hidden mt-1.5 text-[11px] font-bold text-slate-400">
+                                                    {formatearInstante(c.createdAt, "numerica")}
+                                                </p>
                                             </td>
 
-                                            <td className="px-6 py-6 text-slate-400 font-bold text-[11px]">
+                                            <td className="hidden lg:table-cell px-6 py-6 text-slate-400 font-bold text-[11px]">
                                                 {formatearInstante(c.createdAt, "numerica")}
                                             </td>
 

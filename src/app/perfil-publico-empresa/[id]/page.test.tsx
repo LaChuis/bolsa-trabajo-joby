@@ -120,6 +120,20 @@ function propsDe(nodo: ReactNode, tipo: unknown): Record<string, unknown> | null
 
 const propsDelBotonPostular = (nodo: ReactNode) => propsDe(nodo, mocks.PostularButton);
 
+/** El `href` del primer enlace (o elemento con `href`) cuyo texto contiene `texto`. */
+function enlaceCon(nodo: ReactNode, texto: string): string | null {
+    if (Array.isArray(nodo)) {
+        for (const hijo of nodo) {
+            const encontrado = enlaceCon(hijo, texto);
+            if (encontrado) return encontrado;
+        }
+        return null;
+    }
+    if (!isValidElement<{ children?: ReactNode; href?: string }>(nodo)) return null;
+    if (nodo.props.href && contieneTexto(nodo.props.children, texto)) return nodo.props.href;
+    return enlaceCon(nodo.props.children, texto);
+}
+
 describe("/perfil-publico-empresa/[id]", () => {
     afterEach(() => {
         vi.unstubAllEnvs();
@@ -217,6 +231,48 @@ describe("/perfil-publico-empresa/[id]", () => {
         expect(propsDe(pagina, mocks.ShareButton)).not.toBeNull();
         expect(propsDe(pagina, mocks.BotonSeguirEmpresa)).toMatchObject({ destinoPerfilId: PERFIL_EMPRESA_ID });
         expect(propsDe(pagina, mocks.ModalReportar)).toMatchObject({ targetId: PERFIL_EMPRESA_ID });
+    });
+
+    it("HZ-127 sin sesión, un solo acceso «Ver todas las vacantes» al catálogo público, y se comparte el perfil de la empresa", async () => {
+        mocks.findEmpresa.mockResolvedValue(empresaFixture(EstatusEmpresa.APROBADA, EstadoCuenta.ACTIVA));
+
+        const pagina = await abrirPerfil();
+
+        expect(contieneTexto(pagina, "Explorar vacantes")).toBe(true);
+        expect(contieneTexto(pagina, "Búsqueda Rápida")).toBe(false);
+        expect(contieneTexto(pagina, "Ir a mi panel")).toBe(false);
+        expect(enlaceCon(pagina, "Ver todas las vacantes")).toBe("/vacantes");
+        expect(propsDe(pagina, mocks.ShareButton)).toMatchObject({
+            title: "Empresa Uno", text: "¡Mira las vacantes de Empresa Uno en Joby!", subtitulo: "Vacantes en Joby",
+            url: `http://localhost:3000/e/${encodeId(EMPRESA_ID)}`,
+        });
+    });
+
+    it("HZ-127 el estudiante tiene un solo acceso a su búsqueda; la empresa, a su panel", async () => {
+        mocks.findEmpresa.mockResolvedValue(empresaFixture(EstatusEmpresa.APROBADA, EstadoCuenta.ACTIVA));
+        mocks.getSession.mockResolvedValue({ userId: 50 });
+        mocks.findUsuario.mockResolvedValue({ id: 50, rol: RolUsuario.ESTUDIANTE, estadoCuenta: EstadoCuenta.ACTIVA, estudiante: null, empresa: null });
+        const deEstudiante = await abrirPerfil();
+        expect(enlaceCon(deEstudiante, "Ver todas las vacantes")).toBe("/inicio");
+        expect(contieneTexto(deEstudiante, "Ir a mi panel")).toBe(false);
+
+        mocks.findUsuario.mockResolvedValue({ id: 50, rol: RolUsuario.EMPRESA, estadoCuenta: EstadoCuenta.ACTIVA, estudiante: null, empresa: null });
+        const deEmpresa = await abrirPerfil();
+        expect(enlaceCon(deEmpresa, "Ir a mi panel")).toBe("/empresa/inicio");
+        expect(contieneTexto(deEmpresa, "Ver todas las vacantes")).toBe(false);
+    });
+
+    it("HZ-127 con una vacante abierta se comparte la vacante; con un ?vacante= que no existe, el perfil", async () => {
+        const vacante = { id: 77, titulo: "Barista", descripcion: "Café", tipo_contrato: "MEDIO_TIEMPO", modalidad: "PRESENCIAL",
+            municipio: null, sueldo_min: null, sueldo_max: null, horario: null, estatus: "ABIERTA", fecha_limite: null, createdAt: new Date() };
+        mocks.findEmpresa.mockResolvedValue({ ...empresaFixture(EstatusEmpresa.APROBADA, EstadoCuenta.ACTIVA), vacantes: [vacante] });
+        const conVacante = await abrirPerfil(77);
+        expect(propsDe(conVacante, mocks.ShareButton)).toMatchObject({
+            title: "Barista", subtitulo: "Empresa Uno", url: `http://localhost:3000/e/${encodeId(EMPRESA_ID)}?vacante=${encodeId(77)}`,
+        });
+
+        const sinVacante = await abrirPerfil(999);
+        expect(propsDe(sinVacante, mocks.ShareButton)).toMatchObject({ title: "Empresa Uno", url: `http://localhost:3000/e/${encodeId(EMPRESA_ID)}` });
     });
 
     it("RN-EMP-14 (HZ-48) abrir el perfil no crea el perfil de comunidad; sin él no hay «Seguir» ni «Reportar»", async () => {

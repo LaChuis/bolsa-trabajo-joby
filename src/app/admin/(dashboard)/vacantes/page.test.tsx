@@ -61,6 +61,17 @@ describe("VacantesAdminPage (RN-ADM-06)", () => {
         expect(html).toContain("Quitar filtros");
     });
 
+    it("RN-ADM-06 la búsqueda por texto llega a la lista y al total y se conserva al cambiar de página", async () => {
+        mocks.conteo.mockResolvedValue(45);
+        const html = await pagina({ q: "barista", page: "2" });
+        const consulta = mocks.vacantes.mock.calls[0][0];
+        expect(JSON.stringify(consulta.where)).toContain('"contains":"barista"');
+        expect(mocks.conteo.mock.calls[0][0].where).toEqual(consulta.where);
+        expect(html).toContain('value="barista"');
+        expect(html).toContain("/admin/vacantes?q=barista&amp;page=3");
+        expect(html).toContain("Quitar filtros");
+    });
+
     it("RN-VAC-12 lee de la bitácora solo los motivos de las retiradas y se los pasa a la tabla", async () => {
         mocks.vacantes.mockResolvedValue([
             fila(1, { estatus: EstatusVacante.CERRADA, procesoConcluidoAt: new Date(), causaConclusion: "RETIRADA_ESCUELA" }),

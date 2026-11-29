@@ -7,6 +7,7 @@ import {
     Briefcase,
     ChevronRight,
     Search,
+    LayoutDashboard,
     Instagram,
     Linkedin,
     Twitter,
@@ -24,6 +25,7 @@ import ShareButton from "@/components/ShareButton";
 import { Metadata } from "next";
 import { decodeId, encodeId } from "@/lib/hash";
 import { getSession } from "@/lib/session";
+import { elegirAccesoPerfilPublico } from "@/lib/empresas/accesoPerfilPublico";
 import PostularButton from "@/components/PostularButton";
 import { cn } from "@/lib/utils";
 import GallerySection from "@/components/GallerySection";
@@ -444,7 +446,23 @@ export default async function EmpresaPublicPage({ params, searchParams }: Params
         host?.startsWith("10.");
 
     const protocol = isLocal ? "http" : "https";
-    const shortUrl = `${protocol}://${host}/e/${hashId}${vacanteHash ? `?vacante=${vacanteHash}` : ""}`;
+    // Solo con una vacante que sí se abrió: un ?vacante= inválido o de otra empresa no se comparte (HZ-127)
+    const shortUrl = `${protocol}://${host}/e/${hashId}${highlightedVacante ? `?vacante=${encodeId(highlightedVacante.id)}` : ""}`;
+
+    // Un solo acceso según quién mira (antes, dos botones que al estudiante lo llevaban al mismo lugar)
+    const acceso = elegirAccesoPerfilPublico({ conSesion: !!session, esEstudiante, panel: panelPath });
+    // Con una vacante abierta se comparte la vacante (el enlace ya la lleva); si no, el perfil de la empresa
+    const textosCompartir = highlightedVacante
+        ? {
+            title: highlightedVacante.titulo,
+            text: `«${highlightedVacante.titulo}» en ${empresa.nombre_comercial}: conoce la vacante en Joby.`,
+            subtitulo: empresa.nombre_comercial,
+        }
+        : {
+            title: empresa.nombre_comercial,
+            text: `¡Mira las vacantes de ${empresa.nombre_comercial} en Joby!`,
+            subtitulo: "Vacantes en Joby",
+        };
 
     return (
         <div className="min-h-screen bg-gray-50/50" suppressHydrationWarning>
@@ -503,8 +521,7 @@ export default async function EmpresaPublicPage({ params, searchParams }: Params
                                 {/* En vista previa no se comparte, sigue ni reporta: nadie más puede abrirlo */}
                                 {!vistaPrevia && (
                                     <ShareButton
-                                        title={empresa.nombre_comercial}
-                                        text={`¡Mira las vacantes de ${empresa.nombre_comercial} en Joby!`}
+                                        {...textosCompartir}
                                         url={shortUrl}
                                         variant="premium"
                                         showQR={true}
@@ -744,26 +761,18 @@ export default async function EmpresaPublicPage({ params, searchParams }: Params
                     <div className="lg:col-span-4 space-y-8">
                         <div className="bg-white rounded-[40px] p-8 shadow-sm border border-gray-100 sticky top-24">
                             <h3 className="text-lg font-black text-gray-900 mb-6 flex items-center gap-3">
-                                <Search className="w-5 h-5 text-teal-500" />
-                                Búsqueda Rápida
+                                {acceso.tipo === "explorar"
+                                    ? <Search className="w-5 h-5 text-teal-500" />
+                                    : <LayoutDashboard className="w-5 h-5 text-teal-500" />}
+                                {acceso.titulo}
                             </h3>
                             <div className="space-y-4">
-                                {(!session || esEstudiante) && (
-                                    <Link
-                                        href="/inicio"
-                                        className="block w-full py-4 bg-gray-50 hover:bg-gray-100 text-gray-600 font-bold rounded-2xl text-center transition-all"
-                                    >
-                                        Ver todas las vacantes
-                                    </Link>
-                                )}
-                                {session && (
-                                    <Link
-                                        href={panelPath}
-                                        className="block w-full py-4 bg-gray-900 hover:bg-gray-800 text-white font-bold rounded-2xl text-center transition-all shadow-lg hover:shadow-xl hover:-translate-y-1"
-                                    >
-                                        Ir a mi Panel
-                                    </Link>
-                                )}
+                                <Link
+                                    href={acceso.href}
+                                    className="block w-full py-4 bg-gray-900 hover:bg-gray-800 text-white font-bold rounded-2xl text-center transition-all shadow-lg hover:shadow-xl hover:-translate-y-1"
+                                >
+                                    {acceso.texto}
+                                </Link>
                                 {enlaces.length > 0 && (
                                     <div className="pt-6 border-t border-gray-100">
                                         <p className="text-xs font-bold text-gray-400 mb-4 flex items-center gap-2">

@@ -4,8 +4,8 @@ import { exigirPermisoAdmin } from "@/lib/auth/exigirPermisoAdmin"
 import { puedeAcceder } from "@/lib/permisosAdmin"
 import { idsRetiradas, motivosDeRetiro } from "@/lib/vacanteRetiro"
 import {
-    OPCIONES_ESTADO_ADMIN, ORDEN_VACANTES_ADMIN, SELECT_FILA_VACANTE_ADMIN, aFilaVacanteAdmin, filtroVacantesAdmin,
-    leerFiltrosVacantesAdmin,
+    LARGO_MAXIMO_BUSQUEDA, OPCIONES_ESTADO_ADMIN, ORDEN_VACANTES_ADMIN, SELECT_FILA_VACANTE_ADMIN, aFilaVacanteAdmin,
+    filtroVacantesAdmin, leerFiltrosVacantesAdmin,
 } from "@/lib/vacantesAdmin"
 import TablaVacantesAdmin from "@/components/admin/TablaVacantesAdmin"
 
@@ -14,10 +14,10 @@ export const dynamic = "force-dynamic"
 const TAMANO_PAGINA = 20
 
 /** RN-ADM-06 (DEC-046): la escuela ve las vacantes de todas las empresas, las filtra y puede retirar una. */
-export default async function VacantesAdminPage(props: { searchParams?: Promise<{ empresa?: string; estado?: string; page?: string }> }) {
+export default async function VacantesAdminPage(props: { searchParams?: Promise<{ empresa?: string; estado?: string; page?: string; q?: string | string[] }> }) {
     const adminUsuarioId = await exigirPermisoAdmin("admin.vacantes.ver")
-    const { empresaId, estado, pagina } = leerFiltrosVacantesAdmin(await props.searchParams)
-    const where = filtroVacantesAdmin({ empresaId, estado })
+    const { empresaId, estado, q, pagina } = leerFiltrosVacantesAdmin(await props.searchParams)
+    const where = filtroVacantesAdmin({ empresaId, estado, q })
 
     const [filas, total, empresas, perfilAdmin] = await Promise.all([
         prisma.vacante.findMany({
@@ -45,6 +45,7 @@ export default async function VacantesAdminPage(props: { searchParams?: Promise<
     const enlace = (p: number) => `/admin/vacantes?${new URLSearchParams({
         ...(empresaId ? { empresa: String(empresaId) } : {}),
         ...(estado ? { estado } : {}),
+        ...(q ? { q } : {}),
         page: String(p),
     })}`
     const claseCampo = "w-full sm:w-auto px-3 py-2.5 bg-white border border-gray-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
@@ -57,6 +58,16 @@ export default async function VacantesAdminPage(props: { searchParams?: Promise<
             </header>
 
             <form className="flex flex-col sm:flex-row gap-3 mb-6" aria-label="Filtrar vacantes">
+                <label className="sr-only" htmlFor="filtro-texto">Buscar por título o empresa</label>
+                <input
+                    id="filtro-texto"
+                    type="search"
+                    name="q"
+                    defaultValue={q ?? ""}
+                    maxLength={LARGO_MAXIMO_BUSQUEDA}
+                    placeholder="Buscar por título o empresa"
+                    className={`${claseCampo} sm:min-w-64 sm:flex-1`}
+                />
                 <label className="sr-only" htmlFor="filtro-empresa">Empresa</label>
                 <select id="filtro-empresa" name="empresa" defaultValue={empresaId ? String(empresaId) : ""} className={claseCampo}>
                     <option value="">Todas las empresas</option>
@@ -68,7 +79,7 @@ export default async function VacantesAdminPage(props: { searchParams?: Promise<
                     {OPCIONES_ESTADO_ADMIN.map((o) => <option key={o.valor} value={o.valor}>{o.etiqueta}</option>)}
                 </select>
                 <button type="submit" className="px-4 py-2.5 rounded-xl bg-primary text-white text-sm font-semibold hover:bg-primary/90">Filtrar</button>
-                {(empresaId || estado) && (
+                {(empresaId || estado || q) && (
                     <Link href="/admin/vacantes" className="px-4 py-2.5 rounded-xl border border-gray-200 bg-white text-sm text-gray-600 hover:bg-gray-50 text-center">Quitar filtros</Link>
                 )}
             </form>
