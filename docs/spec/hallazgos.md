@@ -137,6 +137,10 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-118 | ⚪ Bajo | 0 | VAC | En `/vacantes`, «Publicada» dice el día siguiente a partir de las 19:00 de Chetumal | — | — |
 | HZ-119 | ⚪ Bajo | 0 | GEN | El panel de `/login` y el formulario de experiencia prometen cosas que Joby no hace | — (criterio de DEC-086) | — |
 | HZ-120 | ⚪ Bajo | 0 | POS | El contador de «Mis Postulaciones» causa un error de hidratación de React | — | ✅ 2026-11-28, sin ticket |
+| HZ-121 | 🟠 Alto | 0 | CTA | Desde el Magic Resume, un estudiante puede cambiar los proyectos, la educación y las experiencias de otro | — | ✅ 2026-11-29, sin ticket |
+| HZ-122 | ⚪ Bajo | 0 | CTA | Los nombres que empiezan con acento se guardan mal («Luis Ángel» queda «Luis ÁNgel») | — | — |
+| HZ-123 | ⚪ Bajo | 0 | CTA | Las habilidades pierden sus mayúsculas al guardar el perfil («TypeScript» queda «Typescript») | — | — |
+| HZ-124 | 🟡 Medio | 0 | CTA | El Magic Resume no incluye las experiencias que el estudiante captura hoy | — | — |
 
 ---
 
@@ -1591,3 +1595,39 @@ cuando el PM lo pida (DEC-077).
 - **Impacto:** React avisa en la consola y vuelve a pintar esa parte en el navegador; el estudiante no ve nada raro.
 - **Resuelto (2026-11-28, sin ticket):** el texto del contador lleva `suppressHydrationWarning`, que es lo que React
   indica para horas y contadores; el intervalo lo corrige en el primer segundo.
+
+### HZ-121 · Desde el Magic Resume, un estudiante puede cambiar los proyectos, la educación y las experiencias de otro
+- **Severidad:** 🟠 Alto · **Verificado (código y base de prueba, 2026-11-29)**
+- **Evidencia:** `saveMagicCVDraftAction` y `saveMagicCVAction` (`src/actions/cvGenerator.ts`) actualizaban
+  `experiencia`, `proyecto` y `educacionExtra` con `update({ where: { id } })`, usando los ids que manda el navegador y
+  sin revisar que fueran del estudiante de la sesión. Las demás acciones del perfil sí filtran por `estudianteId`.
+- **Impacto:** cualquier estudiante con sesión podía reescribir el nombre y los puntos de los proyectos, la educación y
+  las experiencias de otro (los ids son consecutivos), y las empresas verían un perfil alterado. No tenía interruptor.
+- **Resuelto (2026-11-29, sin ticket):** las dos acciones usan `actualizarSeccionesPropias`
+  (`src/lib/cv/seccionesMagicCV.ts`), que cambia cada fila con `updateMany` filtrado por el estudiante de la sesión; un
+  id ajeno o que no es número no cambia nada. Probado en la base de prueba: con la sesión de otro estudiante el proyecto
+  no cambia y con la del dueño sí.
+
+### HZ-122 · Los nombres que empiezan con acento se guardan mal
+- **Severidad:** ⚪ Bajo · **Verificado (registro en la base de prueba, 2026-11-29)**
+- **Evidencia:** `toTitleCase` (`src/lib/toTitleCase.ts`) busca palabras con `/\w\S*/`, y `\w` no incluye letras con
+  acento: en «Ángel» la palabra empieza en la «n». Lo usan el registro de estudiantes y empresas, el perfil de empresa y
+  el alta de admins.
+- **Impacto:** «Luis Ángel» queda «Luis ÁNgel», y lo mismo con Óscar, Úrsula o Élmer, en el perfil, las postulaciones y
+  los correos.
+
+### HZ-123 · Las habilidades pierden sus mayúsculas al guardar el perfil
+- **Severidad:** ⚪ Bajo · **Verificado (perfil en la base de prueba, 2026-11-29)**
+- **Evidencia:** el paso 2 del perfil guarda cada habilidad con la primera letra en mayúscula y el resto en minúsculas
+  (`src/actions/perfil/wizard.ts:51`).
+- **Impacto:** «TypeScript» queda «Typescript», «PostgreSQL» queda «Postgresql» y «SQL» queda «Sql», en el perfil, la
+  copia que ve la empresa y las búsquedas.
+
+### HZ-124 · El Magic Resume no incluye las experiencias que el estudiante captura hoy
+- **Severidad:** 🟡 Medio · **Verificado (código y base de prueba, 2026-11-29)**
+- **Evidencia:** «Agregar Experiencia» en «Mi Perfil» guarda en `ExperienciaEstudiante`, pero el Magic Resume lee y
+  guarda el modelo anterior `Experiencia` (`src/actions/cvGenerator.ts`, `getEstudianteCVDataAction` y
+  `generarCVAction`). En la base de prueba, los 6 estudiantes tienen su experiencia en `ExperienciaEstudiante` y ninguna
+  en `Experiencia`.
+- **Impacto:** el CV que arma el Magic Resume sale sin la trayectoria laboral del estudiante.
+
