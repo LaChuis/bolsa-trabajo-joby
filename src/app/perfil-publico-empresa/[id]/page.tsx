@@ -53,6 +53,7 @@ import EmpresaNoDisponible, {
     AVISO_VISTA_PREVIA_EMPRESA,
 } from "@/components/empresa/EmpresaNoDisponible";
 import { EstadoCuenta, EstatusEmpresa, RolUsuario } from "@prisma/client";
+import { etiquetaContrato, etiquetaModalidad } from "@/lib/etiquetasVacante";
 
 // RN-EMP-14 (DEC-072): el perfil público de la empresa se comparte por enlace o QR; los buscadores no lo indexan
 const NO_INDEXAR = { index: false } as const;
@@ -611,7 +612,7 @@ export default async function EmpresaPublicPage({ params, searchParams }: Params
                                     <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-8">
                                         <div className="bg-gray-50/50 rounded-2xl p-4 border border-gray-100">
                                             <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest block mb-1">Modalidad</span>
-                                            <span className="text-xs font-bold text-gray-700">{highlightedVacante.modalidad}</span>
+                                            <span className="text-xs font-bold text-gray-700">{etiquetaModalidad(highlightedVacante.modalidad)}</span>
                                         </div>
                                         <div className="bg-gray-50/50 rounded-2xl p-4 border border-gray-100">
                                             <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest block mb-1">Horario</span>
@@ -619,7 +620,7 @@ export default async function EmpresaPublicPage({ params, searchParams }: Params
                                         </div>
                                         <div className="bg-gray-50/50 rounded-2xl p-4 border border-gray-100">
                                             <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest block mb-1">Contrato</span>
-                                            <span className="text-xs font-bold text-gray-700">{highlightedVacante.tipo_contrato}</span>
+                                            <span className="text-xs font-bold text-gray-700">{etiquetaContrato(highlightedVacante.tipo_contrato)}</span>
                                         </div>
                                         <div className="bg-gray-50/50 rounded-2xl p-4 border border-gray-100">
                                             <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest block mb-1">Ubicación</span>

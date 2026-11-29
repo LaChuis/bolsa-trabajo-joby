@@ -43,7 +43,7 @@ function segunEstado(estatus: EstatusEmpresa, primeraAprobacionAt: Date | null =
 }
 const YA_APROBADA = new Date("2026-01-01T12:00:00Z");
 const props: Props = {
-    vacantes: [vacante], totalVacantes: 1, ...segunEstado(EstatusEmpresa.APROBADA), filtroTab: "activas",
+    vacantes: [vacante], totalVacantes: 1, ...segunEstado(EstatusEmpresa.APROBADA), filtroTab: "activas", opcionesHabilidades: [],
 };
 
 beforeEach(() => vi.resetAllMocks());

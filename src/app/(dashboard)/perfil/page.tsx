@@ -50,6 +50,7 @@ import {
     JobyStat,
     JobyResponsiveCardGrid,
 } from "@/components/joby";
+import { etiquetaContrato } from "@/lib/etiquetasVacante";
 
 export default async function PerfilPage() {
     const session = await getSession();
@@ -195,7 +196,7 @@ export default async function PerfilPage() {
                                             size="xs"
                                         >
                                             <Briefcase className="size-3" />
-                                            {tipo.replace(/_/g, " ")}
+                                            {etiquetaContrato(tipo)}
                                         </JobyBadge>
                                     ))}
                                 </div>

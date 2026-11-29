@@ -12,6 +12,7 @@ import SeccionComentarios from "./SeccionComentarios";
 import { TarjetaLogroPublicacion } from "./TarjetaLogroPublicacion";
 import { encodeId } from "@/lib/hash";
 import { formatearInstante } from "@/lib/fechasChetumal";
+import { etiquetaContrato, etiquetaModalidad } from "@/lib/etiquetasVacante";
 
 interface PublicacionCardProps {
     publicacion: {
@@ -282,9 +283,9 @@ export default function PublicacionCard({ publicacion, onRetirada, soloLectura =
                                 {publicacion.vacante.titulo}
                             </h4>
                             <div className="flex items-center gap-2 text-xs text-stone-500 dark:text-stone-400 flex-wrap">
-                                <span>{publicacion.vacante.tipo_contrato}</span>
+                                <span>{etiquetaContrato(publicacion.vacante.tipo_contrato)}</span>
                                 <span>•</span>
-                                <span>{publicacion.vacante.modalidad}</span>
+                                <span>{etiquetaModalidad(publicacion.vacante.modalidad)}</span>
                             </div>
                         </div>
 

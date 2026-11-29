@@ -10,6 +10,7 @@ import { ordenarVacantesPorEstatus } from "@/lib/vacanteEstatus";
 import { sincronizarVacantesVencidas } from "@/lib/vacanteEstatus.server";
 import VacantesClient, { type FiltroVacantes } from "@/components/empresa/VacantesClient";
 import { avisoVacantesEmpresa, permisosEmpresa } from "@/lib/empresas/permisosEmpresa";
+import { obtenerOpcionesDeSugerencia } from "@/lib/habilidadesUsadas";
 
 const FILTROS_VALIDOS: FiltroVacantes[] = ["activas", "vencidas", "cerradas"];
 
@@ -45,13 +46,15 @@ export default async function VacantesPage({
         });
     });
 
-    const [filas, totalVacantes] = await Promise.all([
+    const [filas, totalVacantes, opcionesHabilidades] = await Promise.all([
         prisma.vacante.findMany({
             where: wherePorFiltro(filtroTab, empresa.id),
             select: seleccionVacanteEmpresa,
             orderBy: { createdAt: "desc" },
         }),
         prisma.vacante.count({ where: { empresaId: empresa.id } }),
+        // DEC-089: el catálogo y las habilidades que ya usan otros perfiles y vacantes
+        obtenerOpcionesDeSugerencia(),
     ]);
     // RN-VAC-08: el botón «Eliminar Vacante» usa la misma revisión que el servidor, en una sola tanda. Una
     // empresa no aprobada no puede eliminar (RN-VAC-01), así que no se consulta.
@@ -69,6 +72,7 @@ export default async function VacantesPage({
             permisos={permisosEmpresa(empresa)}
             aviso={avisoVacantesEmpresa(empresa)}
             filtroTab={filtroTab}
+            opcionesHabilidades={opcionesHabilidades}
         />
     );
 }

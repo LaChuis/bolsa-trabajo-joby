@@ -21,6 +21,7 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("next/server", () => ({ after: mocks.after }));
 vi.mock("@/components/empresa/VacantesClient", () => ({ default: mocks.cliente }));
+vi.mock("@/lib/habilidadesUsadas", () => ({ obtenerOpcionesDeSugerencia: async () => ["React", "Contabilidad fiscal"] }));
 
 import VacantesPage from "./page";
 

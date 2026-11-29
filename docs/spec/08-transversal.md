@@ -68,7 +68,7 @@ interruptor (§3).
 | **Comunidad** | Muro, comentarios, "me gusta", seguir, conexiones y grupos por carrera; menú "Comunidad". ~7,500 líneas, 14 modelos | Ninguno | El panel del estudiante crea su perfil de comunidad en cada carga (HZ-22); chat, experiencias e importación con IA usan `PerfilComunidad` | Moderación (HZ-26, DEC-049), HZ-60, HZ-69, HZ-106, HZ-108, HZ-109 |
 | **Chat** | Mensajes empresa–estudiante con invitación ("Invitar a Conversar") y documentos con permiso; menú "Mensajes" y chat flotante. ~4,700 líneas, 6 modelos | Un correo por mensaje (HZ-70); conexión abierta en Vercel y consulta cada 20 s; se define al completar el MVP si entra en la versión final (P-GEN-05) | El panel del estudiante lo consulta en cada carga (HZ-22); seleccionar crea una invitación (HZ-23, DEC-037 la retira); borrar una vacante con chats falla | HZ-24, HZ-65, HZ-71, HZ-74, HZ-80 |
 | **Experiencias e insignias** | Estadías creadas al seleccionar o al abrir `/perfil`, acreditación por la empresa, insignias y tarjeta de logro; menú "Acreditaciones" (empresa). ~4,000 líneas | Ninguno: desde KAN-43 sus avisos van solo a la campana (PM, 2026-11-22) | `ExperienciaEstudiante` también es la "Trayectoria laboral" del CV, la copia al postular y la importación con IA: el modelo no se puede quitar | HZ-59, HZ-61, HZ-79. Se elimina la creación y la acreditación automática de experiencias (DEC-065) |
-| **Recomendaciones de vacantes** | Widget de vacantes afines en `/inicio` del estudiante. ~300 líneas | Ninguno | Solo lee | Muestra vacantes de empresas no aprobadas (HZ-29, HZ-50) |
+| **Recomendaciones de vacantes** | Widget «Recomendadas para ti» en `/inicio` del estudiante: hasta 4 vacantes que piden habilidades de su perfil, ordenadas por cuántas coinciden y luego por fecha, con «X de Y habilidades», cuáles tiene y cuáles le faltan (DEC-089, `src/lib/recomendacionesVacantes.ts`). ~200 líneas | Ninguno (sin IA) | Solo lee | Las vacantes de empresas no aprobadas ya no salen (HZ-29, HZ-50 resueltos) |
 
 ## 3. Reglas
 
@@ -235,6 +235,27 @@ Decisión: 🟢 Aprobada (DEC-069) · Código: ✅ Cumple (KAN-45; HZ-63, KAN-39
     postulación. En los perfiles públicos la ve igual que cualquiera.
   - **Pendiente (PM):** los textos que ya están guardados todavía pueden nombrarla: notificaciones,
     mensajes automáticos del chat y publicaciones de logro. Es la pregunta 8 del ticket 20.
+
+### RN-GEN-06 · Las habilidades se escriben libres, pero se guardan y se comparan igual en todo Joby
+Decisión: 🟢 Aprobada (DEC-089) · Código: ✅ Cumple (2026-11-29)
+- **Dado** una habilidad escrita en el perfil, en una vacante, en la importación con IA, en el Magic Resume o en la app
+- **Entonces** se guarda con la forma del catálogo si corresponde a una de sus habilidades o variantes («nodejs» →
+  «Node.js», «reactjs» → «React», «reposteria» → «Repostería»); si no, como se escribió, sin espacios de más
+- **Y** dos habilidades son la misma si su clave es igual: sin mayúsculas, acentos, espacios ni signos, conservando
+  «#» y «+». Nunca se compara «una contiene a la otra» («Java» no es «JavaScript»)
+- Sin repetidas (por clave), hasta 40 caracteres cada una y hasta 15 por perfil o vacante.
+- Las sugerencias son el catálogo y las de fuera que ya usan al menos 2 perfiles o vacantes distintos, con su forma más
+  usada; hasta 5, primero las que empiezan igual que lo escrito, y también por variante («js» sugiere «JavaScript»). Se
+  calculan cada 5 minutos como máximo.
+- La vista previa de la importación con IA ya muestra las habilidades normalizadas, para que se guarde lo que se ve; un
+  perfil con más de 15 (anterior a esta regla) no se puede guardar hasta quitar las que sobran.
+- Las recomendaciones de `/inicio` comparan con la misma clave (DEC-089).
+- **Evidencia:** `src/lib/habilidades.ts` (`normalizarHabilidad`, `normalizarListaHabilidades`, `compararHabilidades`,
+  `sugerirHabilidades`), el catálogo `src/lib/data/habilidades.ts`, las sugerencias `src/lib/habilidadesUsadas.ts` y el
+  script `npm run datos:normalizar-habilidades` para lo ya guardado (las de vacantes viejas que mezclaban idiomas los
+  conserva aparte). Pruebas en `habilidades.test.ts`, `habilidadesUsadas.test.ts`, `recomendacionesVacantes.test.ts`,
+  `SelectorHabilidades.test.tsx`, `TextoResaltado.test.tsx`, `wizard.test.ts`, `datosCv.test.ts`, `cvIa.test.ts`,
+  `cv.test.ts` y `api/v1/perfil/route.test.ts`.
 
 ## 4. Preguntas abiertas de este dominio
 

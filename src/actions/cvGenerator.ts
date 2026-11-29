@@ -11,6 +11,7 @@ import { marcarPerfilCompletoSiAplica, revalidateDashboardEstudiante } from "@/l
 import { validarPdfSeguro } from "@/lib/fileSecurity";
 import { cambiarCVDelPerfil, dataUrlPdf, MAX_BYTES_CV } from "@/lib/cv/archivoCV";
 import { actualizarSeccionesPropias } from "@/lib/cv/seccionesMagicCV";
+import { normalizarListaHabilidades } from "@/lib/habilidades";
 import { ErrorProcesoSeleccion } from "@/lib/postulaciones/transaccion";
 import React from 'react';
 
@@ -303,7 +304,7 @@ export async function saveMagicCVDraftAction(payload: {
             where: { id: estudiante.id },
             data: {
                 ...(bio !== undefined ? { bio } : {}),
-                ...(habilidades !== undefined ? { habilidades: habilidades || [] } : {}),
+                ...(habilidades !== undefined ? { habilidades: normalizarListaHabilidades(habilidades || []) } : {}),
                 ...(idiomas !== undefined ? { idiomas: idiomas || [] } : {}),
             }
         });
@@ -389,7 +390,7 @@ export async function saveMagicCVAction(formData: FormData) {
                 where: { id: estudiante.id },
                 data: {
                     bio: updatedData.bio,
-                    habilidades: updatedData.habilidades || [],
+                    habilidades: normalizarListaHabilidades(updatedData.habilidades || []),
                     idiomas: updatedData.idiomas || []
                 }
             });

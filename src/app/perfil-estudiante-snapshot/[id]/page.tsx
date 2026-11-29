@@ -38,6 +38,7 @@ import {
     AVISO_CUENTA_NO_DISPONIBLE, ESTUDIANTE_DADO_DE_BAJA, SELECT_VISIBILIDAD_EMPRESA, SELECT_VISIBILIDAD_ESTUDIANTE, USUARIO_NO_DISPONIBLE,
     empresaVisible,
 } from "@/lib/cuentas/visibilidad";
+import { etiquetaContrato } from "@/lib/etiquetasVacante";
 
 export default async function PerfilSnapshotPage({ params }: { params: Promise<{ id: string }> }) {
     const { id } = await params;
@@ -314,7 +315,7 @@ export default async function PerfilSnapshotPage({ params }: { params: Promise<{
                             )}
                             {Array.isArray(identidad.tipos_contrato) && identidad.tipos_contrato.map((tipo: string) => (
                                 <span key={tipo} className="px-3 py-1 bg-teal-50 text-teal-600 border border-teal-100 rounded-xl text-[10px] font-black uppercase tracking-widest">
-                                    {tipo.replace(/_/g, ' ')}
+                                    {etiquetaContrato(tipo)}
                                 </span>
                             ))}
                         </div>

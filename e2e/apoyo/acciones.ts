@@ -245,7 +245,7 @@ export async function completarPerfilAlumno(page: Page) {
         await campo.fill(h);
         await campo.press("Enter");
     }
-    await page.getByText("2 agregadas").waitFor();
+    await page.getByText("2/15").waitFor();
     await page.getByRole("button", { name: "Guardar y Continuar" }).click();
     await page.waitForURL(/paso-3/);
     await page.locator('input[type="file"][accept*="pdf"]').first().setInputFiles(ARCHIVOS.cv);

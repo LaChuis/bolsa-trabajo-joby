@@ -28,6 +28,7 @@ import {
 } from "@/lib/vacanteEstatus"
 import { formatearFechaGuardada } from "@/lib/fechasChetumal"
 import type { AvisoVacantes, PermisosEmpresa } from "@/lib/empresas/permisosEmpresa"
+import { etiquetaContrato, etiquetaModalidad } from "@/lib/etiquetasVacante"
 
 export type FiltroVacantes = "activas" | "vencidas" | "cerradas"
 
@@ -39,6 +40,8 @@ interface VacantesClientProps {
     /** HZ-54: el aviso de «Mis Vacantes» según el estado, o null si está aprobada. */
     aviso: AvisoVacantes | null
     filtroTab: FiltroVacantes
+    /** Las sugerencias de habilidades del formulario (DEC-089) */
+    opcionesHabilidades: readonly string[]
 }
 
 const tabs: { id: FiltroVacantes; label: string }[] = [
@@ -53,6 +56,7 @@ export default function VacantesClient({
     permisos,
     aviso,
     filtroTab,
+    opcionesHabilidades,
 }: VacantesClientProps) {
     const router = useRouter()
     // Solo identificadores: los registros completos viven en las props del servidor.
@@ -207,7 +211,7 @@ export default function VacantesClient({
                                         </div>
                                         <div className="flex items-center gap-1.5">
                                             <Clock className="w-4 h-4" />
-                                            {v.modalidad} • {v.tipo_contrato}{" "}
+                                            {etiquetaModalidad(v.modalidad)} • {etiquetaContrato(v.tipo_contrato)}{" "}
                                             {v.horario && `• ${v.horario}`}
                                         </div>
                                         {v.fecha_limite && (
@@ -280,6 +284,7 @@ export default function VacantesClient({
                     <div className="w-full max-w-4xl my-8">
                         <FormularioVacante
                             vacanteAEditar={vacanteAEditar}
+                            opcionesHabilidades={opcionesHabilidades}
                             onSuccess={() => { setMostrarForm(false); setEditarId(null); recargar(); }}
                             onCancel={() => { setMostrarForm(false); setEditarId(null); }}
                         />

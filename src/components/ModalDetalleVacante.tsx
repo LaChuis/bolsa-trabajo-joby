@@ -17,6 +17,7 @@ import { useScrollLock } from "@/hooks/useScrollLock";
 import { urlCortaVacante } from "@/lib/vacanteUrls";
 import CompartirVacanteModal from "@/components/CompartirVacanteModal";
 import { formatearInstante } from "@/lib/fechasChetumal";
+import { etiquetaContrato, etiquetaModalidad } from "@/lib/etiquetasVacante";
 
 
 interface ModalDetalleVacanteProps {
@@ -74,7 +75,7 @@ export default function ModalDetalleVacante({ vacante, onClose }: ModalDetalleVa
                             <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1.5">
                                 <Briefcase className="w-3.5 h-3.5" /> Modalidad
                             </p>
-                            <p className="font-bold text-slate-700 capitalize text-sm">{vacante.modalidad?.toLowerCase()}</p>
+                            <p className="font-bold text-slate-700 text-sm">{etiquetaModalidad(vacante.modalidad)}</p>
                         </div>
                         <div className="space-y-1">
                             <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1.5">
@@ -86,7 +87,7 @@ export default function ModalDetalleVacante({ vacante, onClose }: ModalDetalleVa
                             <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1.5">
                                 <FileText className="w-3.5 h-3.5" /> Contrato
                             </p>
-                            <p className="font-bold text-slate-700 text-sm">{vacante.tipo_contrato?.replace('_', ' ')}</p>
+                            <p className="font-bold text-slate-700 text-sm">{etiquetaContrato(vacante.tipo_contrato)}</p>
                         </div>
                         <div className="space-y-1">
                             <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1.5">

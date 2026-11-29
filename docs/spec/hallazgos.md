@@ -133,13 +133,13 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-114 | ⚪ Bajo | 2 | GEN | El estudiante no puede pedirle a una empresa que confirme su experiencia | — (insignias, DEC-058) | — |
 | HZ-115 | 🟠 Alto | 0 | EMP | Una empresa recién registrada no puede subir su primera foto de instalaciones | — | ✅ 2026-11-28, sin ticket |
 | HZ-116 | ⚪ Bajo | 0 | ADM | Al guardar su nombre por primera vez, el panel del admin se queda en «Guardando...» | — | ✅ 2026-11-28, sin ticket |
-| HZ-117 | ⚪ Bajo | 0 | VAC | Algunas pantallas muestran valores internos («TIEMPO_COMPLETO», «HIBRIDO») en vez de su nombre | — | — |
+| HZ-117 | ⚪ Bajo | 0 | VAC | Algunas pantallas muestran valores internos («TIEMPO_COMPLETO», «HIBRIDO») en vez de su nombre | — | ✅ 2026-11-29, sin ticket |
 | HZ-118 | ⚪ Bajo | 0 | VAC | En `/vacantes`, «Publicada» dice el día siguiente a partir de las 19:00 de Chetumal | — | — |
 | HZ-119 | ⚪ Bajo | 0 | GEN | El panel de `/login` y el formulario de experiencia prometen cosas que Joby no hace | — (criterio de DEC-086) | — |
 | HZ-120 | ⚪ Bajo | 0 | POS | El contador de «Mis Postulaciones» causa un error de hidratación de React | — | ✅ 2026-11-28, sin ticket |
 | HZ-121 | 🟠 Alto | 0 | CTA | Desde el Magic Resume, un estudiante puede cambiar los proyectos, la educación y las experiencias de otro | — | ✅ 2026-11-29, sin ticket |
 | HZ-122 | ⚪ Bajo | 0 | CTA | Los nombres que empiezan con acento se guardan mal («Luis Ángel» queda «Luis ÁNgel») | — | — |
-| HZ-123 | ⚪ Bajo | 0 | CTA | Las habilidades pierden sus mayúsculas al guardar el perfil («TypeScript» queda «Typescript») | — | — |
+| HZ-123 | ⚪ Bajo | 0 | CTA | Las habilidades pierden sus mayúsculas al guardar el perfil («TypeScript» queda «Typescript») | ✅ DEC-089 | ✅ 2026-11-29, sin ticket |
 | HZ-124 | 🟡 Medio | 0 | CTA | El Magic Resume no incluye las experiencias que el estudiante captura hoy | — | — |
 | HZ-125 | 🟡 Medio | 0 | GEN | El perfil del estudiante y el panel de empresa se desacomodan entre 1024 y 1600 px | — | ✅ 2026-11-29, sin ticket |
 | HZ-126 | ⚪ Bajo | 0 | NOT | La campana no se actualiza al marcar avisos en la página y no explica su número | ✅ DEC-068 | ✅ 2026-11-29, sin ticket |
@@ -1570,6 +1570,10 @@ cuando el PM lo pida (DEC-077).
   `/vacantes` y los filtros ya usan los nombres («Tiempo completo», «Híbrido», «Estadía»).
 - **Impacto:** se ve sin terminar; «HIBRIDO» además va sin acento.
 - **Ticket:** — (detalle de pantalla).
+- **Resuelto (2026-11-29, sin ticket):** una sola tabla de nombres (`src/lib/etiquetasVacante.ts`) en todas las
+  pantallas que los mostraban: «Mis Vacantes» y su detalle, el detalle público de la vacante, `/inicio` y sus
+  recomendaciones, el catálogo `/vacantes`, el muro de comunidad, la cartelera, y los tipos de contrato del perfil, del
+  perfil público, de la copia que ve la empresa y del menú del estudiante («Estadía» con acento).
 
 ### HZ-118 · En `/vacantes`, «Publicada» dice el día siguiente a partir de las 19:00 de Chetumal
 - **Severidad:** ⚪ Bajo · **Verificado** (prueba de punta a punta, 2026-11-26)
@@ -1626,6 +1630,9 @@ cuando el PM lo pida (DEC-077).
   (`src/actions/perfil/wizard.ts:51`).
 - **Impacto:** «TypeScript» queda «Typescript», «PostgreSQL» queda «Postgresql» y «SQL» queda «Sql», en el perfil, la
   copia que ve la empresa y las búsquedas.
+- **Resuelto (2026-11-29, DEC-089):** las habilidades se guardan con `normalizarHabilidad` (`src/lib/habilidades.ts`)
+  en el perfil, el formulario de vacante, la importación con IA, el Magic Resume y la app: la forma del catálogo si
+  corresponde y, si no, como se escribió. `npm run datos:normalizar-habilidades` deja igual las ya guardadas.
 
 ### HZ-124 · El Magic Resume no incluye las experiencias que el estudiante captura hoy
 - **Severidad:** 🟡 Medio · **Verificado (código y base de prueba, 2026-11-29)**
