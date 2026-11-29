@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
-    session: vi.fn(), cambiarCV: vi.fn(), marcar: vi.fn(), estudiante: vi.fn(), actualizar: vi.fn(),
+    session: vi.fn(), cambiarCV: vi.fn(), marcar: vi.fn(), estudiante: vi.fn(), actualizar: vi.fn(), secciones: vi.fn(),
 }));
+vi.mock("@/lib/cv/seccionesMagicCV", () => ({ actualizarSeccionesPropias: mocks.secciones }));
 vi.mock("@/lib/session", () => ({ getSession: mocks.session }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/syncPerfilEstudiante", () => ({ marcarPerfilCompletoSiAplica: mocks.marcar, revalidateDashboardEstudiante: vi.fn() }));
@@ -17,7 +18,7 @@ vi.mock("@react-pdf/renderer", () => ({ renderToBuffer: vi.fn() }));
 vi.mock("@/lib/pdf/PlantillaCV", () => ({ PlantillaCV: () => null }));
 
 import { deleteCVAction, uploadCVAction } from "./cv";
-import { saveMagicCVAction } from "./cvGenerator";
+import { saveMagicCVAction, saveMagicCVDraftAction } from "./cvGenerator";
 import { ErrorProcesoSeleccion } from "@/lib/postulaciones/transaccion";
 
 const PDF = Buffer.from("%PDF-1.4 cv del estudiante");
@@ -84,5 +85,30 @@ describe("guardar el Magic Resume (HZ-81)", () => {
         const res = await saveMagicCVAction(formulario("pdfBlob", archivo(PDF)));
         expect(res).toMatchObject({ success: true });
         expect(mocks.cambiarCV).toHaveBeenCalledWith(7, PDF);
+    });
+});
+
+describe("Magic Resume: solo cambia las secciones del estudiante de la sesión (HZ-121)", () => {
+    const deOtro = { experiencias: [{ id: 999, puesto: "Cambiado por otro" }], proyectos: [{ id: 998 }], educacion_extra: [{ id: 997 }] };
+
+    it("HZ-121 el borrador pasa las secciones con el estudiante de la sesión, no con los ids que manda el navegador", async () => {
+        mocks.estudiante.mockResolvedValue({ id: 3, experiencias: [], proyectos: [], educacion_extra: [] });
+        const res = await saveMagicCVDraftAction({ bio: "Bio", ...deOtro });
+        expect(res).toEqual({ success: true });
+        expect(mocks.secciones).toHaveBeenCalledWith(3, deOtro);
+    });
+
+    it("HZ-121 al guardar el PDF, igual", async () => {
+        const datos = formulario("pdfBlob", archivo(PDF));
+        datos.set("updatedData", JSON.stringify({ bio: "Bio", habilidades: ["React"], ...deOtro }));
+        const res = await saveMagicCVAction(datos);
+        expect(res).toMatchObject({ success: true });
+        expect(mocks.secciones).toHaveBeenCalledWith(3, expect.objectContaining(deOtro));
+    });
+
+    it("sin sesión no se toca nada", async () => {
+        mocks.session.mockResolvedValue(null);
+        expect(await saveMagicCVDraftAction(deOtro)).toEqual({ success: false, error: "No autorizado" });
+        expect(mocks.secciones).not.toHaveBeenCalled();
     });
 });

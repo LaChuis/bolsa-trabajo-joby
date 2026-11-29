@@ -8,8 +8,8 @@ import { NextResponse } from "next/server";
  * cliente como prop, y las acciones y las APIs lo revisan antes de hacer nada, para que la pantalla
  * y la API nunca se contradigan.
  *
- * El reloj, las suscripciones, el CV con IA y el resumen diario de postulaciones vienen encendidos (PM, 2026-11-03
- * y 2026-11-22): la función se apaga
+ * El reloj, las suscripciones, el CV con IA, el resumen diario de postulaciones y la cartelera `/tv` vienen encendidos
+ * (PM, 2026-11-03, 2026-11-22 y 2026-11-29): la función se apaga
  * solo con un valor de apagado explícito (`VALORES_APAGADO`, sin distinguir mayúsculas ni espacios).
  * Si la variable no existe, está vacía o tiene cualquier otro valor, la función sigue como hoy.
  *
@@ -29,6 +29,8 @@ export const VARIABLES_INTERRUPTOR = {
     // P-GEN-05 / DEC-058 (PM 2026-11-24): el chat y la comunidad vienen apagados hasta que se definan
     chat: "INTERRUPTOR_CHAT",
     comunidad: "INTERRUPTOR_COMUNIDAD",
+    // DEC-087 (PM 2026-11-29): la cartelera pública `/tv`; viene encendida, para apagarla si no hay pantallas en el campus
+    tv: "INTERRUPTOR_TV",
 } as const;
 
 export type Interruptor = keyof typeof VARIABLES_INTERRUPTOR;

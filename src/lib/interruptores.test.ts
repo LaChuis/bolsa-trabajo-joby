@@ -48,6 +48,7 @@ describe("estaEncendido", () => {
         ["suscripciones", "INTERRUPTOR_SUSCRIPCIONES"],
         ["cvIa", "INTERRUPTOR_CV_IA"],
         ["resumenPostulaciones", "INTERRUPTOR_RESUMEN_POSTULACIONES"],
+        ["tv", "INTERRUPTOR_TV"],
     ];
 
     it("RN-GEN-01 / RN-GEN-02 lee una variable por función", () => {

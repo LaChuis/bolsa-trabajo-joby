@@ -1562,7 +1562,20 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 - **Pendiente:** confirmar con Vinculación la dirección del pie (ver «Pendientes» en `tickets.md`).
 - **Reglas afectadas:** D-07. Resuelve HZ-82.
 
-## Acuerdos heredados por ratificar
+### DEC-087 · Para la presentación: correo por Resend, IA y reloj encendidos, y `/tv` con interruptor
+- **Fecha:** 2026-11-29 · **Decidió:** PM · **Estado:** Vigente
+- **Pregunta:** — (ticket 28, HZ-77, HZ-78)
+- **Decisión:**
+  - La puesta en producción del ticket 28 es para la presentación, todavía sin usuarios reales.
+  - Los correos salen por Resend (`RESEND_API_KEY`, sin `ZEPTOMAIL_TOKEN`); ZeptoMail se configura después (DEC-066).
+  - El CV con IA y el reloj se quedan encendidos para la presentación; probablemente se apagan después con sus
+    interruptores.
+  - La cartelera `/tv` tiene su propio interruptor, `INTERRUPTOR_TV`, encendido por defecto, para apagarla si no hace
+    falta.
+  - Llevar las imágenes y los PDF a un servicio de archivos se queda en «Pendientes» de `tickets.md`, después de la
+    presentación.
+- **Motivo:** mostrar todas las funciones en la presentación sin bloquearse por el dominio de ZeptoMail.
+- **Reglas afectadas:** RN-GEN-01 (interruptor de `/tv`), ticket 28.
 
 Acuerdos registrados por el equipo antes de este spec, en `LINEA_BASE_UX.md` y `LINEA_BASE_EMPRESA.md`
 ("Confirmado por quien solicita la mejora"), más el diseño de cupos de

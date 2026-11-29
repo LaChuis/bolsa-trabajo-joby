@@ -1,4 +1,6 @@
+import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
+import { estaEncendido } from "@/lib/interruptores";
 import VacantesCarousel from "@/components/VacantesCarousel";
 import { Metadata } from "next";
 import { filtroVacanteVisibleParaEstudiantes } from "@/lib/vacanteEstatus";
@@ -13,6 +15,9 @@ export const metadata: Metadata = {
 };
 
 export default async function TVDisplayPage() {
+    // DEC-087: con la cartelera apagada, `/tv` responde "no encontrado" sin consultar la base
+    if (!estaEncendido("tv")) notFound();
+
     // Vacantes abiertas y vigentes de empresas aprobadas con la cuenta activa (RN-GEN-05)
     const vacantes = await prisma.vacante.findMany({
         where: filtroVacanteVisibleParaEstudiantes(),

@@ -51,7 +51,7 @@ interruptor (§3).
 | **Generador de CV** ("Magic Resume", sin IA) | Arma un PDF desde el perfil; botones en "Mi Perfil" > Currículum. ~3,600 líneas | Ninguno | Guarda cualquier archivo como CV (HZ-81); no lee las experiencias importadas |
 | **CV con IA** | Importar CV, asistente y "optimizar" con MiniMax (`MiniMax-M3`). Se apaga con `INTERRUPTOR_CV_IA` (RN-GEN-02). ~1,900 líneas | 2 llamadas por CV subido, 1 por mensaje; sin límite | HZ-77 |
 | **App móvil y `/api/v1`** | App Android (Capacitor) con comunidad, chat, perfil y ajustes; API para clientes nativos. Solo por dirección directa. ~3,400 líneas + `android/` | Correo de Joby (OTP, recuperación) | HZ-25 |
-| **Pantalla TV** | `/tv`: carrusel público de vacantes con QR, sin enlace en menús. ~400 líneas | Ninguno | Las cifras de la portada (HZ-82) se resolvieron en DEC-086. La copia de prueba `/test-slide` se retiró (HZ-17) |
+| **Pantalla TV** | `/tv`: carrusel público de vacantes con QR, sin enlace en menús. Se apaga con `INTERRUPTOR_TV`, que viene encendido (DEC-087). ~400 líneas | Ninguno | Las cifras de la portada (HZ-82) se resolvieron en DEC-086. La copia de prueba `/test-slide` se retiró (HZ-17) |
 
 ### 2.2 Se congelan con interruptor
 
@@ -87,6 +87,8 @@ Código: ✅ Cumple
 - Reloj (`INTERRUPTOR_RELOJ`): sin la sección "Reloj Inteligente" de Configuración, `/reloj` responde
   "no encontrado", `vincularRelojAction` y `desvincularRelojAction` se niegan, y `/api/smartwatch/code`
   y `/api/smartwatch/poll` responden 404 sin crear ni consultar códigos.
+- Cartelera (`INTERRUPTOR_TV`, DEC-087): viene encendida, como el reloj. Apagada, `/tv` responde "no encontrado" sin
+  consultar la base; no tiene enlace en ningún menú.
 - Suscripciones (`INTERRUPTOR_SUSCRIPCIONES`): no tienen pantallas ni APIs. KAN-48 quitó el límite gratis o premium
   que estaba comentado en `importar-ia` (el límite de la IA es el de RN-GEN-02), así que hoy no controla nada.
 - Testimonios (`INTERRUPTOR_TESTIMONIOS`, DEC-085): **viene apagado** aunque la variable no exista o esté vacía; se

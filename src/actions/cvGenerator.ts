@@ -10,6 +10,7 @@ import { revalidatePath } from "next/cache";
 import { marcarPerfilCompletoSiAplica, revalidateDashboardEstudiante } from "@/lib/syncPerfilEstudiante";
 import { validarPdfSeguro } from "@/lib/fileSecurity";
 import { cambiarCVDelPerfil, dataUrlPdf, MAX_BYTES_CV } from "@/lib/cv/archivoCV";
+import { actualizarSeccionesPropias } from "@/lib/cv/seccionesMagicCV";
 import { ErrorProcesoSeleccion } from "@/lib/postulaciones/transaccion";
 import React from 'react';
 
@@ -307,64 +308,8 @@ export async function saveMagicCVDraftAction(payload: {
             }
         });
 
-        // 2. Actualizar experiencias
-        if (Array.isArray(experiencias)) {
-            for (const exp of experiencias) {
-                if (exp?.id) {
-                    try {
-                        await prisma.experiencia.update({
-                            where: { id: Number(exp.id) || exp.id },
-                            data: {
-                                puesto: exp.puesto,
-                                empresa: exp.empresa,
-                                logros: exp.logros
-                            }
-                        });
-                    } catch (e) {
-                        console.error("saveMagicCVDraftAction: no se pudo actualizar exp", exp.id, e);
-                    }
-                }
-            }
-        }
-
-        // 3. Actualizar proyectos
-        if (Array.isArray(proyectos)) {
-            for (const proj of proyectos) {
-                if (proj?.id) {
-                    try {
-                        await prisma.proyecto.update({
-                            where: { id: Number(proj.id) || proj.id },
-                            data: {
-                                nombre: proj.nombre,
-                                puntos_clave: proj.puntos_clave
-                            }
-                        });
-                    } catch (e) {
-                        console.error("saveMagicCVDraftAction: no se pudo actualizar proj", proj.id, e);
-                    }
-                }
-            }
-        }
-
-        // 4. Actualizar educación extra
-        if (Array.isArray(educacion_extra)) {
-            for (const edu of educacion_extra) {
-                if (edu?.id) {
-                    try {
-                        await prisma.educacionExtra.update({
-                            where: { id: Number(edu.id) || edu.id },
-                            data: {
-                                titulo: edu.titulo,
-                                institucion: edu.institucion,
-                                año: edu.año ? Number(edu.año) || null : null
-                            }
-                        });
-                    } catch (e) {
-                        console.error("saveMagicCVDraftAction: no se pudo actualizar edu", edu.id, e);
-                    }
-                }
-            }
-        }
+        // 2. Experiencias, proyectos y educación: solo las del estudiante (HZ-121)
+        await actualizarSeccionesPropias(estudiante.id, { experiencias, proyectos, educacion_extra });
 
         // 5. Upsert del draft config (sin PDF)
         if (draftConfig) {
@@ -449,64 +394,8 @@ export async function saveMagicCVAction(formData: FormData) {
                 }
             });
 
-            // 2. Safe Update for Experiencias
-            if (updatedData.experiencias && Array.isArray(updatedData.experiencias)) {
-                for (const exp of updatedData.experiencias) {
-                    if (exp.id) {
-                        try {
-                            await prisma.experiencia.update({
-                                where: { id: parseInt(exp.id, 10) || exp.id },
-                                data: {
-                                    puesto: exp.puesto,
-                                    empresa: exp.empresa,
-                                    logros: exp.logros
-                                }
-                            });
-                        } catch (e) {
-                            console.error("No se pudo actualizar la exp:", exp.id, e);
-                        }
-                    }
-                }
-            }
-
-            // Safe Update for Proyectos
-            if (updatedData.proyectos && Array.isArray(updatedData.proyectos)) {
-                for (const proj of updatedData.proyectos) {
-                    if (proj.id) {
-                        try {
-                            await prisma.proyecto.update({
-                                where: { id: parseInt(proj.id, 10) || proj.id },
-                                data: {
-                                    nombre: proj.nombre,
-                                    puntos_clave: proj.puntos_clave
-                                }
-                            });
-                        } catch (e) {
-                            console.error("No se pudo actualizar el proj:", proj.id, e);
-                        }
-                    }
-                }
-            }
-
-            // Safe Update for Educacion Extra
-            if (updatedData.educacion_extra && Array.isArray(updatedData.educacion_extra)) {
-                for (const edu of updatedData.educacion_extra) {
-                    if (edu.id) {
-                        try {
-                            await prisma.educacionExtra.update({
-                                where: { id: parseInt(edu.id, 10) || edu.id },
-                                data: {
-                                    titulo: edu.titulo,
-                                    institucion: edu.institucion,
-                                    año: edu.año ? parseInt(edu.año, 10) || null : null
-                                }
-                            });
-                        } catch (e) {
-                            console.error("No se pudo actualizar la edu:", edu.id, e);
-                        }
-                    }
-                }
-            }
+            // 2. Experiencias, proyectos y educación: solo las del estudiante (HZ-121)
+            await actualizarSeccionesPropias(estudiante.id, updatedData);
 
             // 3. Upsert Draft Config (Persistencia Completa)
             if (updatedData.draftConfig) {
