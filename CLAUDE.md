@@ -78,5 +78,6 @@ defer to the rules above and the real code when they conflict.
 - Run `npm run lint` and `npm run build` before considering a change done.
 - Schema changes always go with a migration: `npx prisma migrate dev --name <cambio>` (it also runs
   `prisma generate`). Never `prisma db push`; production migrations are applied by the PM with
-  `npx prisma migrate deploy` (KAN-26).
+  `npx prisma migrate deploy` (KAN-26), following `docs/produccion.md` (`npm run produccion:revisar`,
+  `produccion:migrar`, `produccion:admin`, which read `.env.produccion`).
 - Commits: Conventional Commits, no AI attribution (see `git.md`).
