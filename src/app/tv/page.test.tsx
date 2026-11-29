@@ -1,8 +1,14 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EMPRESA_VISIBLE } from "@/lib/cuentas/visibilidad";
 
-const mocks = vi.hoisted(() => ({ findVacantes: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+    findVacantes: vi.fn(),
+    notFound: vi.fn(() => {
+        throw new Error("NEXT_NOT_FOUND");
+    }),
+}));
 
+vi.mock("next/navigation", () => ({ notFound: mocks.notFound }));
 vi.mock("@/lib/prisma", () => ({ prisma: { vacante: { findMany: mocks.findVacantes } } }));
 vi.mock("@/components/VacantesCarousel", () => ({ default: () => null }));
 
@@ -23,5 +29,26 @@ describe("/tv (cartelera)", () => {
 
         const { where } = mocks.findVacantes.mock.calls[0][0];
         expect(where).toMatchObject({ estatus: "ABIERTA", empresa: EMPRESA_VISIBLE });
+    });
+});
+
+describe("/tv con su interruptor (DEC-087)", () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        mocks.findVacantes.mockResolvedValue([]);
+    });
+    afterEach(() => vi.unstubAllEnvs());
+
+    it("RN-GEN-01 DEC-087 apagada, /tv responde no encontrado sin consultar la base", async () => {
+        vi.stubEnv("INTERRUPTOR_TV", "apagado");
+        await expect(TVDisplayPage()).rejects.toThrow("NEXT_NOT_FOUND");
+        expect(mocks.findVacantes).not.toHaveBeenCalled();
+    });
+
+    it("RN-GEN-01 DEC-087 sin la variable, /tv sigue encendida", async () => {
+        vi.stubEnv("INTERRUPTOR_TV", undefined);
+        await TVDisplayPage();
+        expect(mocks.notFound).not.toHaveBeenCalled();
+        expect(mocks.findVacantes).toHaveBeenCalledOnce();
     });
 });
