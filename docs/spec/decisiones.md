@@ -1587,6 +1587,31 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 - **Motivo:** el reloj no funciona y sus APIs públicas permiten probar códigos (HZ-78); la cartelera no hace falta.
 - **Reglas afectadas:** RN-GEN-01, ticket 28.
 
+### DEC-089 · Etiquetas de habilidades normalizadas y recomendaciones por habilidades en común
+- **Fecha:** 2026-11-29 · **Decidió:** PM · **Estado:** Vigente
+- **Pregunta:** — (HZ-123, HZ-117, revisión del PM)
+- **Decisión:**
+  - **Etiquetas:** las habilidades siguen siendo texto libre con sugerencias, en tres capas:
+    - se comparan por una clave sin mayúsculas, acentos, espacios ni signos, y siempre igual contra igual, nunca «una
+      contiene a la otra»;
+    - un catálogo con la forma correcta de cada habilidad y sus variantes («reactjs» es «React»);
+    - lo que coincide con el catálogo se guarda con su forma correcta; lo demás, como se escribió.
+  - **Sugerencias:** el catálogo más las habilidades de fuera que ya usan al menos 2 perfiles o vacantes distintos, con
+    su forma más usada. Máximo 5 a la vez.
+  - **Límites:** 40 caracteres por habilidad y 15 por perfil o por vacante, también en la app.
+  - **Recomendaciones (opción B):** se recomienda una vacante si pide al menos una habilidad del perfil. Se ordenan por
+    cuántas coinciden y luego por la más reciente, y se muestra «X de Y habilidades» con cuáles tiene y cuáles le faltan,
+    sin porcentaje. Los
+    idiomas, la carrera y el tipo de contrato no cuentan. No usa IA.
+- **Motivo:** la comparación anterior daba falsos positivos («Java» coincidía con «JavaScript»), perdía mayúsculas
+  («TypeScript» quedaba «Typescript», HZ-123) y el porcentaje prometía una precisión que no tenía; además tomaba 30
+  vacantes cualesquiera, así que las nuevas no se recomendaban.
+- **Alternativas descartadas:** arreglar el porcentaje con los mismos pesos; quitar las recomendaciones; un catálogo
+  cerrado sin texto libre.
+- **Pendiente para después:** si «Excel avanzado» debe contar como «Excel», si el nivel de un idioma debe compararse y
+  si el catálogo pasa a ser una tabla que edite el admin.
+- **Reglas afectadas:** RN-GEN-06 (nueva), RN-POS-02 (la habilidad mínima se cuenta ya normalizada) y las recomendaciones de vacantes (`08-transversal.md` §2.3).
+
 Acuerdos registrados por el equipo antes de este spec, en `LINEA_BASE_UX.md` y `LINEA_BASE_EMPRESA.md`
 ("Confirmado por quien solicita la mejora"), más el diseño de cupos de
 `ANALISIS_FLUJO_POSTULACION_CHAT_VACANTES.md`. El PM los confirma, modifica o retira en las sesiones de

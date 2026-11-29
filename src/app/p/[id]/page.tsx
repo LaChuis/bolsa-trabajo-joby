@@ -29,6 +29,7 @@ import {
 } from "lucide-react";
 import { formatearFechaGuardada } from "@/lib/fechasChetumal";
 import { estaEncendido } from "@/lib/interruptores";
+import { etiquetaContrato } from "@/lib/etiquetasVacante";
 
 interface PublicProfileProps {
     params: Promise<{ id: string }>;
@@ -271,7 +272,7 @@ export default async function PublicProfilePage({ params }: PublicProfileProps) 
                             )}
                             {estudiante.tipos_contrato.map(tipo => (
                                 <span key={tipo} className="px-3 py-1 bg-teal-50 text-teal-600 border border-teal-100 rounded-xl text-[10px] font-black uppercase tracking-widest">
-                                    {tipo.replace(/_/g, ' ')}
+                                    {etiquetaContrato(tipo)}
                                 </span>
                             ))}
                         </div>

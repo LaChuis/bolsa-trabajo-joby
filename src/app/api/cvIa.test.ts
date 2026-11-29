@@ -281,6 +281,17 @@ describe("importar-ia: guardar lo que confirmó el estudiante (HZ-77, DEC-039)",
         expect(m.tx.aIUsageLog.create).not.toHaveBeenCalled();
     });
 
+    it("DEC-089 guarda las habilidades con la forma del catálogo, sin repetidas y hasta 15", async () => {
+        const respuesta = await importar({
+            resumen: "", habilidades: ["reactjs", "React", "typescript", ...Array.from({ length: 20 }, (_, i) => `Extra ${i}`)],
+            idiomas: [], experiencias: [], educacion: [],
+        });
+        expect(respuesta.status).toBe(200);
+        const { habilidades } = m.tx.estudiante.update.mock.calls[0][0].data;
+        expect(habilidades.slice(0, 2)).toEqual(["React", "TypeScript"]);
+        expect(habilidades).toHaveLength(15);
+    });
+
     it("DEC-039 sin biografía ni habilidades (ni otras secciones) conserva lo que había", async () => {
         const respuesta = await importar({ resumen: "", habilidades: [], idiomas: [], experiencias: [], educacion: [] });
         expect(await respuesta.json()).toMatchObject({

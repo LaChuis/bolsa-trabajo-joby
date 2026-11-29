@@ -7,6 +7,7 @@ import { ModalidadTrabajo, TipoContrato } from "@prisma/client";
 import type { Prisma } from "@prisma/client";
 import { filtroVacanteVisibleParaEstudiantes } from "@/lib/vacanteEstatus";
 import { formatearFechaGuardada } from "@/lib/fechasChetumal";
+import { etiquetaContrato, etiquetaModalidad } from "@/lib/etiquetasVacante";
 
 interface SearchParams {
     q?: string;
@@ -22,32 +23,6 @@ export const metadata: Metadata = { robots: { index: false } };
 
 const MODALIDADES = new Set<ModalidadTrabajo>(["PRESENCIAL", "HIBRIDO", "REMOTO"]);
 const CONTRATOS = new Set<TipoContrato>(["ESTADIA", "MEDIO_TIEMPO", "TIEMPO_COMPLETO"]);
-
-const formatModalidad = (valor: ModalidadTrabajo): string => {
-    switch (valor) {
-        case "PRESENCIAL":
-            return "Presencial";
-        case "HIBRIDO":
-            return "Híbrido";
-        case "REMOTO":
-            return "Remoto";
-        default:
-            return valor;
-    }
-};
-
-const formatContrato = (valor: TipoContrato): string => {
-    switch (valor) {
-        case "ESTADIA":
-            return "Estadía";
-        case "MEDIO_TIEMPO":
-            return "Medio tiempo";
-        case "TIEMPO_COMPLETO":
-            return "Tiempo completo";
-        default:
-            return valor;
-    }
-};
 
 // La fecha límite es una fecha de calendario: se muestra con su fecha guardada (RN-GEN-04).
 const formatFecha = (fecha: Date): string => formatearFechaGuardada(fecha, "corta");
@@ -170,7 +145,7 @@ export default async function VacantesPublicasPage({
                     >
                         <option value="">Modalidad (todas)</option>
                         {Array.from(MODALIDADES).map((opcion) => (
-                            <option key={opcion} value={opcion}>{formatModalidad(opcion)}</option>
+                            <option key={opcion} value={opcion}>{etiquetaModalidad(opcion)}</option>
                         ))}
                     </select>
                     <select
@@ -180,7 +155,7 @@ export default async function VacantesPublicasPage({
                     >
                         <option value="">Contrato (todos)</option>
                         {Array.from(CONTRATOS).map((opcion) => (
-                            <option key={opcion} value={opcion}>{formatContrato(opcion)}</option>
+                            <option key={opcion} value={opcion}>{etiquetaContrato(opcion)}</option>
                         ))}
                     </select>
                 </form>
@@ -228,11 +203,11 @@ export default async function VacantesPublicasPage({
                                 <dl className="flex flex-wrap gap-2 mt-4 text-xs font-semibold text-slate-500">
                                     <span className="inline-flex items-center gap-1 bg-slate-100 px-2 py-1 rounded-full">
                                         <Briefcase className="w-3 h-3" />
-                                        {formatContrato(vacante.tipo_contrato)}
+                                        {etiquetaContrato(vacante.tipo_contrato)}
                                     </span>
                                     <span className="inline-flex items-center gap-1 bg-slate-100 px-2 py-1 rounded-full">
                                         <MapPin className="w-3 h-3" />
-                                        {vacante.municipio || "Sin ubicación"} · {formatModalidad(vacante.modalidad)}
+                                        {vacante.municipio || "Sin ubicación"} · {etiquetaModalidad(vacante.modalidad)}
                                     </span>
                                     {vacante.fecha_limite && (
                                         <span className="inline-flex items-center gap-1 bg-amber-50 text-amber-700 px-2 py-1 rounded-full">

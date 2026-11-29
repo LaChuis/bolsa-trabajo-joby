@@ -23,7 +23,7 @@ const vacante: VacanteItemConPostulaciones = {
 };
 
 function renderizar(vacanteAEditar: VacanteItemConPostulaciones | null) {
-    return render(<FormularioVacante vacanteAEditar={vacanteAEditar} onSuccess={mocks.onSuccess} onCancel={mocks.onCancel} />);
+    return render(<FormularioVacante vacanteAEditar={vacanteAEditar} onSuccess={mocks.onSuccess} onCancel={mocks.onCancel} opcionesHabilidades={[]} />);
 }
 
 async function guardar() {

@@ -16,6 +16,7 @@
     "produccion:revisar": "tsx src/scripts/produccion/revisar.ts",
     "produccion:migrar": "tsx src/scripts/produccion/migrar.ts",
     "produccion:admin": "tsx src/scripts/produccion/superadmin.ts",
+    "datos:normalizar-habilidades": "tsx src/scripts/normalizar-habilidades.ts",
     "e2e": "playwright test -c e2e/playwright.config.ts",
     "e2e:compilar": "tsx e2e/apoyo/compilar.ts",
     "e2e:reporte": "playwright show-report e2e/.reporte",

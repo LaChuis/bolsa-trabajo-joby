@@ -12,6 +12,7 @@ import { obtenerSolicitudesContactoAction } from '@/actions/chat/solicitudes';
 import { estaEncendido } from '@/lib/interruptores';
 
 import NotificacionesListener from '@/components/notificaciones/NotificacionesListener';
+import { etiquetaContrato } from "@/lib/etiquetasVacante";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode; }) {
     const session = await getSession();
@@ -45,7 +46,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
     const idiomas = estudiante.idiomas || [];
     const buscando = estudiante.tipos_contrato?.length > 0
-        ? estudiante.tipos_contrato.map((t: TipoContrato) => t.replace(/_/g, ' ')).join(', ')
+        ? estudiante.tipos_contrato.map((t: TipoContrato) => etiquetaContrato(t)).join(', ')
         : null;
 
     const perfilReal = {

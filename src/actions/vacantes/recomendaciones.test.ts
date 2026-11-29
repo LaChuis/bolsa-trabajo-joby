@@ -18,35 +18,45 @@ vi.mock("@/lib/prisma", () => ({
 import { obtenerRecomendacionesExplicablesAction } from "./recomendaciones";
 import { urlPerfilPublicoVacante } from "@/lib/vacanteUrls";
 
-describe("obtenerRecomendacionesExplicablesAction", () => {
+const detalle = {
+    id: 41, empresaId: 7, titulo: "Barista", modalidad: "PRESENCIAL", tipo_contrato: "MEDIO_TIEMPO",
+    estado: "Quintana Roo", municipio: "Bacalar", empresa: { nombre_comercial: "Café", logo_url: null },
+};
+
+describe("obtenerRecomendacionesExplicablesAction (DEC-089, opción B)", () => {
     beforeEach(() => {
         vi.clearAllMocks();
         mocks.getUsuarioAutenticado.mockResolvedValue({ id: 1, estudiante: { id: 2 } });
-        mocks.findEstudiante.mockResolvedValue({
-            id: 2,
-            habilidades: [],
-            tipos_contrato: [],
-            carrera: null,
-            experienciasAcreditadas: [],
-        });
+        mocks.findEstudiante.mockResolvedValue({ habilidades: ["React", "Barismo"] });
         mocks.findVacantes.mockResolvedValue([]);
     });
 
-    it("RN-GEN-05: solo recomienda vacantes abiertas de empresas aprobadas con la cuenta activa", async () => {
+    it("RN-GEN-05: solo considera vacantes abiertas de empresas aprobadas con la cuenta activa", async () => {
         const resultado = await obtenerRecomendacionesExplicablesAction();
 
-        expect(resultado.success).toBe(true);
+        expect(resultado).toEqual({ success: true, recomendaciones: [] });
         const { where } = mocks.findVacantes.mock.calls[0][0];
         expect(where).toMatchObject({ estatus: "ABIERTA", empresa: EMPRESA_VISIBLE });
     });
 
-    it("HZ-127 «Ver Convocatoria» lleva al detalle de la vacante, no a /inicio", async () => {
-        mocks.findVacantes.mockResolvedValue([{
-            id: 41, empresaId: 7, titulo: "Barista", descripcion: "Bebidas de espresso", modalidad: "PRESENCIAL", tipo_contrato: "MEDIO_TIEMPO",
-            estado: "Quintana Roo", municipio: "Bacalar", sueldo_min: null, sueldo_max: null, habilidades_req: [],
-            empresa: { nombre_comercial: "Café", logo_url: null },
-        }]);
+    it("DEC-089 sin habilidades en el perfil no consulta vacantes", async () => {
+        mocks.findEstudiante.mockResolvedValue({ habilidades: [] });
+        expect(await obtenerRecomendacionesExplicablesAction()).toEqual({ success: true, recomendaciones: [] });
+        expect(mocks.findVacantes).not.toHaveBeenCalled();
+    });
+
+    it("DEC-089 HZ-117 HZ-127 dice qué habilidades tiene y le faltan, con nombres en español y el enlace a la vacante", async () => {
+        mocks.findVacantes
+            .mockResolvedValueOnce([{ id: 41, habilidades_req: ["Barismo", "Latte art"], createdAt: new Date() }])
+            .mockResolvedValueOnce([detalle]);
+
         const resultado = await obtenerRecomendacionesExplicablesAction();
-        expect(resultado.recomendaciones?.[0]?.enlace).toBe(urlPerfilPublicoVacante(7, 41));
+
+        expect(resultado.recomendaciones).toEqual([expect.objectContaining({
+            vacanteId: 41, enlace: urlPerfilPublicoVacante(7, 41), modalidad: "Presencial", tipoContrato: "Medio tiempo",
+            habilidadesCoincidentes: ["Barismo"], habilidadesFaltantes: ["Latte art"],
+        })]);
+        // Los detalles (con el logo) solo de las elegidas
+        expect(mocks.findVacantes.mock.calls[1][0].where).toEqual({ id: { in: [41] } });
     });
 });

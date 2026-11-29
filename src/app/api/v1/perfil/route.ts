@@ -6,6 +6,7 @@ import { SELECT_DATOS_ACADEMICOS, datosAcademicos } from "@/lib/estudiantes/dato
 import { marcarPerfilCompletoSiAplica } from "@/lib/syncPerfilEstudiante";
 import { getMunicipios, listaEstados } from "@/lib/ubicacionesMexico";
 import catalogoIdiomas from "@/lib/data/idiomas.json";
+import { MAX_HABILIDADES, normalizarListaHabilidades } from "@/lib/habilidades";
 
 export const dynamic = "force-dynamic";
 
@@ -75,18 +76,13 @@ export async function GET(request: Request): Promise<NextResponse> {
 // catálogo y juntos, al menos una habilidad y sin repetir, e idiomas con el formato «Inglés - B2» del catálogo.
 const CAMPOS = ["bio", "habilidades", "idiomas", "estado", "municipio"] as const;
 const MAX_BIO = 500;
-const MAX_HABILIDADES = 50;
+
 const NIVELES = catalogoIdiomas.niveles.map((nivel) => nivel.split(" - ")[0]);
 
 type Cambios = { bio?: string; habilidades?: string[]; idiomas?: string[]; estado?: string; municipio?: string };
 
 function esListaDeTexto(valor: unknown): valor is string[] {
     return Array.isArray(valor) && valor.every((e) => typeof e === "string");
-}
-
-/** Igual que el paso 2 del perfil en la web: cada habilidad con mayúscula inicial. */
-function normalizarHabilidad(habilidad: string): string {
-    return habilidad.charAt(0).toUpperCase() + habilidad.slice(1).toLowerCase();
 }
 
 /** Revisa el cuerpo y devuelve los cambios, o el primer problema dicho para el estudiante. */
@@ -106,14 +102,9 @@ function validarCambiosPerfil(cuerpo: unknown): { ok: true; cambios: Cambios } |
 
     if (datos.habilidades !== undefined) {
         if (!esListaDeTexto(datos.habilidades)) return { ok: false, error: "Las habilidades deben ser una lista de textos." };
-        const vistas = new Set<string>();
-        const habilidades: string[] = [];
-        for (const cruda of datos.habilidades) {
-            const habilidad = normalizarHabilidad(cruda.trim().slice(0, 100));
-            if (!habilidad || vistas.has(habilidad.toLowerCase())) continue;
-            vistas.add(habilidad.toLowerCase());
-            habilidades.push(habilidad);
-        }
+        // Igual que el paso 2 del perfil en la web (DEC-089): normalizadas y sin repetidas; aquí se cuentan todas para
+        // avisar si pasan del límite en lugar de cortarlas
+        const habilidades = normalizarListaHabilidades(datos.habilidades, Number.MAX_SAFE_INTEGER);
         // DEC-039: sin habilidades no se puede postular, así que la app no las deja vacías
         if (habilidades.length === 0) return { ok: false, error: "Ingresa al menos una habilidad." };
         if (habilidades.length > MAX_HABILIDADES) return { ok: false, error: `Puedes guardar hasta ${MAX_HABILIDADES} habilidades.` };

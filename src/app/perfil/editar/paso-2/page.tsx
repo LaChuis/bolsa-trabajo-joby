@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { redirect } from "next/navigation";
 import AvisoVacantePendiente from "@/components/perfil/AvisoVacantePendiente";
 import FormPaso2 from "./FormPaso2";
+import { obtenerOpcionesDeSugerencia } from "@/lib/habilidadesUsadas";
 
 export default async function Paso2Page() {
     const session = await getSession();
@@ -15,11 +16,12 @@ export default async function Paso2Page() {
 
     if (!usuario?.estudiante) redirect("/inicio");
 
-    // Convertimos los arrays de la BD a texto separado por comas para mostrarlos en los inputs
     const valoresIniciales = {
-        habilidades: usuario.estudiante.habilidades?.join(", ") || "",
-        idiomas: usuario.estudiante.idiomas?.join(", ") || "",
+        habilidades: usuario.estudiante.habilidades ?? [],
+        idiomas: usuario.estudiante.idiomas ?? [],
     };
+    // DEC-089: el catálogo y las habilidades que ya usan otros perfiles y vacantes
+    const opciones = await obtenerOpcionesDeSugerencia();
 
     return (
         <div className="animate-in fade-in slide-in-from-right-4 duration-300">
@@ -27,7 +29,7 @@ export default async function Paso2Page() {
                 <AvisoVacantePendiente usuarioId={session.userId} regresarAutomaticamente={false} />
             </div>
             <h2 className="text-xl font-bold text-gray-800 border-b border-gray-100 pb-2 mb-6">Tus Armas</h2>
-            <FormPaso2 valoresIniciales={valoresIniciales} />
+            <FormPaso2 valoresIniciales={valoresIniciales} opciones={opciones} />
         </div>
     );
 }

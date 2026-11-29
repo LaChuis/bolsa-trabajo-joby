@@ -79,7 +79,8 @@ describe("PATCH /api/v1/perfil (f502330, adaptado)", () => {
         expect(m.actualizar).toHaveBeenCalledWith(expect.objectContaining({
             where: { id: 30 },
             data: {
-                bio: "Desarrolladora", habilidades: ["React", "Typescript"], idiomas: ["Inglés - B2", "Francés - Nativo"],
+                // DEC-089 (HZ-123): la forma del catálogo, sin repetidas
+                bio: "Desarrolladora", habilidades: ["React", "TypeScript"], idiomas: ["Inglés - B2", "Francés - Nativo"],
                 estado: "Quintana Roo", municipio: "Bacalar",
             },
         }));
@@ -89,7 +90,7 @@ describe("PATCH /api/v1/perfil (f502330, adaptado)", () => {
     it.each([
         ["una biografía de más de 500 caracteres", { bio: "x".repeat(501) }, "La biografía puede tener hasta 500 caracteres."],
         ["las habilidades vacías (DEC-039)", { habilidades: ["  ", ""] }, "Ingresa al menos una habilidad."],
-        ["más de 50 habilidades", { habilidades: Array.from({ length: 51 }, (_, i) => `H${i}`) }, "Puedes guardar hasta 50 habilidades."],
+        ["más de 15 habilidades (DEC-089)", { habilidades: Array.from({ length: 16 }, (_, i) => `H${i}`) }, "Puedes guardar hasta 15 habilidades."],
         ["un idioma fuera del catálogo", { idiomas: ["Klingon - B2"] }, "Idioma no válido: «Klingon - B2». Usa el formato «Inglés - B2»."],
         ["un idioma repetido", { idiomas: ["Inglés - B2", "Inglés - C1"] }, "Ya agregaste Inglés."],
         ["el estado sin el municipio", { estado: "Yucatán" }, "El estado y el municipio se cambian juntos."],

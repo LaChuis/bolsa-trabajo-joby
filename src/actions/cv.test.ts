@@ -112,3 +112,12 @@ describe("Magic Resume: solo cambia las secciones del estudiante de la sesión (
         expect(mocks.secciones).not.toHaveBeenCalled();
     });
 });
+
+describe("Magic Resume: habilidades normalizadas (DEC-089)", () => {
+    it("DEC-089 el borrador guarda las habilidades con la forma del catálogo y sin repetidas", async () => {
+        mocks.estudiante.mockResolvedValue({ id: 3, experiencias: [], proyectos: [], educacion_extra: [] });
+        await saveMagicCVDraftAction({ habilidades: ["nodejs", "Node.js", "sql"] });
+        expect(mocks.actualizar).toHaveBeenCalledWith({ where: { id: 3 }, data: { habilidades: ["Node.js", "SQL"] } });
+    });
+});
+

@@ -2,6 +2,8 @@
 // acomodar lo que devuelve la IA, el importador del navegador para limitar lo que el estudiante edita e `importar-ia`
 // para validar lo que llega. Así un CV largo no termina en un error al guardar, con el análisis ya gastado.
 
+import { normalizarListaHabilidades } from "@/lib/habilidades";
+
 export const LIMITES_IMPORTAR = {
     resumen: 2_000,
     habilidades: 50,
@@ -92,7 +94,8 @@ export function normalizarDatosCv(crudo: unknown): DatosCv {
     const L = LIMITES_IMPORTAR;
     return {
         resumen: texto(datos.resumen, L.resumen),
-        habilidades: lista(datos.habilidades, L.habilidades, L.etiqueta),
+        // DEC-089: la vista previa muestra lo que se va a guardar (forma del catálogo, sin repetidas, hasta 15)
+        habilidades: normalizarListaHabilidades(lista(datos.habilidades, L.habilidades, L.etiqueta)),
         idiomas: lista(datos.idiomas, L.idiomas, L.etiqueta),
         experiencias: objetos(datos.experiencias, L.experiencias).map((exp) => ({
             empresa: texto(exp.empresa, L.empresa),

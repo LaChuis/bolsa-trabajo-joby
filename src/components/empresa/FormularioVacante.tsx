@@ -44,9 +44,11 @@ interface FormularioVacanteProps {
     onSuccess: () => void
     onCancel: () => void
     vacanteAEditar?: VacanteItemConPostulaciones | null
+    /** Las sugerencias de habilidades (DEC-089) */
+    opcionesHabilidades: readonly string[]
 }
 
-export default function FormularioVacante({ onSuccess, onCancel, vacanteAEditar }: FormularioVacanteProps) {
+export default function FormularioVacante({ onSuccess, onCancel, vacanteAEditar, opcionesHabilidades }: FormularioVacanteProps) {
     const [habilidadesSeleccionadas, setHabilidadesSeleccionadas] = React.useState<string[]>(
         () => separarHabilidadesEIdiomas(vacanteAEditar?.habilidades_req).habilidades
     )
@@ -421,6 +423,7 @@ export default function FormularioVacante({ onSuccess, onCancel, vacanteAEditar 
 
                 <SelectorHabilidades
                     habilidades={habilidadesSeleccionadas}
+                    opciones={opcionesHabilidades}
                     onChange={(nuevas) => {
                         if (nuevas.length > habilidadesSeleccionadas.length) setErrorRequisitos(false)
                         setHabilidadesSeleccionadas(nuevas)

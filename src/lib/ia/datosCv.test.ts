@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { MAX_HABILIDADES } from "@/lib/habilidades";
 import { LIMITES_IMPORTAR, cvSinDatos, normalizarDatosCv, normalizarFecha } from "./datosCv";
 
 describe("datos de un CV analizado (KAN-48)", () => {
@@ -32,7 +33,9 @@ describe("datos de un CV analizado (KAN-48)", () => {
             educacion: [{ titulo: "TSU", institucion: "UT", año: 1800 }, { titulo: "Curso", institucion: "Platzi", año: "2025" }],
         });
         expect(datos.resumen).toHaveLength(LIMITES_IMPORTAR.resumen);
-        expect(datos.habilidades).toHaveLength(LIMITES_IMPORTAR.habilidades);
+        // DEC-089: la vista previa ya muestra lo que se guarda: sin repetidas («h1» = «H1») y hasta 15
+        expect(datos.habilidades).toHaveLength(MAX_HABILIDADES);
+        expect(datos.habilidades.filter((h) => h.toLowerCase() === "h1")).toHaveLength(1);
         expect(datos.idiomas).toEqual(["Inglés", "Francés"]);
         expect(datos.experiencias).toHaveLength(1);
         expect(datos.experiencias[0].puesto).toHaveLength(LIMITES_IMPORTAR.puesto);
@@ -40,5 +43,10 @@ describe("datos de un CV analizado (KAN-48)", () => {
         expect(datos.experiencias[0]).toMatchObject({ fechaInicio: "2024-01-01", fechaFin: "" });
         expect(datos.educacion.map((e) => e.año)).toEqual([null, 2025]);
         expect(cvSinDatos(datos)).toBe(false);
+    });
+
+    it("DEC-089 las habilidades que trae la IA salen con la forma del catálogo", () => {
+        expect(normalizarDatosCv({ habilidades: ["nodejs", "typescript", "Contabilidad Fiscal", "NODE JS"] }).habilidades)
+            .toEqual(["Node.js", "TypeScript", "Contabilidad Fiscal"]);
     });
 });

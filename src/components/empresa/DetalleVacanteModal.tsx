@@ -38,6 +38,7 @@ import { urlCortaVacante } from "@/lib/vacanteUrls"
 import { separarHabilidadesEIdiomas } from "@/lib/habilidadesVacante"
 import CompartirVacanteModal from "@/components/CompartirVacanteModal"
 import { formatearFechaGuardada, formatearInstante } from "@/lib/fechasChetumal"
+import { etiquetaContrato, etiquetaModalidad } from "@/lib/etiquetasVacante"
 
 
 interface DetalleVacanteModalProps {
@@ -228,7 +229,7 @@ export default function DetalleVacanteModal({
                         <div className="flex items-center gap-1.5">
                             <Clock className="w-4 h-4 text-violet-600 shrink-0" />
                             <span>
-                                {vacante.tipo_contrato} • {vacante.modalidad}
+                                {etiquetaContrato(vacante.tipo_contrato)} • {etiquetaModalidad(vacante.modalidad)}
                                 {vacante.horario && ` • ${vacante.horario}`}
                             </span>
                         </div>

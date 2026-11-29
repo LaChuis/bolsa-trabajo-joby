@@ -474,7 +474,7 @@ No son ticket todavía.
 | Imágenes y PDF fuera de la base | Hoy logos, banners, fotos y constancias se guardan en la base en base64 y los CV como bytes. Funciona en Vercel, pero la base gratis crece rápido y las páginas pesan: cada petición de una empresa carga su logo, banner y fotos (`src/lib/auth/requireUser.ts`), y los logos van dentro del HTML de cada tarjeta de `/vacantes` y `/inicio`. Mejora propuesta, después de la presentación (DEC-087): **1)** sin servicio nuevo, reducir las imágenes en el servidor con `sharp` (logo de unos 256 px, fotos de 1280 px como máximo) y dejar de cargar las imágenes de la empresa en cada petición; **2)** pasar los archivos a un servicio de archivos: Cloudflare R2 (10 GB gratis al mes, sin cobro por descarga, enlaces firmados para CV y constancias privados) o Vercel Blob (lo más fácil de conectar con Vercel; su nivel gratis es más chico). Será un ticket; si Joby se muda (P-GEN-06), va junto con la mudanza | HZ-113 |
 | Retirarse después de 5 minutos | No se corrige (DEC-038) | HZ-43 |
 | Portada | Confirmar con Vinculación la dirección del pie (hoy «Acceso Universidad Tecnológica de Chetumal, 77040»). Las cifras inventadas ya se quitaron (DEC-086) | HZ-82 ✅ |
-| Detalles de pantalla | Nombres en vez de valores internos (HZ-117), «Publicada» con la hora de Chetumal (HZ-118) y los textos del panel de `/login` y de la experiencia con el criterio de DEC-086 (HZ-119) | HZ-117, HZ-118, HZ-119 |
+| Detalles de pantalla | «Publicada» con la hora de Chetumal (HZ-118) y los textos del panel de `/login` y de la experiencia con el criterio de DEC-086 (HZ-119). Los nombres en vez de valores internos (HZ-117) quedaron el 2026-11-29 | HZ-117 ✅, HZ-118, HZ-119 |
 
 ## Tickets anteriores
 

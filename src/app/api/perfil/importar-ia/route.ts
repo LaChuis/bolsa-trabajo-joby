@@ -5,6 +5,7 @@ import { estaEncendido, responderFuncionApagada } from '@/lib/interruptores';
 import { estudianteParaIa } from '@/lib/ia/estudianteIa';
 import { z } from 'zod';
 import { LIMITES_IMPORTAR, normalizarFecha } from '@/lib/ia/datosCv';
+import { normalizarListaHabilidades } from '@/lib/habilidades';
 
 // Guarda en el perfil lo que el estudiante confirmó de su CV analizado (RN-GEN-02, KAN-48). No llama a la IA, así que
 // no gasta un uso. Reemplaza por sección (PM 2026-11-23) y una sección vacía conserva lo que había: nunca deja sin
@@ -81,7 +82,9 @@ export async function POST(request: Request) {
       }, { status: 400 });
     }
 
-    const { resumen, habilidades, idiomas, experiencias, educacion } = result.data;
+    const { resumen, idiomas, experiencias, educacion } = result.data;
+    // DEC-089: la IA trae las habilidades como las leyó del CV; se guardan normalizadas, sin repetidas y hasta 15
+    const habilidades = normalizarListaHabilidades(result.data.habilidades);
     const conservadas: SeccionConservada[] = [];
     if (!resumen) conservadas.push('biografia');
     if (habilidades.length === 0) conservadas.push('habilidades');

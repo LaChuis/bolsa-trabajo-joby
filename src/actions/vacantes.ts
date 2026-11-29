@@ -12,6 +12,7 @@ import { condicionesCambiadas, MENSAJE_CONDICIONES_FIJAS, POSTULACIONES_QUE_FIJA
 import { estadoPermiteEliminar, historialQueImpideEliminar, MOTIVO_HISTORIAL_DE_CIERRE } from "@/lib/vacanteEliminacion"
 import { logger } from "@/lib/logger"
 import { motivoSinPermiso, permisosEmpresa } from "@/lib/empresas/permisosEmpresa"
+import { normalizarListaHabilidades } from "@/lib/habilidades"
 
 const sueldoVacante = z
     .number("El sueldo debe ser un número.")
@@ -28,7 +29,9 @@ const vacanteCamposComunes = {
     modalidad: z.enum(["PRESENCIAL", "HIBRIDO", "REMOTO"]),
     estado: z.string().trim().min(2, "Selecciona un estado"),
     municipio: z.string().trim().min(2, "Selecciona un municipio"),
-    habilidades_req: z.array(z.string().trim().min(1, "Los requisitos no pueden estar vacíos.")),
+    // DEC-089: la forma del catálogo si corresponde; si no, como se escribió. Sin repetidas y hasta 15
+    habilidades_req: z.array(z.string().trim().min(1, "Los requisitos no pueden estar vacíos."))
+        .transform((lista) => normalizarListaHabilidades(lista)),
     idiomas_req: z.array(z.string().trim().min(1, "Los requisitos no pueden estar vacíos.")),
     sueldo_min: sueldoVacante,
     sueldo_max: sueldoVacante,
