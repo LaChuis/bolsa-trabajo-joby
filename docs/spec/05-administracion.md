@@ -221,7 +221,8 @@ Desde la ficha del estudiante (RN-ADM-09) y la ficha de la empresa.
 
 ### RN-ADM-06 · La escuela ve todas las vacantes y puede retirar una
 Decisión: 🟢 Aprobada (DEC-046, DEC-067) · Código: ✅ Cumple (KAN-46: `/admin/vacantes`, `VacantesEmpresaAdmin.tsx`, `vacanteRetiro.ts`)
-- **Dado** un admin en la lista de vacantes (con filtro por empresa y estado) o en la ficha de una empresa
+- **Dado** un admin en la lista de vacantes (con filtro por empresa y estado, y búsqueda por título o empresa) o en la
+  ficha de una empresa
 - **Cuando** retira una vacante con un motivo
 - **Entonces** la vacante queda CERRADA y la empresa no puede reabrirla
 - **Y** sus candidatos en proceso pasan a RECHAZADA con el mensaje "La vacante ya no está disponible.
@@ -232,6 +233,9 @@ Decisión: 🟢 Aprobada (DEC-046, DEC-067) · Código: ✅ Cumple (KAN-46: `/ad
 - La tarjeta "Vacantes Activas" del Dashboard lleva a esa lista y cuenta lo mismo que ve el estudiante
   (DEC-046). Usa la misma función del catálogo (`filtroVacanteVisibleParaEstudiantes`) y abre la lista con el
   filtro «Visibles en el catálogo», que usa esa misma función.
+- La búsqueda (PM, 2026-11-29) no distingue mayúsculas, busca en el título y en el nombre comercial, se combina con
+  los dos filtros, se conserva al cambiar de página y toma hasta 100 caracteres, como la de empresas
+  (`filtroVacantesAdmin` en `src/lib/vacantesAdmin.ts`).
 - Se retira lo que todavía no está concluido: Abierta, Pausada, Vencida o cerrada con el antiguo «Cerrar
   recepción» (PM, 2026-11-17). Puede retirar cualquier admin, no solo el superadmin.
 - Quién, cuándo y el motivo quedan en la bitácora (RN-ADM-07).

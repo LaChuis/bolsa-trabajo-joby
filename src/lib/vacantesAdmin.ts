@@ -4,7 +4,8 @@ import { CAUSA_RETIRO_ESCUELA, ESTATUS_PENDIENTES_DE_RESPUESTA } from "@/lib/pos
 import { etiquetaEstatusVacante, filtroVacanteVisibleParaEstudiantes } from "@/lib/vacanteEstatus";
 
 /*
- * RN-ADM-06 (DEC-046): la lista de vacantes del panel de la escuela, con filtro por empresa y por estado.
+ * RN-ADM-06 (DEC-046): la lista de vacantes del panel de la escuela, con filtro por empresa y por estado y búsqueda por
+ * título o empresa (PM, 2026-11-29).
  * «Visibles en el catálogo» usa la misma función que el catálogo y que la tarjeta «Vacantes Activas», así
  * que el número de la tarjeta coincide con las filas de la lista.
  */
@@ -20,21 +21,35 @@ export const OPCIONES_ESTADO_ADMIN: { valor: EstadoFiltroAdmin; etiqueta: string
     { valor: EstatusVacante.CERRADA, etiqueta: "Cerrada" },
 ];
 
-export type FiltrosVacantesAdmin = { empresaId?: number; estado?: EstadoFiltroAdmin };
+export type FiltrosVacantesAdmin = { empresaId?: number; estado?: EstadoFiltroAdmin; q?: string };
+
+/** Lo más largo que se busca, como en la lista de empresas */
+export const LARGO_MAXIMO_BUSQUEDA = 100;
 
 /** Lee los filtros y la página de la URL; lo que no es válido se ignora. */
-export function leerFiltrosVacantesAdmin(sp: { empresa?: string; estado?: string; page?: string } | undefined) {
+type ParametroUrl = string | string[] | undefined;
+
+export function leerFiltrosVacantesAdmin(sp: { empresa?: string; estado?: string; page?: string; q?: ParametroUrl } | undefined) {
     const entero = (valor: string | undefined) => {
         const numero = Number.parseInt(valor ?? "", 10);
         return Number.isSafeInteger(numero) && numero > 0 ? numero : undefined;
     };
     const estado = OPCIONES_ESTADO_ADMIN.find((opcion) => opcion.valor === sp?.estado)?.valor;
-    return { empresaId: entero(sp?.empresa), estado, pagina: entero(sp?.page) ?? 1 };
+    // Con ?q= repetido, Next entrega una lista: no se busca (como en la lista de empresas)
+    const q = typeof sp?.q === "string" ? sp.q.trim().slice(0, LARGO_MAXIMO_BUSQUEDA) || undefined : undefined;
+    return { empresaId: entero(sp?.empresa), estado, q, pagina: entero(sp?.page) ?? 1 };
 }
 
-export function filtroVacantesAdmin({ empresaId, estado }: FiltrosVacantesAdmin, ahora: Date = new Date()): Prisma.VacanteWhereInput {
+export function filtroVacantesAdmin({ empresaId, estado, q }: FiltrosVacantesAdmin, ahora: Date = new Date()): Prisma.VacanteWhereInput {
     const condiciones: Prisma.VacanteWhereInput[] = [];
     if (empresaId) condiciones.push({ empresaId });
+    // Sin distinguir mayúsculas, en el título o en el nombre de la empresa
+    if (q) {
+        condiciones.push({ OR: [
+            { titulo: { contains: q, mode: "insensitive" } },
+            { empresa: { nombre_comercial: { contains: q, mode: "insensitive" } } },
+        ] });
+    }
     if (estado === ESTADO_CATALOGO) condiciones.push(filtroVacanteVisibleParaEstudiantes(ahora));
     else if (estado) condiciones.push({ estatus: estado });
     return condiciones.length > 0 ? { AND: condiciones } : {};

@@ -141,6 +141,10 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-122 | ⚪ Bajo | 0 | CTA | Los nombres que empiezan con acento se guardan mal («Luis Ángel» queda «Luis ÁNgel») | — | — |
 | HZ-123 | ⚪ Bajo | 0 | CTA | Las habilidades pierden sus mayúsculas al guardar el perfil («TypeScript» queda «Typescript») | — | — |
 | HZ-124 | 🟡 Medio | 0 | CTA | El Magic Resume no incluye las experiencias que el estudiante captura hoy | — | — |
+| HZ-125 | 🟡 Medio | 0 | GEN | El perfil del estudiante y el panel de empresa se desacomodan entre 1024 y 1600 px | — | ✅ 2026-11-29, sin ticket |
+| HZ-126 | ⚪ Bajo | 0 | NOT | La campana no se actualiza al marcar avisos en la página y no explica su número | ✅ DEC-068 | ✅ 2026-11-29, sin ticket |
+| HZ-127 | 🟡 Medio | 0 | VAC | «Ver convocatoria», «Búsqueda rápida» y «Compartir» llevan o dicen algo equivocado | — | ✅ 2026-11-29, sin ticket |
+| HZ-128 | ⚪ Bajo | 0 | GEN | `/comunidad` y `/empresa/vacantes` a veces avisan de un desfase de hidratación en desarrollo | — | — |
 
 ---
 
@@ -1630,4 +1634,66 @@ cuando el PM lo pida (DEC-077).
   `generarCVAction`). En la base de prueba, los 6 estudiantes tienen su experiencia en `ExperienciaEstudiante` y ninguna
   en `Experiencia`.
 - **Impacto:** el CV que arma el Magic Resume sale sin la trayectoria laboral del estudiante.
+
+### HZ-125 · El perfil del estudiante y el panel de empresa se desacomodan entre 1024 y 1600 px
+- **Severidad:** 🟡 Medio · **Verificado (capturas a 1000 y 1440 px, 2026-11-29)**
+- **Evidencia:**
+  - **Perfil:** la columna derecha de «Mi Perfil» tomaba 1/3 del ancho entre 1024 y 1279 px y 1/4 desde 1280 px
+    (`(dashboard)/perfil/page.tsx`), unos 200 a 260 px. El texto de «Compartir mi Perfil» se partía casi palabra por
+    palabra, los nombres de las secciones se cortaban y los botones del QR se salían de la tarjeta, porque se ponían
+    lado a lado según el ancho de la ventana (`sm:grid-cols-2`) y no el de la tarjeta.
+  - **Panel de empresa:** limitaba todo a 896 px (`max-w-4xl` en `DashboardShellEmpresa.tsx`). A unos 1000 px la
+    tabla de candidatos escondía «Ver» y «Decidir» detrás de un scroll horizontal que en Mac no se ve. Además decía
+    «1 CANDIDATOS RECIBIDOS» y forzaba las habilidades a mayúsculas.
+  - **Admin:** en la ficha de una empresa, un correo largo se salía de la tarjeta «Datos del Reclutador».
+- **Resuelto (2026-11-29, sin ticket):**
+  - La columna derecha del perfil tiene 22 rem fijos desde 1280 px y va abajo, a todo el ancho, en pantallas menores.
+  - Los botones del QR se acomodan por el ancho de la tarjeta (consulta de contenedor).
+  - El panel de empresa usa el mismo ancho máximo que el del estudiante (`max-w-7xl`); se revisaron a 1440 px Inicio,
+    Mis Vacantes, Perfil Empresarial, Cuenta y Candidatos (Notificaciones tiene su propio ancho).
+  - Con poco ancho, la tabla de candidatos esconde las habilidades (abajo de 1280 px) y la fecha de envío (abajo de
+    1024 px), para que «Ver» y «Decidir» siempre se vean. Las habilidades siguen en el expediente y la fecha pasa debajo
+    del estatus. La página ya no suma su propio margen lateral al del panel.
+  - El encabezado dice «1 Candidato Recibido», y las habilidades se ven como se escribieron.
+  - El correo se parte para no salirse (`break-all` y `min-w-0`).
+
+### HZ-126 · La campana no se actualiza al marcar avisos en la página y no explica su número
+- **Severidad:** ⚪ Bajo · **Verificado (demo local, 2026-11-29)**
+- **Evidencia:** el número de la campana suma los avisos sin leer y las postulaciones sin abrir (DEC-068). Al usar
+  «Marcar todas como leídas» en `/empresa/notificaciones`, la página actualizaba su lista, pero la campana guardaba su
+  propio conteo hasta su siguiente consulta, 30 s después. Aun así seguía en «1», porque ese 1 era una postulación
+  sin abrir, que baja al abrir el expediente, y nada lo explicaba. La campana también consultaba con la pestaña oculta.
+- **Resuelto (2026-11-29, sin ticket):**
+  - La página avisa a la campana (`avisarCambioNotificaciones`) y la campana se actualiza en ese momento.
+  - El botón dice qué cuenta («1 postulación sin abrir»), y la campana explica que esas se quitan al abrir cada
+    expediente.
+  - Con la pestaña oculta no consulta.
+  - DEC-068 no cambia.
+
+### HZ-127 · «Ver convocatoria», «Búsqueda rápida» y «Compartir» llevan o dicen algo equivocado
+- **Severidad:** 🟡 Medio · **Verificado (código y demo local, 2026-11-29)**
+- **Evidencia:**
+  - «Ver Convocatoria» de las recomendaciones enlazaba a `/inicio`, la página donde ya está el estudiante
+    (`RecomendacionesExplicablesWidget.tsx`).
+  - En el perfil público de la empresa, «Búsqueda Rápida» tenía dos botones que al estudiante lo llevaban al mismo
+    lugar («Ver todas las vacantes» e «Ir a mi Panel», los dos a `/inicio`), y al visitante sin sesión lo mandaba a
+    `/inicio`, que lo redirige al login, en lugar del catálogo público.
+  - Con una vacante abierta, «Compartir» decía «Mira las vacantes de…» y el modal del QR ponía «Compartir Oferta» en
+    el lugar del nombre de la empresa (`ShareButton.tsx`).
+- **Resuelto (2026-11-29, sin ticket):**
+  - La recomendación trae el enlace al detalle de la vacante (`urlPerfilPublicoVacante`).
+  - El bloque es un solo acceso según quién mira (`elegirAccesoPerfilPublico` en `src/lib/empresas/accesoPerfilPublico.ts`):
+    «Explorar vacantes» al catálogo público sin sesión, a `/inicio` para el estudiante, e «Ir a mi panel» para la empresa
+    o el admin.
+  - Con una vacante abierta se comparte la vacante, con la empresa como subtítulo del QR; el enlace solo lleva la vacante
+    si de verdad se abrió (un `?vacante=` inválido ya no se comparte).
+
+### HZ-128 · `/comunidad` y `/empresa/vacantes` a veces avisan de un desfase de hidratación en desarrollo
+- **Severidad:** ⚪ Bajo · **Sospecha** (visto en `next dev` el 2026-11-29; no se repitió en la siguiente carga)
+- **Evidencia:** React avisa «A tree hydrated but some attributes of the server rendered HTML didn't match» en esas
+  dos páginas, de forma intermitente. Lo intermitente apunta a un valor que depende de la hora, calculado al pintar en
+  el servidor y otra vez en el navegador. Candidatos: el `min` y el `max` de «Cierre de vacante», que se calculan al
+  pintar el formulario de vacante (`src/components/empresa/FormularioVacante.tsx:408-409`), y la fecha de cada
+  publicación del muro (`src/components/comunidad/PublicacionCard.tsx:177`).
+- **Impacto:** solo un aviso en la consola de desarrollo; React vuelve a pintar esa parte en el navegador.
 

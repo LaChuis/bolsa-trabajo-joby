@@ -325,7 +325,7 @@ export default function CompartirPerfil({
                                 key={seccion.campo}
                                 className="group flex items-center justify-between gap-3 p-3 rounded-2xl bg-muted/30 hover:bg-muted/60 border border-transparent hover:border-border transition-colors"
                             >
-                                <div className="flex items-center gap-2.5 min-w-0">
+                                <div className="flex flex-1 items-center gap-2.5 min-w-0">
                                     <div className="w-7 h-7 rounded-lg bg-background border border-border flex items-center justify-center text-muted-foreground group-hover:text-primary group-hover:border-primary/30 transition-colors shrink-0">
                                         {seccion.icon}
                                     </div>
@@ -385,23 +385,26 @@ export default function CompartirPerfil({
                         </p>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                        <JobyButton
-                            variant="outline"
-                            onClick={handleCopiarEnlace}
-                            leftIcon={
-                                copiado ? <Check className="size-4" /> : <Copy className="size-4" />
-                            }
-                        >
-                            {copiado ? "¡Copiado!" : "Copiar enlace"}
-                        </JobyButton>
-                        <JobyButton
-                            variant="primary"
-                            onClick={handleDownloadQR}
-                            leftIcon={<Download className="size-4" />}
-                        >
-                            Descargar QR
-                        </JobyButton>
+                    {/* Por el ancho de la tarjeta (consulta de contenedor), no de la ventana: en una columna angosta van uno arriba de otro */}
+                    <div className="@container">
+                        <div className="grid grid-cols-1 @xs:grid-cols-2 gap-2.5">
+                            <JobyButton
+                                variant="outline"
+                                onClick={handleCopiarEnlace}
+                                leftIcon={
+                                    copiado ? <Check className="size-4" /> : <Copy className="size-4" />
+                                }
+                            >
+                                {copiado ? "¡Copiado!" : "Copiar enlace"}
+                            </JobyButton>
+                            <JobyButton
+                                variant="primary"
+                                onClick={handleDownloadQR}
+                                leftIcon={<Download className="size-4" />}
+                            >
+                                Descargar QR
+                            </JobyButton>
+                        </div>
                     </div>
                 </div>
             ) : (

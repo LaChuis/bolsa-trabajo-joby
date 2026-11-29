@@ -3,10 +3,13 @@
 import { prisma } from "@/lib/prisma";
 import { getUsuarioAutenticado } from "@/lib/auth/requireUser";
 import { filtroVacanteVisibleParaEstudiantes } from "@/lib/vacanteEstatus";
+import { urlPerfilPublicoVacante } from "@/lib/vacanteUrls";
 
 export interface RecomendacionExplicable {
     vacanteId: number;
     titulo: string;
+    /** El detalle de la vacante (perfil público de la empresa con la vacante abierta) */
+    enlace: string;
     empresaNombre: string;
     empresaLogo?: string | null;
     modalidad: string;
@@ -159,6 +162,7 @@ export async function obtenerRecomendacionesExplicablesAction(): Promise<{
         return {
             vacanteId: vacante.id,
             titulo: vacante.titulo,
+            enlace: urlPerfilPublicoVacante(vacante.empresaId, vacante.id),
             empresaNombre: vacante.empresa.nombre_comercial,
             empresaLogo: vacante.empresa.logo_url,
             modalidad: vacante.modalidad,

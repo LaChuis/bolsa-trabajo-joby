@@ -117,7 +117,7 @@ export default function RecomendacionesExplicablesWidget({ recomendaciones }: Pr
 
                             <div className="pt-2 border-t border-stone-100 dark:border-stone-800/80 flex items-center justify-end">
                                 <Link
-                                    href={`/inicio`}
+                                    href={rec.enlace}
                                     className="text-xs font-bold text-teal-600 dark:text-teal-400 hover:underline"
                                 >
                                     Ver Convocatoria &rarr;

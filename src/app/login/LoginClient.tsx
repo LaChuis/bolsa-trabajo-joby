@@ -8,7 +8,6 @@ import { Input } from "@/components/ui/input"
 import { PasswordInput } from "@/components/ui/password-input"
 import { Label } from "@/components/ui/label"
 import {
-  ShieldCheck,
   Briefcase,
   GraduationCap,
   Building2,
@@ -407,11 +406,6 @@ function LoginContent({ avisoSesion }: { avisoSesion?: string | null }) {
               </div>
             </div>
 
-            {/* Sello institucional simple */}
-            <div className="flex items-center gap-2 text-xs text-slate-500 font-medium">
-              <ShieldCheck className="w-4 h-4 text-slate-400 shrink-0" />
-              <span>Universidad Tecnológica de Chetumal</span>
-            </div>
 
           </div>
         </div>

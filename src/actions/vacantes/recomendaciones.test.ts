@@ -16,6 +16,7 @@ vi.mock("@/lib/prisma", () => ({
 }));
 
 import { obtenerRecomendacionesExplicablesAction } from "./recomendaciones";
+import { urlPerfilPublicoVacante } from "@/lib/vacanteUrls";
 
 describe("obtenerRecomendacionesExplicablesAction", () => {
     beforeEach(() => {
@@ -37,5 +38,15 @@ describe("obtenerRecomendacionesExplicablesAction", () => {
         expect(resultado.success).toBe(true);
         const { where } = mocks.findVacantes.mock.calls[0][0];
         expect(where).toMatchObject({ estatus: "ABIERTA", empresa: EMPRESA_VISIBLE });
+    });
+
+    it("HZ-127 «Ver Convocatoria» lleva al detalle de la vacante, no a /inicio", async () => {
+        mocks.findVacantes.mockResolvedValue([{
+            id: 41, empresaId: 7, titulo: "Barista", descripcion: "Bebidas de espresso", modalidad: "PRESENCIAL", tipo_contrato: "MEDIO_TIEMPO",
+            estado: "Quintana Roo", municipio: "Bacalar", sueldo_min: null, sueldo_max: null, habilidades_req: [],
+            empresa: { nombre_comercial: "Café", logo_url: null },
+        }]);
+        const resultado = await obtenerRecomendacionesExplicablesAction();
+        expect(resultado.recomendaciones?.[0]?.enlace).toBe(urlPerfilPublicoVacante(7, 41));
     });
 });

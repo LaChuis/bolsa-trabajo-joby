@@ -124,15 +124,16 @@ export default async function CandidatosVacantePage({ params }: { params: Promis
             };
     });
 
+    // Sin margen lateral propio: el panel de empresa ya lo pone (con los dos, la tabla perdía 48 px)
     return (
-        <div className="max-w-7xl mx-auto px-6 py-12">
+        <div className="max-w-7xl mx-auto py-6">
             <VolverAMisVacantes />
 
             <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-6 mb-10">
                 <div>
                     <div className="flex items-center gap-3 mb-3">
                         <span className="px-3 py-1 bg-teal-50 text-teal-700 text-[10px] font-black uppercase tracking-widest rounded-lg border border-teal-100">
-                            {postulacionesVisibles.length} Candidatos Recibidos
+                            {postulacionesVisibles.length} {postulacionesVisibles.length === 1 ? "Candidato Recibido" : "Candidatos Recibidos"}
                         </span>
                         <span className="text-xs font-bold text-gray-400 flex items-center gap-1">
                             <Calendar className="w-3.5 h-3.5" />

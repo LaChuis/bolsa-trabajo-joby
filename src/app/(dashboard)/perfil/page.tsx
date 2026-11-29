@@ -307,9 +307,11 @@ export default async function PerfilPage() {
             {/* ============================================================ */}
             {/* GRID PRINCIPAL                                                 */}
             {/* ============================================================ */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 xl:grid-cols-4 gap-5 items-start">
+            {/* La columna derecha tiene ancho fijo solo en pantallas grandes: con un ancho proporcional quedaba de ~200 px
+                entre 1024 y 1279 px y su texto se partía palabra por palabra. Debajo de xl va abajo, a todo el ancho. */}
+            <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_22rem] gap-5 items-start">
                 {/* Columna izquierda: Experiencias */}
-                <div className="lg:col-span-2 xl:col-span-3 space-y-5 lg:sticky lg:top-6 self-start">
+                <div className="min-w-0 space-y-5 xl:sticky xl:top-6 self-start">
                     <SeccionExperiencias
                         experienciasIniciales={experienciasAcreditadas as unknown as Parameters<typeof SeccionExperiencias>[0]["experienciasIniciales"]}
                         estadiasJobyIniciales={estadiasJoby as unknown as Parameters<typeof SeccionExperiencias>[0]["estadiasJobyIniciales"]}
@@ -330,7 +332,7 @@ export default async function PerfilPage() {
                 </div>
 
                 {/* Columna derecha: Sidebar */}
-                <div className="space-y-5 lg:sticky lg:top-6 self-start">
+                <div className="min-w-0 space-y-5 xl:sticky xl:top-6 self-start">
                     {/* Habilidades + Idiomas */}
                     <JobyCard variant="default" padding="default">
                         <div className="flex items-center justify-between mb-4">

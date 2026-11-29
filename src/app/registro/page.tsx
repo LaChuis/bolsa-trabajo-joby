@@ -805,8 +805,6 @@ function RegistroContent() {
                     <Link href="/terminos-y-condiciones" target="_blank" className="hover:text-slate-600 transition-colors flex items-center gap-1">
                         <FileText className="w-3 h-3" /> Términos del Servicio
                     </Link>
-                    <span>•</span>
-                    <span>Secretaría Anticorrupción y Buen Gobierno</span>
                 </div>
             </main>
         </div>

@@ -191,7 +191,7 @@ export default function RevisionWizardClient({ empresa, enlaces, constanciaFisca
     return (
         <div className="flex flex-col lg:flex-row gap-8">
             {/* Columna Principal: Wizard */}
-            <div className="flex-1 space-y-6">
+            <div className="flex-1 min-w-0 space-y-6">
                 
                 {/* Cabecera Wizard (Tabs Nav) */}
                 <div className="bg-white p-2 flex flex-wrap lg:flex-nowrap items-center gap-2 rounded-2xl border border-gray-100 shadow-sm">
@@ -355,14 +355,14 @@ export default function RevisionWizardClient({ empresa, enlaces, constanciaFisca
                         <div className="space-y-8 animate-in fade-in slide-in-from-right-4 duration-500">
                            <h2 className="text-xl font-bold text-gray-900 border-b border-gray-100 pb-4">Datos del Reclutador (Gestor de Cuenta)</h2>
                            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                               <div>
+                               <div className="min-w-0">
                                    <p className="text-sm text-gray-400 mb-1">Nombre y Apellidos</p>
                                    <p className="font-semibold text-gray-800 text-lg">{empresa.nombre} {empresa.apellidoPaterno} {empresa.apellidoMaterno}</p>
                                    
                                    <p className="text-sm text-gray-400 mb-1 mt-6">Cargo / Puesto</p>
                                    <p className="font-medium text-gray-600 bg-gray-50 border border-gray-100 py-1.5 px-3 rounded-lg inline-block">{empresa.cargo_contacto || "No especificado"}</p>
                                </div>
-                               <div>
+                               <div className="min-w-0">
                                    <p className="text-sm text-gray-400 mb-1">Teléfono Directo</p>
                                     <p className="font-semibold text-gray-800">{empresa.telefono_contacto || "Oculto"}</p>
 
@@ -374,7 +374,8 @@ export default function RevisionWizardClient({ empresa, enlaces, constanciaFisca
                                     </p>
 
                                     <p className="text-sm text-gray-400 mb-1 mt-6">Correo de Contacto</p>
-                                   <p className="font-semibold text-indigo-600 bg-indigo-50 border border-indigo-100 py-1.5 px-3 rounded-lg inline-block">
+                                   {/* Un correo largo no tiene dónde cortarse: se parte para no salirse de la tarjeta */}
+                                   <p className="font-semibold text-indigo-600 bg-indigo-50 border border-indigo-100 py-1.5 px-3 rounded-lg inline-block max-w-full break-all">
                                         {empresa.usuario?.correo || "No provisto"}
                                    </p>
                                </div>

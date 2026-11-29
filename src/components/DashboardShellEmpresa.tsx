@@ -54,7 +54,8 @@ export default function DashboardShellEmpresa({ children, perfil, funciones = { 
                 </NotificacionesBellRoot>
 
                 <div className="p-4 md:p-8 flex-1 overflow-y-auto">
-                    <div className="max-w-4xl mx-auto">
+                    {/* El mismo ancho máximo que el panel del estudiante: con 896 px la tabla de candidatos cortaba «Ver» y «Decidir» */}
+                    <div className="max-w-7xl mx-auto w-full">
                         {children}
                     </div>
                 </div>
