@@ -89,6 +89,7 @@ Código: ✅ Cumple
   y `/api/smartwatch/poll` responden 404 sin crear ni consultar códigos.
 - Cartelera (`INTERRUPTOR_TV`, DEC-087): viene encendida, como el reloj. Apagada, `/tv` responde "no encontrado" sin
   consultar la base; no tiene enlace en ningún menú.
+- El reloj y la cartelera se apagan en producción, en Preview y en la demo local (DEC-088).
 - Suscripciones (`INTERRUPTOR_SUSCRIPCIONES`): no tienen pantallas ni APIs. KAN-48 quitó el límite gratis o premium
   que estaba comentado en `importar-ia` (el límite de la IA es el de RN-GEN-02), así que hoy no controla nada.
 - Testimonios (`INTERRUPTOR_TESTIMONIOS`, DEC-085): **viene apagado** aunque la variable no exista o esté vacía; se

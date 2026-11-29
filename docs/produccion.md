@@ -1,7 +1,7 @@
 # Poner Joby en producción (ticket 28, KAN-53)
 
 Pasos para dejar Joby en Vercel, en orden. Esta vez es **para la presentación**, todavía sin usuarios reales (DEC-087):
-los correos salen por Resend y el CV con IA, el reloj y la cartelera `/tv` se quedan encendidos.
+los correos salen por Resend, el CV con IA se queda encendido y el reloj y la cartelera `/tv` se apagan (DEC-088).
 
 Todo lo que toca la base se hace con tres comandos que leen un archivo `.env.produccion` (git lo ignora, como todo
 `.env*`). Ninguno borra la base ni usa `migrate reset` o `db push`.
@@ -69,10 +69,12 @@ En Vercel → Settings → Environment Variables, en **Production** (y en Previe
 | `CRON_SECRET` | `openssl rand -hex 32` | La tarea diaria responde 401 y no corre nada |
 | `RESEND_API_KEY` | La clave de Resend (paso 0) | Nadie puede registrarse: si el código no sale, la cuenta no se crea |
 | `MINIMAX_API_KEY` | La clave de MiniMax | Los botones del CV con IA aparecen y fallan |
+| `INTERRUPTOR_RELOJ` | `apagado` (DEC-088) | El reloj queda encendido, con sus APIs públicas (HZ-78) |
+| `INTERRUPTOR_TV` | `apagado` (DEC-088) | La cartelera `/tv` sigue abierta |
 
-No pongas `ZEPTOMAIL_TOKEN` hasta que ZeptoMail envíe: con las dos claves gana ZeptoMail (DEC-066). Tampoco hace falta
-ningún `INTERRUPTOR_*`: para la presentación quedan como vienen (reloj, CV con IA, resumen diario y `/tv` encendidos;
-chat, comunidad y testimonios apagados). `ADMIN_*`, `SEED_*` y `JOBY_TEST_DATABASE_URL` son de los scripts, no de la app.
+No pongas `ZEPTOMAIL_TOKEN` hasta que ZeptoMail envíe: con las dos claves gana ZeptoMail (DEC-066). De los demás
+`INTERRUPTOR_*` no pongas ninguno: quedan como vienen (CV con IA y resumen diario encendidos; chat, comunidad y
+testimonios apagados). `ADMIN_*`, `SEED_*` y `JOBY_TEST_DATABASE_URL` son de los scripts, no de la app.
 
 ## 4. Desplegar
 
@@ -97,8 +99,7 @@ chat, comunidad y testimonios apagados). `ADMIN_*`, `SEED_*` y `JOBY_TEST_DATABA
 
 - ZeptoMail: los 2 registros DNS en Hostinger, verificar el dominio, poner `ZEPTOMAIL_TOKEN` y quitar `RESEND_API_KEY`
   cuando ZeptoMail ya envíe (DEC-066).
-- Decidir si se apagan el reloj (`INTERRUPTOR_RELOJ=apagado`, HZ-78), el CV con IA (`INTERRUPTOR_CV_IA=apagado`, hasta
-  que el aviso de privacidad mencione la IA, HZ-77) y la cartelera (`INTERRUPTOR_TV=apagado`).
+- Decidir si se apaga el CV con IA (`INTERRUPTOR_CV_IA=apagado`, hasta que el aviso de privacidad mencione la IA, HZ-77).
 - Llevar las imágenes y los PDF a un servicio de archivos («Pendientes» de `tickets.md`).
 - Dónde se aloja Joby al final (P-GEN-06).
 

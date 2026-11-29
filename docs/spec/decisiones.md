@@ -1576,6 +1576,16 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
     presentación.
 - **Motivo:** mostrar todas las funciones en la presentación sin bloquearse por el dominio de ZeptoMail.
 - **Reglas afectadas:** RN-GEN-01 (interruptor de `/tv`), ticket 28.
+- **Modificada por DEC-088:** el reloj y la cartelera `/tv` ya no se quedan encendidos.
+
+### DEC-088 · El reloj y la cartelera `/tv` se apagan
+- **Fecha:** 2026-11-29 · **Decidió:** PM · **Estado:** Vigente
+- **Pregunta:** — (DEC-087, HZ-78)
+- **Decisión:** el reloj inteligente y la cartelera pública `/tv` se apagan con sus interruptores
+  (`INTERRUPTOR_RELOJ=apagado`, `INTERRUPTOR_TV=apagado`) en producción, en Preview y en la demo local. El código se
+  conserva y se puede volver a encender con la variable (RN-GEN-01). El CV con IA sigue encendido (DEC-087).
+- **Motivo:** el reloj no funciona y sus APIs públicas permiten probar códigos (HZ-78); la cartelera no hace falta.
+- **Reglas afectadas:** RN-GEN-01, ticket 28.
 
 Acuerdos registrados por el equipo antes de este spec, en `LINEA_BASE_UX.md` y `LINEA_BASE_EMPRESA.md`
 ("Confirmado por quien solicita la mejora"), más el diseño de cupos de
