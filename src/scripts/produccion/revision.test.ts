@@ -10,6 +10,8 @@ const COMPLETO = {
     CRON_SECRET: "c".repeat(32),
     RESEND_API_KEY: "re_clave_de_prueba",
     MINIMAX_API_KEY: "mm_clave",
+    INTERRUPTOR_RELOJ: "apagado",
+    INTERRUPTOR_TV: "apagado",
 };
 
 const de = (revisiones: Revision[], nombre: string) => revisiones.find((r) => r.nombre === nombre);
@@ -61,8 +63,16 @@ describe("produccion:revisar · variables (ticket 28)", () => {
     it("RN-GEN-01 resume cómo queda cada interruptor", () => {
         const detalle = de(revisarVariables({ ...COMPLETO, INTERRUPTOR_TV: "false" }), "Interruptores")?.detalle;
         expect(detalle).toContain("tv apagado");
-        expect(detalle).toContain("reloj encendido");
+        expect(detalle).toContain("reloj apagado");
+        expect(detalle).toContain("cvIa encendido");
         expect(detalle).toContain("chat apagado");
+    });
+
+    it("DEC-088 avisa si el reloj o la cartelera siguen encendidos", () => {
+        expect(revisarVariables(COMPLETO).filter((x) => x.estado === "aviso")).toEqual([]);
+        const r = revisarVariables({ ...COMPLETO, INTERRUPTOR_RELOJ: undefined, INTERRUPTOR_TV: "" });
+        expect(de(r, "INTERRUPTOR_RELOJ")?.estado).toBe("aviso");
+        expect(de(r, "INTERRUPTOR_TV")?.estado).toBe("aviso");
     });
 });
 

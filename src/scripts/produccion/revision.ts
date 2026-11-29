@@ -90,6 +90,12 @@ export function revisarVariables(entorno: Entorno): Revision[] {
     if (encendido("cvIa") && !tiene(entorno, "MINIMAX_API_KEY") && !tiene(entorno, "GEMINI_API_KEY")) {
         r.push({ nombre: "MINIMAX_API_KEY", estado: "aviso", detalle: "El CV con IA está encendido, pero sin clave sus botones aparecen y siempre fallan." });
     }
+    // DEC-088: en producción el reloj y la cartelera van apagados
+    for (const i of ["reloj", "tv"] as const) {
+        if (encendido(i)) {
+            r.push({ nombre: VARIABLES_INTERRUPTOR[i], estado: "aviso", detalle: "En producción va apagado (DEC-088): ponla en «apagado»." });
+        }
+    }
     const estados = (Object.keys(VARIABLES_INTERRUPTOR) as Interruptor[]).map((i) => `${i} ${encendido(i) ? "encendido" : "apagado"}`);
     r.push({ nombre: "Interruptores", estado: "ok", detalle: estados.join(", ") });
 
