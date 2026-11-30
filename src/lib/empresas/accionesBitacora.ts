@@ -6,6 +6,10 @@ export const ACCION_NOMBRE_COMERCIAL_CAMBIADO = "EMPRESA_NOMBRE_COMERCIAL_CAMBIA
 export const ACCION_CSF_REVISADA = "CSF_REVISADA";
 export const ACCION_CSF_DESCARGADA = "CSF_DESCARGADA";
 export const ACCION_CSF_BORRADA_SIN_ENVIAR = "CSF_BORRADA_SIN_ENVIAR";
+// DEC-092: el admin corrige la ubicación o el contacto (antes y después, solo lo que cambió) y la empresa aprobada edita
+// su perfil público (actor EMPRESA; en las imágenes, su huella)
+export const ACCION_DATOS_EMPRESA_CORREGIDOS = "EMPRESA_DATOS_CORREGIDOS";
+export const ACCION_PERFIL_PUBLICO_EDITADO = "EMPRESA_PERFIL_PUBLICO_EDITADO";
 
 // RN-ADM-07 (KAN-47): el envío de la solicitud (actor EMPRESA) y los cambios de estado que hace la escuela. Antes y
 // después llevan el estado de la empresa (`estatus`).

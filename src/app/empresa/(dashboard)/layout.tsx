@@ -54,7 +54,7 @@ export default async function EmpresaLayout({ children }: { children: React.Reac
 
     return (
         // P-GEN-05 / DEC-058 (PM 2026-11-24): apagados, «Comunidad» y «Mensajes» no aparecen
-        <DashboardShellEmpresa perfil={perfilReal} funciones={{ chat: estaEncendido('chat'), comunidad: estaEncendido('comunidad') }}>
+        <DashboardShellEmpresa perfil={perfilReal} funciones={{ chat: estaEncendido('chat'), comunidad: estaEncendido('comunidad'), acreditaciones: estaEncendido('acreditaciones') }}>
             {/* RN-CTA-10: si la escuela desactiva la cuenta con el panel abierto, lo lleva al login */}
             <VigiaSesion rutaLogin="/login?tipo=empresa" />
             {children}

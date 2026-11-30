@@ -1,4 +1,3 @@
-import { Metadata } from "next";
 import { getUsuarioAutenticado } from "@/lib/auth/requireUser";
 import { prisma } from "@/lib/prisma";
 import { obtenerMuroComunidadAction } from "@/actions/comunidad/publicaciones";
@@ -7,12 +6,12 @@ import CrearPublicacionModal from "@/components/comunidad/CrearPublicacionModal"
 import { Sparkles } from "lucide-react";
 import { AVISO_SUSPENDIDA_EN_COMUNIDAD, permisosEmpresa } from "@/lib/empresas/permisosEmpresa";
 import { notFound } from "next/navigation";
-import { estaEncendido } from "@/lib/interruptores";
+import { estaEncendido, metadatosSiEncendido } from "@/lib/interruptores";
 
-export const metadata: Metadata = {
+export const generateMetadata = metadatosSiEncendido("comunidad", {
     title: "Comunidad Profesional | Empresa Joby UTCH",
     description: "Espacio de interacción, convocatorias y novedades profesionales compartidas por empresas validadas.",
-};
+});
 
 export const dynamic = "force-dynamic";
 

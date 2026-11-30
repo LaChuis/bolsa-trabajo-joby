@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
     findEmpresa: vi.fn(),
     findUsuario: vi.fn(),
     findPerfil: vi.fn(),
+    findPerfilVisitante: vi.fn(),
     crearPerfil: vi.fn(),
     contarSeguimientos: vi.fn(),
     findSeguimiento: vi.fn(),
@@ -32,7 +33,7 @@ vi.mock("@/lib/prisma", () => ({
     prisma: {
         empresa: { findUnique: mocks.findEmpresa },
         user: { findUnique: mocks.findUsuario },
-        perfilComunidad: { findUnique: mocks.findPerfil, create: mocks.crearPerfil },
+        perfilComunidad: { findUnique: mocks.findPerfil, findFirst: mocks.findPerfilVisitante, create: mocks.crearPerfil },
         seguimiento: { count: mocks.contarSeguimientos, findUnique: mocks.findSeguimiento },
         publicacion: { findMany: mocks.findPublicaciones },
         experienciaEstudiante: { findMany: mocks.findExperiencias, findFirst: mocks.findExperiencia },
@@ -144,6 +145,7 @@ describe("/perfil-publico-empresa/[id]", () => {
         mocks.getSession.mockResolvedValue(null);
         mocks.findUsuario.mockResolvedValue({ id: USUARIO_EMPRESA_ID, rol: RolUsuario.EMPRESA, estudiante: null, empresa: null });
         mocks.findPerfil.mockResolvedValue({ id: PERFIL_EMPRESA_ID });
+        mocks.findPerfilVisitante.mockResolvedValue(null);
         mocks.contarSeguimientos.mockResolvedValue(0);
         mocks.findPublicaciones.mockResolvedValue([]);
         mocks.findExperiencias.mockResolvedValue([]);
@@ -231,6 +233,45 @@ describe("/perfil-publico-empresa/[id]", () => {
         expect(propsDe(pagina, mocks.ShareButton)).not.toBeNull();
         expect(propsDe(pagina, mocks.BotonSeguirEmpresa)).toMatchObject({ destinoPerfilId: PERFIL_EMPRESA_ID });
         expect(propsDe(pagina, mocks.ModalReportar)).toMatchObject({ targetId: PERFIL_EMPRESA_ID });
+    });
+
+    it("HZ-130 sin sesión se ve cuántos la siguen, pero no hay «Seguir»: el servidor lo rechazaría", async () => {
+        mocks.findEmpresa.mockResolvedValue(empresaFixture(EstatusEmpresa.APROBADA, EstadoCuenta.ACTIVA));
+        mocks.contarSeguimientos.mockResolvedValue(4);
+
+        const pagina = await abrirPerfil();
+
+        expect(propsDe(pagina, mocks.BotonSeguirEmpresa)).toMatchObject({ puedeSeguir: false, inicialConteoSeguidores: 4 });
+        expect(mocks.findPerfilVisitante).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        { caso: "de estudiante", visitante: { rol: RolUsuario.ESTUDIANTE, estudiante: { id: 2 }, empresa: null } },
+        { caso: "de otra empresa", visitante: { rol: RolUsuario.EMPRESA, estudiante: null, empresa: { estatus_verificacion: EstatusEmpresa.APROBADA } } },
+    ])("HZ-130 con sesión $caso sí sigue aunque todavía no tenga perfil de comunidad (se crea al seguir)", async ({ visitante }) => {
+        mocks.findEmpresa.mockResolvedValue(empresaFixture(EstatusEmpresa.APROBADA, EstadoCuenta.ACTIVA));
+        mocks.getSession.mockResolvedValue({ userId: 50 });
+        mocks.findUsuario.mockResolvedValue({ id: 50, estadoCuenta: EstadoCuenta.ACTIVA, ...visitante });
+
+        const pagina = await abrirPerfil();
+
+        expect(propsDe(pagina, mocks.BotonSeguirEmpresa)).toMatchObject({ puedeSeguir: true, inicialSiguiendo: false });
+        expect(mocks.findSeguimiento).not.toHaveBeenCalled();
+    });
+
+    it("HZ-130 con su perfil de comunidad sabe si ya la seguía", async () => {
+        mocks.findEmpresa.mockResolvedValue(empresaFixture(EstatusEmpresa.APROBADA, EstadoCuenta.ACTIVA));
+        mocks.getSession.mockResolvedValue({ userId: 50 });
+        mocks.findUsuario.mockResolvedValue({ id: 50, rol: RolUsuario.ESTUDIANTE, estadoCuenta: EstadoCuenta.ACTIVA, estudiante: { id: 2 }, empresa: null });
+        mocks.findPerfilVisitante.mockResolvedValue({ id: 77 });
+        mocks.findSeguimiento.mockResolvedValue({ id: 3 });
+
+        const pagina = await abrirPerfil();
+
+        expect(mocks.findPerfilVisitante).toHaveBeenCalledWith({
+            where: { OR: [{ estudiante: { usuarioId: 50 } }, { empresa: { usuarioId: 50 } }] }, select: { id: true },
+        });
+        expect(propsDe(pagina, mocks.BotonSeguirEmpresa)).toMatchObject({ puedeSeguir: true, inicialSiguiendo: true });
     });
 
     it("HZ-127 sin sesión, un solo acceso «Ver todas las vacantes» al catálogo público, y se comparte el perfil de la empresa", async () => {
@@ -377,6 +418,21 @@ describe("/perfil-publico-empresa/[id]", () => {
 
         const tarjeta = propsDe(pagina, (await import("@/components/comunidad/PublicacionCard")).default);
         expect(tarjeta?.soloLectura).toBe(true);
+    });
+
+    it("DEC-090 con las acreditaciones apagadas (por defecto) no consulta ni muestra las experiencias compartidas", async () => {
+        vi.stubEnv("INTERRUPTOR_ACREDITACIONES", undefined);
+        vi.stubEnv("INTERRUPTOR_TESTIMONIOS", "true");
+        mocks.findEmpresa.mockResolvedValue(empresaFixture(EstatusEmpresa.APROBADA, EstadoCuenta.ACTIVA));
+        mocks.getSession.mockResolvedValue({ userId: 7 });
+        mocks.findUsuario.mockResolvedValue({ id: 7, rol: RolUsuario.ESTUDIANTE, estudiante: { id: 42 }, empresa: null });
+
+        const pagina = await abrirPerfil();
+
+        expect(mocks.findExperiencias).not.toHaveBeenCalled();
+        // Evaluar pide una estadía acreditada: tampoco se busca
+        expect(mocks.findExperiencia).not.toHaveBeenCalled();
+        expect(contieneTexto(pagina, "Experiencias y Prácticas Compartidas")).toBe(false);
     });
 
     it("DEC-085 con el interruptor de testimonios apagado (por defecto) no se consultan ni se muestran", async () => {

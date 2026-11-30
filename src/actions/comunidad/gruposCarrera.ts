@@ -2,7 +2,7 @@
 
 import { prisma } from "@/lib/prisma";
 import { getUsuarioAutenticado } from "@/lib/auth/requireUser";
-import { obtenerOCrearPerfilComunidad } from "@/actions/comunidad/helpers";
+import { AVISO_SIN_PRESENCIA_SOCIAL, obtenerOCrearPerfilComunidad, puedePublicarEnComunidad } from "@/actions/comunidad/helpers";
 import { revalidatePath } from "next/cache";
 import { CategoriaPublicacionGrupo } from "@prisma/client";
 import { PERFIL_VISIBLE } from "@/lib/cuentas/visibilidad";
@@ -141,6 +141,9 @@ export async function publicarEnGrupoCarreraAction(input: {
     const perfilInfo = await obtenerOCrearPerfilComunidad(usuario);
     if (!perfilInfo) {
         return { success: false, error: "No se encontró el perfil de comunidad." };
+    }
+    if (!puedePublicarEnComunidad(perfilInfo)) {
+        return { success: false, error: AVISO_SIN_PRESENCIA_SOCIAL };
     }
 
     const publicacion = await prisma.publicacionGrupoCarrera.create({

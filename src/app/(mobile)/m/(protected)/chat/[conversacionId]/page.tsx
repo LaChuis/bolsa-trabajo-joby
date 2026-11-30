@@ -1,14 +1,13 @@
-import { Metadata } from "next";
 import { BandejaMensajesPageContent } from "@/components/chat/BandejaMensajesPageContent";
 import { MobileHeader } from "@/components/mobile/MobileHeader";
 import { MobileAlertMonitoreo } from "@/components/mobile/MobileAlertMonitoreo";
 import { notFound } from "next/navigation";
-import { estaEncendido } from "@/lib/interruptores";
+import { estaEncendido, metadatosSiEncendido } from "@/lib/interruptores";
 
-export const metadata: Metadata = {
+export const generateMetadata = metadatosSiEncendido("chat", {
     title: "Conversación",
     description: "Hilo de conversación con monitoreo administrativo.",
-};
+});
 
 export const dynamic = "force-dynamic";
 

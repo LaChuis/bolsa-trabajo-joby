@@ -1,16 +1,15 @@
-import { Metadata } from "next";
 import { getUsuarioAutenticado } from "@/lib/auth/requireUser";
 import { redirect, notFound } from "next/navigation";
 import { obtenerMiGrupoCarreraAction } from "@/actions/comunidad/gruposCarrera";
 import GrupoCarreraClient from "@/components/comunidad/GrupoCarreraClient";
 import { MobileHeader } from "@/components/mobile/MobileHeader";
-import { estaEncendido } from "@/lib/interruptores";
+import { estaEncendido, metadatosSiEncendido } from "@/lib/interruptores";
 
-export const metadata: Metadata = {
+export const generateMetadata = metadatosSiEncendido("comunidad", {
     title: "Mi carrera",
     description:
         "Comunidad académica de tu carrera en la UT Chetumal: proyectos, dudas y recursos.",
-};
+});
 
 export const dynamic = "force-dynamic";
 

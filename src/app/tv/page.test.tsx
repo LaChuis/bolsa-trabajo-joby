@@ -12,11 +12,17 @@ vi.mock("next/navigation", () => ({ notFound: mocks.notFound }));
 vi.mock("@/lib/prisma", () => ({ prisma: { vacante: { findMany: mocks.findVacantes } } }));
 vi.mock("@/components/VacantesCarousel", () => ({ default: () => null }));
 
-import TVDisplayPage, { metadata } from "./page";
+import TVDisplayPage, { generateMetadata } from "./page";
 
 describe("/tv (cartelera)", () => {
-    it("RN-VAC-03 la cartelera tampoco se indexa (PM, 2026-11-09)", () => {
-        expect(metadata.robots).toEqual({ index: false });
+    it("RN-VAC-03 la cartelera tampoco se indexa (PM, 2026-11-09)", async () => {
+        expect((await generateMetadata()).robots).toEqual({ index: false });
+    });
+
+    it("RN-GEN-01 apagada, su título no aparece en la pestaña de la página «no encontrado»", async () => {
+        vi.stubEnv("INTERRUPTOR_TV", "apagado");
+        expect(await generateMetadata()).toEqual({});
+        vi.unstubAllEnvs();
     });
 
     beforeEach(() => {

@@ -3,15 +3,21 @@ import { notFound } from "next/navigation"
 import Link from "next/link"
 import { ChevronLeft } from "lucide-react"
 import RevisionWizardClient from "./RevisionWizardClient"
-import EstadoCuentaAdmin from "@/components/admin/EstadoCuentaAdmin"
+import SancionesEmpresaAdmin from "@/components/admin/SancionesEmpresaAdmin"
+import AvisoFaltantesEmpresa from "@/components/admin/AvisoFaltantesEmpresa"
+import { COLOR_ESTADO_CUENTA, ETIQUETA_ESTADO_CUENTA } from "@/lib/auth/etiquetasEstadoCuenta"
 import VacantesEmpresaAdmin from "@/components/admin/VacantesEmpresaAdmin"
 import CuentaEmpresaAdmin from "@/components/admin/CuentaEmpresaAdmin"
+import CorreccionDatosEmpresaAdmin from "@/components/admin/CorreccionDatosEmpresaAdmin"
+import { ESTADOS_CORRECCION_ADMIN } from "@/lib/empresas/correccionDatosCampos"
+import { mensajeEstadoNoCorregible } from "@/lib/empresas/correccionDatos"
 import HistorialEmpresaAdmin from "@/components/admin/HistorialEmpresaAdmin"
 import { formatearInstante } from "@/lib/fechasChetumal"
 import { exigirPermisoAdmin } from "@/lib/auth/exigirPermisoAdmin"
 import { puedeAcceder } from "@/lib/permisosAdmin"
 import { accionesAdminEmpresa } from "@/lib/transicionesEmpresa"
-import { faltantesParaAprobar } from "@/lib/perfilEmpresa"
+import { faltantesDelExpediente, faltantesParaAprobar } from "@/lib/perfilEmpresa"
+import { antiguedadConstancia } from "@/lib/empresas/constanciaValidada"
 
 export default async function RevisionEmpresaPage(props: { params: Promise<{ id: string }> }) {
     // La página revisa el permiso por su cuenta: el layout no basta en una navegación parcial
@@ -36,6 +42,9 @@ export default async function RevisionEmpresaPage(props: { params: Promise<{ id:
                     resultado: true,
                     revisadaAt: true,
                     revisadaPorId: true,
+                    // DEC-092: solo las fechas de la última validada; el archivo se baja aparte y queda registrado
+                    validadaSubidaAt: true,
+                    validadaRevisadaAt: true,
                 },
             },
         }
@@ -51,6 +60,9 @@ export default async function RevisionEmpresaPage(props: { params: Promise<{ id:
     // RN-EMP-16 (DEC-045): cambiar el correo y el nombre comercial, cada uno con su permiso
     const puedeCambiarCorreo = puedeAcceder(permisos, "admin.empresas.correo.cambiar")
     const puedeCambiarNombre = puedeAcceder(permisos, "admin.empresas.nombre.cambiar")
+    // DEC-092: corregir directo la ubicación y el contacto, con su permiso y en los estados en que la empresa no puede
+    const puedeCorregirDatos = puedeAcceder(permisos, "admin.empresas.datos.corregir")
+    const estadoCorregible = ESTADOS_CORRECCION_ADMIN.includes(empresa.estatus_verificacion)
 
     // Parse links safely
     let enlacesParsed = {};
@@ -64,6 +76,15 @@ export default async function RevisionEmpresaPage(props: { params: Promise<{ id:
     // RN-ADM-03: la pantalla solo ofrece lo que el servidor acepta; RN-EMP-03: y dice qué falta para aprobar
     const acciones = accionesAdminEmpresa(empresa)
     const faltantesAprobar = faltantesParaAprobar(empresa, documentoFiscal?.resultado === "VALIDADA")
+    // DEC-092: la última constancia validada, con hace cuánto se subió y el aviso a los 3 meses
+    const subidaValidada = documentoFiscal?.validadaSubidaAt
+    const antiguedadValidada = subidaValidada ? antiguedadConstancia(subidaValidada) : null
+    const constanciaValidada = subidaValidada && antiguedadValidada ? {
+        subidaAt: subidaValidada.toISOString(),
+        revisadaAt: documentoFiscal?.validadaRevisadaAt?.toISOString() ?? null,
+        antiguedad: antiguedadValidada.texto,
+        vieja: antiguedadValidada.vieja,
+    } : null
 
     return (
         <div className="p-6 lg:p-10 max-w-7xl mx-auto font-sans">
@@ -84,6 +105,8 @@ export default async function RevisionEmpresaPage(props: { params: Promise<{ id:
                         <div>
                             <h1 className="text-3xl font-bold tracking-tight text-gray-900">{empresa.nombre_comercial}</h1>
                             <p className="text-gray-500 text-sm">RFC: <span className="font-mono text-gray-700 bg-gray-100 px-2 py-0.5 rounded">{empresa.rfc || "N/A"}</span></p>
+                            {/* DEC-091: lo que le falta del expediente (en una aprobada no debería faltar nada) */}
+                            <AvisoFaltantesEmpresa faltantes={faltantesDelExpediente(empresa)} conTexto className="mt-1" />
                         </div>
                     </div>
                 </div>
@@ -102,16 +125,24 @@ export default async function RevisionEmpresaPage(props: { params: Promise<{ id:
                         empresa.estatus_verificacion === "RECHAZADA" ? "bg-red-500" : "bg-gray-500"
                     }`}></div>
                     <span className="font-bold text-sm tracking-tight">{empresa.estatus_verificacion.replace("_", " ")}</span>
+                    {empresa.usuario.estadoCuenta !== "ACTIVA" && (
+                        <span className={`ml-1 inline-flex px-2.5 py-0.5 rounded-full border text-xs font-bold ${COLOR_ESTADO_CUENTA[empresa.usuario.estadoCuenta]}`}>
+                            {ETIQUETA_ESTADO_CUENTA[empresa.usuario.estadoCuenta]}
+                        </span>
+                    )}
                 </div>
             </header>
 
-            {/* RN-CTA-11, RN-ADM-05 (DEC-045): desactivar o reactivar la cuenta de la empresa */}
-            <EstadoCuentaAdmin
+            {/* RN-ADM-03, RN-ADM-05 (PM, 2026-11-29): suspender y desactivar, juntos en «Sanciones» */}
+            <SancionesEmpresaAdmin
+                empresaId={empresa.id}
                 usuarioId={empresa.usuarioId}
-                rol="EMPRESA"
-                estado={empresa.usuario.estadoCuenta}
-                cambioAt={formatearInstante(empresa.usuario.estadoCuentaAt, "larga")}
-                motivo={empresa.usuario.estadoCuentaMotivo}
+                estatus={empresa.estatus_verificacion}
+                estadoCuenta={empresa.usuario.estadoCuenta}
+                cambioCuentaAt={formatearInstante(empresa.usuario.estadoCuentaAt, "larga")}
+                motivoCuenta={empresa.usuario.estadoCuentaMotivo}
+                puedeSuspender={acciones.suspender}
+                levantarHacia={empresa.estatus_verificacion === "SUSPENDIDA" ? acciones.reactivarHacia : null}
             />
 
             {/* RN-EMP-16 (DEC-018, DEC-045): correo de acceso y nombre comercial */}
@@ -130,6 +161,25 @@ export default async function RevisionEmpresaPage(props: { params: Promise<{ id:
                 puedeCambiarNombre={puedeCambiarNombre}
             />
 
+            {/* DEC-092: ubicación y contacto, corregibles por el admin con motivo */}
+            {puedeCorregirDatos && (
+                <CorreccionDatosEmpresaAdmin
+                    empresaId={empresa.id}
+                    datos={{
+                        estado: empresa.estado ?? "",
+                        municipio: empresa.municipio ?? "",
+                        nombre: empresa.nombre,
+                        apellidoPaterno: empresa.apellidoPaterno,
+                        apellidoMaterno: empresa.apellidoMaterno ?? "",
+                        cargo_contacto: empresa.cargo_contacto,
+                        telefono_contacto: empresa.telefono_contacto ?? "",
+                    }}
+                    vistaAt={empresa.updatedAt.toISOString()}
+                    puedeCorregir={estadoCorregible}
+                    motivoNoCorregible={estadoCorregible ? null : mensajeEstadoNoCorregible(empresa.estatus_verificacion)}
+                />
+            )}
+
             {/* Inyectamos el componente de Cliente que dominará la UI de Vista */}
             <RevisionWizardClient 
                 empresa={empresaSinDocumento}
@@ -139,9 +189,11 @@ export default async function RevisionEmpresaPage(props: { params: Promise<{ id:
                     resultado: documentoFiscal?.resultado || null,
                     subidaAt: documentoFiscal?.archivoSubidoAt?.toISOString() || null,
                     revisadaAt: documentoFiscal?.revisadaAt?.toISOString() || null,
+                    validada: constanciaValidada,
                 }}
                 acciones={acciones}
                 faltantesAprobar={faltantesAprobar}
+                cuentaDesactivada={empresa.usuario.estadoCuenta === "DESACTIVADA"}
             />
 
             {/* RN-ADM-06 (DEC-046): sus vacantes, con «Retirar» */}

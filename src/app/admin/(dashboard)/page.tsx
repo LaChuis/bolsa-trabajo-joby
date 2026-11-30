@@ -1,10 +1,11 @@
 import { prisma } from "@/lib/prisma";
-import { Users, Building2, Briefcase, FileWarning, Ban, FilePen, Inbox } from "lucide-react";
+import { Users, Building2, Briefcase, FileWarning, Ban, FilePen, Inbox, ShieldOff } from "lucide-react";
 import Link from "next/link";
 import { filtroVacanteVisibleParaEstudiantes } from "@/lib/vacanteEstatus";
 import { ESTADO_CATALOGO } from "@/lib/vacantesAdmin";
 import { exigirPermisoAdmin } from "@/lib/auth/exigirPermisoAdmin";
 import { puedeAcceder } from "@/lib/permisosAdmin";
+import { filtroPestanaEmpresas } from "@/lib/empresas/listaEmpresasAdmin";
 
 export default async function AdminDashboardPage() {
     const usuarioId = await exigirPermisoAdmin("admin.dashboard");
@@ -17,17 +18,20 @@ export default async function AdminDashboardPage() {
         empresasActivas,
         empresasSuspendidas,
         empresasRechazadas,
+        empresasDesactivadas,
         vacantesActivas,
         consultasPendientes
     ] = await Promise.all([
         prisma.admin.findUnique({ where: { usuarioId }, select: { esSuperAdmin: true } }),
-        // HZ-18 (KAN-47): las que se registraron y todavía no envían su solicitud
-        prisma.empresa.count({ where: { estatus_verificacion: "SIN_ENVIAR" } }),
-        prisma.empresa.count({ where: { estatus_verificacion: "PENDIENTE" } }),
-        prisma.empresa.count({ where: { estatus_verificacion: "REQUIERE_CAMBIOS" } }),
-        prisma.empresa.count({ where: { estatus_verificacion: "APROBADA" } }),
-        prisma.empresa.count({ where: { estatus_verificacion: "SUSPENDIDA" } }),
-        prisma.empresa.count({ where: { estatus_verificacion: "RECHAZADA" } }),
+        // Cuentan lo mismo que la pestaña a la que llevan: las desactivadas solo en la suya (RN-ADM-05). HZ-18 (KAN-47):
+        // «Sin enviar» son las que se registraron y todavía no envían su solicitud
+        prisma.empresa.count({ where: filtroPestanaEmpresas("SIN_ENVIAR") }),
+        prisma.empresa.count({ where: filtroPestanaEmpresas("PENDIENTE") }),
+        prisma.empresa.count({ where: filtroPestanaEmpresas("REQUIERE_CAMBIOS") }),
+        prisma.empresa.count({ where: filtroPestanaEmpresas("APROBADA") }),
+        prisma.empresa.count({ where: filtroPestanaEmpresas("SUSPENDIDA") }),
+        prisma.empresa.count({ where: filtroPestanaEmpresas("RECHAZADA") }),
+        prisma.empresa.count({ where: filtroPestanaEmpresas("DESACTIVADAS") }),
         // RN-ADM-06 (DEC-046): cuenta lo mismo que ve el estudiante en el catálogo
         prisma.vacante.count({ where: filtroVacanteVisibleParaEstudiantes() }),
         // RN-NOT-10 (DEC-056, KAN-44): las consultas del Centro de ayuda que nadie ha atendido
@@ -83,6 +87,16 @@ export default async function AdminDashboardPage() {
             href: "/admin/empresas?tab=RECHAZADA",
             color: "text-gray-600",
             bg: "bg-gray-200/50"
+        },
+        {
+            // Texto provisional
+            title: "Cuentas Desactivadas",
+            value: empresasDesactivadas,
+            description: "Ya no entran; sus vacantes se cerraron",
+            icon: ShieldOff,
+            href: "/admin/empresas?tab=DESACTIVADAS",
+            color: "text-rose-700",
+            bg: "bg-rose-100/50"
         },
         {
             // Texto provisional (fila 22 de «Detalles por definir»)

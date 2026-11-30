@@ -73,8 +73,8 @@ En Vercel → Settings → Environment Variables, en **Production** (y en Previe
 | `INTERRUPTOR_TV` | `apagado` (DEC-088) | La cartelera `/tv` sigue abierta |
 
 No pongas `ZEPTOMAIL_TOKEN` hasta que ZeptoMail envíe: con las dos claves gana ZeptoMail (DEC-066). De los demás
-`INTERRUPTOR_*` no pongas ninguno: quedan como vienen (CV con IA y resumen diario encendidos; chat, comunidad y
-testimonios apagados). `ADMIN_*`, `SEED_*` y `JOBY_TEST_DATABASE_URL` son de los scripts, no de la app.
+`INTERRUPTOR_*` no pongas ninguno: quedan como vienen (CV con IA y resumen diario encendidos; chat, comunidad,
+testimonios y acreditaciones apagados). `ADMIN_*`, `SEED_*` y `JOBY_TEST_DATABASE_URL` son de los scripts, no de la app.
 
 ## 4. Desplegar
 
@@ -125,3 +125,4 @@ app lee lo que quitan.
 | `kan47_admins_bitacora` | Fecha de envío de la solicitud, nombre del admin en la bitácora, actor «Sistema» |
 | `kan43_resumen_postulaciones` | Desde cuándo cuenta el resumen diario de cada empresa |
 | `kan44_consultas_soporte` | Tabla de consultas del Centro de ayuda |
+| `lote6_constancia_validada` | Guarda la última constancia fiscal validada, con su fecha y su huella (DEC-092) |

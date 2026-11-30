@@ -13,7 +13,7 @@ vi.mock("./helpers", async (importOriginal) => ({
     obtenerOCrearPerfilComunidad: vi.fn(),
     existeBloqueoBilateral: vi.fn(),
 }));
-vi.mock("@/lib/rateLimit", () => ({ checkRateLimit: vi.fn(() => ({ permitido: true })) }));
+vi.mock("@/lib/comunidad/limiteFrecuencia", () => ({ revisarLimiteFrecuencia: vi.fn(async () => ({ permitido: true })) }));
 vi.mock("@/lib/notificaciones/crearNotificacion", () => ({ crearNotificacion: vi.fn() }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
@@ -24,6 +24,8 @@ import { existeBloqueoBilateral, obtenerOCrearPerfilComunidad } from "./helpers"
 import { getUsuarioAutenticado } from "@/lib/auth/requireUser";
 import { prisma } from "@/lib/prisma";
 import { AVISO_CUENTA_NO_DISPONIBLE } from "@/lib/cuentas/visibilidad";
+import { AVISO_SIN_PRESENCIA_SOCIAL } from "./helpers";
+import { crearNotificacion } from "@/lib/notificaciones/crearNotificacion";
 
 const MI_USUARIO_ID = 40;
 const MI_PERFIL_ID = 5;
@@ -55,7 +57,7 @@ beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(getUsuarioAutenticado).mockResolvedValue({ id: MI_USUARIO_ID, rol: "ESTUDIANTE" } as never);
     vi.mocked(obtenerOCrearPerfilComunidad).mockResolvedValue(
-        { perfil: { id: MI_PERFIL_ID }, tipo: "ESTUDIANTE", entidadId: 3 } as never,
+        { perfil: { id: MI_PERFIL_ID, presenciaSocialActiva: true }, tipo: "ESTUDIANTE", entidadId: 3 } as never,
     );
     vi.mocked(existeBloqueoBilateral).mockResolvedValue(false);
 });
@@ -181,5 +183,44 @@ describe("crearComentarioAction", () => {
         const res = await crearComentarioAction({ publicacionId: 77, contenido: "Hola" });
 
         expect(res).toMatchObject({ success: true, comentario: { autorPerfil: { noDisponible: false } } });
+    });
+});
+
+describe("crearComentarioAction: «Permitir publicar» y avisos", () => {
+    const publicacionDe = (autorPerfil: object, empresa: object | null) => ({
+        id: 77, autorPerfilId: 9, creadoPorUsuarioId: 50, activa: true, ocultaPorModeracion: false, autorPerfil, empresa,
+    });
+
+    it("HZ-69 el estudiante con «Permitir publicar» apagado no comenta, como dice el interruptor", async () => {
+        vi.mocked(obtenerOCrearPerfilComunidad).mockResolvedValue(
+            { perfil: { id: MI_PERFIL_ID, presenciaSocialActiva: false }, tipo: "ESTUDIANTE", entidadId: 3 } as never,
+        );
+
+        expect(await crearComentarioAction({ publicacionId: 77, contenido: "Hola" }))
+            .toEqual({ success: false, error: AVISO_SIN_PRESENCIA_SOCIAL });
+        expect(prisma.publicacion.findUnique).not.toHaveBeenCalled();
+    });
+
+    it("HZ-69 a la empresa no le aplica: sus reglas son otras (RN-EMP-07)", async () => {
+        vi.mocked(obtenerOCrearPerfilComunidad).mockResolvedValue(
+            { perfil: { id: MI_PERFIL_ID, presenciaSocialActiva: false }, tipo: "EMPRESA", entidadId: 2 } as never,
+        );
+        vi.mocked(prisma.publicacion.findUnique).mockResolvedValue(publicacionDe(perfilEstudiante("ACTIVA"), null) as never);
+        vi.mocked(prisma.$transaction).mockResolvedValue(comentario(5, perfilEmpresa("APROBADA")) as never);
+
+        expect(await crearComentarioAction({ publicacionId: 77, contenido: "Hola" })).toMatchObject({ success: true });
+    });
+
+    it.each([
+        { caso: "de una empresa lleva a su muro", empresa: { estatus_verificacion: "APROBADA", usuario: { estadoCuenta: "ACTIVA" } }, enlace: "/empresa/comunidad" },
+        { caso: "de un estudiante lleva al suyo", empresa: null, enlace: "/comunidad" },
+    ])("HZ-131 el aviso de un comentario en la publicación $caso", async ({ empresa, enlace }) => {
+        const autor = empresa ? perfilEmpresa("APROBADA") : perfilEstudiante("ACTIVA");
+        vi.mocked(prisma.publicacion.findUnique).mockResolvedValue(publicacionDe(autor, empresa) as never);
+        const tx = { comentarioPublicacion: { create: vi.fn(async () => comentario(5, perfilEstudiante("ACTIVA"))) }, publicacion: { update: vi.fn() } };
+        vi.mocked(prisma.$transaction).mockImplementation((async (fn: (t: typeof tx) => unknown) => fn(tx)) as never);
+
+        expect(await crearComentarioAction({ publicacionId: 77, contenido: "Hola" })).toMatchObject({ success: true });
+        expect(crearNotificacion).toHaveBeenCalledWith(tx, expect.objectContaining({ tipo: "COMENTARIO_PUBLICACION", enlace }));
     });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { EstatusEmpresa } from "@prisma/client";
-import { calcularProgresoEmpresa, faltantesParaAprobar, type EmpresaParaProgreso } from "./perfilEmpresa";
+import { calcularProgresoEmpresa, faltantesDelExpediente, faltantesParaAprobar, type EmpresaParaProgreso } from "./perfilEmpresa";
 
 const empresaCompleta: EmpresaParaProgreso = {
     razon_social: "Empresa de Prueba S.A. de C.V.",
@@ -75,5 +75,18 @@ describe("requisitos para aprobar (RN-EMP-03, DEC-028)", () => {
 
     it("RN-EMP-03 sin el contacto autorizado tampoco se aprueba, aunque la empresa estuviera aprobada antes", () => {
         expect(faltantesParaAprobar({ ...empresaCompleta, contactoAutorizado: false }, true)).toEqual(["Autorización del contacto"]);
+    });
+});
+
+describe("el «!» del admin (DEC-091)", () => {
+    it("DEC-091 a una completa no le falta nada; la constancia no cuenta (tiene su propia revisión)", () => {
+        expect(faltantesDelExpediente(empresaCompleta)).toEqual([]);
+    });
+
+    it("DEC-091 en una aprobada no da por hecho el contacto autorizado: dice lo que le falta, como al enviar", () => {
+        const aprobadaIncompleta = { ...empresaCompleta, estatus_verificacion: "APROBADA" as const, contactoAutorizado: false, logo_url: null };
+        expect(faltantesDelExpediente(aprobadaIncompleta)).toEqual(["Autorización del contacto", "Logo de la empresa"]);
+        // La barra de la empresa sí la da por hecha, porque ya fue aprobada
+        expect(calcularProgresoEmpresa(aprobadaIncompleta).faltantesAlerta).toEqual(["Logo de la empresa"]);
     });
 });

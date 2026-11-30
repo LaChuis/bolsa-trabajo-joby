@@ -8,6 +8,7 @@ import { encodeId } from "@/lib/hash"
 import { ErrorProcesoSeleccion } from "@/lib/postulaciones/transaccion"
 import { cambiarCorreoPorAdmin } from "@/lib/empresas/cambioCorreo"
 import { cambiarNombreComercial } from "@/lib/empresas/nombreComercial"
+import { corregirDatosEmpresa } from "@/lib/empresas/correccionDatos"
 
 // RN-EMP-16 (DEC-018, DEC-045): desde la ficha de la empresa, la escuela cambia el correo de una empresa que perdió
 // el acceso y su nombre comercial. Las reglas viven en `src/lib/empresas/`; aquí van la sesión y la revalidación.
@@ -62,5 +63,22 @@ export async function cambiarNombreComercialAction(empresaId: number, datos: unk
         if (error instanceof ErrorProcesoSeleccion) return { error: error.message }
         logger.error("No se pudo cambiar el nombre comercial", { empresaId, error: error instanceof Error ? error.message : String(error) })
         return { error: "No se pudo cambiar el nombre comercial. Intenta de nuevo." }
+    }
+}
+
+/** DEC-092: el admin corrige la ubicación y el contacto de la empresa, con motivo, bitácora y aviso a la empresa. */
+export async function corregirDatosEmpresaAction(empresaId: number, datos: unknown): Promise<Resultado> {
+    try {
+        const session = await getSession()
+        if (!session) return { error: "No autorizado." }
+        if (!empresaIdSchema.safeParse(empresaId).success) return { error: "Empresa no válida." }
+
+        const { avisada } = await corregirDatosEmpresa(session.userId, empresaId, datos)
+        revalidarEmpresa(empresaId)
+        return { success: true, message: avisada ? "Datos corregidos. La empresa recibió un aviso." : "Datos corregidos. Su cuenta no está activa: no se le avisó." }
+    } catch (error: unknown) {
+        if (error instanceof ErrorProcesoSeleccion) return { error: error.message }
+        logger.error("No se pudieron corregir los datos de la empresa", { empresaId, error: error instanceof Error ? error.message : String(error) })
+        return { error: "No se pudieron corregir los datos. Intenta de nuevo." }
     }
 }

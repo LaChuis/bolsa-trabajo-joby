@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { getUsuarioAutenticado } from "@/lib/auth/requireUser";
-import { RolUsuario, type Empresa } from "@prisma/client";
+import { RolUsuario, type Empresa, type Prisma } from "@prisma/client";
 import { guardarArchivo, eliminarArchivo } from "@/lib/uploadService";
 import { validarImagenSegura, validarPdfSeguro } from "@/lib/fileSecurity";
 import { toTitleCase } from "@/lib/toTitleCase";
@@ -13,6 +13,9 @@ import { avisarSolicitudAAdmins } from "@/lib/notificaciones/solicitudEmpresa";
 import { z } from "zod";
 import { ACTOR_EMPRESA, OBJETIVO_EMPRESA, registrarEnBitacora } from "@/lib/cuentas/bitacora";
 import { ACCION_SOLICITUD_ENVIADA } from "@/lib/empresas/accionesBitacora";
+import {
+    diferencias, huellaImagen, registraCambiosDePerfil, registrarEdicionPerfilPublico, type CambioPerfil,
+} from "@/lib/empresas/cambiosPerfilPublico";
 
 const ERROR_EMPRESA_NO_EDITABLE = "No puedes editar el perfil en el estado actual de la empresa.";
 const ERROR_CONFLICTO_EMPRESA = "El perfil o el estado de tu empresa cambió. Recarga la página e intenta de nuevo.";
@@ -47,6 +50,23 @@ function revalidarPerfilEmpresa(empresaId: number) {
     revalidatePath("/empresa/perfil-empresa/editar", "layout");
     revalidatePath(`/perfil-publico-empresa/${encodeId(empresaId)}`);
     revalidatePath("/admin", "layout");
+}
+
+/**
+ * DEC-092: guarda un cambio del perfil público. Si la empresa ya fue aprobada alguna vez y algo cambió, también lo deja
+ * en su historial, en la misma operación. Devuelve `false` si la empresa cambió mientras tanto.
+ */
+async function guardarPerfilPublico(
+    empresa: Empresa, where: Prisma.EmpresaWhereInput, data: Prisma.EmpresaUpdateManyMutationInput, cambio: CambioPerfil | null,
+): Promise<boolean> {
+    if (!cambio || !registraCambiosDePerfil(empresa)) {
+        return (await prisma.empresa.updateMany({ where, data })).count === 1;
+    }
+    return prisma.$transaction(async (tx) => {
+        if ((await tx.empresa.updateMany({ where, data })).count !== 1) return false;
+        await registrarEdicionPerfilPublico(tx, empresa, cambio);
+        return true;
+    });
 }
 
 const datosLegalesEmpresaSchema = z.object({
@@ -211,19 +231,18 @@ export async function guardarPaso2Empresa(data: unknown) {
         const parsed = datosContactoEmpresaSchema.safeParse(data);
         if (!parsed.success) return { error: parsed.error.issues[0]?.message || "Revisa los datos del contacto." };
 
-        const actualizacion = await prisma.empresa.updateMany({
-            where: condicionEmpresaActual(empresa, usuario.id),
-            data: {
-                nombre: toTitleCase(parsed.data.nombre),
-                apellidoPaterno: toTitleCase(parsed.data.apellidoPaterno),
-                apellidoMaterno: parsed.data.apellidoMaterno ? toTitleCase(parsed.data.apellidoMaterno) : null,
-                cargo_contacto: toTitleCase(parsed.data.cargo_contacto),
-                telefono_contacto: parsed.data.telefono_contacto || null,
-                contactoAutorizado: parsed.data.contactoAutorizado,
-                contactoAutorizadoAt: new Date(),
-            }
-        });
-        if (actualizacion.count !== 1) return { error: ERROR_CONFLICTO_EMPRESA };
+        const telefono = parsed.data.telefono_contacto || null;
+        // DEC-092: el teléfono es del perfil público; si ya fue aprobada (y está en correcciones), su cambio se registra
+        const guardado = await guardarPerfilPublico(empresa, condicionEmpresaActual(empresa, usuario.id), {
+            nombre: toTitleCase(parsed.data.nombre),
+            apellidoPaterno: toTitleCase(parsed.data.apellidoPaterno),
+            apellidoMaterno: parsed.data.apellidoMaterno ? toTitleCase(parsed.data.apellidoMaterno) : null,
+            cargo_contacto: toTitleCase(parsed.data.cargo_contacto),
+            telefono_contacto: telefono,
+            contactoAutorizado: parsed.data.contactoAutorizado,
+            contactoAutorizadoAt: new Date(),
+        }, diferencias({ telefono: empresa.telefono_contacto }, { telefono }));
+        if (!guardado) return { error: ERROR_CONFLICTO_EMPRESA };
         revalidarPerfilEmpresa(empresa.id);
         return { success: true };
     } catch (error) {
@@ -248,11 +267,10 @@ export async function guardarTelefonoEmpresa(data: unknown) {
         const parsed = telefonoEmpresaSchema.safeParse(data);
         if (!parsed.success) return { error: parsed.error.issues[0]?.message || "Revisa el teléfono." };
 
-        const actualizacion = await prisma.empresa.updateMany({
-            where: condicionEmpresaActual(empresa, usuario.id),
-            data: { telefono_contacto: parsed.data.telefono_contacto || null },
-        });
-        if (actualizacion.count !== 1) return { error: ERROR_CONFLICTO_EMPRESA };
+        const telefono = parsed.data.telefono_contacto || null;
+        const guardado = await guardarPerfilPublico(empresa, condicionEmpresaActual(empresa, usuario.id), { telefono_contacto: telefono },
+            diferencias({ telefono: empresa.telefono_contacto }, { telefono }));
+        if (!guardado) return { error: ERROR_CONFLICTO_EMPRESA };
         revalidarPerfilEmpresa(empresa.id);
         return { success: true };
     } catch (error) {
@@ -279,18 +297,23 @@ export async function guardarPaso3Empresa(data: unknown) {
             return { error: ERROR_DESCRIPCION_OBLIGATORIA };
         }
 
-        const actualizacion = await prisma.empresa.updateMany({
-            where: condicionEmpresaActual(empresa, usuario.id),
-            data: {
-                descripcion: parsed.data.descripcion || null,
-                sitio_web: parsed.data.sitio_web || null,
-                enlaces: {
-                    linkedin: parsed.data.linkedin || "",
-                    facebook: parsed.data.facebook || "",
-                }
-            }
-        });
-        if (actualizacion.count !== 1) return { error: ERROR_CONFLICTO_EMPRESA };
+        const nuevos = {
+            descripcion: parsed.data.descripcion || null,
+            sitioWeb: parsed.data.sitio_web || null,
+            linkedin: parsed.data.linkedin || null,
+            facebook: parsed.data.facebook || null,
+        };
+        const enlacesAntes = (empresa.enlaces ?? {}) as Record<string, string | undefined>;
+        const cambio = diferencias({
+            descripcion: empresa.descripcion, sitioWeb: empresa.sitio_web,
+            linkedin: enlacesAntes.linkedin || null, facebook: enlacesAntes.facebook || null,
+        }, nuevos);
+        const guardado = await guardarPerfilPublico(empresa, condicionEmpresaActual(empresa, usuario.id), {
+            descripcion: nuevos.descripcion,
+            sitio_web: nuevos.sitioWeb,
+            enlaces: { linkedin: nuevos.linkedin ?? "", facebook: nuevos.facebook ?? "" },
+        }, cambio);
+        if (!guardado) return { error: ERROR_CONFLICTO_EMPRESA };
         revalidarPerfilEmpresa(empresa.id);
         return { success: true };
     } catch (error) {
@@ -328,11 +351,9 @@ export async function actualizarLogoEmpresa(formData: FormData) {
             validacion.buffer
         );
 
-        const actualizacion = await prisma.empresa.updateMany({
-            where: condicionEmpresaActual(empresa, usuario.id),
-            data: { logo_url: urlLogo }
-        });
-        if (actualizacion.count !== 1) return { error: ERROR_CONFLICTO_EMPRESA };
+        const guardado = await guardarPerfilPublico(empresa, condicionEmpresaActual(empresa, usuario.id), { logo_url: urlLogo },
+            diferencias({ logo: huellaImagen(empresa.logo_url) }, { logo: huellaImagen(urlLogo) }));
+        if (!guardado) return { error: ERROR_CONFLICTO_EMPRESA };
         if (empresa.logo_url && empresa.logo_url !== urlLogo) {
             await eliminarArchivo(empresa.logo_url);
         }
@@ -356,11 +377,9 @@ export async function eliminarLogoEmpresa() {
         if (!empresaEditaPerfilPublico(empresa.estatus_verificacion)) return { error: ERROR_EMPRESA_NO_EDITABLE };
         if (exigePerfilPublicoCompleto(empresa.estatus_verificacion)) return { error: ERROR_LOGO_OBLIGATORIO };
 
-        const actualizacion = await prisma.empresa.updateMany({
-            where: condicionEmpresaActual(empresa, usuario.id),
-            data: { logo_url: null }
-        });
-        if (actualizacion.count !== 1) return { error: ERROR_CONFLICTO_EMPRESA };
+        const guardado = await guardarPerfilPublico(empresa, condicionEmpresaActual(empresa, usuario.id), { logo_url: null },
+            diferencias({ logo: huellaImagen(empresa.logo_url) }, { logo: null }));
+        if (!guardado) return { error: ERROR_CONFLICTO_EMPRESA };
         if (empresa.logo_url) await eliminarArchivo(empresa.logo_url);
 
         revalidarPerfilEmpresa(empresa.id);
@@ -398,11 +417,9 @@ export async function actualizarBannerEmpresa(formData: FormData) {
             validacion.buffer
         );
 
-        const actualizacion = await prisma.empresa.updateMany({
-            where: condicionEmpresaActual(empresa, usuario.id),
-            data: { banner_url: urlBanner }
-        });
-        if (actualizacion.count !== 1) return { error: ERROR_CONFLICTO_EMPRESA };
+        const guardado = await guardarPerfilPublico(empresa, condicionEmpresaActual(empresa, usuario.id), { banner_url: urlBanner },
+            diferencias({ banner: huellaImagen(empresa.banner_url) }, { banner: huellaImagen(urlBanner) }));
+        if (!guardado) return { error: ERROR_CONFLICTO_EMPRESA };
         if (empresa.banner_url && empresa.banner_url !== urlBanner) {
             await eliminarArchivo(empresa.banner_url);
         }
@@ -425,11 +442,9 @@ export async function eliminarBannerEmpresa() {
         const empresa = usuario.empresa;
         if (!empresaEditaPerfilPublico(empresa.estatus_verificacion)) return { error: ERROR_EMPRESA_NO_EDITABLE };
 
-        const actualizacion = await prisma.empresa.updateMany({
-            where: condicionEmpresaActual(empresa, usuario.id),
-            data: { banner_url: null }
-        });
-        if (actualizacion.count !== 1) return { error: ERROR_CONFLICTO_EMPRESA };
+        const guardado = await guardarPerfilPublico(empresa, condicionEmpresaActual(empresa, usuario.id), { banner_url: null },
+            diferencias({ banner: huellaImagen(empresa.banner_url) }, { banner: null }));
+        if (!guardado) return { error: ERROR_CONFLICTO_EMPRESA };
         if (empresa.banner_url) await eliminarArchivo(empresa.banner_url);
 
         revalidarPerfilEmpresa(empresa.id);
@@ -472,18 +487,13 @@ export async function agregarFotoEmpresa(formData: FormData) {
             validacion.buffer
         );
 
-        const actualizacion = await prisma.empresa.updateMany({
-            where: {
-                ...condicionEmpresaActual(empresa, usuario.id),
-                ...condicionFotosObservadas(empresa.fotos_empresa),
-            },
-            data: {
-                fotos_empresa: {
-                    push: urlFoto
-                }
-            }
-        });
-        if (actualizacion.count !== 1) return { error: ERROR_CONFLICTO_EMPRESA };
+        const total = empresa.fotos_empresa.length;
+        const guardado = await guardarPerfilPublico(empresa, {
+            ...condicionEmpresaActual(empresa, usuario.id),
+            ...condicionFotosObservadas(empresa.fotos_empresa),
+        }, { fotos_empresa: { push: urlFoto } },
+        { antes: { fotos: total }, despues: { fotos: total + 1, fotoAgregada: huellaImagen(urlFoto) } });
+        if (!guardado) return { error: ERROR_CONFLICTO_EMPRESA };
 
         revalidarPerfilEmpresa(empresa.id);
         return { success: true, url: urlFoto };
@@ -511,14 +521,12 @@ export async function eliminarFotoEmpresa(urlFoto: string) {
         // Filtramos la foto eliminada del array
         const fotosActualizadas = empresa.fotos_empresa.filter(url => url !== urlFoto);
 
-        const actualizacion = await prisma.empresa.updateMany({
-            where: {
-                ...condicionEmpresaActual(empresa, usuario.id),
-                ...condicionFotosObservadas(empresa.fotos_empresa),
-            },
-            data: { fotos_empresa: fotosActualizadas }
-        });
-        if (actualizacion.count !== 1) return { error: ERROR_CONFLICTO_EMPRESA };
+        const guardado = await guardarPerfilPublico(empresa, {
+            ...condicionEmpresaActual(empresa, usuario.id),
+            ...condicionFotosObservadas(empresa.fotos_empresa),
+        }, { fotos_empresa: fotosActualizadas },
+        { antes: { fotos: empresa.fotos_empresa.length }, despues: { fotos: fotosActualizadas.length, fotoQuitada: huellaImagen(urlFoto) } });
+        if (!guardado) return { error: ERROR_CONFLICTO_EMPRESA };
         await eliminarArchivo(urlFoto);
 
         revalidarPerfilEmpresa(empresa.id);

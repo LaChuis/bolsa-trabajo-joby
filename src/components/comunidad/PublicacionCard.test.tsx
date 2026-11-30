@@ -1,16 +1,22 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
-import { describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 vi.mock("@/actions/comunidad/publicaciones", () => ({
     establecerReaccionAction: vi.fn(), retirarPublicacionAction: vi.fn(), compartirPublicacionAction: vi.fn(),
 }));
-vi.mock("./ModalReportar", () => ({ default: () => null }));
+vi.mock("./ModalReportar", () => ({ default: () => <button type="button">Reportar</button> }));
 vi.mock("./SeccionComentarios", () => ({ default: () => null }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 import PublicacionCard from "./PublicacionCard";
+import { retirarPublicacionAction } from "@/actions/comunidad/publicaciones";
+
+afterEach(() => {
+    cleanup();
+    vi.clearAllMocks();
+});
 
 const base = {
     id: 1, contenido: "Hola comunidad", audiencia: "PUBLICA", createdAt: new Date("2026-11-19T15:00:00.000Z"),
@@ -48,5 +54,39 @@ describe("PublicacionCard", () => {
         rerender(<PublicacionCard publicacion={{ ...base, empresa: empresa("PENDIENTE") }} />);
         expect(screen.queryByText("Validada")).not.toBeInTheDocument();
         expect(screen.queryByText("Empresa Validada")).not.toBeInTheDocument();
+    });
+});
+
+describe("PublicacionCard: retirar la propia (HZ-69)", () => {
+    it("HZ-69 el botón pide confirmar en un diálogo de Joby y al confirmar retira la publicación", async () => {
+        vi.mocked(retirarPublicacionAction).mockResolvedValue({ success: true, mensaje: "Publicación retirada correctamente." });
+        const onRetirada = vi.fn();
+        render(<PublicacionCard publicacion={{ ...base, esMio: true, autorEstudiante: { ...autor, enlacePerfil: null } }} onRetirada={onRetirada} />);
+
+        fireEvent.click(screen.getByRole("button", { name: "Retirar publicación" }));
+        expect(screen.getByRole("alertdialog", { name: "¿Retirar esta publicación?" })).toBeInTheDocument();
+        expect(retirarPublicacionAction).not.toHaveBeenCalled();
+
+        fireEvent.click(screen.getByRole("button", { name: "Retirar" }));
+        await waitFor(() => expect(onRetirada).toHaveBeenCalledWith(1));
+        expect(retirarPublicacionAction).toHaveBeenCalledWith({ publicacionId: 1 });
+    });
+
+    it("HZ-69 sin el diálogo confirmado no se retira, y en una publicación ajena no hay botón", () => {
+        const { rerender } = render(<PublicacionCard publicacion={{ ...base, esMio: true, autorEstudiante: { ...autor, enlacePerfil: null } }} />);
+        fireEvent.click(screen.getByRole("button", { name: "Retirar publicación" }));
+        fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+        expect(retirarPublicacionAction).not.toHaveBeenCalled();
+
+        rerender(<PublicacionCard publicacion={{ ...base, esMio: false, autorEstudiante: { ...autor, enlacePerfil: null } }} />);
+        expect(screen.queryByRole("button", { name: "Retirar publicación" })).not.toBeInTheDocument();
+    });
+
+    it("HZ-69 la publicación propia se retira, no se reporta; la ajena se reporta", () => {
+        const { rerender } = render(<PublicacionCard publicacion={{ ...base, esMio: true, autorEstudiante: { ...autor, enlacePerfil: null } }} />);
+        expect(screen.queryByRole("button", { name: "Reportar" })).not.toBeInTheDocument();
+
+        rerender(<PublicacionCard publicacion={{ ...base, esMio: false, autorEstudiante: { ...autor, enlacePerfil: null } }} />);
+        expect(screen.getByRole("button", { name: "Reportar" })).toBeInTheDocument();
     });
 });

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ShieldCheck, ArrowLeft, Lock, CheckCircle2, AlertCircle, Building2, GraduationCap } from "lucide-react";
+import { estaEncendido } from "@/lib/interruptores";
 
 export const metadata = {
     title: "Aviso de Privacidad Integral · Joby UT Chetumal",
@@ -7,6 +8,11 @@ export const metadata = {
 };
 
 export default function AvisoPrivacidadPage() {
+    // RN-GEN-01, DEC-090: el texto solo describe las funciones encendidas; con el chat, la comunidad o las acreditaciones
+    // apagados no se mencionan. En Vercel, un cambio de interruptor se ve en el siguiente despliegue.
+    const chat = estaEncendido("chat");
+    const comunidad = estaEncendido("comunidad");
+    const acreditaciones = estaEncendido("acreditaciones");
     return (
         <div className="min-h-screen bg-slate-50 text-slate-800 antialiased selection:bg-emerald-500 selection:text-white">
             {/* Header Superior */}
@@ -102,7 +108,7 @@ export default function AvisoPrivacidadPage() {
                                     <li><strong>Contacto:</strong> Correo electrónico institucional obligatorio (@utchetumal.edu.mx) y enlaces a redes profesionales (LinkedIn, GitHub).</li>
                                     <li><strong>Académicos y laborales:</strong> Carrera cursada, cuatrimestre, estatus académico, historial de estadías, proyectos, habilidades, idiomas y Currículum Vitae.</li>
                                     <li><strong>Ubicación:</strong> Municipio y estado de residencia, disponibilidad para reubicación laboral.</li>
-                                    <li><strong>Interacción:</strong> Mensajes directos con reclutadores y permisos sobre documentos compartidos.</li>
+                                    {chat && <li><strong>Interacción:</strong> Mensajes directos con reclutadores y permisos sobre documentos compartidos.</li>}
                                 </ul>
                             </div>
 
@@ -115,8 +121,9 @@ export default function AvisoPrivacidadPage() {
                                     <li><strong>Identificación empresarial:</strong> Nombre comercial, razón social, RFC (Registro Federal de Contribuyentes), logotipo y Constancia de Situación Fiscal en PDF para cotejar razón social y RFC.</li>
                                     <li><strong>Ubicación:</strong> Municipio y estado de operación. El domicilio fiscal no se publica automáticamente.</li>
                                     <li><strong>Contacto de RH:</strong> Nombre completo, cargo, correo de la cuenta verificado y, si se proporciona, teléfono. También se registra la declaración de autorización para gestionar vacantes.</li>
-                                    <li><strong>Revisión fiscal:</strong> La constancia queda disponible únicamente para el equipo autorizado de revisión y se elimina al registrar el resultado. Se conserva el resultado, la fecha de revisión y el identificador del administrador.</li>
-                                    <li><strong>Ofertas laborales:</strong> Requisitos de vacantes, condiciones laborales, sueldos orientativos y mensajes con postulantes.</li>
+                                    {/* DEC-092: texto provisional, pendiente del visto bueno de Vinculación (DEC-076) */}
+                                    <li><strong>Revisión fiscal:</strong> La constancia queda disponible únicamente para el equipo autorizado de revisión. Si coincide con los datos de la empresa, se conserva la última constancia validada mientras exista la cuenta, como respaldo de la verificación, y se reemplaza cuando se valida una nueva; si no coincide, se elimina al registrar el resultado. Se conservan el resultado, la fecha de revisión, el identificador del administrador y quién la descarga.</li>
+                                    <li><strong>Ofertas laborales:</strong> Requisitos de vacantes, condiciones laborales, sueldos orientativos y {chat ? "mensajes con postulantes" : "los mensajes de sus respuestas a los postulantes"}.</li>
                                 </ul>
                             </div>
                         </div>
@@ -146,9 +153,9 @@ export default function AvisoPrivacidadPage() {
                                     <li>Verificar la autenticidad académica del alumno mediante matrícula y correo institucional activo.</li>
                                     <li>Validar a las empresas postulantes (cotejo de RFC y razón social) para prevenir ofertas fraudulentas o riesgos a los alumnos.</li>
                                     <li>Gestionar postulaciones a empleos, servicio social y estadías profesionales.</li>
-                                    <li>Habilitar el canal de mensajería bidireccional seguro entre reclutadores y candidatos.</li>
-                                    <li>Acreditar competencias profesionales y horas de estadía avaladas por la empresa y la universidad.</li>
-                                    <li>Garantizar la seguridad informática y moderación comunitaria de la plataforma.</li>
+                                    {chat && <li>Habilitar el canal de mensajería bidireccional seguro entre reclutadores y candidatos.</li>}
+                                    {acreditaciones && <li>Acreditar competencias profesionales y horas de estadía avaladas por la empresa y la universidad.</li>}
+                                    <li>Garantizar la seguridad informática{comunidad ? " y moderación comunitaria" : ""} de la plataforma.</li>
                                 </ul>
                             </div>
 
@@ -204,7 +211,7 @@ export default function AvisoPrivacidadPage() {
                             </div>
                             <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs">
                                 <span className="font-bold text-slate-800 block mb-1">🚫 Control Anti-IDOR</span>
-                                Validación estricta a nivel de servidor: ningún usuario ajeno puede consultar chats o documentos ajenos.
+                                Validación estricta a nivel de servidor: ningún usuario ajeno puede consultar {chat ? "chats o documentos ajenos" : "postulaciones o documentos ajenos"}.
                             </div>
                         </div>
                     </section>

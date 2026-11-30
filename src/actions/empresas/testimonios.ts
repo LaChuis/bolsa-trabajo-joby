@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { getUsuarioAutenticado } from "@/lib/auth/requireUser";
 import { revalidatePath } from "next/cache";
 import { estaEncendido, MENSAJE_FUNCION_APAGADA } from "@/lib/interruptores";
+import { encodeId } from "@/lib/hash";
 import {
     AVISO_CUENTA_NO_DISPONIBLE,
     EMPRESA_VISIBLE,
@@ -83,8 +84,9 @@ export async function crearTestimonioEstadiaAction(input: {
     tagsSeleccionados: string[];
     esAnonimo?: boolean;
 }) {
-    // DEC-085: con el interruptor apagado no se aceptan testimonios nuevos
-    if (!estaEncendido("testimonios")) {
+    // DEC-085: con el interruptor apagado no se aceptan testimonios nuevos. DEC-090: se evalúa una estadía acreditada,
+    // así que también piden las acreditaciones
+    if (!estaEncendido("testimonios") || !estaEncendido("acreditaciones")) {
         return { success: false, error: MENSAJE_FUNCION_APAGADA };
     }
 
@@ -205,7 +207,7 @@ export async function crearTestimonioEstadiaAction(input: {
         testimonioId = creado.id;
     }
 
-    revalidatePath(`/perfil-publico-empresa/${experiencia.empresaId}`);
+    revalidatePath(`/perfil-publico-empresa/${encodeId(experiencia.empresaId)}`);
     revalidatePath("/perfil");
 
     return {

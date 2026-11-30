@@ -1,22 +1,24 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ usuario: vi.fn(), perfil: vi.fn(), testimonio: vi.fn(), reporte: vi.fn() }));
+const mocks = vi.hoisted(() => ({ usuario: vi.fn(), perfil: vi.fn(), testimonio: vi.fn(), reportes: vi.fn(), limite: vi.fn() }));
 vi.mock("@/lib/auth/requireUser", () => ({ getUsuarioAutenticado: mocks.usuario }));
 vi.mock("./helpers", () => ({ obtenerOCrearPerfilComunidad: mocks.perfil }));
-vi.mock("@/lib/prisma", () => ({ prisma: { testimonioEmpresa: { findUnique: mocks.testimonio }, reporte: { findUnique: mocks.reporte } } }));
+vi.mock("@/lib/prisma", () => ({ prisma: { testimonioEmpresa: { findUnique: mocks.testimonio }, reporte: { findMany: mocks.reportes } } }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("@/lib/comunidad/limiteFrecuencia", () => ({ revisarLimiteFrecuencia: mocks.limite }));
 
 import { crearReporteAction } from "./moderacion";
 
 const reporteDeTestimonio = {
-    tipoDestino: "TESTIMONIO_EMPRESA" as const, targetId: 9, tipo: "OTRO" as const, motivo: "No es cierto", claveDeduplicacion: "rep_testimonio_9_prueba",
+    tipoDestino: "TESTIMONIO_EMPRESA" as const, targetId: 9, tipo: "OTRO" as const, motivo: "No es cierto",
 };
 
 beforeEach(() => {
     vi.resetAllMocks();
     mocks.usuario.mockResolvedValue({ id: 7 });
     mocks.perfil.mockResolvedValue({ perfil: { id: 3 } });
-    mocks.reporte.mockResolvedValue(null);
+    mocks.reportes.mockResolvedValue([]);
+    mocks.limite.mockResolvedValue({ permitido: true });
 });
 afterEach(() => vi.unstubAllEnvs());
 

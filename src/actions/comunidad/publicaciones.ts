@@ -7,18 +7,27 @@ import { z } from "zod";
 import type { Prisma } from "@prisma/client";
 import {
     PUBLICACION_DE_AUTOR_VISIBLE, SELECT_AUTOR_PUBLICACION, autorPublicacionVisible, obtenerOCrearPerfilComunidad,
+    rutaMuroComunidad,
 } from "./helpers";
 import {
     AVISO_CUENTA_NO_DISPONIBLE, SELECT_VISIBILIDAD_EMPRESA, SELECT_VISIBILIDAD_ESTUDIANTE, USUARIO_NO_DISPONIBLE,
     empresaVisible, estudianteVisible,
 } from "@/lib/cuentas/visibilidad";
-import { checkRateLimit } from "@/lib/rateLimit";
+import { revisarLimiteFrecuencia } from "@/lib/comunidad/limiteFrecuencia";
 import { AVISO_SUSPENDIDA_EN_COMUNIDAD, permisosEmpresa } from "@/lib/empresas/permisosEmpresa";
 import { crearNotificacion } from "@/lib/notificaciones/crearNotificacion";
 import { logger } from "@/lib/logger";
 import { enlacePerfilPublico } from "@/lib/perfilPublico/enlace";
 import { ACCION_PUBLICACION_RETIRADA, ACTOR_ADMIN, OBJETIVO_PUBLICACION, registrarEnBitacora } from "@/lib/cuentas/bitacora";
 import { estaEncendido, MENSAJE_FUNCION_APAGADA } from "@/lib/interruptores";
+import { encodeId } from "@/lib/hash";
+
+/** Los dos muros y, si es de una empresa, su perfil público, que lista sus últimas publicaciones. */
+function revalidarMuros(empresaId: number | null) {
+    revalidatePath("/comunidad");
+    revalidatePath("/empresa/comunidad");
+    if (empresaId) revalidatePath(`/perfil-publico-empresa/${encodeId(empresaId)}`);
+}
 
 const crearPublicacionSchema = z.object({
     contenido: z.string().min(5, "El contenido debe tener al menos 5 caracteres").max(2000, "Máximo 2,000 caracteres"),
@@ -81,8 +90,7 @@ export async function crearPublicacionEmpresaAction(input: {
             }
         });
 
-        revalidatePath("/comunidad");
-        revalidatePath(`/perfil-publico-empresa/${usuario.empresa.id}`);
+        revalidarMuros(usuario.empresa.id);
 
         return {
             success: true,
@@ -110,16 +118,20 @@ export async function retirarPublicacionAction(input: {
 
         const publicacion = await prisma.publicacion.findUnique({
             where: { id: input.publicacionId },
-            include: { autorPerfil: true }
+            select: {
+                id: true, activa: true, empresaId: true, experienciaId: true, autorPerfil: { select: { estudianteId: true } },
+            },
         });
 
         if (!publicacion) {
             return { error: "La publicación no existe." };
         }
 
-        // Verificar titularidad (empresa dueña) o rol ADMIN
+        // La retira quien la publicó (la empresa dueña o el estudiante autor, como en su botón del muro) o un admin
         const esAdmin = usuario.rol === "ADMIN";
-        const esDueno = usuario.empresa && publicacion.empresaId === usuario.empresa.id;
+        const esDueno = publicacion.empresaId
+            ? publicacion.empresaId === usuario.empresa?.id
+            : !!usuario.estudiante && publicacion.autorPerfil?.estudianteId === usuario.estudiante.id;
 
         if (!esAdmin && !esDueno) {
             return { error: "No tienes permisos para retirar esta publicación." };
@@ -131,6 +143,13 @@ export async function retirarPublicacionAction(input: {
                 where: { id: input.publicacionId },
                 data: { activa: false, retiradaAt: new Date(), motivoRetirada },
             });
+            // Si el autor retira su tarjeta de logro, su experiencia deja de marcarse como compartida (como al retirarla del
+            // perfil). Si la retira un admin, sigue marcada: así no se ofrece volver a publicar lo que quitó la moderación.
+            if (publicacion.experienciaId && esDueno) {
+                await tx.experienciaEstudiante.update({
+                    where: { id: publicacion.experienciaId }, data: { compartidaEnMuro: false },
+                });
+            }
             // RN-ADM-07 (DEC-050, KAN-47): lo que un admin retira de la comunidad queda en la bitácora
             if (esAdmin && !esDueno && usuario.admin) {
                 await registrarEnBitacora(tx, {
@@ -141,8 +160,8 @@ export async function retirarPublicacionAction(input: {
             }
         });
 
-        revalidatePath("/comunidad");
-        revalidatePath(`/perfil-publico-empresa/${publicacion.empresaId}`);
+        revalidarMuros(publicacion.empresaId);
+        if (publicacion.experienciaId && esDueno) revalidatePath("/perfil");
 
         return {
             success: true,
@@ -174,7 +193,7 @@ export async function establecerReaccionAction(input: {
             return { error: AVISO_SUSPENDIDA_EN_COMUNIDAD };
         }
 
-        const rate = checkRateLimit(usuario.id, "reaccion");
+        const rate = await revisarLimiteFrecuencia(usuario.id, "reaccion");
         if (!rate.permitido) {
             return { error: `Demasiadas reacciones. Intenta en ${rate.reintentarEnSegundos}s.` };
         }
@@ -236,7 +255,7 @@ export async function establecerReaccionAction(input: {
                         tipo: "REACCION_PUBLICACION",
                         titulo: "Nueva reacción en tu publicación",
                         mensaje: "Alguien reaccionó a tu publicación.",
-                        enlace: "/comunidad",
+                        enlace: rutaMuroComunidad(!!publicacion.empresa),
                         datos: { publicacionId },
                         actorPerfilId: miPerfilId,
                     });
@@ -418,6 +437,8 @@ export async function obtenerMuroComunidadAction(input?: {
         whereClause.AND = [
             miPerfilId ? { OR: [{ autorPerfilId: miPerfilId }, PUBLICACION_DE_AUTOR_VISIBLE] } : PUBLICACION_DE_AUTOR_VISIBLE,
         ];
+        // DEC-090: con las acreditaciones apagadas tampoco salen las tarjetas de logro ya publicadas
+        if (!estaEncendido("acreditaciones")) whereClause.AND.push({ experienciaId: null });
 
         // Audiencia: si no está autenticado, solo publicaciones PUBLICA
         if (!usuario) {
@@ -431,6 +452,8 @@ export async function obtenerMuroComunidadAction(input?: {
             }
             whereClause.autorPerfilId = { in: perfilesSeguidosIds };
         }
+        // «Empresas»: solo lo que publican las empresas (antes mostraba todo)
+        if (filtro === "EMPRESAS") whereClause.empresaId = { not: null };
 
         const publicaciones = await prisma.publicacion.findMany({
             where: whereClause,
@@ -531,7 +554,7 @@ export async function compartirPublicacionAction(input: {
             return { error: "Debes iniciar sesión para compartir." };
         }
 
-        const rate = checkRateLimit(usuario.id, "seguimiento");
+        const rate = await revisarLimiteFrecuencia(usuario.id, "seguimiento");
         if (!rate.permitido) {
             return { error: `Demasiados compartidos. Intenta en ${rate.reintentarEnSegundos}s.` };
         }
@@ -576,7 +599,7 @@ export async function compartirPublicacionAction(input: {
                     tipo: "COMPARTO_PUBLICACION",
                     titulo: "Alguien compartió tu publicación",
                     mensaje: "Tu publicación fue compartida.",
-                    enlace: "/comunidad",
+                    enlace: rutaMuroComunidad(!!publicacion.empresa),
                     datos: { publicacionId: input.publicacionId },
                     actorPerfilId: resolved.perfil.id,
                 });

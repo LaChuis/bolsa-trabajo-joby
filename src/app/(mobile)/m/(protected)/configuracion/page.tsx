@@ -38,6 +38,8 @@ export default async function MobileConfiguracionPage() {
 
     // Con la comunidad apagada (RN-GEN-01) no se crea ni se consulta su perfil, y su sección no aparece
     const comunidadDisponible = estaEncendido("comunidad");
+    // RN-GEN-01: con el chat apagado sus textos no lo mencionan
+    const chatDisponible = estaEncendido("chat");
     const perfilRes = comunidadDisponible ? await obtenerMiPerfilComunidadAction() : null;
     const presenciaSocialActiva = !!(perfilRes && "perfil" in perfilRes && perfilRes.perfil?.presenciaSocialActiva);
 
@@ -91,7 +93,7 @@ export default async function MobileConfiguracionPage() {
                                 Notificaciones push
                             </p>
                             <p className="text-[11px] text-muted-foreground leading-snug mt-0.5">
-                                Recibe avisos cuando te escriban al chat.
+                                {chatDisponible ? "Recibe avisos cuando te escriban al chat." : "Avisos en tu teléfono aunque la app esté cerrada."}
                             </p>
                         </div>
                         <TogglePushPending />
@@ -120,7 +122,7 @@ export default async function MobileConfiguracionPage() {
                                 Términos y Condiciones
                             </p>
                             <p className="text-[11px] text-muted-foreground leading-snug">
-                                Incluye aviso de monitoreo de conversaciones.
+                                {chatDisponible ? "Incluye aviso de monitoreo de conversaciones." : "Reglas de uso de Joby."}
                             </p>
                         </div>
                         <ExternalLink className="w-4 h-4 text-muted-foreground shrink-0" />

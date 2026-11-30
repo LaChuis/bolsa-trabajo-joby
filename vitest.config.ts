@@ -19,6 +19,7 @@ export default defineConfig({
       // prueban encendidas; las de los interruptores los apagan con vi.stubEnv.
       INTERRUPTOR_CHAT: "true",
       INTERRUPTOR_COMUNIDAD: "true",
+      INTERRUPTOR_ACREDITACIONES: "true",
     },
     coverage: {
       provider: "v8",

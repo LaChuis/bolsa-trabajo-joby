@@ -314,6 +314,8 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
     social.
 - **Motivo:** la CSF es la verificación real de la empresa (DEC-005); hoy el sistema no cumple lo que
   el aviso de privacidad promete (retención sin plazo, resultado sobrescrito).
+- **Modificada por DEC-092 (2026-11-29):** la última constancia validada ya no se borra: se conserva mientras exista la
+  cuenta, con su huella en la bitácora.
 - **Implementada (KAN-38):** el historial de revisiones y descargas vive en la bitácora (`BitacoraAdmin`,
   DEC-050) en lugar de una tabla propia; el borrado a los 30 días va en la tarea diaria y también queda en la
   bitácora, como «Sistema». El aviso de privacidad sigue esperando la revisión con Vinculación (DEC-076).
@@ -1611,6 +1613,80 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 - **Pendiente para después:** si «Excel avanzado» debe contar como «Excel», si el nivel de un idioma debe compararse y
   si el catálogo pasa a ser una tabla que edite el admin.
 - **Reglas afectadas:** RN-GEN-06 (nueva), RN-POS-02 (la habilidad mínima se cuenta ya normalizada) y las recomendaciones de vacantes (`08-transversal.md` §2.3).
+
+### DEC-090 · Las acreditaciones e insignias se apagan con un interruptor, y el chat apagado no deja rastro
+- **Fecha:** 2026-11-29 · **Decidió:** PM · **Estado:** Vigente
+- **Pregunta:** — (P-GEN-02, P-GEN-05, HZ-114; revisión del PM)
+- **Decisión:**
+  - **Acreditaciones e insignias:** se apagan con un interruptor nuevo, `INTERRUPTOR_ACREDITACIONES`, que viene apagado
+    como los testimonios y se enciende con `true`. Apagado no queda rastro: sin el menú «Acreditaciones» de la empresa,
+    sin «Insignias y Estadías Verificadas», su contador y la etiqueta «Declarada» en `/perfil`, y sin las experiencias
+    compartidas del perfil público de la empresa. El código se conserva. La trayectoria laboral del perfil sigue igual:
+    usa el mismo modelo (`ExperienciaEstudiante`).
+  - **Lo que falta definir** para encenderlas queda en P-GEN-07.
+  - **Chat apagado, sin rastro:** el aviso de privacidad, los términos y la app ya no mencionan el chat, la mensajería
+    ni la moderación de la comunidad mientras esas funciones están apagadas; tampoco las acreditaciones.
+- **Motivo:** la bandeja de la empresa nunca recibe nada (HZ-114) y anunciar insignias es prometer algo que no pasa,
+  como en DEC-086.
+- **Alternativas descartadas:** quitar el código; dejarla visible sin flujo.
+- **Reglas afectadas:** RN-GEN-01; los testimonios (DEC-085) necesitan las acreditaciones para evaluar una estadía.
+
+### DEC-091 · El admin de empresas: sin «Salud», con el «!» de lo que falta y las sanciones en un solo lugar
+- **Fecha:** 2026-11-29 · **Decidió:** PM · **Estado:** Vigente
+- **Pregunta:** — (revisión del PM del panel de empresas)
+- **Decisión:**
+  - **Se quita la columna «Salud»** de la lista. Para aprobar ya se exigen descripción, logo y una foto, así que en una
+    empresa aprobada con el flujo siempre decía «Óptima».
+  - **«!» de lo que falta:** junto al nombre, en la lista y en la ficha, solo si a la empresa le falta algo de lo que se
+    exige para enviar y aprobar su solicitud (la misma función, `calcularProgresoEmpresa`; sin la constancia, que tiene
+    su revisión). Al pasar el mouse dice qué. En una aprobada no debería salir nunca.
+  - **Tarjeta «Sanciones»** en la ficha, con «Suspender» (temporal) y «Desactivar cuenta» (definitivo), una línea que
+    explica cada uno, y sus contrarios: «Levantar suspensión» (antes «Activar de Nuevo») y «Reactivar cuenta».
+    «Suspender» sale del menú de la lista y de «Dictaminar». La rechazada se reabre en «Dictaminar» con «Reabrir
+    solicitud». Las reglas no cambian. Con la cuenta desactivada, la pantalla no ofrece suspender, levantar la
+    suspensión ni reabrir la solicitud: primero se reactiva la cuenta (el servidor sigue aceptándolo).
+  - **Desactivadas visibles:** la fila dice «Desactivada» y tienen su pestaña. Ya no salen en las pestañas de su estado
+    de verificación ni en sus contadores del panel, que tiene la tarjeta «Cuentas Desactivadas».
+  - **El seed** deja completas a sus empresas aprobadas, como si hubieran pasado por el flujo.
+- **Motivo:** «Salud» no podía detectar nada; «Suspender» estaba en dos lugares y «Desactivar» en otro; una empresa
+  desactivada parecía aprobada y activa, y «Empresas Activas» la contaba.
+- **Alternativas descartadas:** una «salud» operativa (candidatos sin respuesta, vacantes vencidas), que requiere
+  definir criterios; dejar «Suspender» también en la lista.
+- **Reglas afectadas:** RN-ADM-03, RN-ADM-04 y RN-ADM-05 (dónde están los botones); RN-EMP-10 (el nombre del botón).
+
+### DEC-092 · Se conserva la constancia validada; el admin corrige ubicación y contacto; los cambios del perfil público quedan registrados
+- **Fecha:** 2026-11-29 · **Decidió:** PM · **Estado:** Vigente (modifica DEC-021)
+- **Pregunta:** — (revisión del PM: «este documento no debería poder borrarse»)
+- **Decisión:**
+  - **Constancia fiscal:** se conserva la última validada mientras exista la cuenta, también si está desactivada. Se
+    reemplaza solo cuando se valida otra: la que espera revisión va aparte, y la que no coincide se borra como antes.
+    La huella del PDF (SHA-256) queda en la bitácora con cada revisión. En la ficha se ve hace cuánto la subió la
+    empresa (Joby no lee la fecha impresa en el PDF) y, a los 3 meses, un aviso. No se borra cada cierto tiempo ni
+    cambia el estado sola: pedir otra sigue siendo manual, con «Solicitar nuevos cambios» y «Pedir también una
+    constancia fiscal nueva». La descarga sigue siendo solo de admins y queda registrada.
+  - **Aviso de privacidad:** cambia con un texto provisional que dice que se conserva la última validada; lo revisa
+    Vinculación (DEC-076).
+  - **Corrección directa del admin:** la ubicación (estado y municipio) y el contacto (nombre, apellidos, cargo y
+    teléfono), con un motivo, sin pausar las vacantes. Solo cuando la empresa no puede corregirlo sola: en revisión,
+    aprobada o suspendida. Si cambia la persona de contacto, el admin confirma que lo habló con la empresa por otro
+    medio, como al cambiar el correo, y la autorización para gestionar vacantes queda registrada con su fecha. Queda
+    en la bitácora y la empresa recibe correo y aviso en su campana. Lo pueden hacer todos los admins. El RFC y la
+    razón social siguen por «Solicitar nuevos cambios», con constancia nueva.
+  - **Registro de cambios del perfil público:** desde la primera aprobación, aunque después esté en correcciones o
+    suspendida, cada cambio de la empresa a su perfil público queda en su historial: en los textos, cómo estaba y cómo
+    quedó; en las imágenes, solo su huella. La lista del panel dice «Editó su perfil hace N días · Ver cambios»
+    durante 7 días, y el editor de la empresa avisa que sus cambios quedan registrados.
+- **Motivo:** sin el archivo, la escuela no tenía prueba de qué documento revisó; para algo chico, como un municipio
+  mal puesto, «Solicitar nuevos cambios» pausaba las vacantes; y lo que una aprobada cambiaba de su perfil no quedaba
+  en ningún lado.
+- **Precisiones (revisión del lote 6):** una empresa no puede borrar su cuenta, así que «mientras exista la cuenta»
+  significa, hoy, sin plazo. La corrección del admin guarda lo que escribe (solo sin espacios de más) y no se aplica si
+  la empresa cambió después de abrir la ficha. Si la empresa cambió su RFC o razón social, la última validada es la del
+  dato anterior.
+- **Alternativas descartadas:** borrar la constancia cada cierto tiempo o pasar a la empresa a «Requiere cambios» sola;
+  que el admin corrija también el RFC y la razón social; guardar las imágenes anteriores.
+- **Reglas afectadas:** RN-EMP-12 (ya no se borra la validada), RN-EMP-11 (registro de cambios), RN-EMP-16 (corrección
+  directa del admin), RN-ADM-07 (lo que queda en la bitácora).
 
 Acuerdos registrados por el equipo antes de este spec, en `LINEA_BASE_UX.md` y `LINEA_BASE_EMPRESA.md`
 ("Confirmado por quien solicita la mejora"), más el diseño de cupos de

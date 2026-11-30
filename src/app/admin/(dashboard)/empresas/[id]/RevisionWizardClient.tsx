@@ -1,17 +1,23 @@
 "use client"
 
 import { useState } from "react"
-import { CheckCircle2, AlertTriangle, XCircle, MessagesSquare, CheckCircle, ShieldAlert, MailWarning, Ban, Download, FileCheck2 } from "lucide-react"
-import { aprobarEmpresa, rechazarEmpresa, solicitarCorreccion, suspenderEmpresa, reactivarEmpresa, revisarConstanciaFiscal, enviarCambioDesdeAprobada } from "@/actions/adminEmpresas"
+import { CheckCircle2, AlertTriangle, XCircle, MessagesSquare, CheckCircle, ShieldAlert, MailWarning, Download, FileCheck2, CircleAlert } from "lucide-react"
+import { aprobarEmpresa, rechazarEmpresa, solicitarCorreccion, reactivarEmpresa, revisarConstanciaFiscal, enviarCambioDesdeAprobada } from "@/actions/adminEmpresas"
 import { toast } from "sonner"
 import { useRouter } from "next/navigation"
-import type { Prisma } from "@prisma/client"
+import type { EstatusEmpresa, Prisma } from "@prisma/client"
 import { formatearInstante } from "@/lib/fechasChetumal"
 import type { AccionesAdminEmpresa } from "@/lib/transicionesEmpresa"
 import { MAX_CARACTERES_ASUNTO_REVISION, MAX_CARACTERES_MOTIVO_REVISION } from "@/lib/empresas/textosRevision"
 
-// Textos provisionales (fila 11 de «Detalles por definir»)
-const ETIQUETA_ESTADO: Record<string, string> = { APROBADA: "Aprobada", REQUIERE_CAMBIOS: "Requiere cambios" };
+// PM, 2026-11-29: suspender y levantar la suspensión están en «Sanciones» (`SancionesEmpresaAdmin`); aquí queda el
+// dictamen de la solicitud. Qué decir cuando no hay nada que dictaminar (textos provisionales).
+const PARA_SACARLA = "Para sacarla de Joby, usa «Sanciones».";
+const SIN_DICTAMEN: Partial<Record<EstatusEmpresa, string>> = {
+    SIN_ENVIAR: `Todavía no envía su solicitud. ${PARA_SACARLA}`,
+    REQUIERE_CAMBIOS: `Está corrigiendo su solicitud: podrás dictaminarla cuando la reenvíe. ${PARA_SACARLA}`,
+    SUSPENDIDA: "Está suspendida: para levantar la suspensión o desactivar su cuenta, usa «Sanciones».",
+};
 
 type EmpresaRevision = Prisma.EmpresaGetPayload<{
     include: {
@@ -29,23 +35,26 @@ interface RevisionWizardClientProps {
         resultado: "PENDIENTE" | "VALIDADA" | "CORRECCION_REQUERIDA" | null;
         subidaAt: string | null;
         revisadaAt: string | null;
+        /** DEC-092: la última validada, que se conserva mientras exista la cuenta; `null` si no hay. */
+        validada?: { subidaAt: string; revisadaAt: string | null; antiguedad: string; vieja: boolean } | null;
     };
     /** RN-ADM-03: lo que el servidor acepta en el estado actual (`accionesAdminEmpresa`). */
     acciones: AccionesAdminEmpresa;
     /** RN-EMP-03: lo que falta para poder aprobar; vacío si ya se puede. */
     faltantesAprobar: string[];
+    /** Con la cuenta desactivada no se reabre la solicitud: primero se reactiva la cuenta (DEC-091). */
+    cuentaDesactivada?: boolean;
 }
 
-export default function RevisionWizardClient({ empresa, enlaces, constanciaFiscal, acciones, faltantesAprobar }: RevisionWizardClientProps) {
+export default function RevisionWizardClient({ empresa, enlaces, constanciaFiscal, acciones, faltantesAprobar, cuentaDesactivada = false }: RevisionWizardClientProps) {
     const [tabActivo, setTabActivo] = useState(1);
     const router = useRouter();
     
     // Estados para modales
     const [modalCorreccion, setModalCorreccion] = useState(false);
     const [modalRechazo, setModalRechazo] = useState(false);
-    const [modalSuspension, setModalSuspension] = useState(false);
     const [modalAprobar, setModalAprobar] = useState(false);
-    const [modalReactivar, setModalReactivar] = useState(false);
+    const [modalReabrir, setModalReabrir] = useState(false);
     const [modalCambioPostAprobada, setModalCambioPostAprobada] = useState(false);
     const [modalDiscrepancia, setModalDiscrepancia] = useState(false);
     const [pedirCsfNueva, setPedirCsfNueva] = useState(false);
@@ -104,7 +113,7 @@ export default function RevisionWizardClient({ empresa, enlaces, constanciaFisca
         
         if (result?.error) toast.error(result.error);
         else {
-            toast.success("Empresa rechazada. La escuela puede reabrirla después con «Activar de Nuevo».");
+            toast.success("Empresa rechazada. La escuela puede reabrirla después con «Reabrir solicitud».");
             setModalRechazo(false);
             setMensaje("");
             router.refresh();
@@ -113,31 +122,16 @@ export default function RevisionWizardClient({ empresa, enlaces, constanciaFisca
         setLoading(false);
     };
 
-    const handleSuspender = async () => {
-        if (!mensaje) return toast.error("El motivo de suspensión es obligatorio.");
+    // RN-EMP-10 (DEC-022): reabrir una solicitud rechazada; la deja en «Requiere cambios»
+    const handleReabrir = async () => {
+        if (!mensaje.trim()) return toast.error("Indica el motivo para la empresa.");
         setLoading(true);
-        const loadId = toast.loading("Suspendiendo cuenta...");
-        const result = await suspenderEmpresa(empresa.id, mensaje);
-        if(result?.error) toast.error(result.error);
-        else {
-            toast.success("Empresa Suspendida");
-            setModalSuspension(false);
-            setMensaje("");
-            router.refresh();
-        }
-        toast.dismiss(loadId);
-        setLoading(false);
-    };
-
-    const handleReactivar = async () => {
-        if (!mensaje.trim()) return toast.error("Indica el motivo de la reactivación para la empresa.");
-        setLoading(true);
-        const loadId = toast.loading("Reactivando proceso...");
+        const loadId = toast.loading("Reabriendo la solicitud...");
         const result = await reactivarEmpresa(empresa.id, mensaje);
         if (result?.error) toast.error(result?.error);
         else {
-            toast.success(`Listo: la empresa pasó a «${ETIQUETA_ESTADO[acciones.reactivarHacia ?? ""] ?? acciones.reactivarHacia}».`);
-            setModalReactivar(false);
+            toast.success("Listo: la empresa pasó a «Requiere cambios».");
+            setModalReabrir(false);
             setMensaje("");
             router.refresh();
         }
@@ -176,7 +170,7 @@ export default function RevisionWizardClient({ empresa, enlaces, constanciaFisca
             toast.error(result.error);
         } else {
             toast.success(coincide
-                ? "Constancia validada; el archivo privado se eliminó."
+                ? "Constancia validada: se conserva como la última validada."
                 : "Discrepancia registrada: la empresa pasó a «Requiere cambios» y recibió el motivo.");
             setModalDiscrepancia(false);
             setMensaje("");
@@ -187,6 +181,8 @@ export default function RevisionWizardClient({ empresa, enlaces, constanciaFisca
     };
 
     const constanciaFiscalValidada = constanciaFiscal.resultado === "VALIDADA";
+    const puedeReabrir = empresa.estatus_verificacion === "RECHAZADA" && acciones.reactivarHacia !== null && !cuentaDesactivada;
+    const sinDictamen = !puedeReabrir && !acciones.pedirCambiosAprobada && !acciones.aprobar;
 
     return (
         <div className="flex flex-col lg:flex-row gap-8">
@@ -283,7 +279,7 @@ export default function RevisionWizardClient({ empresa, enlaces, constanciaFisca
                                         <FileCheck2 className="w-4 h-4 text-primary" /> Constancia de Situación Fiscal
                                     </h3>
                                     <p className="text-sm text-gray-500 mt-1">
-                                        Confirma que la razón social y RFC coinciden y que el documento fue emitido hace no más de 3 meses. El archivo se elimina al registrar el resultado.
+                                        Confirma que la razón social y RFC coinciden y que el documento fue emitido hace no más de 3 meses. Si coincide, se conserva como la última validada; si no, se elimina.
                                     </p>
                                 </div>
 
@@ -305,7 +301,7 @@ export default function RevisionWizardClient({ empresa, enlaces, constanciaFisca
                                     </p>
                                 ) : constanciaFiscalValidada ? (
                                     <p className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
-                                        Constancia revisada{constanciaFiscal.revisadaAt ? ` el ${formatearInstante(constanciaFiscal.revisadaAt, "numerica")}` : ""}. El archivo ya fue eliminado.
+                                        Constancia validada{constanciaFiscal.revisadaAt ? ` el ${formatearInstante(constanciaFiscal.revisadaAt, "numerica")}` : ""}.
                                     </p>
                                 ) : empresa.estatus_verificacion === "PENDIENTE" ? (
                                     // RN-EMP-13: en revisión la empresa no puede subirla; la salida es regresarla a correcciones
@@ -320,6 +316,31 @@ export default function RevisionWizardClient({ empresa, enlaces, constanciaFisca
                                     <p className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">
                                         La empresa aún no ha cargado la constancia fiscal.
                                     </p>
+                                )}
+
+                                {/* DEC-092: la última validada se conserva y se descarga; a los 3 meses de subida, un aviso */}
+                                {constanciaFiscal.validada && (
+                                    <div className="rounded-xl border border-gray-200 bg-gray-50 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                        <div className="text-sm">
+                                            <p className="font-semibold text-gray-800">Última constancia validada</p>
+                                            <p className="text-gray-600 flex items-center gap-1.5 flex-wrap">
+                                                {constanciaFiscal.validada.antiguedad} ({formatearInstante(constanciaFiscal.validada.subidaAt, "numerica")})
+                                                {constanciaFiscal.validada.revisadaAt && ` · validada el ${formatearInstante(constanciaFiscal.validada.revisadaAt, "numerica")}`}
+                                            </p>
+                                            {constanciaFiscal.validada.vieja && (
+                                                <p className="mt-1 flex items-center gap-1.5 text-amber-700 font-medium">
+                                                    <CircleAlert className="w-4 h-4 shrink-0" aria-hidden="true" />
+                                                    Tiene más de 3 meses. Si necesitas una actual, pídela con «Solicitar nuevos cambios».
+                                                </p>
+                                            )}
+                                        </div>
+                                        <a
+                                            href={`/api/admin/empresas/${empresa.id}/constancia-fiscal?version=validada`}
+                                            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-semibold text-gray-800 hover:bg-gray-50"
+                                        >
+                                            <Download className="w-4 h-4" /> Descargar la validada
+                                        </a>
+                                    </div>
                                 )}
 
                                 {constanciaFiscal.disponible && empresa.estatus_verificacion === "PENDIENTE" && (
@@ -392,12 +413,12 @@ export default function RevisionWizardClient({ empresa, enlaces, constanciaFisca
                     </div>
                     
                     <div className="flex flex-wrap gap-3">
-                        {acciones.reactivarHacia && (
+                        {puedeReabrir && (
                             <button 
-                                onClick={() => { setMensaje(""); setModalReactivar(true); }} disabled={loading}
+                                onClick={() => { setMensaje(""); setModalReabrir(true); }} disabled={loading}
                                 className="px-6 py-3 bg-gray-900 hover:bg-gray-800 text-white font-bold rounded-xl transition text-sm flex items-center gap-2"
                             >
-                                Activar de Nuevo
+                                Reabrir solicitud
                             </button>
                         )}
 
@@ -412,15 +433,6 @@ export default function RevisionWizardClient({ empresa, enlaces, constanciaFisca
                             >
                                 <MailWarning className="w-4 h-4" />
                                 Solicitar nuevos cambios
-                            </button>
-                        )}
-
-                        {acciones.suspender && (
-                            <button 
-                                onClick={() => { setMensaje(""); setModalSuspension(true); }}
-                                className="px-6 py-3 bg-red-500/10 hover:bg-red-500/20 text-red-600 font-bold rounded-xl transition text-sm flex items-center gap-2 border border-red-500/20"
-                            >
-                                <Ban className="w-4 h-4" /> Suspender
                             </button>
                         )}
 
@@ -461,16 +473,18 @@ export default function RevisionWizardClient({ empresa, enlaces, constanciaFisca
                             </button>
                         )}
 
-                        {!acciones.reactivarHacia && !acciones.pedirCambiosAprobada && !acciones.suspender && !acciones.aprobar && (
+                        {sinDictamen && (
                             <p className="text-sm text-gray-500 max-w-sm">
-                                No hay acciones de revisión en este estado. Para sacar a la empresa de Joby, usa «Desactivar cuenta».
+                                {cuentaDesactivada
+                                    ? "La cuenta está desactivada: para seguir con su solicitud, primero reactívala en «Sanciones»."
+                                    : SIN_DICTAMEN[empresa.estatus_verificacion] ?? `No hay nada que dictaminar en este estado. ${PARA_SACARLA}`}
                             </p>
                         )}
                     </div>
                     {/* DEC-084: el rechazo es para la solicitud de registro. Texto provisional (fila 12) */}
                     {acciones.pedirCorreccion && !acciones.rechazar && (
                         <p className="w-full text-sm text-gray-500" role="note">
-                            Esta empresa ya fue aprobada antes, así que no se rechaza: tiene vacantes y candidatos. Para sacarla, regrésala a correcciones y suspéndela, o desactiva su cuenta.
+                            Esta empresa ya fue aprobada antes, así que no se rechaza: tiene vacantes y candidatos. Para sacarla, regrésala a correcciones y suspéndela, o desactiva su cuenta, en «Sanciones».
                         </p>
                     )}
                     {acciones.aprobar && faltantesAprobar.length > 0 && (
@@ -584,7 +598,7 @@ export default function RevisionWizardClient({ empresa, enlaces, constanciaFisca
                         <h2 className="text-xl font-black text-center text-gray-900 mb-2 relative z-10">Rechazar solicitud</h2>
                         <p className="text-gray-500 text-sm text-center mb-6 relative z-10">
                             ¿Por qué rechazas esta solicitud? La empresa verá el motivo en su panel y no podrá reenviarla.
-                            Si después cambia la situación, la escuela puede reabrirla con «Activar de Nuevo».
+                            Si después cambia la situación, la escuela puede reabrirla con «Reabrir solicitud».
                         </p>
                         
                         <div className="mb-8 relative z-10">
@@ -607,40 +621,6 @@ export default function RevisionWizardClient({ empresa, enlaces, constanciaFisca
                 </div>
             )}
 
-            {/* MODAL SUSPENSION */}
-            {modalSuspension && (
-                <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-100 px-4 animate-in fade-in">
-                    <div className="bg-white rounded-3xl p-8 max-w-lg w-full shadow-2xl relative">
-                        <div className="absolute top-0 left-10 w-24 h-24 bg-red-100 rounded-full blur-2xl opacity-50 pointer-events-none"></div>
-                        <div className="w-16 h-16 bg-red-100 text-red-600 flex items-center justify-center rounded-2xl mb-6 mx-auto relative z-10">
-                            <Ban className="w-8 h-8" />
-                        </div>
-                        <h2 className="text-xl font-black text-center text-gray-900 mb-2 relative z-10">Suspender Empresa</h2>
-                        <p className="text-gray-500 text-sm text-center mb-6 relative z-10">
-                            La empresa podrá entrar y ver el motivo, pero sus vacantes abiertas se pausan y no verá a sus candidatos.
-                            Si no levantas la suspensión en 30 días, sus vacantes se cerrarán y cada candidato en proceso recibirá un aviso.
-                            Al levantarla volverá a «{ETIQUETA_ESTADO[empresa.estatus_verificacion] ?? empresa.estatus_verificacion}».
-                        </p>
-                        
-                        <div className="mb-8 relative z-10">
-                            <textarea maxLength={MAX_CARACTERES_MOTIVO_REVISION} 
-                                className="w-full p-4 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-red-500/50 focus:border-red-500 outline-none min-h-[120px] resize-none transition placeholder:text-gray-400"
-                                placeholder="Escribe el motivo detallado de la suspensión..."
-                                value={mensaje} onChange={(e)=>setMensaje(e.target.value)}
-                            />
-                        </div>
-
-                        <div className="flex gap-3 relative z-10">
-                            <button onClick={() => setModalSuspension(false)} className="flex-1 py-3 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl font-bold transition disabled:opacity-50" disabled={loading}>
-                                Cancelar
-                            </button>
-                            <button onClick={handleSuspender} className="flex-1 py-3 bg-red-600 hover:bg-red-700 text-white rounded-xl font-bold transition shadow-sm shadow-red-200 disabled:opacity-50" disabled={loading}>
-                                {loading ? "Suspendiendo..." : "Confirmar Suspensión"}
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            )}
             {/* MODAL APROBAR */}
             {modalAprobar && (
                 <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-100 px-4 animate-in fade-in">
@@ -666,40 +646,33 @@ export default function RevisionWizardClient({ empresa, enlaces, constanciaFisca
                 </div>
             )}
 
-            {/* MODAL REACTIVAR */}
-            {modalReactivar && (
+            {/* MODAL REABRIR SOLICITUD (RN-EMP-10, DEC-022) */}
+            {modalReabrir && (
                 <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-100 px-4 animate-in fade-in">
                     <div className="bg-white rounded-3xl p-8 max-w-lg w-full shadow-2xl relative">
                         <div className="absolute top-0 right-10 w-24 h-24 bg-blue-100 rounded-full blur-2xl opacity-50 pointer-events-none"></div>
                         <div className="w-16 h-16 bg-blue-100 text-blue-600 flex items-center justify-center rounded-2xl mb-6 mx-auto relative z-10">
                             <ShieldAlert className="w-8 h-8" />
                         </div>
-                        <h2 className="text-xl font-black text-center text-gray-900 mb-2 relative z-10">
-                            {empresa.estatus_verificacion === "RECHAZADA" ? "Reabrir la solicitud" : "Levantar la suspensión"}
-                        </h2>
-                        {/* RN-EMP-10 (DEC-022, DEC-063): dice a qué estado vuelve */}
+                        <h2 className="text-xl font-black text-center text-gray-900 mb-2 relative z-10">Reabrir la solicitud</h2>
                         <p className="text-gray-500 text-sm text-center mb-6 relative z-10">
-                            {empresa.estatus_verificacion === "RECHAZADA"
-                                ? "La empresa pasa a «Requiere cambios»: verá el motivo y deberá subir una constancia fiscal nueva antes de reenviar su solicitud."
-                                : acciones.reactivarHacia === "APROBADA"
-                                    ? "La empresa vuelve a «Aprobada» sin pedir otra constancia fiscal. Sus vacantes siguen pausadas: la empresa las reabre. Las vacantes que Joby ya cerró por la suspensión siguen cerradas."
-                                    : "La empresa vuelve a «Requiere cambios» para terminar sus correcciones y reenviar su solicitud. Las vacantes que Joby ya cerró por la suspensión siguen cerradas."}
+                            La empresa pasa a «Requiere cambios»: verá el motivo y deberá subir una constancia fiscal nueva antes de reenviar su solicitud.
                             {" "}Escribe el motivo: la empresa lo verá en su panel.
                         </p>
 
                         <textarea maxLength={MAX_CARACTERES_MOTIVO_REVISION}
                             className="w-full p-4 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 outline-none min-h-[120px] resize-none transition relative z-10 mb-6"
-                            placeholder="Motivo de la reactivación para la empresa..."
+                            placeholder="Motivo para reabrir la solicitud..."
                             value={mensaje}
                             onChange={(e) => setMensaje(e.target.value)}
                         />
 
                         <div className="flex gap-3 relative z-10">
-                            <button onClick={() => { setModalReactivar(false); setMensaje(""); }} className="flex-1 py-3 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl font-bold transition disabled:opacity-50" disabled={loading}>
+                            <button onClick={() => { setModalReabrir(false); setMensaje(""); }} className="flex-1 py-3 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl font-bold transition disabled:opacity-50" disabled={loading}>
                                 Cancelar
                             </button>
-                            <button onClick={handleReactivar} className="flex-1 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold transition shadow-sm shadow-blue-200 disabled:opacity-50" disabled={loading}>
-                                {loading ? "Procesando..." : "Confirmar Reactivación"}
+                            <button onClick={handleReabrir} className="flex-1 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold transition shadow-sm shadow-blue-200 disabled:opacity-50" disabled={loading}>
+                                {loading ? "Procesando..." : "Sí, reabrir"}
                             </button>
                         </div>
                     </div>

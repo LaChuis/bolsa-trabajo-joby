@@ -64,7 +64,7 @@ export default function SeccionComunidadConfiguracion({ perfilInicial }: Seccion
                             </span>
                         </div>
                         <p className="text-xs text-stone-500 dark:text-stone-400 leading-relaxed max-w-xl">
-                            Si está desactivada, puedes seguir buscando vacantes y postularte normalmente con tus snapshots protegidos, pero tu perfil no aparecerá en el directorio comunitario ni en recomendaciones.
+                            Si está desactivada, puedes seguir buscando vacantes y postularte normalmente con tus snapshots protegidos, pero no podrás publicar ni comentar en la comunidad y tu perfil no aparecerá en el directorio comunitario ni en recomendaciones.
                         </p>
                     </div>
                     <label className="relative inline-flex items-center cursor-pointer shrink-0 mt-1">

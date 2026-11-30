@@ -7,9 +7,10 @@ import { revalidatePath } from "next/cache";
 import {
     existeBloqueoBilateral, obtenerOCrearPerfilComunidad, perfilVisiblePara,
 } from "./helpers";
-import { checkRateLimit } from "@/lib/rateLimit";
+import { revisarLimiteFrecuencia } from "@/lib/comunidad/limiteFrecuencia";
 import { AVISO_CUENTA_NO_DISPONIBLE, perfilVisible, SELECT_VISIBILIDAD_PERFIL } from "@/lib/cuentas/visibilidad";
 import { estaEncendido, MENSAJE_FUNCION_APAGADA } from "@/lib/interruptores";
+import { encodeId } from "@/lib/hash";
 
 /**
  * Establece el estado de seguimiento deseado hacia un perfil objetivo (idempotente).
@@ -26,7 +27,7 @@ export async function establecerSeguimientoAction(input: {
             return { error: "No autorizado. Sesión inválida." };
         }
 
-        const rate = checkRateLimit(usuario.id, "seguimiento");
+        const rate = await revisarLimiteFrecuencia(usuario.id, "seguimiento");
         if (!rate.permitido) {
             return { error: `Demasiadas acciones de seguimiento. Intenta en ${rate.reintentarEnSegundos}s.` };
         }
@@ -95,7 +96,7 @@ export async function establecerSeguimientoAction(input: {
 
         revalidatePath("/comunidad");
         if (perfilDestino.empresaId) {
-            revalidatePath(`/perfil-publico-empresa/${perfilDestino.empresaId}`);
+            revalidatePath(`/perfil-publico-empresa/${encodeId(perfilDestino.empresaId)}`);
         }
 
         return {

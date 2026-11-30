@@ -145,8 +145,7 @@ export async function enviarSolicitud(page: Page) {
 
 export async function abrirFichaEmpresa(page: Page, rfc: string) {
     await page.goto(`/admin/empresas?q=${encodeURIComponent(rfc)}`);
-    await page.getByRole("row", { name: new RegExp(rfc) }).getByRole("button").last().click();
-    await page.getByRole("link", { name: "Ver Perfil Detallado" }).click();
+    await page.getByRole("row", { name: new RegExp(rfc) }).getByRole("link", { name: "Ver ficha" }).click();
     await page.waitForURL(/\/admin\/empresas\/\d+/);
     await page.waitForLoadState("networkidle");
 }

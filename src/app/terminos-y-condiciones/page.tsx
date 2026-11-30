@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowLeft, Shield, FileCheck, Building2, GraduationCap, Scale } from "lucide-react";
+import { estaEncendido } from "@/lib/interruptores";
 
 export const metadata = {
     title: "Términos y Condiciones del Servicio · Joby UT Chetumal",
@@ -7,6 +8,11 @@ export const metadata = {
 };
 
 export default function TerminosCondicionesPage() {
+    // RN-GEN-01, DEC-090: el texto solo describe las funciones encendidas; con el chat, la comunidad o las acreditaciones
+    // apagados no se mencionan. En Vercel, un cambio de interruptor se ve en el siguiente despliegue.
+    const chat = estaEncendido("chat");
+    const comunidad = estaEncendido("comunidad");
+    const acreditaciones = estaEncendido("acreditaciones");
     return (
         <div className="min-h-screen bg-slate-50 text-slate-800 antialiased selection:bg-emerald-500 selection:text-white">
             <header className="sticky top-0 z-40 bg-white/80 backdrop-blur-md border-b border-slate-200/80">
@@ -69,7 +75,7 @@ export default function TerminosCondicionesPage() {
                                 </div>
                                 <ul className="text-xs sm:text-sm text-slate-600 space-y-1.5 list-disc list-inside">
                                     <li>Proporcionar información veraz y comprobable sobre su matrícula, carrera y experiencia.</li>
-                                    <li>Mantener un trato respetuoso y profesional en las postulaciones y chats con empresas.</li>
+                                    <li>Mantener un trato respetuoso y profesional en las postulaciones{chat ? " y chats" : ""} con empresas.</li>
                                     <li>Cumplir con las citas de entrevista y compromisos acordados en estadías aceptadas.</li>
                                     <li>No compartir credenciales de acceso institucional con terceros.</li>
                                 </ul>
@@ -84,7 +90,7 @@ export default function TerminosCondicionesPage() {
                                     <li>Publicar únicamente vacantes reales, formales y apegadas a la Ley Federal del Trabajo.</li>
                                     <li><strong>Prohibición absoluta:</strong> Queda terminantemente prohibido cobrar cuotas, exámenes médicos o comisiones a los estudiantes por postularse.</li>
                                     <li>Respetar la confidencialidad de los currículums y datos de contacto de los alumnos.</li>
-                                    <li>Acreditar en tiempo y forma las competencias de estadías concluidas.</li>
+                                    {acreditaciones && <li>Acreditar en tiempo y forma las competencias de estadías concluidas.</li>}
                                 </ul>
                             </div>
                         </div>
@@ -95,7 +101,7 @@ export default function TerminosCondicionesPage() {
                             3. Moderación, Tolerancia Cero y Sanciones
                         </h2>
                         <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-                            La administración universitaria de Joby mantiene una política de <strong>tolerancia cero</strong> ante acoso, discriminación, estafas, ofertas piramidales o suplantación de identidad. La plataforma cuenta con sistemas de denuncia comunitaria y registro de auditoría. Cualquier violación dará lugar a la suspensión inmediata de la cuenta y, en su caso, vista a las autoridades académicas o ministeriales correspondientes.
+                            La administración universitaria de Joby mantiene una política de <strong>tolerancia cero</strong> ante acoso, discriminación, estafas, ofertas piramidales o suplantación de identidad. La plataforma cuenta con {comunidad ? "sistemas de denuncia comunitaria y registro de auditoría" : "registro de auditoría"}. Cualquier violación dará lugar a la suspensión inmediata de la cuenta y, en su caso, vista a las autoridades académicas o ministeriales correspondientes.
                         </p>
                     </section>
 

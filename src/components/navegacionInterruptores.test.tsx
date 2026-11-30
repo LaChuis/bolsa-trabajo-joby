@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // RN-GEN-01 (P-GEN-05, DEC-058; PM 2026-11-24): con el chat o la comunidad apagados, sus entradas no aparecen en la
-// barra del estudiante, en la de la empresa ni en la de la app.
+// barra del estudiante, en la de la empresa ni en la de la app. DEC-090: lo mismo con «Acreditaciones» en la de la empresa.
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -12,8 +12,8 @@ import Sidebar from "./Sidebar";
 import SidebarEmpresa from "./SidebarEmpresa";
 import { MobileBottomNav } from "./mobile/MobileBottomNav";
 
-const APAGADOS = { chat: false, comunidad: false };
-const ENCENDIDOS = { chat: true, comunidad: true };
+const APAGADOS = { chat: false, comunidad: false, acreditaciones: false };
+const ENCENDIDOS = { chat: true, comunidad: true, acreditaciones: true };
 const perfilEmpresa = {
     nombre_comercial: "Acme", nombre_contacto: "Rita López", cargo_contacto: "RH", ubicacion: null, progreso: 100,
     faltantes: [], faltantesAlerta: [], logoUrl: null, estatus: "APROBADA" as const,
@@ -34,16 +34,18 @@ describe("barras de navegación con los interruptores (RN-GEN-01)", () => {
         expect(screen.getByText("Mensajes")).toBeTruthy();
     });
 
-    it("empresa: apagados no aparecen «Comunidad» ni «Mensajes»; encendidos, sí", () => {
+    it("DEC-090 empresa: apagados no aparecen «Comunidad», «Mensajes» ni «Acreditaciones»; encendidos, sí", () => {
         const { unmount } = render(<SidebarEmpresa perfil={perfilEmpresa} funciones={APAGADOS} />);
         expect(screen.queryByText("Comunidad")).toBeNull();
         expect(screen.queryByText("Mensajes")).toBeNull();
+        expect(screen.queryByText("Acreditaciones")).toBeNull();
         expect(screen.getByText("Mis Vacantes")).toBeTruthy();
         unmount();
 
         render(<SidebarEmpresa perfil={perfilEmpresa} funciones={ENCENDIDOS} />);
         expect(screen.getByText("Comunidad")).toBeTruthy();
         expect(screen.getByText("Mensajes")).toBeTruthy();
+        expect(screen.getByText("Acreditaciones")).toBeTruthy();
     });
 
     it("app: apagados quedan solo «Perfil» y «Config»; encendidos, las cuatro pestañas", () => {
@@ -66,5 +68,6 @@ describe("barras de navegación con los interruptores (RN-GEN-01)", () => {
         render(<SidebarEmpresa perfil={perfilEmpresa} />);
         expect(screen.queryByText("Comunidad")).toBeNull();
         expect(screen.queryByText("Mensajes")).toBeNull();
+        expect(screen.queryByText("Acreditaciones")).toBeNull();
     });
 });

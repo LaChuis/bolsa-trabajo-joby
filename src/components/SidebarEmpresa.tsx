@@ -22,11 +22,14 @@ interface SidebarEmpresaProps {
         estatus: "SIN_ENVIAR" | "PENDIENTE" | "REQUIERE_CAMBIOS" | "APROBADA" | "RECHAZADA" | "SUSPENDIDA";
     };
     onClose?: () => void;
-    /** Interruptores del chat y la comunidad (RN-GEN-01): apagados, «Mensajes» y «Comunidad» no aparecen. */
-    funciones?: { chat: boolean; comunidad: boolean };
+    /**
+     * Interruptores del chat, la comunidad y las acreditaciones (RN-GEN-01, DEC-090): apagados, «Mensajes», «Comunidad»
+     * y «Acreditaciones» no aparecen.
+     */
+    funciones?: { chat: boolean; comunidad: boolean; acreditaciones: boolean };
 }
 
-export default function SidebarEmpresa({ perfil, onClose, funciones = { chat: false, comunidad: false } }: SidebarEmpresaProps) {
+export default function SidebarEmpresa({ perfil, onClose, funciones = { chat: false, comunidad: false, acreditaciones: false } }: SidebarEmpresaProps) {
     const pathname = usePathname();
     const [enviando, setEnviando] = useState(false);
     const [modalSalir, setModalSalir] = useState(false);
@@ -244,10 +247,10 @@ export default function SidebarEmpresa({ perfil, onClose, funciones = { chat: fa
                     Comunidad
                 </Link>}
 
-                <Link href="/empresa/experiencias" className={`flex items-center gap-3 p-3.5 rounded-xl font-medium transition-all ${pathname?.startsWith('/empresa/experiencias') ? 'text-violet-800 bg-violet-50 font-semibold shadow-sm' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50 group'}`}>
+                {funciones.acreditaciones && <Link href="/empresa/experiencias" className={`flex items-center gap-3 p-3.5 rounded-xl font-medium transition-all ${pathname?.startsWith('/empresa/experiencias') ? 'text-violet-800 bg-violet-50 font-semibold shadow-sm' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50 group'}`}>
                     <Award className={`w-5 h-5 ${pathname?.startsWith('/empresa/experiencias') ? 'text-violet-600' : 'text-gray-400 group-hover:text-gray-600 transition-colors'}`} />
                     Acreditaciones
-                </Link>
+                </Link>}
 
 
                 {funciones.chat && <Link href="/empresa/mensajes" className={`flex items-center gap-3 p-3.5 rounded-xl font-medium transition-all ${pathname?.startsWith('/empresa/mensajes') ? 'text-violet-800 bg-violet-50 font-semibold shadow-sm' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50 group'}`}>

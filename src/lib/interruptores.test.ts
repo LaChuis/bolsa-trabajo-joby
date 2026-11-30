@@ -4,6 +4,7 @@ import {
     VARIABLES_INTERRUPTOR,
     estaEncendido,
     interpretarInterruptor,
+    metadatosSiEncendido,
     responderFuncionApagada,
     type Interruptor,
 } from "./interruptores";
@@ -54,15 +55,16 @@ describe("estaEncendido", () => {
     it("RN-GEN-01 / RN-GEN-02 lee una variable por función", () => {
         expect(VARIABLES_INTERRUPTOR).toEqual({
             ...Object.fromEntries(casos), testimonios: "INTERRUPTOR_TESTIMONIOS",
-            chat: "INTERRUPTOR_CHAT", comunidad: "INTERRUPTOR_COMUNIDAD",
+            chat: "INTERRUPTOR_CHAT", comunidad: "INTERRUPTOR_COMUNIDAD", acreditaciones: "INTERRUPTOR_ACREDITACIONES",
         });
-        expect(APAGADOS_SI_NO_EXISTEN).toEqual(["testimonios", "chat", "comunidad"]);
+        expect(APAGADOS_SI_NO_EXISTEN).toEqual(["testimonios", "chat", "comunidad", "acreditaciones"]);
     });
 
     it.each([
         ["chat", "INTERRUPTOR_CHAT"],
         ["comunidad", "INTERRUPTOR_COMUNIDAD"],
-    ] as const)("RN-GEN-01 (PM 2026-11-24) %s viene apagado si %s no existe o está vacía, y se enciende con true", (interruptor, variable) => {
+        ["acreditaciones", "INTERRUPTOR_ACREDITACIONES"],
+    ] as const)("RN-GEN-01 (PM 2026-11-24, DEC-090) %s viene apagado si %s no existe o está vacía, y se enciende con true", (interruptor, variable) => {
         vi.stubEnv(variable, undefined);
         expect(estaEncendido(interruptor)).toBe(false);
         vi.stubEnv(variable, "");
@@ -123,5 +125,15 @@ describe("responderFuncionApagada", () => {
 
         expect(respuesta.status).toBe(404);
         await expect(respuesta.json()).resolves.toEqual({ error: "Esta función no está disponible." });
+    });
+});
+
+describe("metadatosSiEncendido (RN-GEN-01)", () => {
+    it("RN-GEN-01 encendida da los metadatos de la página; apagada, ninguno, para que su título no quede en la pestaña", async () => {
+        const generar = metadatosSiEncendido("acreditaciones", { title: "Validación de Experiencias" });
+        vi.stubEnv("INTERRUPTOR_ACREDITACIONES", "true");
+        expect(await generar()).toEqual({ title: "Validación de Experiencias" });
+        vi.stubEnv("INTERRUPTOR_ACREDITACIONES", undefined);
+        expect(await generar()).toEqual({});
     });
 });

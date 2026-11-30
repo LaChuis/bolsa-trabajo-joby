@@ -19,9 +19,11 @@ interface GestionCVProps {
     cvUrl?: string | null;
     /** Interruptor del CV con IA (RN-GEN-02), leído en el servidor. Apagado oculta importar y el asistente. */
     cvIaDisponible: boolean;
+    /** DEC-090: el aviso de importar solo habla de experiencias acreditadas si las acreditaciones están encendidas. */
+    acreditacionesDisponibles?: boolean;
 }
 
-export default function GestionCV({ cvUrl, cvIaDisponible }: GestionCVProps) {
+export default function GestionCV({ cvUrl, cvIaDisponible, acreditacionesDisponibles = false }: GestionCVProps) {
     const [isPending, startTransition] = useTransition();
     const router = useRouter();
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -132,7 +134,7 @@ export default function GestionCV({ cvUrl, cvIaDisponible }: GestionCVProps) {
             {showBuilder && (
                 <MagicCVBuilder asistenteDisponible={cvIaDisponible} onClose={() => setShowBuilder(false)} />
             )}
-            {cvIaDisponible && showImportModal && <ImportarCVModal onClose={() => setShowImportModal(false)} />}
+            {cvIaDisponible && showImportModal && <ImportarCVModal onClose={() => setShowImportModal(false)} acreditacionesDisponibles={acreditacionesDisponibles} />}
 
             {cvUrl ? (
                 // Vista Cuando Ya Existe Archivo

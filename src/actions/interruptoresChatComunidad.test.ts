@@ -143,7 +143,7 @@ describe("acciones con su interruptor apagado (RN-GEN-01)", () => {
     });
 
     it("con la comunidad apagada no se reporta contenido; un testimonio depende de su propio interruptor", async () => {
-        const reporte = { targetId: 1, tipo: "SPAM", claveDeduplicacion: "x" } as const;
+        const reporte = { targetId: 1, tipo: "SPAM" } as const;
         vi.stubEnv("INTERRUPTOR_COMUNIDAD", "");
         for (const tipoDestino of ["PUBLICACION", "COMENTARIO", "PERFIL_EMPRESA", "PERFIL_ESTUDIANTE"] as const) {
             expect(await moderacion.crearReporteAction({ ...reporte, tipoDestino } as never)).toEqual({ error: MENSAJE_FUNCION_APAGADA });

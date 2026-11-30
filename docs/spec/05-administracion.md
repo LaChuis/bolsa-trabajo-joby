@@ -39,26 +39,39 @@ Qué puede controlar Vinculación desde el panel de administración y qué le fa
 
 | Tarjeta | Qué cuenta | Lleva a |
 |---|---|---|
-| Empresas Pendientes | PENDIENTE (`:15`) | `/admin/empresas?tab=PENDIENTE` |
+| Empresas Pendientes | PENDIENTE | `/admin/empresas?tab=PENDIENTE` |
 | Esperando Corrección | REQUIERE_CAMBIOS | su pestaña |
 | Empresas Activas | APROBADA | su pestaña |
 | Cuentas Suspendidas | SUSPENDIDA | su pestaña |
 | Cuentas Rechazadas | RECHAZADA | su pestaña |
+| Cuentas Desactivadas | Cuentas desactivadas, en cualquier estado (DEC-091) | su pestaña |
 | Sin Enviar | SIN_ENVIAR: registradas que no han enviado su solicitud (KAN-47) | su pestaña |
 | Vacantes Activas | Lo que ve el estudiante en el catálogo (`filtroVacanteVisibleParaEstudiantes`, KAN-46) | `/admin/vacantes?estado=CATALOGO`, con el mismo filtro (KAN-46) |
 | Consultas Pendientes | Consultas del Centro de ayuda sin atender (KAN-44) | `/admin/consultas` |
 
+Las tarjetas de empresas cuentan lo mismo que la pestaña a la que llevan (`filtroPestanaEmpresas`): las desactivadas
+solo en la suya, así que «Empresas Activas» ya no las cuenta (DEC-091).
+
 ### 1.3 Empresas — `admin/(dashboard)/empresas`
 
 - **Lista** (KAN-47, `src/lib/empresas/listaEmpresasAdmin.ts`):
-  - pestañas Todas, Sin enviar, Pendientes, Requiere Cambios, Aprobadas, Rechazadas y Suspendidas; una pestaña
-    desconocida muestra «Todas»;
+  - pestañas Todas, Sin enviar, Pendientes, Requiere Cambios, Aprobadas, Rechazadas, Suspendidas y Desactivadas; una
+    pestaña desconocida muestra «Todas». Las desactivadas solo salen en «Todas» y en la suya (DEC-091);
+  - el «!» junto al nombre dice lo que le falta del expediente (`faltantesDelExpediente`) y la fila dice si la cuenta
+    no está activa (por ejemplo, «Desactivada»). Ya no hay columna «Salud» (DEC-091);
+  - cada fila lleva a la ficha con «Ver ficha»; suspender ya no está en la lista;
   - búsqueda por nombre comercial, RFC y razón social;
   - 20 por página;
   - en «Pendientes», la columna «Enviada» trae la fecha de envío y los días que lleva, de la más antigua a la más
     reciente (RN-ADM-10); en las demás, «Fecha Act.» es la última edición.
 - **Ficha** (`[id]/RevisionWizardClient.tsx`):
-  - pestañas Info General, Docs Legales (con la CSF) y Reclutador;
+  - la tarjeta «Sanciones» (`src/components/admin/SancionesEmpresaAdmin.tsx`, DEC-091): «Suspender» y «Levantar
+    suspensión» (temporal), «Desactivar cuenta» y «Reactivar cuenta» (definitivo), cada uno con una línea que dice qué
+    hace; con la cuenta desactivada no ofrece suspender, levantar la suspensión ni reabrir la solicitud (primero se
+    reactiva la cuenta);
+  - el «!» junto al nombre, como en la lista;
+  - «Ubicación y contacto», que el admin corrige directo con motivo (DEC-092, RN-EMP-16);
+  - pestañas Info General, Docs Legales (con la CSF) y Reclutador, y «Dictaminar» con el dictamen de la solicitud;
   - el "Historial de Ping-Pong" (los mensajes enviados a la empresa) muestra el nombre del admin en la fecha y no
     manda al navegador nada más de su registro (KAN-47);
   - el "Historial de la cuenta" (la bitácora de esa empresa) y sus vacantes (KAN-46). No muestra a sus candidatos.
@@ -74,11 +87,11 @@ Qué puede controlar Vinculación desde el panel de administración y qué le fa
 | SUSPENDIDA | el estado desde el que se la suspendió (APROBADA o REQUIERE_CAMBIOS) | Admin |
 | RECHAZADA | REQUIERE_CAMBIOS | Admin |
 
-- **Botones por estado:** la ficha y la lista solo muestran lo que el servidor acepta (RN-ADM-03, KAN-36):
+- **Botones por estado:** la ficha solo muestra lo que el servidor acepta (RN-ADM-03, KAN-36). En «Dictaminar»:
   en revisión «Prevenir / Regresar», «Rechazar» (solo si nunca fue aprobada, DEC-084; si no, la ficha dice por qué)
-  y «Aprobar» (deshabilitado con la lista de lo que falta);
-  aprobada «Solicitar nuevos cambios» y «Suspender»; en correcciones «Suspender» si ya fue aprobada;
-  rechazada o suspendida «Activar de Nuevo»; sin enviar, ninguno.
+  y «Aprobar» (deshabilitado con la lista de lo que falta); aprobada «Solicitar nuevos cambios»; rechazada «Reabrir
+  solicitud»; en los demás estados dice por qué no hay nada que dictaminar. En «Sanciones» (DEC-091): «Suspender» si
+  está aprobada, o en correcciones y ya fue aprobada; «Levantar suspensión» si está suspendida.
 - Cada acción, salvo aprobar, pide motivo y deja historial (`HistorialComunicacion`). Ver §1.6.
 
 ### 1.4 Lo que no existe
@@ -89,6 +102,7 @@ Qué puede controlar Vinculación desde el panel de administración y qué le fa
 | Corregir matrícula | ✅ Desde la ficha del estudiante, con motivo y registro en la bitácora (KAN-35, RN-CTA-20) | DEC-045 |
 | Desactivar o reactivar cuentas | ✅ Desde la ficha del estudiante y de la empresa (KAN-45); desde KAN-47, en la bitácora | DEC-045 (DEC-011) |
 | Cambiar correo o nombre comercial de una empresa | ✅ KAN-38: desde la ficha, con motivo; queda en «Historial de la cuenta» | DEC-045 (DEC-018) |
+| Corregir la ubicación o el contacto de una empresa | ✅ Lote 6: desde la ficha, con motivo, sin pausar sus vacantes; queda en «Historial de la cuenta» | DEC-092 |
 | Ver todas las vacantes o retirar una | ✅ `/admin/vacantes` y la ficha de la empresa, con «Retirar» (KAN-46) | DEC-046 |
 | Ver o cerrar postulaciones | ❌ (desde KAN-47, tampoco su expediente ni su CV) | No se necesita (DEC-045) |
 | Crear o desactivar admins | ✅ KAN-47: el superadmin, en «Personal y Config» | DEC-048 |
@@ -193,13 +207,14 @@ Decisión: 🟢 Aprobada (DEC-048; ratifica D-09) · Código: ✅ Cumple (KAN-47
   - textos provisionales (fila 22 de «Detalles por definir»).
 
 ### RN-ADM-03 · El admin rechaza solo en revisión y suspende a empresas aprobadas o en correcciones
-Decisión: 🟢 Aprobada (DEC-047, DEC-063, DEC-084) · Código: ✅ Cumple (KAN-36: `accionesAdminEmpresa` en `src/lib/transicionesEmpresa.ts`, usado por las acciones, la ficha y la lista)
+Decisión: 🟢 Aprobada (DEC-047, DEC-063, DEC-084) · Código: ✅ Cumple (KAN-36: `accionesAdminEmpresa` en `src/lib/transicionesEmpresa.ts`, usado por las acciones y la ficha; desde DEC-091 la lista ya no suspende)
 - Rechazar: solo desde PENDIENTE y si la empresa nunca fue aprobada (DEC-084, KAN-37).
 - Suspender: desde APROBADA y desde REQUIERE_CAMBIOS si la empresa ya había sido aprobada. Se guarda el
   estado de origen; al levantar la suspensión, la empresa vuelve a él (DEC-063, RN-EMP-10).
 - Pedir correcciones: desde PENDIENTE y APROBADA.
 - Lo demás se resuelve con Desactivar (RN-ADM-05).
-- La pantalla solo muestra los botones válidos en cada estado.
+- La pantalla solo muestra los botones válidos en cada estado. Suspender y levantar la suspensión están en la tarjeta
+  «Sanciones» de la ficha (DEC-091).
 
 ### RN-ADM-04 · Al suspender una empresa, sus postulaciones abiertas se resuelven según una regla definida
 Decisión: 🟢 Aprobada (DEC-026; regla completa en RN-EMP-09) · Código: ✅ Cumple (KAN-37)
@@ -207,15 +222,17 @@ Quedan congeladas con aviso; si la suspensión no se levanta en 30 días, el sis
 mensaje neutro. El admin no tiene que resolverlas a mano.
 - La tarea diaria (`suspensionesVencidas`) las cierra en la corrida del día 30 de Chetumal, junto con sus vacantes
   (PM, 2026-11-19).
-- El modal de suspender dice que la empresa no verá a sus candidatos y lo de los 30 días; el de levantarla, que las
-  vacantes ya cerradas siguen cerradas (textos provisionales).
+- El diálogo de suspender dice que la empresa no verá a sus candidatos y lo de los 30 días; el de levantarla, que las
+  vacantes ya cerradas siguen cerradas (textos provisionales). Los dos están en «Sanciones» (DEC-091).
 - La tarjeta «Cuentas Suspendidas» del Dashboard dice «Sin candidatos y con vacantes pausadas» (HZ-54).
 
 ### RN-ADM-05 · La escuela puede desactivar cuentas de estudiantes y empresas
 Decisión: 🟢 Aprobada (DEC-011; qué significa en RN-CTA-11; pantalla: DEC-045) · Código: ✅ Cumple (KAN-45)
 Desde la ficha del estudiante (RN-ADM-09) y la ficha de la empresa.
-- Las dos fichas muestran el estado de la cuenta, el último cambio y, si está desactivada, el motivo
-  (`src/components/admin/EstadoCuentaAdmin.tsx`). Antes de confirmar, la escuela ve qué va a pasar.
+- Las dos fichas muestran el estado de la cuenta, el último cambio y, si está desactivada, el motivo: la del estudiante
+  en `src/components/admin/EstadoCuentaAdmin.tsx` y la de la empresa en «Sanciones», junto a suspender (DEC-091). Antes
+  de confirmar, la escuela ve qué va a pasar (`DialogoEstadoCuenta.tsx`).
+- En la lista de empresas, la fila de una cuenta desactivada lo dice y hay pestaña «Desactivadas» (DEC-091).
 - Lo pueden hacer todos los admins (`admin.cuentas.desactivar` y `admin.cuentas.reactivar` en
   `src/lib/permisosAdmin.ts`). Los permisos del superadmin (KAN-47) son para «Personal y Config».
 
@@ -251,6 +268,10 @@ Decisión: 🟢 Aprobada (DEC-050) · Código: ✅ Cumple (KAN-47: `registrarEnB
   `src/lib/cuentas/bitacora.ts`. Al borrarse la cuenta de un estudiante, por cualquiera de los tres
   borrados, su antes y después se vacían; el `motivo` se conserva y no debe llevar datos personales.
 - Incluye el envío de la solicitud de la empresa y las acciones automáticas como "Sistema".
+- Desde DEC-092 también la huella de cada constancia revisada, la descarga de la validada (con su huella), las
+  correcciones de ubicación y contacto del admin y los cambios que la empresa aprobada hace a su perfil público (actor
+  EMPRESA). Estos registros guardan datos del contacto (nombre y teléfono anteriores): hoy ninguna cuenta de empresa se
+  borra, pero si algún día se borran, hay que vaciar su antes y después como con los estudiantes.
 - No se edita ni se borra; se conserva aunque la cuenta se borre, sin datos personales.
 - Solo la ven los admins.
 

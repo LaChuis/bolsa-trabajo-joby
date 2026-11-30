@@ -44,6 +44,7 @@ export default async function Paso3Page() {
                 isTech={isTech}
                 cvUrl={usuario.estudiante.cvArchivoId ? URL_CV_PERFIL : null}
                 cvIaDisponible={estaEncendido("cvIa")}
+                acreditacionesDisponibles={estaEncendido("acreditaciones")}
             />
         </div>
     );
