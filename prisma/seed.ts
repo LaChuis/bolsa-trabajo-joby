@@ -1,6 +1,7 @@
 import { PrismaClient } from '@prisma/client'
 import * as bcrypt from 'bcryptjs'
 import { leerVariablesObligatorias } from '../src/lib/env'
+import { imagenPng } from '../src/lib/seed/imagenesDePrueba'
 
 const prisma = new PrismaClient()
 
@@ -82,6 +83,19 @@ async function main() {
   const passwordSalt = await bcrypt.genSalt(10)
   const companyPasswordHash = await bcrypt.hash(empresasPassword, passwordSalt)
 
+  // Una empresa aprobada pasó por el flujo real: envió todo lo que se exige (RN-EMP-03, DEC-028), su contacto autorizó
+  // gestionar vacantes y la escuela validó su constancia. Así no aparece con el «!» de datos faltantes en el admin.
+  const ahora = new Date()
+  const aprobadaCompleta = (logo: string, foto: string) => ({
+    estatus_verificacion: 'APROBADA' as const,
+    logo_url: logo,
+    fotos_empresa: [foto],
+    contactoAutorizado: true,
+    contactoAutorizadoAt: ahora,
+    solicitudEnviadaAt: ahora,
+    primeraAprobacionAt: ahora,
+  })
+
   const empresasData = [
     {
       correo: 'contacto@techsolutions.com',
@@ -99,8 +113,7 @@ async function main() {
         apellidoMaterno: 'Gómez',
         cargo_contacto: 'Director de Tecnología / Reclutador',
         telefono_contacto: '9831234567',
-        estatus_verificacion: 'APROBADA' as const,
-        fotos_empresa: [],
+        ...aprobadaCompleta(imagenPng(256, 256, [15, 118, 110], [251, 191, 36]), imagenPng(640, 400, [224, 242, 254], [30, 64, 175])),
       },
       vacantes: [
         {
@@ -145,8 +158,7 @@ async function main() {
         apellidoMaterno: '',
         cargo_contacto: 'Gerente de Capital Humano',
         telefono_contacto: '9847654321',
-        estatus_verificacion: 'APROBADA' as const,
-        fotos_empresa: [],
+        ...aprobadaCompleta(imagenPng(256, 256, [30, 64, 175], [253, 230, 138]), imagenPng(640, 400, [254, 243, 199], [146, 64, 14])),
       },
       vacantes: [
         {
@@ -276,6 +288,23 @@ async function main() {
       where: { id: user.id },
       include: { empresa: true }
     })
+
+    // Lo que deja aprobar a una empresa en la app: su constancia validada (el archivo se borra al revisarla, RN-EMP-12)
+    // y su perfil de comunidad (`aprobarEmpresa`)
+    if (userConEmpresa?.empresa && item.empresa.estatus_verificacion === 'APROBADA') {
+      const empresaId = userConEmpresa.empresa.id
+      await prisma.documentoVerificacionEmpresa.upsert({
+        where: { empresaId },
+        create: { empresaId, resultado: 'VALIDADA', archivoSubidoAt: ahora, revisadaAt: ahora },
+        // Al volver a sembrar sigue aprobada, así que su constancia vuelve a quedar validada
+        update: { resultado: 'VALIDADA', archivoBase64: null, revisadaAt: ahora },
+      })
+      await prisma.perfilComunidad.upsert({
+        where: { empresaId },
+        create: { empresaId, presenciaSocialActiva: true, permitirPropuestas: true, mostrarEnInternet: true },
+        update: {},
+      })
+    }
 
     if (userConEmpresa?.empresa && item.vacantes.length > 0) {
       for (const vacanteData of item.vacantes) {

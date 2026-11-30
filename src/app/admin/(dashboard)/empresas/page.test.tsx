@@ -4,10 +4,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({ permiso: vi.fn(), empresas: vi.fn(), conteo: vi.fn() }));
 vi.mock("@/lib/auth/exigirPermisoAdmin", () => ({ exigirPermisoAdmin: mocks.permiso }));
 vi.mock("@/lib/prisma", () => ({ prisma: { empresa: { findMany: mocks.empresas, count: mocks.conteo } } }));
-vi.mock("./TableRowAcciones", () => ({ default: () => null }));
-vi.mock("@/components/SaludBadge", () => ({ default: () => null }));
 
 import GestionEmpresasPage from "./page";
+import { filtroPestanaEmpresas } from "@/lib/empresas/listaEmpresasAdmin";
 
 const AHORA = new Date("2026-11-22T18:00:00Z");
 
@@ -16,6 +15,7 @@ function empresa(id: number, cambios: Record<string, unknown> = {}) {
         id, nombre_comercial: `Empresa ${id}`, razon_social: null, logo_url: null, nombre: "Ana", apellidoPaterno: "Paz",
         telefono_contacto: null, rfc: null, estatus_verificacion: "PENDIENTE", primeraAprobacionAt: null, updatedAt: AHORA,
         solicitudEnviadaAt: null, descripcion: null, fotos_empresa: [], estado: null, municipio: null, contactoAutorizado: false,
+        usuario: { estadoCuenta: "ACTIVA" },
         ...cambios,
     };
 }
@@ -41,7 +41,7 @@ describe("lista de empresas del panel (HZ-18, RN-ADM-10)", () => {
 
     it("HZ-18 la pestaña «Sin enviar» lista esas empresas", async () => {
         const html = await pagina({ tab: "SIN_ENVIAR" });
-        expect(mocks.empresas.mock.calls[0][0].where).toEqual({ estatus_verificacion: "SIN_ENVIAR" });
+        expect(mocks.empresas.mock.calls[0][0].where).toEqual(filtroPestanaEmpresas("SIN_ENVIAR"));
         expect(html).toContain("Sin enviar");
         vi.useRealTimers();
     });
@@ -75,6 +75,51 @@ describe("lista de empresas del panel (HZ-18, RN-ADM-10)", () => {
         const html = await pagina({ tab: "APROBADA" });
         expect(html).toContain(">Fecha Act.<");
         expect(html).not.toContain("Lleva");
+        vi.useRealTimers();
+    });
+});
+
+describe("lista de empresas: «!», desactivadas y sin «Salud» (PM, 2026-11-29)", () => {
+    const completa = {
+        razon_social: "Hotel Caribe SA", rfc: "HCA010101AB1", estado: "Quintana Roo", municipio: "Othón P. Blanco",
+        contactoAutorizado: true, descripcion: "Hotel", logo_url: "data:image/png;base64,AAAA", fotos_empresa: ["data:image/jpeg;base64,AAAA"],
+    };
+
+    it("ya no hay columna «Salud»", async () => {
+        mocks.empresas.mockResolvedValue([empresa(1)]);
+        expect(await pagina()).not.toContain("Salud");
+        vi.useRealTimers();
+    });
+
+    it("una aprobada a la que le falta algo lleva el «!» con lo que le falta; la completa, no", async () => {
+        mocks.empresas.mockResolvedValue([
+            empresa(1, { ...completa, estatus_verificacion: "APROBADA", logo_url: null, contactoAutorizado: false }),
+            empresa(2, { ...completa, estatus_verificacion: "APROBADA" }),
+        ]);
+        const html = await pagina({ tab: "APROBADA" });
+
+        expect(html).toContain("Le falta: Autorización del contacto, Logo de la empresa");
+        expect(html.match(/Le falta:/g)).toHaveLength(2); // el title y el texto para lector de pantalla, de la primera
+        vi.useRealTimers();
+    });
+
+    it("RN-ADM-05 la pestaña «Desactivadas» lista esas cuentas, y la fila dice «Desactivada»", async () => {
+        mocks.empresas.mockResolvedValue([empresa(1, { ...completa, estatus_verificacion: "APROBADA", usuario: { estadoCuenta: "DESACTIVADA" } })]);
+        const html = await pagina({ tab: "DESACTIVADAS" });
+
+        expect(mocks.empresas.mock.calls[0][0].where).toEqual({ usuario: { estadoCuenta: "DESACTIVADA" } });
+        expect(html).toContain(">Desactivada<");
+        expect(html).toContain(">Desactivadas<");
+        vi.useRealTimers();
+    });
+
+    it("cada fila lleva a su ficha; suspender ya no está en la lista (está en «Sanciones» de la ficha)", async () => {
+        mocks.empresas.mockResolvedValue([empresa(7, { ...completa, estatus_verificacion: "APROBADA" })]);
+        const html = await pagina();
+
+        expect(html).toContain('href="/admin/empresas/7"');
+        expect(html).toContain("Ver ficha");
+        expect(html).not.toContain("Suspender");
         vi.useRealTimers();
     });
 });

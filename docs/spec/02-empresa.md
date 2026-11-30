@@ -284,9 +284,10 @@ Decisión: 🟢 Aprobada (DEC-016, DEC-022, DEC-063) · Código: ✅ Cumple (KAN
 - **Entonces** pasa a REQUIERE_CAMBIOS, ve el motivo en su panel y debe subir una CSF nueva
 - En ningún caso se reabren vacantes solas; la empresa las reabre a mano.
 - Ninguna reactivación la deja en PENDIENTE, donde no podría subir la nueva CSF (DEC-016).
-- Se hace con el botón "Activar de Nuevo" del detalle de la empresa; su diálogo dice a qué estado vuelve
-  («Levantar la suspensión» o «Reabrir la solicitud», KAN-36). Una suspendida sin origen guardado (datos
-  anteriores a KAN-36) vuelve a APROBADA, porque antes solo se suspendía desde ahí.
+- La suspendida se reactiva con «Levantar suspensión», en la tarjeta «Sanciones» de la ficha, y la rechazada con
+  «Reabrir solicitud», en «Dictaminar» (DEC-091; antes las dos eran «Activar de Nuevo»). Cada diálogo dice a qué
+  estado vuelve (KAN-36). Una suspendida sin origen guardado (datos anteriores a KAN-36) vuelve a APROBADA, porque
+  antes solo se suspendía desde ahí.
 - La suspensión no vence sola. Si se levanta después de los 30 días (RN-EMP-09), la empresa vuelve a
   su estado de origen, pero las vacantes y postulaciones ya cerradas siguen cerradas.
 

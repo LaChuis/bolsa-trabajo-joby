@@ -222,22 +222,28 @@ test("09 · El admin suspende a la empresa, levanta la suspensión y la da de ba
         await completarNombreAdminSiHaceFalta(page);
         await abrirFichaEmpresa(page, empresa.rfc);
     });
+    // DEC-091: suspender, levantar la suspensión y desactivar están juntos en «Sanciones»
+    const sanciones = page.getByRole("region", { name: "Sanciones" });
     await paso(page, "Admin: suspender (sus vacantes abiertas se pausan)", async () => {
-        await page.getByRole("button", { name: "Suspender", exact: true }).click();
-        await page.getByRole("textbox", { name: /motivo detallado de la suspensión/ }).fill("Quejas de estudiantes por cambios de horario sin aviso.");
-        await page.getByRole("button", { name: "Confirmar Suspensión" }).click();
+        await sanciones.getByRole("button", { name: "Suspender", exact: true }).click();
+        const d = page.getByRole("dialog", { name: "Suspender empresa" });
+        await d.getByRole("textbox", { name: /Motivo/ }).fill("Quejas de estudiantes por cambios de horario sin aviso.");
+        await d.getByRole("button", { name: "Sí, suspender" }).click();
+        await d.waitFor({ state: "hidden" });
         await page.getByText("SUSPENDIDA", { exact: true }).first().waitFor();
     });
     expect((await vacantesDeLaEmpresa()).find((v) => v.titulo === VACANTES.E.titulo)?.estatus).toBe("PAUSADA");
     await mostrarBD("Vacantes con la empresa suspendida", await vacantesDeLaEmpresa());
     await paso(page, "Admin: levantar la suspensión", async () => {
-        await page.getByRole("button", { name: "Activar de Nuevo" }).click();
-        await page.getByRole("textbox", { name: /Motivo de la reactivación/ }).fill("La empresa se comprometió a respetar los horarios publicados.");
-        await page.getByRole("button", { name: "Confirmar Reactivación" }).click();
+        await sanciones.getByRole("button", { name: "Levantar suspensión" }).click();
+        const d = page.getByRole("dialog", { name: "Levantar la suspensión" });
+        await d.getByRole("textbox", { name: /Motivo/ }).fill("La empresa se comprometió a respetar los horarios publicados.");
+        await d.getByRole("button", { name: "Sí, levantar la suspensión" }).click();
+        await d.waitFor({ state: "hidden" });
         await page.getByText("APROBADA", { exact: true }).first().waitFor();
     });
     await paso(page, "Admin: desactivar la cuenta (darla de baja)", async () => {
-        await page.getByRole("button", { name: "Desactivar cuenta" }).click();
+        await sanciones.getByRole("button", { name: "Desactivar cuenta" }).click();
         const d = page.getByRole("dialog", { name: "Desactivar cuenta" });
         await d.getByRole("textbox", { name: /Motivo/ }).fill("La empresa pidió darse de baja por cierre del negocio.");
         await d.getByRole("button", { name: "Sí, desactivar" }).click();

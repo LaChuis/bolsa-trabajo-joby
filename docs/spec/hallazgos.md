@@ -148,6 +148,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-129 | 🟡 Medio | 2 | GEN | El muro no muestra lo recién publicado hasta recargar la página | — (comunidad, DEC-058) | ✅ 2026-11-29, sin ticket |
 | HZ-130 | ⚪ Bajo | 2 | GEN | «Seguir» a una empresa dice algo falso, aparece sin sesión y no recarga su perfil | — (comunidad, DEC-058) | ✅ 2026-11-29, sin ticket |
 | HZ-131 | ⚪ Bajo | 2 | GEN | Los avisos de comunidad llevan a una empresa a `/comunidad`, que es del estudiante | — (comunidad, DEC-058) | ✅ 2026-11-29, sin ticket |
+| HZ-132 | 🟡 Medio | 0 | ADM | Una empresa desactivada parece aprobada y activa en el panel, y «Empresas Activas» la cuenta | ✅ DEC-091 | ✅ 2026-11-29, sin ticket |
 
 ---
 
@@ -1766,3 +1767,13 @@ cuando el PM lo pida (DEC-077).
   `/comunidad`; una empresa que lo abre ve «Error cargando perfil».
 - **Resuelto (2026-11-29, sin ticket):** `rutaMuroComunidad` manda a la empresa a `/empresa/comunidad` y al estudiante a
   `/comunidad`.
+
+### HZ-132 · Una empresa desactivada parece aprobada y activa en el panel, y «Empresas Activas» la cuenta
+- **Severidad:** 🟡 Medio · **Verificado** (lectura del código y en la demo, lote 5)
+- **Evidencia:** la lista de empresas (`admin/(dashboard)/empresas/page.tsx`) filtraba solo por el estado de
+  verificación y no mostraba el estado de la cuenta, así que una aprobada desactivada seguía en «Aprobadas» sin ninguna
+  marca. Las tarjetas del panel (`admin/(dashboard)/page.tsx`) contaban igual: «Empresas Activas» incluía a las
+  desactivadas.
+- **Resuelto (2026-11-29, sin ticket, DEC-091):** la fila dice «Desactivada», hay pestaña «Desactivadas» y las desactivadas
+  ya no salen en las pestañas de su estado ni en sus tarjetas; el panel tiene «Cuentas Desactivadas». La lista y el panel
+  usan el mismo filtro (`filtroPestanaEmpresas`).

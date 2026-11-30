@@ -3,7 +3,9 @@ import { notFound } from "next/navigation"
 import Link from "next/link"
 import { ChevronLeft } from "lucide-react"
 import RevisionWizardClient from "./RevisionWizardClient"
-import EstadoCuentaAdmin from "@/components/admin/EstadoCuentaAdmin"
+import SancionesEmpresaAdmin from "@/components/admin/SancionesEmpresaAdmin"
+import AvisoFaltantesEmpresa from "@/components/admin/AvisoFaltantesEmpresa"
+import { COLOR_ESTADO_CUENTA, ETIQUETA_ESTADO_CUENTA } from "@/lib/auth/etiquetasEstadoCuenta"
 import VacantesEmpresaAdmin from "@/components/admin/VacantesEmpresaAdmin"
 import CuentaEmpresaAdmin from "@/components/admin/CuentaEmpresaAdmin"
 import HistorialEmpresaAdmin from "@/components/admin/HistorialEmpresaAdmin"
@@ -11,7 +13,7 @@ import { formatearInstante } from "@/lib/fechasChetumal"
 import { exigirPermisoAdmin } from "@/lib/auth/exigirPermisoAdmin"
 import { puedeAcceder } from "@/lib/permisosAdmin"
 import { accionesAdminEmpresa } from "@/lib/transicionesEmpresa"
-import { faltantesParaAprobar } from "@/lib/perfilEmpresa"
+import { faltantesDelExpediente, faltantesParaAprobar } from "@/lib/perfilEmpresa"
 
 export default async function RevisionEmpresaPage(props: { params: Promise<{ id: string }> }) {
     // La página revisa el permiso por su cuenta: el layout no basta en una navegación parcial
@@ -84,6 +86,8 @@ export default async function RevisionEmpresaPage(props: { params: Promise<{ id:
                         <div>
                             <h1 className="text-3xl font-bold tracking-tight text-gray-900">{empresa.nombre_comercial}</h1>
                             <p className="text-gray-500 text-sm">RFC: <span className="font-mono text-gray-700 bg-gray-100 px-2 py-0.5 rounded">{empresa.rfc || "N/A"}</span></p>
+                            {/* DEC-091: lo que le falta del expediente (en una aprobada no debería faltar nada) */}
+                            <AvisoFaltantesEmpresa faltantes={faltantesDelExpediente(empresa)} conTexto className="mt-1" />
                         </div>
                     </div>
                 </div>
@@ -102,16 +106,24 @@ export default async function RevisionEmpresaPage(props: { params: Promise<{ id:
                         empresa.estatus_verificacion === "RECHAZADA" ? "bg-red-500" : "bg-gray-500"
                     }`}></div>
                     <span className="font-bold text-sm tracking-tight">{empresa.estatus_verificacion.replace("_", " ")}</span>
+                    {empresa.usuario.estadoCuenta !== "ACTIVA" && (
+                        <span className={`ml-1 inline-flex px-2.5 py-0.5 rounded-full border text-xs font-bold ${COLOR_ESTADO_CUENTA[empresa.usuario.estadoCuenta]}`}>
+                            {ETIQUETA_ESTADO_CUENTA[empresa.usuario.estadoCuenta]}
+                        </span>
+                    )}
                 </div>
             </header>
 
-            {/* RN-CTA-11, RN-ADM-05 (DEC-045): desactivar o reactivar la cuenta de la empresa */}
-            <EstadoCuentaAdmin
+            {/* RN-ADM-03, RN-ADM-05 (PM, 2026-11-29): suspender y desactivar, juntos en «Sanciones» */}
+            <SancionesEmpresaAdmin
+                empresaId={empresa.id}
                 usuarioId={empresa.usuarioId}
-                rol="EMPRESA"
-                estado={empresa.usuario.estadoCuenta}
-                cambioAt={formatearInstante(empresa.usuario.estadoCuentaAt, "larga")}
-                motivo={empresa.usuario.estadoCuentaMotivo}
+                estatus={empresa.estatus_verificacion}
+                estadoCuenta={empresa.usuario.estadoCuenta}
+                cambioCuentaAt={formatearInstante(empresa.usuario.estadoCuentaAt, "larga")}
+                motivoCuenta={empresa.usuario.estadoCuentaMotivo}
+                puedeSuspender={acciones.suspender}
+                levantarHacia={empresa.estatus_verificacion === "SUSPENDIDA" ? acciones.reactivarHacia : null}
             />
 
             {/* RN-EMP-16 (DEC-018, DEC-045): correo de acceso y nombre comercial */}
@@ -142,6 +154,7 @@ export default async function RevisionEmpresaPage(props: { params: Promise<{ id:
                 }}
                 acciones={acciones}
                 faltantesAprobar={faltantesAprobar}
+                cuentaDesactivada={empresa.usuario.estadoCuenta === "DESACTIVADA"}
             />
 
             {/* RN-ADM-06 (DEC-046): sus vacantes, con «Retirar» */}

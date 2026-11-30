@@ -1629,6 +1629,29 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 - **Alternativas descartadas:** quitar el código; dejarla visible sin flujo.
 - **Reglas afectadas:** RN-GEN-01; los testimonios (DEC-085) necesitan las acreditaciones para evaluar una estadía.
 
+### DEC-091 · El admin de empresas: sin «Salud», con el «!» de lo que falta y las sanciones en un solo lugar
+- **Fecha:** 2026-11-29 · **Decidió:** PM · **Estado:** Vigente
+- **Pregunta:** — (revisión del PM del panel de empresas)
+- **Decisión:**
+  - **Se quita la columna «Salud»** de la lista. Para aprobar ya se exigen descripción, logo y una foto, así que en una
+    empresa aprobada con el flujo siempre decía «Óptima».
+  - **«!» de lo que falta:** junto al nombre, en la lista y en la ficha, solo si a la empresa le falta algo de lo que se
+    exige para enviar y aprobar su solicitud (la misma función, `calcularProgresoEmpresa`; sin la constancia, que tiene
+    su revisión). Al pasar el mouse dice qué. En una aprobada no debería salir nunca.
+  - **Tarjeta «Sanciones»** en la ficha, con «Suspender» (temporal) y «Desactivar cuenta» (definitivo), una línea que
+    explica cada uno, y sus contrarios: «Levantar suspensión» (antes «Activar de Nuevo») y «Reactivar cuenta».
+    «Suspender» sale del menú de la lista y de «Dictaminar». La rechazada se reabre en «Dictaminar» con «Reabrir
+    solicitud». Las reglas no cambian. Con la cuenta desactivada, la pantalla no ofrece suspender, levantar la
+    suspensión ni reabrir la solicitud: primero se reactiva la cuenta (el servidor sigue aceptándolo).
+  - **Desactivadas visibles:** la fila dice «Desactivada» y tienen su pestaña. Ya no salen en las pestañas de su estado
+    de verificación ni en sus contadores del panel, que tiene la tarjeta «Cuentas Desactivadas».
+  - **El seed** deja completas a sus empresas aprobadas, como si hubieran pasado por el flujo.
+- **Motivo:** «Salud» no podía detectar nada; «Suspender» estaba en dos lugares y «Desactivar» en otro; una empresa
+  desactivada parecía aprobada y activa, y «Empresas Activas» la contaba.
+- **Alternativas descartadas:** una «salud» operativa (candidatos sin respuesta, vacantes vencidas), que requiere
+  definir criterios; dejar «Suspender» también en la lista.
+- **Reglas afectadas:** RN-ADM-03, RN-ADM-04 y RN-ADM-05 (dónde están los botones); RN-EMP-10 (el nombre del botón).
+
 Acuerdos registrados por el equipo antes de este spec, en `LINEA_BASE_UX.md` y `LINEA_BASE_EMPRESA.md`
 ("Confirmado por quien solicita la mejora"), más el diseño de cupos de
 `ANALISIS_FLUJO_POSTULACION_CHAT_VACANTES.md`. El PM los confirma, modifica o retira en las sesiones de

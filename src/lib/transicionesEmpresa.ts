@@ -66,7 +66,7 @@ export type AccionesAdminEmpresa = {
     /** «Solicitar nuevos cambios»: de aprobada a correcciones. */
     pedirCambiosAprobada: boolean;
     suspender: boolean;
-    /** «Activar de Nuevo»: a qué estado vuelve, o `null` si no aplica. */
+    /** «Levantar suspensión» o «Reabrir solicitud» (DEC-091): a qué estado vuelve, o `null` si no aplica. */
     reactivarHacia: EstatusEmpresa | null;
 };
 
@@ -79,7 +79,7 @@ export function destinoAlReactivar(empresa: EstadoRevisionEmpresa): EstatusEmpre
 
 /**
  * RN-ADM-03 (DEC-047, DEC-063, DEC-084): lo que el admin puede hacer en cada estado. Lo usan las acciones del
- * servidor, la ficha y la lista, así que la pantalla solo muestra lo que el servidor acepta.
+ * servidor y la ficha, así que la pantalla solo muestra lo que el servidor acepta.
  * - En revisión: pedir correcciones y aprobar; rechazar, solo si nunca fue aprobada (el rechazo es para la solicitud
  *   de registro: a una que ya fue aprobada se la suspende o se la desactiva).
  * - Aprobada: pedir nuevos cambios y suspender.

@@ -11,6 +11,7 @@ vi.mock("@/lib/prisma", () => ({
 vi.mock("@/lib/auth/exigirPermisoAdmin", () => ({ exigirPermisoAdmin: mocks.exigir }));
 
 import { filtroVacanteVisibleParaEstudiantes } from "@/lib/vacanteEstatus";
+import { filtroPestanaEmpresas } from "@/lib/empresas/listaEmpresasAdmin";
 import AdminDashboardPage from "./page";
 
 beforeEach(() => {
@@ -55,9 +56,24 @@ describe("AdminDashboardPage (RN-ADM-06)", () => {
         mocks.empresas.mockImplementation(async ({ where }: { where: { estatus_verificacion: string } }) =>
             (where.estatus_verificacion === "SIN_ENVIAR" ? 4 : 0));
         const html = renderToStaticMarkup(await AdminDashboardPage());
-        expect(mocks.empresas).toHaveBeenCalledWith({ where: { estatus_verificacion: "SIN_ENVIAR" } });
+        expect(mocks.empresas).toHaveBeenCalledWith({ where: filtroPestanaEmpresas("SIN_ENVIAR") });
         expect(html).toContain("Sin Enviar");
         expect(html).toContain('href="/admin/empresas?tab=SIN_ENVIAR"');
+        vi.useRealTimers();
+    });
+
+    it("RN-ADM-05 cada tarjeta cuenta lo mismo que su pestaña: «Empresas Activas» ya no cuenta a las desactivadas", async () => {
+        mocks.empresas.mockImplementation(async ({ where }: { where: object }) =>
+            (JSON.stringify(where) === JSON.stringify(filtroPestanaEmpresas("DESACTIVADAS")) ? 2 : 0));
+        const html = renderToStaticMarkup(await AdminDashboardPage());
+
+        expect(mocks.empresas).toHaveBeenCalledWith({ where: filtroPestanaEmpresas("APROBADA") });
+        expect(filtroPestanaEmpresas("APROBADA")).toMatchObject({ usuario: { estadoCuenta: { not: "DESACTIVADA" } } });
+        expect(html).toContain('href="/admin/empresas?tab=DESACTIVADAS"');
+        // Cada tarjeta muestra su número: 2 desactivadas y ninguna activa
+        const numeroDe = (titulo: string) => html.match(new RegExp(`${titulo}</p><h3[^>]*>(\\d+)</h3>`))?.[1];
+        expect(numeroDe("Cuentas Desactivadas")).toBe("2");
+        expect(numeroDe("Empresas Activas")).toBe("0");
         vi.useRealTimers();
     });
 
