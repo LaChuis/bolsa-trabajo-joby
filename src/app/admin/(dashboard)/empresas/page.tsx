@@ -14,6 +14,7 @@ import {
     PESTANAS_EMPRESAS, TAMANO_PAGINA_EMPRESAS, diasEsperando, filtroPestanaEmpresas, leerPagina, leerPestana, ordenEmpresas,
     textoEspera, type PestanaEmpresas,
 } from "@/lib/empresas/listaEmpresasAdmin";
+import { urlImagenEmpresa } from "@/lib/imagenes/imagenesEmpresa";
 
 export const dynamic = "force-dynamic";
 
@@ -144,13 +145,15 @@ export default async function GestionEmpresasPage({
                                 empresas.map((empresa) => {
                                     const estadoCuenta = empresa.usuario.estadoCuenta;
                                     const editadaAt = ultimaEdicion.get(empresa.id);
+                                    // HZ-133: el logo va por su dirección, no dentro del HTML
+                                    const logo = urlImagenEmpresa(empresa.id, "logo", empresa.logo_url);
                                     return (
                                         <tr key={empresa.id} className="hover:bg-gray-50/50 transition-colors">
                                             <td className="px-6 py-4">
                                                 <div className="flex items-center gap-3">
                                                     <div className="w-10 h-10 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold relative overflow-hidden border border-primary/20">
-                                                        {empresa.logo_url ? (
-                                                            <img src={empresa.logo_url} alt="Logo" className="w-full h-full object-cover"/>
+                                                        {logo ? (
+                                                            <img src={logo} alt="Logo" className="w-full h-full object-cover"/>
                                                         ) : (
                                                             empresa.nombre_comercial.charAt(0).toUpperCase()
                                                         )}

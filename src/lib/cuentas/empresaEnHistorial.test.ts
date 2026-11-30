@@ -41,4 +41,10 @@ describe("empresa en el historial (RN-GEN-05)", () => {
             id: 4, nombre_comercial: "Empresa Real", logo_url: "/logo.png", disponible: true,
         });
     });
+
+    it("HZ-133 en la web, un logo guardado en base64 va por su dirección; la app lo sigue recibiendo tal cual", () => {
+        const guardado = `data:image/png;base64,${Buffer.from("logo").toString("base64")}`;
+        expect(empresaEnHistorial({ ...empresa, logo_url: guardado }).logo_url).toMatch(/^\/api\/imagenes\/empresa\/[^/]+\/logo\?v=/);
+        expect(empresaEnHistorialParaApp({ ...empresa, logo_url: guardado }).logo_url).toBe(guardado);
+    });
 });

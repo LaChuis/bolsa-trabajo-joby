@@ -16,7 +16,6 @@ export interface RecomendacionExplicable {
     /** El detalle de la vacante (perfil público de la empresa con la vacante abierta) */
     enlace: string;
     empresaNombre: string;
-    empresaLogo?: string | null;
     /** Ya con su nombre en español (HZ-117) */
     modalidad: string;
     tipoContrato: string;
@@ -57,7 +56,8 @@ export async function obtenerRecomendacionesExplicablesAction(): Promise<{
         where: { id: { in: elegidas.map((v) => v.id) } },
         select: {
             id: true, empresaId: true, titulo: true, modalidad: true, tipo_contrato: true, estado: true, municipio: true,
-            empresa: { select: { nombre_comercial: true, logo_url: true } },
+            // Sin el logo: el widget no lo muestra (HZ-133)
+            empresa: { select: { nombre_comercial: true } },
         },
     });
     const porId = new Map(detalles.map((d) => [d.id, d]));
@@ -70,7 +70,6 @@ export async function obtenerRecomendacionesExplicablesAction(): Promise<{
             titulo: vacante.titulo,
             enlace: urlPerfilPublicoVacante(vacante.empresaId, vacante.id),
             empresaNombre: vacante.empresa.nombre_comercial,
-            empresaLogo: vacante.empresa.logo_url,
             modalidad: etiquetaModalidad(vacante.modalidad),
             tipoContrato: etiquetaContrato(vacante.tipo_contrato),
             estado: vacante.estado,

@@ -21,6 +21,7 @@ import FiltrosVacantes from "./FiltrosVacantes";
 import { obtenerRecomendacionesExplicablesAction } from "@/actions/vacantes/recomendaciones";
 import RecomendacionesExplicablesWidget from "@/components/vacantes/RecomendacionesExplicablesWidget";
 import { etiquetaContrato, etiquetaModalidad } from "@/lib/etiquetasVacante";
+import { urlImagenEmpresa } from "@/lib/imagenes/imagenesEmpresa";
 
 // FASE 2: Forzar Datos Frescos (Anti-Stale Cache)
 export const dynamic = 'force-dynamic';
@@ -96,7 +97,7 @@ export default async function InicioPage(props: { searchParams?: Promise<{ [key:
     }
 
     // FASE 1: Consulta Prisma Blindada (Anti Over-fetching & Zero Trust)
-    const vacantes = await prisma.vacante.findMany({
+    const vacantesLeidas = await prisma.vacante.findMany({
         take: 30, // Anti-DoS
         where: whereClause,
         select: {
@@ -119,6 +120,11 @@ export default async function InicioPage(props: { searchParams?: Promise<{ [key:
             createdAt: "desc"
         }
     });
+
+    // HZ-133: el logo va por su dirección, no dentro del HTML
+    const vacantes = vacantesLeidas.map((v) => ({
+        ...v, empresa: { ...v.empresa, logo_url: urlImagenEmpresa(v.empresa.id, "logo", v.empresa.logo_url) },
+    }));
 
     const recRes = await obtenerRecomendacionesExplicablesAction();
 

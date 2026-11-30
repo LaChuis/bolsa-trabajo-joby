@@ -149,7 +149,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-130 | ⚪ Bajo | 2 | GEN | «Seguir» a una empresa dice algo falso, aparece sin sesión y no recarga su perfil | — (comunidad, DEC-058) | ✅ 2026-11-29, sin ticket |
 | HZ-131 | ⚪ Bajo | 2 | GEN | Los avisos de comunidad llevan a una empresa a `/comunidad`, que es del estudiante | — (comunidad, DEC-058) | ✅ 2026-11-29, sin ticket |
 | HZ-132 | 🟡 Medio | 0 | ADM | Una empresa desactivada parece aprobada y activa en el panel, y «Empresas Activas» la cuenta | ✅ DEC-091 | ✅ 2026-11-29, sin ticket |
-| HZ-133 | 🟡 Medio | 2 | VAC | `/vacantes` pesa 298 KB porque lleva cada logo en base64 dos veces, y alguna vez no hidrató | P-GEN-06 (manejo de archivos) | — |
+| HZ-133 | 🟡 Medio | 2 | VAC | `/vacantes` pesa 298 KB porque lleva cada logo en base64 dos veces, y alguna vez no hidrató | P-GEN-06 (manejo de archivos) | ✅ 2026-11-30 en las imágenes de la empresa, sin ticket (quedan las fotos de estudiantes) |
 
 ---
 
@@ -1835,3 +1835,21 @@ cuando el PM lo pida (DEC-077).
   reducir las imágenes o pasarlas a un servicio de archivos. Además de reducirlas, conviene que las páginas las pidan por
   una dirección (una ruta que lea la imagen y la mande con caché) en lugar de llevarlas dentro del HTML; esa ruta sirve
   igual si después se mudan a disco o a un servicio. Se decide con P-GEN-06 porque toca el manejo de archivos.
+- **Resuelto en las imágenes de la empresa (2026-11-30, sin ticket, lote 9; el PM pidió hacerlo antes de P-GEN-06):**
+  - Las vistas piden el logo, el banner y las fotos de la empresa por `/api/imagenes/empresa/<id>/<imagen>?v=<huella>`
+    (`src/lib/imagenes/imagenesEmpresa.ts` y su ruta). La ruta usa la regla del perfil público: cualquiera si la empresa
+    se muestra, y si no, solo ella o un admin activo. Solo sirve JPEG, PNG o WebP y lee solo la columna pedida.
+  - La dirección cambia cuando cambia la imagen (`?v=` es su huella). Con la huella vigente, el navegador la guarda un
+    día y la CDN una hora; una dirección vieja recibe la imagen actual sin guardarla. Una empresa que deja de mostrarse
+    sale de la CDN en una hora como mucho.
+  - Vistas: `/vacantes`, `/inicio` y sus recomendaciones, el historial (Mis postulaciones y experiencias), el perfil
+    público (también la imagen para compartir, que antes era un `data:` que las vistas previas no muestran), el panel y
+    el perfil de la empresa, y la lista y la ficha del admin. Las recomendaciones de `/inicio` y la lista de empresas de
+    `/perfil` ya no leen el logo, porque no lo muestran. El avatar de empresa de las publicaciones (comunidad, apagada)
+    se muestra sin el optimizador de Next, que rechaza direcciones con `?v=`.
+  - Medido con la compilación de producción: `/vacantes` bajó de 298 a 97 KB, el perfil público quedó en 31 KB y la
+    ficha del admin en 71 KB, sin imágenes dentro. 50 cargas de `/vacantes` sin desfase de hidratación.
+  - Sin cambios: dónde se guardan (siguen en la base), la copia de la postulación (`snapshot.ts`), lo que reciben la
+    app (`/api/v1`, `/api/vacantes`) y la pantalla de TV, y el formulario de fotos del paso 3, que sigue trabajando con
+    las guardadas. Las fotos de estudiantes siguen dentro del HTML: quién las ve depende de dónde se muestran, así que
+    van con P-GEN-06.

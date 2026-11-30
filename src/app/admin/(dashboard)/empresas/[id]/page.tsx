@@ -17,6 +17,7 @@ import { exigirPermisoAdmin } from "@/lib/auth/exigirPermisoAdmin"
 import { puedeAcceder } from "@/lib/permisosAdmin"
 import { accionesAdminEmpresa } from "@/lib/transicionesEmpresa"
 import { faltantesDelExpediente, faltantesParaAprobar } from "@/lib/perfilEmpresa"
+import { urlImagenEmpresa, urlsFotosEmpresa } from "@/lib/imagenes/imagenesEmpresa"
 
 export default async function RevisionEmpresaPage(props: { params: Promise<{ id: string }> }) {
     // La página revisa el permiso por su cuenta: el layout no basta en una navegación parcial
@@ -72,6 +73,13 @@ export default async function RevisionEmpresaPage(props: { params: Promise<{ id:
     }
 
     const { constanciaFiscal: documentoFiscal, ...empresaSinDocumento } = empresa;
+    // HZ-133: las imágenes van por su dirección, no dentro del HTML ni de los datos que recibe la revisión
+    const empresaParaRevision = {
+        ...empresaSinDocumento,
+        logo_url: urlImagenEmpresa(empresa.id, "logo", empresa.logo_url),
+        banner_url: urlImagenEmpresa(empresa.id, "banner", empresa.banner_url),
+        fotos_empresa: urlsFotosEmpresa(empresa.id, empresa.fotos_empresa),
+    }
     // RN-ADM-03: la pantalla solo ofrece lo que el servidor acepta; RN-EMP-03: y dice qué falta para aprobar
     const acciones = accionesAdminEmpresa(empresa)
     const faltantesAprobar = faltantesParaAprobar(empresa, documentoFiscal?.resultado === "VALIDADA")
@@ -92,8 +100,8 @@ export default async function RevisionEmpresaPage(props: { params: Promise<{ id:
                     </Link>
                     <div className="flex items-center gap-4">
                         <div className="w-16 h-16 rounded-2xl bg-white shadow-sm border border-gray-100 flex items-center justify-center overflow-hidden">
-                            {empresa.logo_url ? (
-                                <img src={empresa.logo_url} alt="Logo" className="w-full h-full object-cover" />
+                            {empresaParaRevision.logo_url ? (
+                                <img src={empresaParaRevision.logo_url} alt="Logo" className="w-full h-full object-cover" />
                             ) : (
                                 <span className="text-2xl font-bold text-primary">{empresa.nombre_comercial.charAt(0).toUpperCase()}</span>
                             )}
@@ -178,7 +186,7 @@ export default async function RevisionEmpresaPage(props: { params: Promise<{ id:
 
             {/* Inyectamos el componente de Cliente que dominará la UI de Vista */}
             <RevisionWizardClient 
-                empresa={empresaSinDocumento}
+                empresa={empresaParaRevision}
                 enlaces={enlacesParsed as Record<string, string>}
                 constanciaFiscal={{
                     disponible: documentoFiscal?.resultado === "PENDIENTE" && Boolean(documentoFiscal.archivoSubidoAt),

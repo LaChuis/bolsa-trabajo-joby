@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { MapPin, ArrowLeft, Building2, UserCircle, Globe, ExternalLink, Image as ImageIcon } from "lucide-react";
 import ProfileHeaderEditor from "@/components/ProfileHeaderEditor";
+import { urlImagenEmpresa, urlsFotosEmpresa } from "@/lib/imagenes/imagenesEmpresa";
 
 export default async function PerfilEmpresaPage() {
     const usuario = await getUsuarioAutenticado({
@@ -21,6 +22,9 @@ export default async function PerfilEmpresaPage() {
 
     const empresa: Empresa = usuario.empresa;
     // Datos de verificación: antes de aprobarse o en correcciones. Perfil público: también la aprobada (RN-EMP-11)
+    // HZ-133: las imágenes van por su dirección, no dentro del HTML. Aquí solo se muestran: el logo y el banner se
+    // cambian subiendo un archivo nuevo, y las fotos se editan en el paso 3, que sigue con las guardadas.
+    const fotos = urlsFotosEmpresa(empresa.id, empresa.fotos_empresa);
     const editable = empresaEditable(empresa.estatus_verificacion);
     const editaPerfil = empresaEditaPerfilPublico(empresa.estatus_verificacion);
     const verificada = exigePerfilPublicoCompleto(empresa.estatus_verificacion);
@@ -77,8 +81,8 @@ export default async function PerfilEmpresaPage() {
             <ProfileHeaderEditor empresa={{
                 id: empresa.id,
                 nombre_comercial: empresa.nombre_comercial,
-                logo_url: empresa.logo_url,
-                banner_url: empresa.banner_url,
+                logo_url: urlImagenEmpresa(empresa.id, "logo", empresa.logo_url),
+                banner_url: urlImagenEmpresa(empresa.id, "banner", empresa.banner_url),
                 estatus_verificacion: empresa.estatus_verificacion
             }} editable={editaPerfil} puedeQuitarLogo={!verificada} />
 
@@ -167,9 +171,9 @@ export default async function PerfilEmpresaPage() {
                         <h3 className="font-black text-gray-900 mb-6 flex items-center gap-2 uppercase tracking-tighter">
                             <ImageIcon className="w-5 h-5 text-violet-600" /> Fotos de Instalaciones
                         </h3>
-                        {(empresa.fotos_empresa || []).length > 0 ? (
+                        {fotos.length > 0 ? (
                             <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-                                {(empresa.fotos_empresa || []).map((url, idx) => (
+                                {fotos.map((url, idx) => (
                                     <div key={idx} className="aspect-video rounded-2xl overflow-hidden border border-gray-100 shadow-sm">
                                         <img src={url} alt={`Foto ${idx + 1}`} className="w-full h-full object-cover" />
                                     </div>

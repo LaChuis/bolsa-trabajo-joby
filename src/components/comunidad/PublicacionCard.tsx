@@ -191,6 +191,9 @@ export default function PublicacionCard({ publicacion, onRetirada, soloLectura =
                                 alt={autorNombre || "Avatar"}
                                 width={44}
                                 height={44}
+                                // El logo de la empresa llega por su dirección con `?v=` (HZ-133), que el optimizador de
+                                // Next rechaza; antes era un `data:` y ya se mostraba sin optimizar
+                                unoptimized
                                 className="w-full h-full object-cover"
                             />
                         ) : esEmpresa ? (

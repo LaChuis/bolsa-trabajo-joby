@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { calcularProgresoEmpresa } from '@/lib/perfilEmpresa';
 import VigiaSesion from '@/components/VigiaSesion';
 import { estaEncendido } from '@/lib/interruptores';
+import { urlImagenEmpresa } from '@/lib/imagenes/imagenesEmpresa';
 
 export default async function EmpresaLayout({ children }: { children: React.ReactNode; }) {
     const usuario = await getUsuarioAutenticado({
@@ -48,7 +49,8 @@ export default async function EmpresaLayout({ children }: { children: React.Reac
         progreso,
         faltantes,
         faltantesAlerta,
-        logoUrl: empresa.logo_url,
+        // HZ-133: el logo va por su dirección, no dentro del HTML de cada página del panel
+        logoUrl: urlImagenEmpresa(empresa.id, "logo", empresa.logo_url),
         estatus: empresa.estatus_verificacion,
     };
 

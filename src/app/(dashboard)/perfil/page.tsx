@@ -83,7 +83,8 @@ export default async function PerfilPage() {
         // RN-GEN-05: solo se pueden elegir empresas que se muestran (cuenta activa y aprobada).
         prisma.empresa.findMany({
             where: EMPRESA_VISIBLE,
-            select: { id: true, nombre_comercial: true, logo_url: true },
+            // Sin el logo: nadie lo muestra aquí y con cada empresa aprobada la página pesaba más (HZ-133)
+            select: { id: true, nombre_comercial: true },
             orderBy: { nombre_comercial: "asc" },
         }),
     ]);
