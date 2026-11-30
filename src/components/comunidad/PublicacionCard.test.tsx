@@ -89,4 +89,10 @@ describe("PublicacionCard: retirar la propia (HZ-69)", () => {
         rerender(<PublicacionCard publicacion={{ ...base, esMio: false, autorEstudiante: { ...autor, enlacePerfil: null } }} />);
         expect(screen.getByRole("button", { name: "Reportar" })).toBeInTheDocument();
     });
+
+    it("HZ-133 el logo de la empresa por su dirección (con ?v=) se muestra sin el optimizador de Next", () => {
+        const logo = "/api/imagenes/empresa/ICQ/logo?v=1bb5e29cdd21";
+        render(<PublicacionCard publicacion={{ ...base, empresa: { ...empresa("APROBADA"), logo_url: logo } }} />);
+        expect(screen.getByRole("img", { name: "Hotel Caribe" })).toHaveAttribute("src", logo);
+    });
 });

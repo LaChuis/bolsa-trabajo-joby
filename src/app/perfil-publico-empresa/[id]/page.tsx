@@ -54,6 +54,7 @@ import EmpresaNoDisponible, {
 } from "@/components/empresa/EmpresaNoDisponible";
 import { EstadoCuenta, EstatusEmpresa, RolUsuario } from "@prisma/client";
 import { etiquetaContrato, etiquetaModalidad } from "@/lib/etiquetasVacante";
+import { urlImagenEmpresa, urlsFotosEmpresa } from "@/lib/imagenes/imagenesEmpresa";
 
 // RN-EMP-14 (DEC-072): el perfil público de la empresa se comparte por enlace o QR; los buscadores no lo indexan
 const NO_INDEXAR = { index: false } as const;
@@ -119,6 +120,8 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
         if (!esAdminActivo(visitante)) return { title: "Empresa no disponible | Joby", robots: NO_INDEXAR };
     }
 
+    // HZ-133: una dirección propia (absoluta con `metadataBase`); el `data:` no lo muestran las vistas previas
+    const logo = urlImagenEmpresa(empresaId, "logo", empresa.logo_url);
     return {
         robots: NO_INDEXAR,
         title: `${empresa.nombre_comercial} | Perfil Corporativo`,
@@ -126,7 +129,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
         openGraph: {
             title: empresa.nombre_comercial,
             description: empresa.descripcion?.substring(0, 160),
-            images: empresa.logo_url ? [empresa.logo_url] : [],
+            images: logo ? [logo] : [],
         }
     };
 }
@@ -210,6 +213,13 @@ export default async function EmpresaPublicPage({ params, searchParams }: Params
     const esDuena = !!session && session.userId === empresa.usuarioId;
     const esAdmin = esAdminActivo(usuarioInfo);
     if (!visible && !esDuena && !esAdmin) return <EmpresaNoDisponible />;
+
+    // HZ-133: las imágenes van por su dirección, no dentro del HTML
+    const imagenes = {
+        logo: urlImagenEmpresa(empresa.id, "logo", empresa.logo_url),
+        banner: urlImagenEmpresa(empresa.id, "banner", empresa.banner_url),
+        fotos: urlsFotosEmpresa(empresa.id, empresa.fotos_empresa),
+    };
     const vistaPrevia = !visible;
 
     let highlightedVacante = highlightedVacanteId
@@ -365,7 +375,7 @@ export default async function EmpresaPublicPage({ params, searchParams }: Params
         empresa: {
             id: empresa.id,
             nombre_comercial: empresa.nombre_comercial,
-            logo_url: empresa.logo_url,
+            logo_url: imagenes.logo,
             // RN-EMP-14 (HZ-46): «Validada» solo con el estado real; antes se forzaba a aprobada
             estatus_verificacion: empresa.estatus_verificacion,
         },
@@ -468,9 +478,9 @@ export default async function EmpresaPublicPage({ params, searchParams }: Params
             {/* HERO SECTION DE IMPACTO */}
             <div className="relative h-[480px] w-full overflow-hidden bg-gray-900" suppressHydrationWarning>
                 {/* Banner de Fondo Opcional */}
-                {empresa.banner_url ? (
+                {imagenes.banner ? (
                     <div className="absolute inset-0" suppressHydrationWarning>
-                        <img src={empresa.banner_url} alt="Portada" className="w-full h-full object-cover opacity-70 scale-105" />
+                        <img src={imagenes.banner} alt="Portada" className="w-full h-full object-cover opacity-70 scale-105" />
                         {/* Mejora de Contraste con Gradientes Multi-Capa */}
                         <div className="absolute inset-0 bg-gradient-to-t from-gray-900 via-gray-900/60 to-transparent"></div>
                         <div className="absolute inset-0 bg-gradient-to-r from-gray-900/40 via-transparent to-transparent"></div>
@@ -487,8 +497,8 @@ export default async function EmpresaPublicPage({ params, searchParams }: Params
                 <div className="max-w-6xl mx-auto px-6 h-full flex items-end pb-16 relative z-10">
                     <div className="flex flex-col md:flex-row items-center md:items-end gap-8 w-full">
                         <div className="w-48 h-48 bg-white rounded-[40px] p-2 shadow-2xl border-8 border-white/20 shrink-0 transform -rotate-1 hover:rotate-0 transition-transform duration-500 overflow-hidden">
-                            {empresa.logo_url ? (
-                                <img src={empresa.logo_url} alt={empresa.nombre_comercial} className="w-full h-full object-contain rounded-[32px]" />
+                            {imagenes.logo ? (
+                                <img src={imagenes.logo} alt={empresa.nombre_comercial} className="w-full h-full object-contain rounded-[32px]" />
                             ) : (
                                 <div className="w-full h-full bg-teal-50 rounded-[32px] flex items-center justify-center">
                                     <Building2 className="w-16 h-16 text-teal-600" />
@@ -752,8 +762,8 @@ export default async function EmpresaPublicPage({ params, searchParams }: Params
                         )}
 
                         {/* Instalaciones y Equipo */}
-                        {empresa.fotos_empresa && empresa.fotos_empresa.length > 0 && (
-                            <GallerySection fotos={empresa.fotos_empresa} />
+                        {imagenes.fotos.length > 0 && (
+                            <GallerySection fotos={imagenes.fotos} />
                         )}
                     </div>
 

@@ -8,6 +8,7 @@ import type { Prisma } from "@prisma/client";
 import { filtroVacanteVisibleParaEstudiantes } from "@/lib/vacanteEstatus";
 import { formatearFechaGuardada, formatearInstante } from "@/lib/fechasChetumal";
 import { etiquetaContrato, etiquetaModalidad } from "@/lib/etiquetasVacante";
+import { urlImagenEmpresa } from "@/lib/imagenes/imagenesEmpresa";
 
 interface SearchParams {
     q?: string;
@@ -171,6 +172,8 @@ export default async function VacantesPublicasPage({
                         const hashEmpresa = encodeId(vacante.empresa.id);
                         const hashVacante = encodeId(vacante.id);
                         const destino = `/perfil-publico-empresa/${hashEmpresa}?vacante=${hashVacante}`;
+                        // HZ-133: el logo va por su dirección, no dentro del HTML
+                        const logo = urlImagenEmpresa(vacante.empresa.id, "logo", vacante.empresa.logo_url);
                         return (
                             <article
                                 key={vacante.id}
@@ -178,9 +181,9 @@ export default async function VacantesPublicasPage({
                             >
                                 <header className="flex items-start gap-3">
                                     <div className="w-12 h-12 rounded-xl bg-slate-100 flex items-center justify-center overflow-hidden shrink-0">
-                                        {vacante.empresa.logo_url ? (
+                                        {logo ? (
                                             <img
-                                                src={vacante.empresa.logo_url}
+                                                src={logo}
                                                 alt={vacante.empresa.nombre_comercial}
                                                 className="w-full h-full object-cover"
                                             />

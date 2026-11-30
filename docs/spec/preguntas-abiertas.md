@@ -183,6 +183,8 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
     archivos; se guardan como texto base64 dentro de la base de datos (`src/lib/uploadService.ts:22-25`,
     `src/actions/cv.ts:35-41`), un tercio más grandes que el original. Desde KAN-42 cada CV se guarda una
     sola vez, en binario (`ArchivoCV`); las fotos y los logos siguen en base64. La base de datos crece con el uso.
+    Desde HZ-133 (2026-11-30) las vistas piden las imágenes de la empresa por `/api/imagenes/empresa/…`: si se mudan a
+    disco o a un servicio de archivos, solo cambia esa ruta.
   - **Correos:** ZeptoMail por API desde KAN-29 (DEC-066); no depende de dónde se aloje.
   - **IA del CV:** MiniMax y Gemini por API, pago por uso; no depende de dónde se aloje (DEC-060).
   - **Tarea diaria:** no está programada (HZ-02). En Vercel sería Vercel Cron; en un servidor propio, el

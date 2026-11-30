@@ -45,7 +45,7 @@ describe("PerfilPage (RN-GEN-05)", () => {
         await PerfilPage();
         expect(mocks.empresas).toHaveBeenCalledWith({
             where: { usuario: { estadoCuenta: "ACTIVA" }, estatus_verificacion: "APROBADA" },
-            select: { id: true, nombre_comercial: true, logo_url: true },
+            select: { id: true, nombre_comercial: true },
             orderBy: { nombre_comercial: "asc" },
         });
     });

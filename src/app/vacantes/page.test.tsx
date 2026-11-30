@@ -48,4 +48,19 @@ describe("/vacantes (lista pública)", () => {
         expect(html).toMatch(/Publicada (<!-- -->)?26 nov 2026/);
         expect(html).toMatch(/Cierra (<!-- -->)?15 dic 2026/);
     });
+
+    it("HZ-133 el logo va por su dirección: el HTML ya no lleva la imagen en base64", async () => {
+        const logo = `data:image/jpeg;base64,${Buffer.from("logo de prueba").toString("base64")}`;
+        mocks.contarVacantes.mockResolvedValue(1);
+        mocks.findVacantes.mockResolvedValue([{
+            id: 7, titulo: "Barista", descripcion: "Café", modalidad: "PRESENCIAL", tipo_contrato: "MEDIO_TIEMPO",
+            municipio: null, estado: null, fecha_limite: null, createdAt: new Date("2026-11-27T03:00:00Z"),
+            empresa: { id: 2, nombre_comercial: "Café Bacalar", logo_url: logo, municipio: null, estado: null },
+        }]);
+
+        const html = renderToStaticMarkup(await VacantesPublicasPage({ searchParams: Promise.resolve({}) }));
+
+        expect(html).toMatch(/<img src="\/api\/imagenes\/empresa\/[^/"]+\/logo\?v=[0-9a-f]{12}"/);
+        expect(html).not.toContain("data:image");
+    });
 });

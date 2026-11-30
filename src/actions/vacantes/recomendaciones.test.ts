@@ -56,7 +56,17 @@ describe("obtenerRecomendacionesExplicablesAction (DEC-089, opción B)", () => {
             vacanteId: 41, enlace: urlPerfilPublicoVacante(7, 41), modalidad: "Presencial", tipoContrato: "Medio tiempo",
             habilidadesCoincidentes: ["Barismo"], habilidadesFaltantes: ["Latte art"],
         })]);
-        // Los detalles (con el logo) solo de las elegidas
+        // Los detalles solo de las elegidas
         expect(mocks.findVacantes.mock.calls[1][0].where).toEqual({ id: { in: [41] } });
+    });
+
+    it("HZ-133 no lee el logo de las empresas: el widget no lo muestra", async () => {
+        mocks.findVacantes
+            .mockResolvedValueOnce([{ id: 41, habilidades_req: ["Barismo"], createdAt: new Date() }])
+            .mockResolvedValueOnce([detalle]);
+
+        await obtenerRecomendacionesExplicablesAction();
+
+        expect(mocks.findVacantes.mock.calls[1][0].select.empresa).toEqual({ select: { nombre_comercial: true } });
     });
 });
