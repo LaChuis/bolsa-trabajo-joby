@@ -15,8 +15,9 @@ vi.mock("@/lib/prisma", () => ({
 
 import { GET } from "./route";
 
-function pedir(id = "19") {
-    return GET({} as NextRequest, { params: Promise.resolve({ id }) });
+function pedir(id = "19", consulta = "") {
+    const request = { nextUrl: new URL(`http://localhost:3000/api/admin/empresas/${id}/constancia-fiscal${consulta}`) } as NextRequest;
+    return GET(request, { params: Promise.resolve({ id }) });
 }
 
 beforeEach(() => {
@@ -60,6 +61,25 @@ describe("descarga de la constancia fiscal (RN-EMP-12)", () => {
         mocks.documento.mockResolvedValue({ archivoBase64: null, resultado: "VALIDADA", empresa: { estatus_verificacion: "APROBADA" } });
         expect((await pedir()).status).toBe(404);
         expect((await pedir("abc")).status).toBe(404);
+        expect(mocks.bitacora).not.toHaveBeenCalled();
+    });
+
+    it("DEC-092 la última validada se descarga en cualquier estado, y la descarga queda registrada como de la validada", async () => {
+        mocks.documento.mockResolvedValue({
+            validadaBase64: Buffer.from("%PDF-validada").toString("base64"), validadaSha256: "f".repeat(64),
+        });
+        const respuesta = await pedir("19", "?version=validada");
+
+        expect(respuesta.status).toBe(200);
+        expect(respuesta.headers.get("Content-Disposition")).toContain("constancia-fiscal-19-validada.pdf");
+        expect(Buffer.from(await respuesta.arrayBuffer()).toString()).toBe("%PDF-validada");
+        // Con la huella: aunque después se valide otra, se sabe qué documento bajó
+        expect(mocks.bitacora).toHaveBeenCalledWith({ data: expect.objectContaining({ accion: "CSF_DESCARGADA", despues: { version: "validada", sha256: "f".repeat(64) } }) });
+    });
+
+    it("DEC-092 sin una validada guardada no hay nada que descargar", async () => {
+        mocks.documento.mockResolvedValue({ validadaBase64: null, validadaSha256: null });
+        expect((await pedir("19", "?version=validada")).status).toBe(404);
         expect(mocks.bitacora).not.toHaveBeenCalled();
     });
 });

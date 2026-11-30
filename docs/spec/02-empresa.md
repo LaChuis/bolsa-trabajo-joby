@@ -299,7 +299,12 @@ Decisión: 🟢 Aprobada (DEC-017, DEC-070) · Código: ✅ Cumple (KAN-38)
 - **Y** no puede eliminar el logo, dejar la descripción vacía ni borrar su última foto (solo
   reemplazarlos; para reemplazar la última foto, primero sube la nueva, DEC-070)
 - Razón social, RFC, estado, municipio y contacto autorizado no los edita; cambian regresando a
-  REQUIERE_CAMBIOS (RN-EMP-08, DEC-019)
+  REQUIERE_CAMBIOS (RN-EMP-08, DEC-019). La ubicación y el contacto también los puede corregir el admin directo
+  (RN-EMP-16, DEC-092)
+- **Registro de cambios (DEC-092):** desde la primera aprobación, cada cambio de su perfil público queda en su
+  historial (en los textos, cómo estaba y cómo quedó; en las imágenes, su huella), en la misma operación que el cambio
+  (`src/lib/empresas/cambiosPerfilPublico.ts`). La lista del panel lo avisa 7 días y el editor le dice a la empresa
+  que sus cambios quedan registrados.
 - **Cómo lo pide (PM, 2026-11-18):** junto a esos datos lee «comunícate con Vinculación de la UT Chetumal» y
   el admin usa «Pedir cambios»; no hay flujo nuevo. El nombre y el cargo del responsable sí cambian junto con
   el correo de la cuenta (RN-EMP-16).
@@ -309,16 +314,19 @@ Decisión: 🟢 Aprobada (DEC-017, DEC-070) · Código: ✅ Cumple (KAN-38)
   teléfono). Pruebas en `perfilEmpresa.test.ts`, `transicionesEmpresa.test.ts`, `editar/layout.test.tsx`,
   `FormPaso3Empresa.test.tsx`, `FormTelefonoEmpresa.test.tsx` y `perfil-empresa/page.test.tsx`.
 
-### RN-EMP-12 · La CSF es privada, se elimina al revisarla y su revisión queda en un historial
-Decisión: 🟢 Aprobada (DEC-021, DEC-050) · Código: ✅ Cumple (KAN-38; el aviso de privacidad espera la revisión con Vinculación, DEC-076)
-- Solo los admins la descargan, por `/api/admin/empresas/[id]/constancia-fiscal`, y queda registrado
-  quién y cuándo en la bitácora (DEC-050, RN-ADM-07).
-- Se elimina al registrar la revisión. Una CSF subida y nunca enviada se elimina a los 30 días.
-- Cada revisión (quién, cuándo, resultado) queda en un historial que no se sobrescribe; el archivo no
-  se conserva.
-- No se pide renovarla periódicamente; solo cuando el admin la pide o cambian RFC o razón social.
-- El aviso de privacidad (`src/app/aviso-de-privacidad/page.tsx:115-118`) debe describir esto;
-  Vinculación lo valida. KAN-38 no lo tocó (DEC-076).
+### RN-EMP-12 · La CSF es privada, se conserva la última validada y su revisión queda en un historial
+Decisión: 🟢 Aprobada (DEC-021, DEC-050, DEC-092) · Código: ✅ Cumple (KAN-38; lote 6, DEC-092; el aviso de privacidad tiene un texto provisional que revisa Vinculación, DEC-076)
+- Solo los admins la descargan, por `/api/admin/empresas/[id]/constancia-fiscal` (la que espera revisión) o con
+  `?version=validada` (la última validada), y queda registrado quién y cuándo en la bitácora (DEC-050, RN-ADM-07).
+- **La que coincide se conserva** como la última validada mientras exista la cuenta, también si está desactivada, y se
+  reemplaza solo cuando se valida otra (DEC-092). La que espera revisión va aparte. La que no coincide se elimina al
+  registrar la revisión. Una CSF subida y nunca enviada se elimina a los 30 días.
+- Cada revisión (quién, cuándo, resultado y la huella SHA-256 del PDF) queda en un historial que no se sobrescribe.
+- En la ficha se ve hace cuánto la subió la empresa y, a los 3 meses, un aviso (`src/lib/empresas/constanciaValidada.ts`).
+- No se pide renovarla periódicamente ni cambia el estado sola; solo cuando el admin la pide («Solicitar nuevos
+  cambios» con «Pedir también una constancia fiscal nueva») o cambian RFC o razón social.
+- El aviso de privacidad (`src/app/aviso-de-privacidad/page.tsx`) lo describe con un texto provisional;
+  Vinculación lo valida (DEC-076).
 - **Evidencia:** el historial vive en la bitácora (`BitacoraAdmin`, acciones `CSF_DESCARGADA`, `CSF_REVISADA` y
   `CSF_BORRADA_SIN_ENVIAR`), como prevé DEC-050; la ficha de la empresa lo muestra en «Historial de la cuenta».
   La ruta de descarga registra antes de entregar el archivo y, si no puede registrar, no lo entrega. El
@@ -383,6 +391,10 @@ Decisión: 🟢 Aprobada (DEC-018; pantalla del admin: DEC-045) · Código: ✅ 
 - **Acceso perdido:** el admin cambia el correo tras confirmar con la empresa, desde la ficha de la
   empresa en su panel (DEC-045).
 - **Nombre comercial:** solo el admin, desde la misma ficha (DEC-045).
+- **Ubicación y contacto (DEC-092):** el admin los corrige directo desde la ficha («Ubicación y contacto»), con un
+  motivo y sin pausar las vacantes, cuando la empresa está en revisión, aprobada o suspendida. Si cambia la persona de
+  contacto, confirma que lo habló con la empresa por otro medio. La empresa recibe correo y aviso en su campana
+  (`src/lib/empresas/correccionDatos.ts`). El RFC y la razón social siguen por «Solicitar nuevos cambios».
 - Al cambiar el correo: se cierran las sesiones anteriores y se redirigen o cancelan los correos
   pendientes (`OutboxEvento.destinatarioEmail`) y los enlaces de recuperación (`PasswordResetToken.email`).
 - Todo cambio queda en el historial de la empresa.

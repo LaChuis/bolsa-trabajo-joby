@@ -182,3 +182,18 @@ describe("RN-EMP-11 la aprobada ve sus datos de verificación sin editarlos (DEC
         expect(screen.getByRole("heading", { name: "Editar perfil" })).toBeInTheDocument();
     });
 });
+
+describe("DEC-092 aviso de que los cambios al perfil público quedan registrados", () => {
+    it.each([
+        { caso: "ya fue aprobada (aunque ahora esté en correcciones)", primeraAprobacionAt: new Date("2026-10-01"), estatus: EstatusEmpresa.REQUIERE_CAMBIOS, avisa: true },
+        { caso: "nunca fue aprobada", primeraAprobacionAt: null, estatus: EstatusEmpresa.SIN_ENVIAR, avisa: false },
+    ])("DEC-092 la empresa que $caso: avisa=$avisa", async ({ primeraAprobacionAt, estatus, avisa }) => {
+        const datos = { ...empresa, estatus_verificacion: estatus, primeraAprobacionAt };
+        const usuario = { ...cuenta, empresa: datos };
+        vi.mocked(prisma.user.findUnique).mockResolvedValue(usuario);
+
+        render(await EditarLayout({ children: <p>Contenido</p> }));
+
+        expect(screen.queryByText("Los cambios a tu perfil público quedan registrados para la escuela.") !== null).toBe(avisa);
+    });
+});

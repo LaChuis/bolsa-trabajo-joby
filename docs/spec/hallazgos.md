@@ -138,7 +138,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-119 | ⚪ Bajo | 0 | GEN | El panel de `/login` y el formulario de experiencia prometen cosas que Joby no hace | — (criterio de DEC-086) | — |
 | HZ-120 | ⚪ Bajo | 0 | POS | El contador de «Mis Postulaciones» causa un error de hidratación de React | — | ✅ 2026-11-28, sin ticket |
 | HZ-121 | 🟠 Alto | 0 | CTA | Desde el Magic Resume, un estudiante puede cambiar los proyectos, la educación y las experiencias de otro | — | ✅ 2026-11-29, sin ticket |
-| HZ-122 | ⚪ Bajo | 0 | CTA | Los nombres que empiezan con acento se guardan mal («Luis Ángel» queda «Luis ÁNgel») | — | — |
+| HZ-122 | ⚪ Bajo | 0 | CTA | Los nombres que empiezan con acento se guardan mal («Luis Ángel» queda «Luis ÁNgel») | — | ✅ 2026-11-30, sin ticket |
 | HZ-123 | ⚪ Bajo | 0 | CTA | Las habilidades pierden sus mayúsculas al guardar el perfil («TypeScript» queda «Typescript») | ✅ DEC-089 | ✅ 2026-11-29, sin ticket |
 | HZ-124 | 🟡 Medio | 0 | CTA | El Magic Resume no incluye las experiencias que el estudiante captura hoy | — | — |
 | HZ-125 | 🟡 Medio | 0 | GEN | El perfil del estudiante y el panel de empresa se desacomodan entre 1024 y 1600 px | — | ✅ 2026-11-29, sin ticket |
@@ -1657,6 +1657,8 @@ cuando el PM lo pida (DEC-077).
   el alta de admins.
 - **Impacto:** «Luis Ángel» queda «Luis ÁNgel», y lo mismo con Óscar, Úrsula o Élmer, en el perfil, las postulaciones y
   los correos.
+- **Resuelto (2026-11-30, sin ticket, lote 6):** `toTitleCase` busca las palabras con `\p{L}` (cualquier letra, también
+  con acento). Lo que ya se guardó mal se queda así; la empresa o el admin pueden corregirlo.
 
 ### HZ-123 · Las habilidades pierden sus mayúsculas al guardar el perfil
 - **Severidad:** ⚪ Bajo · **Verificado (perfil en la base de prueba, 2026-11-29)**

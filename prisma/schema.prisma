@@ -320,7 +320,7 @@ model Empresa {
 }
 
 /// Constancia fiscal privada: solo administración puede descargarla.
-/// El archivo se elimina al revisarlo; se conserva únicamente el resultado auditable.
+/// La que espera revisión se borra si no coincide; la que coincide pasa a ser la última validada (DEC-092).
 model DocumentoVerificacionEmpresa {
   id              Int                                @id @default(autoincrement())
   empresaId       Int                                @unique
@@ -329,6 +329,13 @@ model DocumentoVerificacionEmpresa {
   resultado       ResultadoRevisionConstanciaEmpresa @default(PENDIENTE)
   revisadaAt      DateTime?
   revisadaPorId   Int?
+
+  // DEC-092: la última constancia validada se conserva mientras exista la cuenta, aparte de la que espera revisión.
+  // Se reemplaza solo cuando se valida otra; su huella (SHA-256 del PDF) queda también en la bitácora.
+  validadaBase64     String?   @db.Text
+  validadaSubidaAt   DateTime?
+  validadaRevisadaAt DateTime?
+  validadaSha256     String?
 
   empresa     Empresa @relation(fields: [empresaId], references: [id], onDelete: Cascade)
   revisadaPor Admin?  @relation(fields: [revisadaPorId], references: [id], onDelete: SetNull)

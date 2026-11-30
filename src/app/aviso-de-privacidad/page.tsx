@@ -121,7 +121,8 @@ export default function AvisoPrivacidadPage() {
                                     <li><strong>Identificación empresarial:</strong> Nombre comercial, razón social, RFC (Registro Federal de Contribuyentes), logotipo y Constancia de Situación Fiscal en PDF para cotejar razón social y RFC.</li>
                                     <li><strong>Ubicación:</strong> Municipio y estado de operación. El domicilio fiscal no se publica automáticamente.</li>
                                     <li><strong>Contacto de RH:</strong> Nombre completo, cargo, correo de la cuenta verificado y, si se proporciona, teléfono. También se registra la declaración de autorización para gestionar vacantes.</li>
-                                    <li><strong>Revisión fiscal:</strong> La constancia queda disponible únicamente para el equipo autorizado de revisión y se elimina al registrar el resultado. Se conserva el resultado, la fecha de revisión y el identificador del administrador.</li>
+                                    {/* DEC-092: texto provisional, pendiente del visto bueno de Vinculación (DEC-076) */}
+                                    <li><strong>Revisión fiscal:</strong> La constancia queda disponible únicamente para el equipo autorizado de revisión. Si coincide con los datos de la empresa, se conserva la última constancia validada mientras exista la cuenta, como respaldo de la verificación, y se reemplaza cuando se valida una nueva; si no coincide, se elimina al registrar el resultado. Se conservan el resultado, la fecha de revisión, el identificador del administrador y quién la descarga.</li>
                                     <li><strong>Ofertas laborales:</strong> Requisitos de vacantes, condiciones laborales, sueldos orientativos y {chat ? "mensajes con postulantes" : "los mensajes de sus respuestas a los postulantes"}.</li>
                                 </ul>
                             </div>

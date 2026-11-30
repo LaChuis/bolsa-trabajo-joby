@@ -4,6 +4,9 @@ import { Eye, Search } from "lucide-react";
 import AvisoFaltantesEmpresa from "@/components/admin/AvisoFaltantesEmpresa";
 import { faltantesDelExpediente } from "@/lib/perfilEmpresa";
 import { COLOR_ESTADO_CUENTA, ETIQUETA_ESTADO_CUENTA } from "@/lib/auth/etiquetasEstadoCuenta";
+import { OBJETIVO_EMPRESA } from "@/lib/cuentas/bitacora";
+import { ACCION_PERFIL_PUBLICO_EDITADO } from "@/lib/empresas/accionesBitacora";
+import { DIAS_AVISO_PERFIL_EDITADO, textoPerfilEditado } from "@/lib/empresas/cambiosPerfilPublico";
 import { formatearInstante } from "@/lib/fechasChetumal";
 import { exigirPermisoAdmin } from "@/lib/auth/exigirPermisoAdmin";
 import type { Prisma } from "@prisma/client";
@@ -50,6 +53,17 @@ export default async function GestionEmpresasPage({
         prisma.empresa.count({ where: whereClause }),
     ]);
     const paginas = Math.max(1, Math.ceil(total / TAMANO_PAGINA_EMPRESAS));
+    // DEC-092: las que editaron su perfil público en los últimos 7 días, con la fecha del último cambio
+    const ahora = new Date();
+    const edicionesRecientes = empresas.length === 0 ? [] : await prisma.bitacoraAdmin.groupBy({
+        by: ["objetivoId"],
+        where: {
+            objetivoTipo: OBJETIVO_EMPRESA, objetivoId: { in: empresas.map((empresa) => empresa.id) }, accion: ACCION_PERFIL_PUBLICO_EDITADO,
+            createdAt: { gte: new Date(ahora.getTime() - DIAS_AVISO_PERFIL_EDITADO * 86_400_000) },
+        },
+        _max: { createdAt: true },
+    });
+    const ultimaEdicion = new Map(edicionesRecientes.map((fila) => [fila.objetivoId, fila._max.createdAt]));
     const enlace = (cambios: { tab?: PestanaEmpresas; page?: number }) => {
         const tab = cambios.tab ?? tabActual;
         return `/admin/empresas?${new URLSearchParams({
@@ -58,7 +72,6 @@ export default async function GestionEmpresasPage({
     };
     // RN-ADM-10 (DEC-051): en «Pendientes» se ve desde cuándo espera cada solicitud
     const muestraEspera = tabActual === "PENDIENTE";
-    const ahora = new Date();
 
     return (
         <div className="p-6 lg:p-10 max-w-7xl mx-auto font-sans">
@@ -130,6 +143,7 @@ export default async function GestionEmpresasPage({
                             ) : (
                                 empresas.map((empresa) => {
                                     const estadoCuenta = empresa.usuario.estadoCuenta;
+                                    const editadaAt = ultimaEdicion.get(empresa.id);
                                     return (
                                         <tr key={empresa.id} className="hover:bg-gray-50/50 transition-colors">
                                             <td className="px-6 py-4">
@@ -147,6 +161,14 @@ export default async function GestionEmpresasPage({
                                                             <AvisoFaltantesEmpresa faltantes={faltantesDelExpediente(empresa)} />
                                                         </p>
                                                         <p className="text-xs text-gray-500 truncate w-40">{empresa.razon_social || "Sin Razón Social"}</p>
+                                                        {editadaAt && (
+                                                            <p className="text-xs text-sky-700 mt-0.5">
+                                                                {textoPerfilEditado(editadaAt, ahora)} ·{" "}
+                                                                <Link href={`/admin/empresas/${empresa.id}#historial-empresa`} className="font-semibold underline underline-offset-2">
+                                                                    Ver cambios
+                                                                </Link>
+                                                            </p>
+                                                        )}
                                                     </div>
                                                 </div>
                                             </td>

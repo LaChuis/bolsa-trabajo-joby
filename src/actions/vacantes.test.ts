@@ -674,8 +674,9 @@ describe("Phase2 admin", () => {
         mocks.empresa.mockResolvedValue({ ...empresa, estatus_verificacion: "PENDIENTE" });
         mocks.documento.mockResolvedValue({ archivoBase64: "pdf", archivoSubidoAt: fecha, resultado: "PENDIENTE" });
         expect(await revisarConstanciaFiscal(19, true)).toEqual({ success: true });
+        // DEC-092: la que coincide pasa al espacio de la última validada
         expect(mocks.documentos).toHaveBeenCalledWith({ where: { empresaId: 19, archivoSubidoAt: fecha, resultado: "PENDIENTE" },
-            data: { archivoBase64: null, resultado: "VALIDADA", revisadaAt: expect.any(Date), revisadaPorId: 3 } });
+            data: expect.objectContaining({ archivoBase64: null, resultado: "VALIDADA", revisadaAt: expect.any(Date), revisadaPorId: 3, validadaBase64: "pdf" }) });
     });
     it("suspension conserva terminal sin revocar ni borrar conclusion", async () => {
         mocks.vacante.mockResolvedValue({ ...vacante, estatus: "CERRADA", procesoConcluidoAt: fecha });

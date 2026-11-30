@@ -2,6 +2,7 @@ import { getUsuarioAutenticado } from "@/lib/auth/requireUser"
 import { empresaEditaPerfilPublico, empresaEditable } from "@/lib/transicionesEmpresa"
 import { redirect } from "next/navigation"
 import StepperEdicionCliente from "./StepperEdicionCliente"
+import { registraCambiosDePerfil } from "@/lib/empresas/cambiosPerfilPublico"
 
 import Link from "next/link";
 import { X } from "lucide-react";
@@ -39,6 +40,13 @@ export default async function EditarPerfilEmpresaLayout({ children }: { children
             </div>
 
             <StepperEdicionCliente />
+
+            {/* DEC-092: desde su primera aprobación, sus cambios al perfil público quedan en el historial de la escuela */}
+            {registraCambiosDePerfil(usuario.empresa) && (
+                <p className="mb-4 text-sm text-gray-500">
+                    Los cambios a tu perfil público quedan registrados para la escuela.
+                </p>
+            )}
 
             <div className="bg-white p-6 sm:p-8 rounded-2xl border border-gray-200 shadow-sm">
                 {children}

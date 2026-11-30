@@ -3,6 +3,7 @@
 import { getSession } from "@/lib/session"
 import { randomUUID } from "node:crypto"
 import { revalidatePath } from "next/cache"
+import { huellaConstancia } from "@/lib/empresas/constanciaValidada"
 import { puedeAcceder, type AccionAdministrativa } from "@/lib/permisosAdmin"
 import type { Empresa, EstatusEmpresa, Prisma } from "@prisma/client"
 import { bloquearCuentaActor, ejecutarTransaccionSeleccion, ErrorProcesoSeleccion } from "@/lib/postulaciones/transaccion"
@@ -209,8 +210,9 @@ export async function aprobarEmpresa(empresaId: number) {
 }
 
 /**
- * RN-EMP-12, RN-EMP-18 (DEC-020, DEC-021): registra el resultado de la CSF y borra el archivo. Si no coincide, en la
- * misma operación la empresa pasa a correcciones con el motivo, que queda en su historial y le llega por correo.
+ * RN-EMP-12, RN-EMP-18 (DEC-020, DEC-021, DEC-092): registra el resultado de la CSF. Si coincide, se conserva como la
+ * última validada (reemplaza a la anterior) y su huella queda en la bitácora; si no coincide, se borra, y en la misma
+ * operación la empresa pasa a correcciones con el motivo, que queda en su historial y le llega por correo.
  */
 export async function revisarConstanciaFiscal(empresaId: number, coincide: boolean, motivo?: string) {
     try {
@@ -232,25 +234,32 @@ export async function revisarConstanciaFiscal(empresaId: number, coincide: boole
             }
 
             const resultadoRevision = coincide ? "VALIDADA" : "CORRECCION_REQUERIDA";
+            const revisadaAt = new Date();
+            const huella = huellaConstancia(documento.archivoBase64);
             const resultado = await tx.documentoVerificacionEmpresa.updateMany({
                 // El documento no tiene updatedAt; fecha de subida + resultado identifican la revision.
                 where: { empresaId, archivoSubidoAt: documento.archivoSubidoAt, resultado: documento.resultado },
                 data: {
                     archivoBase64: null,
                     resultado: resultadoRevision,
-                    revisadaAt: new Date(),
+                    revisadaAt,
                     revisadaPorId: admin.id,
+                    // DEC-092: la que coincide pasa a ser la última validada; la que no, se borra sin tocar la anterior
+                    ...(coincide ? {
+                        validadaBase64: documento.archivoBase64, validadaSubidaAt: documento.archivoSubidoAt,
+                        validadaRevisadaAt: revisadaAt, validadaSha256: huella,
+                    } : {}),
                 },
             });
             if (resultado.count !== 1) throw new ErrorProcesoSeleccion("La constancia cambió. Recarga la página.");
-            // RN-EMP-12 (DEC-021): cada revisión queda en un historial que no se sobrescribe; el archivo no se guarda
-            // Si no coincide, la empresa pasa a correcciones: el mismo registro guarda el cambio de estado
+            // RN-EMP-12 (DEC-021, DEC-092): cada revisión queda en un historial que no se sobrescribe, con la huella del PDF
+            // revisado. Si no coincide, la empresa pasa a correcciones: el mismo registro guarda el cambio de estado
             await registrarEnBitacora(tx, {
                 actor: { tipo: ACTOR_ADMIN, adminId: admin.id, nombre: admin.nombre }, accion: ACCION_CSF_REVISADA,
                 objetivoTipo: OBJETIVO_EMPRESA, objetivoId: empresaId, motivo: motivoDiscrepancia,
                 ...(motivoDiscrepancia
-                    ? { antes: { estatus: empresa.estatus_verificacion }, despues: { resultado: resultadoRevision, estatus: "REQUIERE_CAMBIOS" } }
-                    : { despues: { resultado: resultadoRevision } }),
+                    ? { antes: { estatus: empresa.estatus_verificacion }, despues: { resultado: resultadoRevision, estatus: "REQUIERE_CAMBIOS", sha256: huella } }
+                    : { despues: { resultado: resultadoRevision, sha256: huella } }),
             });
 
             if (motivoDiscrepancia) {

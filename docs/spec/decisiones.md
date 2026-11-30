@@ -314,6 +314,8 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
     social.
 - **Motivo:** la CSF es la verificación real de la empresa (DEC-005); hoy el sistema no cumple lo que
   el aviso de privacidad promete (retención sin plazo, resultado sobrescrito).
+- **Modificada por DEC-092 (2026-11-29):** la última constancia validada ya no se borra: se conserva mientras exista la
+  cuenta, con su huella en la bitácora.
 - **Implementada (KAN-38):** el historial de revisiones y descargas vive en la bitácora (`BitacoraAdmin`,
   DEC-050) en lugar de una tabla propia; el borrado a los 30 días va en la tarea diaria y también queda en la
   bitácora, como «Sistema». El aviso de privacidad sigue esperando la revisión con Vinculación (DEC-076).
@@ -1651,6 +1653,40 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 - **Alternativas descartadas:** una «salud» operativa (candidatos sin respuesta, vacantes vencidas), que requiere
   definir criterios; dejar «Suspender» también en la lista.
 - **Reglas afectadas:** RN-ADM-03, RN-ADM-04 y RN-ADM-05 (dónde están los botones); RN-EMP-10 (el nombre del botón).
+
+### DEC-092 · Se conserva la constancia validada; el admin corrige ubicación y contacto; los cambios del perfil público quedan registrados
+- **Fecha:** 2026-11-29 · **Decidió:** PM · **Estado:** Vigente (modifica DEC-021)
+- **Pregunta:** — (revisión del PM: «este documento no debería poder borrarse»)
+- **Decisión:**
+  - **Constancia fiscal:** se conserva la última validada mientras exista la cuenta, también si está desactivada. Se
+    reemplaza solo cuando se valida otra: la que espera revisión va aparte, y la que no coincide se borra como antes.
+    La huella del PDF (SHA-256) queda en la bitácora con cada revisión. En la ficha se ve hace cuánto la subió la
+    empresa (Joby no lee la fecha impresa en el PDF) y, a los 3 meses, un aviso. No se borra cada cierto tiempo ni
+    cambia el estado sola: pedir otra sigue siendo manual, con «Solicitar nuevos cambios» y «Pedir también una
+    constancia fiscal nueva». La descarga sigue siendo solo de admins y queda registrada.
+  - **Aviso de privacidad:** cambia con un texto provisional que dice que se conserva la última validada; lo revisa
+    Vinculación (DEC-076).
+  - **Corrección directa del admin:** la ubicación (estado y municipio) y el contacto (nombre, apellidos, cargo y
+    teléfono), con un motivo, sin pausar las vacantes. Solo cuando la empresa no puede corregirlo sola: en revisión,
+    aprobada o suspendida. Si cambia la persona de contacto, el admin confirma que lo habló con la empresa por otro
+    medio, como al cambiar el correo, y la autorización para gestionar vacantes queda registrada con su fecha. Queda
+    en la bitácora y la empresa recibe correo y aviso en su campana. Lo pueden hacer todos los admins. El RFC y la
+    razón social siguen por «Solicitar nuevos cambios», con constancia nueva.
+  - **Registro de cambios del perfil público:** desde la primera aprobación, aunque después esté en correcciones o
+    suspendida, cada cambio de la empresa a su perfil público queda en su historial: en los textos, cómo estaba y cómo
+    quedó; en las imágenes, solo su huella. La lista del panel dice «Editó su perfil hace N días · Ver cambios»
+    durante 7 días, y el editor de la empresa avisa que sus cambios quedan registrados.
+- **Motivo:** sin el archivo, la escuela no tenía prueba de qué documento revisó; para algo chico, como un municipio
+  mal puesto, «Solicitar nuevos cambios» pausaba las vacantes; y lo que una aprobada cambiaba de su perfil no quedaba
+  en ningún lado.
+- **Precisiones (revisión del lote 6):** una empresa no puede borrar su cuenta, así que «mientras exista la cuenta»
+  significa, hoy, sin plazo. La corrección del admin guarda lo que escribe (solo sin espacios de más) y no se aplica si
+  la empresa cambió después de abrir la ficha. Si la empresa cambió su RFC o razón social, la última validada es la del
+  dato anterior.
+- **Alternativas descartadas:** borrar la constancia cada cierto tiempo o pasar a la empresa a «Requiere cambios» sola;
+  que el admin corrija también el RFC y la razón social; guardar las imágenes anteriores.
+- **Reglas afectadas:** RN-EMP-12 (ya no se borra la validada), RN-EMP-11 (registro de cambios), RN-EMP-16 (corrección
+  directa del admin), RN-ADM-07 (lo que queda en la bitácora).
 
 Acuerdos registrados por el equipo antes de este spec, en `LINEA_BASE_UX.md` y `LINEA_BASE_EMPRESA.md`
 ("Confirmado por quien solicita la mejora"), más el diseño de cupos de

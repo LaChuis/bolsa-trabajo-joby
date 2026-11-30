@@ -1,9 +1,11 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ permiso: vi.fn(), empresas: vi.fn(), conteo: vi.fn() }));
+const mocks = vi.hoisted(() => ({ permiso: vi.fn(), empresas: vi.fn(), conteo: vi.fn(), ediciones: vi.fn() }));
 vi.mock("@/lib/auth/exigirPermisoAdmin", () => ({ exigirPermisoAdmin: mocks.permiso }));
-vi.mock("@/lib/prisma", () => ({ prisma: { empresa: { findMany: mocks.empresas, count: mocks.conteo } } }));
+vi.mock("@/lib/prisma", () => ({
+    prisma: { empresa: { findMany: mocks.empresas, count: mocks.conteo }, bitacoraAdmin: { groupBy: mocks.ediciones } },
+}));
 
 import GestionEmpresasPage from "./page";
 import { filtroPestanaEmpresas } from "@/lib/empresas/listaEmpresasAdmin";
@@ -30,6 +32,7 @@ beforeEach(() => {
     vi.setSystemTime(AHORA);
     mocks.empresas.mockResolvedValue([]);
     mocks.conteo.mockResolvedValue(0);
+    mocks.ediciones.mockResolvedValue([]);
 });
 
 describe("lista de empresas del panel (HZ-18, RN-ADM-10)", () => {
@@ -120,6 +123,24 @@ describe("lista de empresas: «!», desactivadas y sin «Salud» (PM, 2026-11-29
         expect(html).toContain('href="/admin/empresas/7"');
         expect(html).toContain("Ver ficha");
         expect(html).not.toContain("Suspender");
+        vi.useRealTimers();
+    });
+
+    it("DEC-092 la que editó su perfil público en los últimos 7 días lo dice, con enlace a sus cambios", async () => {
+        mocks.empresas.mockResolvedValue([empresa(7, { ...completa, estatus_verificacion: "APROBADA" }), empresa(8, { ...completa, estatus_verificacion: "APROBADA" })]);
+        mocks.ediciones.mockResolvedValue([{ objetivoId: 7, _max: { createdAt: new Date("2026-11-20T18:00:00Z") } }]);
+        const html = await pagina();
+
+        expect(mocks.ediciones).toHaveBeenCalledWith(expect.objectContaining({
+            by: ["objetivoId"],
+            where: expect.objectContaining({
+                objetivoTipo: "EMPRESA", objetivoId: { in: [7, 8] }, accion: "EMPRESA_PERFIL_PUBLICO_EDITADO",
+                createdAt: { gte: new Date(AHORA.getTime() - 7 * 86_400_000) },
+            }),
+        }));
+        expect(html).toContain("Editó su perfil hace 2 días");
+        expect(html).toContain('href="/admin/empresas/7#historial-empresa"');
+        expect(html.match(/Editó su perfil/g)).toHaveLength(1);
         vi.useRealTimers();
     });
 });

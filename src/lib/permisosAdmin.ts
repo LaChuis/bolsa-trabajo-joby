@@ -11,6 +11,7 @@ export type AccionAdministrativa =
     | "admin.empresas.csf.revisar"
     | "admin.empresas.correo.cambiar"
     | "admin.empresas.nombre.cambiar"
+    | "admin.empresas.datos.corregir"
     | "admin.moderacion.ver"
     | "admin.moderacion.resolver"
     | "admin.estudiantes.ver"
@@ -43,6 +44,8 @@ const PERMISOS_ADMIN: AccionAdministrativa[] = [
     // DEC-018, DEC-045: la escuela cambia el correo de una empresa que perdió el acceso y su nombre comercial
     "admin.empresas.correo.cambiar",
     "admin.empresas.nombre.cambiar",
+    // DEC-092: ubicación y contacto, con motivo; RFC y razón social siguen por «Solicitar nuevos cambios»
+    "admin.empresas.datos.corregir",
     "admin.moderacion.ver",
     "admin.moderacion.resolver",
     // DEC-045: la escuela busca estudiantes y desactiva o reactiva cuentas (RN-ADM-05, RN-ADM-09)

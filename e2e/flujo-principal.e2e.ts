@@ -60,10 +60,23 @@ test("01 · La empresa se registra, completa su perfil y la aprueba el admin", a
         await completarNombreAdminSiHaceFalta(page);
     });
     await paso(page, "Admin: validar la constancia y aprobar la empresa", () => aprobarEmpresa(page, empresa.rfc));
+    // DEC-092: la constancia validada se conserva, con su huella, y se ve en la ficha con su fecha
+    await paso(page, "Admin: la constancia validada se conserva y se puede descargar", async () => {
+        await page.getByRole("button", { name: "2 Docs Legales" }).click();
+        await page.getByText("Última constancia validada").waitFor();
+        await page.getByRole("link", { name: /Descargar la validada/ }).waitFor();
+    });
     const e = await empresaPorCorreo(empresa.correo);
     expect(e.estatus_verificacion).toBe("APROBADA");
     expect(e.fotos_empresa).toHaveLength(1);
-    await mostrarBD("Empresa", [{ nombre: e.nombre_comercial, rfc: e.rfc, estatus: e.estatus_verificacion, fotos: e.fotos_empresa.length, aprobada: e.primeraAprobacionAt }]);
+    const constancia = await bd().documentoVerificacionEmpresa.findUniqueOrThrow({ where: { empresaId: e.id } });
+    expect(constancia).toMatchObject({ resultado: "VALIDADA", archivoBase64: null });
+    expect(constancia.validadaBase64).not.toBeNull();
+    expect(constancia.validadaSha256).toMatch(/^[0-9a-f]{64}$/);
+    await mostrarBD("Empresa", [{
+        nombre: e.nombre_comercial, rfc: e.rfc, estatus: e.estatus_verificacion, fotos: e.fotos_empresa.length, aprobada: e.primeraAprobacionAt,
+        constancia: constancia.resultado, huella: constancia.validadaSha256?.slice(0, 12),
+    }]);
     const enviados = await mostrarCorreos(desde);
     expect(enviados.map((c) => c.asunto)).toEqual(expect.arrayContaining([expect.stringMatching(/código de verificación/i), expect.stringMatching(/Cuenta Aprobada/)]));
 });

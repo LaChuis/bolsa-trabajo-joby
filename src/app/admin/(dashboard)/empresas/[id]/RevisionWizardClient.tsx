@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { CheckCircle2, AlertTriangle, XCircle, MessagesSquare, CheckCircle, ShieldAlert, MailWarning, Download, FileCheck2 } from "lucide-react"
+import { CheckCircle2, AlertTriangle, XCircle, MessagesSquare, CheckCircle, ShieldAlert, MailWarning, Download, FileCheck2, CircleAlert } from "lucide-react"
 import { aprobarEmpresa, rechazarEmpresa, solicitarCorreccion, reactivarEmpresa, revisarConstanciaFiscal, enviarCambioDesdeAprobada } from "@/actions/adminEmpresas"
 import { toast } from "sonner"
 import { useRouter } from "next/navigation"
@@ -35,6 +35,8 @@ interface RevisionWizardClientProps {
         resultado: "PENDIENTE" | "VALIDADA" | "CORRECCION_REQUERIDA" | null;
         subidaAt: string | null;
         revisadaAt: string | null;
+        /** DEC-092: la última validada, que se conserva mientras exista la cuenta; `null` si no hay. */
+        validada?: { subidaAt: string; revisadaAt: string | null; antiguedad: string; vieja: boolean } | null;
     };
     /** RN-ADM-03: lo que el servidor acepta en el estado actual (`accionesAdminEmpresa`). */
     acciones: AccionesAdminEmpresa;
@@ -168,7 +170,7 @@ export default function RevisionWizardClient({ empresa, enlaces, constanciaFisca
             toast.error(result.error);
         } else {
             toast.success(coincide
-                ? "Constancia validada; el archivo privado se eliminó."
+                ? "Constancia validada: se conserva como la última validada."
                 : "Discrepancia registrada: la empresa pasó a «Requiere cambios» y recibió el motivo.");
             setModalDiscrepancia(false);
             setMensaje("");
@@ -277,7 +279,7 @@ export default function RevisionWizardClient({ empresa, enlaces, constanciaFisca
                                         <FileCheck2 className="w-4 h-4 text-primary" /> Constancia de Situación Fiscal
                                     </h3>
                                     <p className="text-sm text-gray-500 mt-1">
-                                        Confirma que la razón social y RFC coinciden y que el documento fue emitido hace no más de 3 meses. El archivo se elimina al registrar el resultado.
+                                        Confirma que la razón social y RFC coinciden y que el documento fue emitido hace no más de 3 meses. Si coincide, se conserva como la última validada; si no, se elimina.
                                     </p>
                                 </div>
 
@@ -299,7 +301,7 @@ export default function RevisionWizardClient({ empresa, enlaces, constanciaFisca
                                     </p>
                                 ) : constanciaFiscalValidada ? (
                                     <p className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
-                                        Constancia revisada{constanciaFiscal.revisadaAt ? ` el ${formatearInstante(constanciaFiscal.revisadaAt, "numerica")}` : ""}. El archivo ya fue eliminado.
+                                        Constancia validada{constanciaFiscal.revisadaAt ? ` el ${formatearInstante(constanciaFiscal.revisadaAt, "numerica")}` : ""}.
                                     </p>
                                 ) : empresa.estatus_verificacion === "PENDIENTE" ? (
                                     // RN-EMP-13: en revisión la empresa no puede subirla; la salida es regresarla a correcciones
@@ -314,6 +316,31 @@ export default function RevisionWizardClient({ empresa, enlaces, constanciaFisca
                                     <p className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">
                                         La empresa aún no ha cargado la constancia fiscal.
                                     </p>
+                                )}
+
+                                {/* DEC-092: la última validada se conserva y se descarga; a los 3 meses de subida, un aviso */}
+                                {constanciaFiscal.validada && (
+                                    <div className="rounded-xl border border-gray-200 bg-gray-50 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                        <div className="text-sm">
+                                            <p className="font-semibold text-gray-800">Última constancia validada</p>
+                                            <p className="text-gray-600 flex items-center gap-1.5 flex-wrap">
+                                                {constanciaFiscal.validada.antiguedad} ({formatearInstante(constanciaFiscal.validada.subidaAt, "numerica")})
+                                                {constanciaFiscal.validada.revisadaAt && ` · validada el ${formatearInstante(constanciaFiscal.validada.revisadaAt, "numerica")}`}
+                                            </p>
+                                            {constanciaFiscal.validada.vieja && (
+                                                <p className="mt-1 flex items-center gap-1.5 text-amber-700 font-medium">
+                                                    <CircleAlert className="w-4 h-4 shrink-0" aria-hidden="true" />
+                                                    Tiene más de 3 meses. Si necesitas una actual, pídela con «Solicitar nuevos cambios».
+                                                </p>
+                                            )}
+                                        </div>
+                                        <a
+                                            href={`/api/admin/empresas/${empresa.id}/constancia-fiscal?version=validada`}
+                                            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-semibold text-gray-800 hover:bg-gray-50"
+                                        >
+                                            <Download className="w-4 h-4" /> Descargar la validada
+                                        </a>
+                                    </div>
                                 )}
 
                                 {constanciaFiscal.disponible && empresa.estatus_verificacion === "PENDIENTE" && (

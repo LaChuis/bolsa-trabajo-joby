@@ -41,7 +41,7 @@ const empresaFAQs: FAQItem[] = [
   {
     question: "¿Qué necesito para validar mi empresa en Joby?",
     // RN-EMP-03 (DEC-028): los mismos requisitos para enviar la solicitud y para aprobarla. Texto provisional
-    answer: "En tu perfil empresarial completa la razón social, el RFC, el estado y el municipio; confirma que la persona de contacto está autorizada por la empresa; agrega el logo, una descripción y al menos una foto de tus instalaciones, y adjunta una Constancia de Situación Fiscal emitida durante los últimos 3 meses. Con todo eso envías tu solicitud. El equipo autorizado de Vinculación coteja el RFC y la razón social con la constancia; el archivo se elimina al registrar el resultado de la revisión. Mientras revisamos no puedes editar tu perfil. Podrás consultar el estado y cualquier solicitud de corrección desde tu panel."
+    answer: "En tu perfil empresarial completa la razón social, el RFC, el estado y el municipio; confirma que la persona de contacto está autorizada por la empresa; agrega el logo, una descripción y al menos una foto de tus instalaciones, y adjunta una Constancia de Situación Fiscal emitida durante los últimos 3 meses. Con todo eso envías tu solicitud. El equipo autorizado de Vinculación coteja el RFC y la razón social con la constancia; si coincide, se conserva la última validada como respaldo, y si no, se elimina. Mientras revisamos no puedes editar tu perfil. Podrás consultar el estado y cualquier solicitud de corrección desde tu panel."
   },
   {
     question: "¿Tiene algún costo publicar ofertas de prácticas en Joby?",

@@ -125,3 +125,4 @@ app lee lo que quitan.
 | `kan47_admins_bitacora` | Fecha de envío de la solicitud, nombre del admin en la bitácora, actor «Sistema» |
 | `kan43_resumen_postulaciones` | Desde cuándo cuenta el resumen diario de cada empresa |
 | `kan44_consultas_soporte` | Tabla de consultas del Centro de ayuda |
+| `lote6_constancia_validada` | Guarda la última constancia fiscal validada, con su fecha y su huella (DEC-092) |

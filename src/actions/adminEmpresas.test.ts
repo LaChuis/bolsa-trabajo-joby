@@ -81,6 +81,7 @@ vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidar }));
 import * as permisos from "@/lib/permisosAdmin";
 import { aprobarEmpresa, rechazarEmpresa, solicitarCorreccion, enviarCambioDesdeAprobada,
     suspenderEmpresa, reactivarEmpresa, revisarConstanciaFiscal } from "./adminEmpresas";
+import { huellaConstancia } from "@/lib/empresas/constanciaValidada";
 
 const fecha = new Date(2026, 5, 15, 12);
 const cuenta: CuentaLeida = { id: 7, rol: "ADMIN", estadoCuenta: "ACTIVA" as const, deletedAt: null, verifiedAt: null,
@@ -577,11 +578,14 @@ describe("autorizacion y politicas existentes", () => {
         expect(mocks.commit).not.toHaveBeenCalled();
     });
 
-    it("CSF conserva validacion y no inventa una notificacion nueva", async () => {
+    it("DEC-092 la CSF que coincide se conserva como la última validada, con su huella, y no inventa una notificación", async () => {
         mocks.empresa.mockResolvedValue({ ...empresa, estatus_verificacion: "PENDIENTE" });
         expect(await revisarConstanciaFiscal(19, true)).toEqual({ success: true });
         expect(mocks.documentos).toHaveBeenCalledWith({ where: { empresaId: 19, archivoSubidoAt: fecha, resultado: "PENDIENTE" },
-            data: { archivoBase64: null, resultado: "VALIDADA", revisadaAt: expect.any(Date), revisadaPorId: 3 } });
+            data: {
+                archivoBase64: null, resultado: "VALIDADA", revisadaAt: expect.any(Date), revisadaPorId: 3,
+                validadaBase64: "pdf", validadaSubidaAt: fecha, validadaRevisadaAt: expect.any(Date), validadaSha256: huellaConstancia("pdf"),
+            } });
         expect(mocks.outbox).not.toHaveBeenCalled();
         expect(mocks.commit).toHaveBeenCalledWith(["documentos", "bitacora"]);
     });
@@ -595,13 +599,22 @@ describe("autorizacion y politicas existentes", () => {
                 data: {
                     actorTipo: "ADMIN", adminId: 3, actorNombre: "Rosa Díaz", accion: "CSF_REVISADA", objetivoTipo: "EMPRESA",
                     objetivoId: 19, motivo,
+                    // DEC-092: con la huella del PDF revisado
                     ...(coincide
-                        ? { despues: { resultado } }
-                        : { antes: { estatus: "PENDIENTE" }, despues: { resultado, estatus: "REQUIERE_CAMBIOS" } }),
+                        ? { despues: { resultado, sha256: huellaConstancia("pdf") } }
+                        : { antes: { estatus: "PENDIENTE" }, despues: { resultado, estatus: "REQUIERE_CAMBIOS", sha256: huellaConstancia("pdf") } }),
                 },
             });
         },
     );
+
+    it("DEC-092 la CSF que no coincide se borra y la última validada no se toca", async () => {
+        mocks.empresa.mockResolvedValue({ ...empresa, estatus_verificacion: "PENDIENTE" });
+        expect(await revisarConstanciaFiscal(19, false, "El RFC no coincide")).toEqual({ success: true });
+        const { data } = mocks.documentos.mock.calls[0][0] as { data: Record<string, unknown> };
+        expect(data).toMatchObject({ archivoBase64: null, resultado: "CORRECCION_REQUERIDA" });
+        expect(Object.keys(data).filter((campo) => campo.startsWith("validada"))).toEqual([]);
+    });
 
     it("RN-EMP-18 la discrepancia exige escribir qué no coincide", async () => {
         mocks.empresa.mockResolvedValue({ ...empresa, estatus_verificacion: "PENDIENTE" });

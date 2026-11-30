@@ -70,6 +70,7 @@ solo en la suya, así que «Empresas Activas» ya no las cuenta (DEC-091).
     hace; con la cuenta desactivada no ofrece suspender, levantar la suspensión ni reabrir la solicitud (primero se
     reactiva la cuenta);
   - el «!» junto al nombre, como en la lista;
+  - «Ubicación y contacto», que el admin corrige directo con motivo (DEC-092, RN-EMP-16);
   - pestañas Info General, Docs Legales (con la CSF) y Reclutador, y «Dictaminar» con el dictamen de la solicitud;
   - el "Historial de Ping-Pong" (los mensajes enviados a la empresa) muestra el nombre del admin en la fecha y no
     manda al navegador nada más de su registro (KAN-47);
@@ -101,6 +102,7 @@ solo en la suya, así que «Empresas Activas» ya no las cuenta (DEC-091).
 | Corregir matrícula | ✅ Desde la ficha del estudiante, con motivo y registro en la bitácora (KAN-35, RN-CTA-20) | DEC-045 |
 | Desactivar o reactivar cuentas | ✅ Desde la ficha del estudiante y de la empresa (KAN-45); desde KAN-47, en la bitácora | DEC-045 (DEC-011) |
 | Cambiar correo o nombre comercial de una empresa | ✅ KAN-38: desde la ficha, con motivo; queda en «Historial de la cuenta» | DEC-045 (DEC-018) |
+| Corregir la ubicación o el contacto de una empresa | ✅ Lote 6: desde la ficha, con motivo, sin pausar sus vacantes; queda en «Historial de la cuenta» | DEC-092 |
 | Ver todas las vacantes o retirar una | ✅ `/admin/vacantes` y la ficha de la empresa, con «Retirar» (KAN-46) | DEC-046 |
 | Ver o cerrar postulaciones | ❌ (desde KAN-47, tampoco su expediente ni su CV) | No se necesita (DEC-045) |
 | Crear o desactivar admins | ✅ KAN-47: el superadmin, en «Personal y Config» | DEC-048 |
@@ -266,6 +268,10 @@ Decisión: 🟢 Aprobada (DEC-050) · Código: ✅ Cumple (KAN-47: `registrarEnB
   `src/lib/cuentas/bitacora.ts`. Al borrarse la cuenta de un estudiante, por cualquiera de los tres
   borrados, su antes y después se vacían; el `motivo` se conserva y no debe llevar datos personales.
 - Incluye el envío de la solicitud de la empresa y las acciones automáticas como "Sistema".
+- Desde DEC-092 también la huella de cada constancia revisada, la descarga de la validada (con su huella), las
+  correcciones de ubicación y contacto del admin y los cambios que la empresa aprobada hace a su perfil público (actor
+  EMPRESA). Estos registros guardan datos del contacto (nombre y teléfono anteriores): hoy ninguna cuenta de empresa se
+  borra, pero si algún día se borran, hay que vaciar su antes y después como con los estudiantes.
 - No se edita ni se borra; se conserva aunque la cuenta se borre, sin datos personales.
 - Solo la ven los admins.
 

@@ -58,6 +58,7 @@ vi.mock("@/lib/uploadService", () => ({
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
 
 import * as auth from "@/lib/auth/requireUser";
+import { huellaImagen } from "@/lib/empresas/cambiosPerfilPublico";
 import {
     actualizarBannerEmpresa,
     actualizarLogoEmpresa,
@@ -136,6 +137,10 @@ function documentoFixture(): DocumentoVerificacionEmpresa {
         resultado: "PENDIENTE",
         revisadaAt: null,
         revisadaPorId: null,
+        validadaBase64: null,
+        validadaSubidaAt: null,
+        validadaRevisadaAt: null,
+        validadaSha256: null,
     };
 }
 
@@ -383,6 +388,57 @@ describe("RN-EMP-11 la aprobada reemplaza, pero no quita (DEC-017, DEC-070)", ()
             expect(await ejecutar()).toEqual({ error: "No puedes editar el perfil en el estado actual de la empresa." });
         }
         expectSinEfectos();
+    });
+});
+
+describe("DEC-092 registro de cambios del perfil público", () => {
+    const yaAprobada = (cambios: Partial<Empresa> = {}) =>
+        ({ ...empresaFixture("APROBADA"), primeraAprobacionAt: new Date("2026-10-01T12:00:00Z"), ...cambios });
+
+    it("DEC-092 la que ya fue aprobada deja en la bitácora qué cambió de sus textos, en la misma operación", async () => {
+        mocks.findUsuario.mockResolvedValue(usuarioFixture(yaAprobada()));
+        expect(await guardarPaso3Empresa({ descripcion: "Hotel boutique en Bacalar", sitio_web: "https://hotel.test" })).toEqual({ success: true });
+
+        expect(mocks.actualizarEmpresa).not.toHaveBeenCalled();
+        expect(mocks.actualizarEmpresaEnTx).toHaveBeenCalledWith(expect.objectContaining({
+            data: { descripcion: "Hotel boutique en Bacalar", sitio_web: "https://hotel.test", enlaces: { linkedin: "", facebook: "" } },
+        }));
+        expect(mocks.bitacora).toHaveBeenCalledExactlyOnceWith({ data: expect.objectContaining({
+            actorTipo: "EMPRESA", accion: "EMPRESA_PERFIL_PUBLICO_EDITADO", objetivoTipo: "EMPRESA", objetivoId: 19,
+            antes: { descripcion: "Empresa dedicada a servicios profesionales.", sitioWeb: null },
+            despues: { descripcion: "Hotel boutique en Bacalar", sitioWeb: "https://hotel.test" },
+        }) });
+    });
+
+    it("DEC-092 de las imágenes guarda la huella, no la imagen", async () => {
+        mocks.findUsuario.mockResolvedValue(usuarioFixture(yaAprobada()));
+        expect(await actualizarLogoEmpresa(formularioArchivo("logo"))).toEqual({ success: true });
+        const { despues } = mocks.bitacora.mock.calls[0][0].data as { despues: Record<string, string> };
+        expect(despues.logo).toBe(huellaImagen(ARCHIVO_NUEVO));
+        expect(JSON.stringify(mocks.bitacora.mock.calls[0][0])).not.toContain("bnVldmE=");
+
+        mocks.bitacora.mockClear();
+        expect(await agregarFotoEmpresa(formularioArchivo("foto"))).toMatchObject({ success: true });
+        expect(mocks.bitacora.mock.calls[0][0].data).toMatchObject({
+            antes: { fotos: 1 }, despues: { fotos: 2, fotoAgregada: huellaImagen(ARCHIVO_NUEVO) },
+        });
+    });
+
+    it("DEC-092 si no cambió nada, o nunca fue aprobada, no escribe en la bitácora", async () => {
+        mocks.findUsuario.mockResolvedValue(usuarioFixture(yaAprobada({ telefono_contacto: "9831234567" })));
+        expect(await guardarTelefonoEmpresa({ telefono_contacto: "9831234567" })).toEqual({ success: true });
+        mocks.findUsuario.mockResolvedValue(usuarioFixture(empresaFixture("SIN_ENVIAR")));
+        expect(await guardarTelefonoEmpresa({ telefono_contacto: "9830000000" })).toEqual({ success: true });
+
+        expect(mocks.bitacora).not.toHaveBeenCalled();
+        expect(mocks.transaccion).not.toHaveBeenCalled();
+    });
+
+    it("DEC-092 si la empresa cambió mientras tanto, no queda registro de un cambio que no se guardó", async () => {
+        mocks.findUsuario.mockResolvedValue(usuarioFixture(yaAprobada()));
+        mocks.actualizarEmpresaEnTx.mockResolvedValue({ count: 0 });
+        expect(await guardarTelefonoEmpresa({ telefono_contacto: "9837654321" })).toHaveProperty("error");
+        expect(mocks.bitacora).not.toHaveBeenCalled();
     });
 });
 
