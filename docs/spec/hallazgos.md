@@ -121,7 +121,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-102 | ⚪ Bajo | 0 | CTA | El panel del estudiante falla una vez si su perfil llega al 100 % sin marcarse | — | KAN-51 ✅ |
 | HZ-103 | ⚪ Bajo | 3-4 | POS | El CV que genera Joby lleva el correo del estudiante, así que la empresa lo ve antes de seleccionarlo | ✅ DEC-037 (precisión 2026-11-12) | KAN-42 ✅ |
 | HZ-104 | 🟡 Medio | 0 | GEN | Un interbloqueo en una escritura de Prisma no se reintenta, y cerrar una vacante puede cruzarse con la baja o la desactivación de un candidato | — | ✅ 2026-11-30, sin ticket (se reintenta) |
-| HZ-105 | ⚪ Bajo | latente | EMP/ADM | Si algún día se borra una empresa, su bitácora y su cola conservarían los correos y nombres de sus responsables | — | — |
+| HZ-105 | ⚪ Bajo | latente | EMP/ADM | Si algún día se borra una empresa, su bitácora y su cola conservarían los correos y nombres de sus responsables | — | ⏸️ 2026-11-30: aplica cuando exista la baja de empresas (anotado en RN-CTA-13) |
 | HZ-106 | ⚪ Bajo | 2 | GEN | El aviso de una solicitud de seguimiento enlaza a un perfil que no existe | — (comunidad, DEC-058) | ✅ en parte 2026-11-29, sin ticket |
 | HZ-107 | ⚪ Bajo | 0 | GEN | En `/p`, una experiencia en una empresa de Joby dice «Empresa externa» | — | KAN-39 ✅ |
 | HZ-108 | 🟡 Medio | 2 | GEN | Se puede publicar en el muro una experiencia sin confirmar o rechazada | — (comunidad, DEC-058) | — |
@@ -144,11 +144,12 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-125 | 🟡 Medio | 0 | GEN | El perfil del estudiante y el panel de empresa se desacomodan entre 1024 y 1600 px | — | ✅ 2026-11-29, sin ticket |
 | HZ-126 | ⚪ Bajo | 0 | NOT | La campana no se actualiza al marcar avisos en la página y no explica su número | ✅ DEC-068 | ✅ 2026-11-29, sin ticket |
 | HZ-127 | 🟡 Medio | 0 | VAC | «Ver convocatoria», «Búsqueda rápida» y «Compartir» llevan o dicen algo equivocado | — | ✅ 2026-11-29, sin ticket |
-| HZ-128 | ⚪ Bajo | 0 | GEN | `/comunidad` y `/empresa/vacantes` a veces avisan de un desfase de hidratación en desarrollo | — | — |
+| HZ-128 | ⚪ Bajo | 0 | GEN | `/comunidad` y `/empresa/vacantes` a veces avisan de un desfase de hidratación en desarrollo | — | ✅ 2026-11-30, sin ticket (solo en desarrollo) |
 | HZ-129 | 🟡 Medio | 2 | GEN | El muro no muestra lo recién publicado hasta recargar la página | — (comunidad, DEC-058) | ✅ 2026-11-29, sin ticket |
 | HZ-130 | ⚪ Bajo | 2 | GEN | «Seguir» a una empresa dice algo falso, aparece sin sesión y no recarga su perfil | — (comunidad, DEC-058) | ✅ 2026-11-29, sin ticket |
 | HZ-131 | ⚪ Bajo | 2 | GEN | Los avisos de comunidad llevan a una empresa a `/comunidad`, que es del estudiante | — (comunidad, DEC-058) | ✅ 2026-11-29, sin ticket |
 | HZ-132 | 🟡 Medio | 0 | ADM | Una empresa desactivada parece aprobada y activa en el panel, y «Empresas Activas» la cuenta | ✅ DEC-091 | ✅ 2026-11-29, sin ticket |
+| HZ-133 | 🟡 Medio | 2 | VAC | `/vacantes` pesa 298 KB porque lleva cada logo en base64 dos veces, y alguna vez no hidrató | P-GEN-06 (manejo de archivos) | — |
 
 ---
 
@@ -1469,6 +1470,9 @@ cuando el PM lo pida (DEC-077).
   cuenta que cambió de correo.
 - **Sugerencia:** cuando exista la baja o el borrado de empresas, vaciar `antes` y `despues` de la bitácora con
   objetivo EMPRESA y borrar la cola por los correos que aparecen en ella.
+- **Pospuesto (2026-11-30):** sigue sin camino que lo provoque. La baja solo existe para estudiantes
+  (`suspenderCuentaEstudiante` exige el rol ESTUDIANTE) y nadie borra empresas (RN-CTA-13). No se escribe código para un
+  borrado que no existe: la regla quedó en RN-CTA-13 para quien implemente la baja o el borrado de empresas.
 
 ### HZ-106 · El aviso de una solicitud de seguimiento enlaza a un perfil que no existe
 - **Severidad:** ⚪ Bajo · **Verificado** (lectura del código, KAN-39)
@@ -1767,6 +1771,13 @@ cuando el PM lo pida (DEC-077).
 - **Avance (2026-11-29, lote 4):** en `/perfil-publico-empresa` y `/empresa/comunidad` el atributo que no coincide es
   `bis_skin_checked="1"`, que agrega una extensión del navegador antes de que cargue React. No viene de Joby; falta
   confirmar en un navegador sin extensiones que no quede ningún otro.
+- **Resuelto (2026-11-30, sin ticket, lote 8):** se revisó con el Chromium de Playwright, sin extensiones.
+  - En `next dev`, 1 de cada 6 cargas de `/comunidad` y `/empresa/vacantes` avisa: no coincide el `aria-controls` que
+    Radix pone en la campana de notificaciones (`useId`). Ninguna fecha está involucrada: los dos candidatos de arriba ya
+    calculan con la zona de Chetumal y dan lo mismo en el servidor y en el navegador.
+  - Con la compilación de producción (`next start`), 24 cargas de esas páginas sin desfase: la campana siempre apunta a
+    su panel. Es un efecto del modo desarrollo, sin efecto para el usuario.
+  - En `/vacantes` sí hubo un desfase real, también en producción; quedó como HZ-133.
 
 ### HZ-129 · El muro no muestra lo recién publicado hasta recargar la página
 - **Severidad:** 🟡 Medio · **Verificado** (lectura del código, lote 4; comprobado en la demo)
@@ -1804,3 +1815,23 @@ cuando el PM lo pida (DEC-077).
 - **Resuelto (2026-11-29, sin ticket, DEC-091):** la fila dice «Desactivada», hay pestaña «Desactivadas» y las desactivadas
   ya no salen en las pestañas de su estado ni en sus tarjetas; el panel tiene «Cuentas Desactivadas». La lista y el panel
   usan el mismo filtro (`filtroPestanaEmpresas`).
+
+### HZ-133 · `/vacantes` pesa 298 KB porque lleva cada logo en base64 dos veces, y alguna vez no hidrató
+- **Severidad:** 🟡 Medio · **Sospecha** en lo de hidratar (2 cargas de unas 190; no se repitió), **verificado** en el
+  peso (2026-11-30, lote 8, demo con 12 vacantes).
+- **Evidencia:**
+  - Los logos se guardan como `data:image/...;base64` en `Empresa.logo_url` (P-GEN-06) y la tarjeta los pone en un
+    `<img>` (`src/app/vacantes/page.tsx`). La página con 12 vacantes pesa 298 KB, y 200 KB son 24 imágenes en base64:
+    cada logo va en el HTML y otra vez en los datos de React que Next agrega a la página.
+  - Dos cargas, una en `next dev` y otra en `next start`, no hidrataron (error #418 en producción): en el HTML del servidor
+    la 4.ª tarjeta llegó sin su `<article>`. No se repitió en unas 190 cargas más (con y sin sesión, con el navegador
+    recién abierto y justo después de arrancar el servidor).
+  - Next mete esos datos en el flujo del HTML después de una espera, y su propio código advierte que eso depende de cómo
+    lleguen los pedazos del HTML (`createFlightDataInjectionTransformStream`). Una página tan pesada lo hace más probable.
+    Es la causa probable, no comprobada.
+- **Impacto:** cuando pasa, React vuelve a pintar la página en el navegador y el estudiante la ve bien, con un render de
+  más. El peso sí afecta siempre: el catálogo es público y se abre desde el celular.
+- **Sugerencia:** va con el pendiente «Imágenes y PDF fuera de la base» de [`tickets.md`](tickets.md), que ya proponía
+  reducir las imágenes o pasarlas a un servicio de archivos. Además de reducirlas, conviene que las páginas las pidan por
+  una dirección (una ruta que lea la imagen y la mande con caché) en lugar de llevarlas dentro del HTML; esa ruta sirve
+  igual si después se mudan a disco o a un servicio. Se decide con P-GEN-06 porque toca el manejo de archivos.

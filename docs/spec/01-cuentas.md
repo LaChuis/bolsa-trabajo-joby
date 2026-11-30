@@ -377,6 +377,9 @@ El texto de `/configuracion` y el correo de baja describen este comportamiento.
 Decisión: 🟢 Aprobada (DEC-012) · Código: ✅ Cumple (no existe la baja de empresa)
 La escuela la desactiva (RN-CTA-11). Nadie debe borrar una empresa directamente en la base: el borrado
 arrastra vacantes y postulaciones (HZ-37).
+- **Si algún día existe la baja o el borrado de empresas (HZ-105):** debe vaciar `antes` y `despues` de la bitácora con
+  objetivo EMPRESA, que guardan correos, nombres y cargos de sus responsables por los cambios de correo, y borrar la
+  cola de correos por cada correo que aparezca ahí, no solo por el actual (DEC-050).
 
 ### RN-CTA-14 · Recuperar la contraseña usa un enlace de un solo uso que vence a los 15 minutos
 Decisión: 🟢 Aprobada (enlace: DEC-073) · 🟢 cierre de sesiones (DEC-007) · Código: ✅ Cumple (el cierre de sesiones, desde KAN-45; el mensaje, desde KAN-33)
