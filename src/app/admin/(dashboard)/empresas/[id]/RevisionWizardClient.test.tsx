@@ -136,25 +136,19 @@ describe("RevisionWizardClient (RN-ADM-03, RN-EMP-03, RN-EMP-10, RN-EMP-18)", ()
         expect(screen.getByText(/La cuenta está desactivada: para seguir con su solicitud, primero reactívala en «Sanciones»/)).toBeInTheDocument();
     });
 
-    it("DEC-092 la última constancia validada se ve con hace cuánto se subió, se descarga y avisa a los 3 meses", () => {
-        const validada = { subidaAt: "2026-08-01T15:00:00.000Z", revisadaAt: "2026-08-03T15:00:00.000Z", antiguedad: "Subida hace 3 meses", vieja: true };
-        const { rerender } = render(<RevisionWizardClient {...props({
+    it("DEC-092 la última constancia validada se ve con sus fechas y se descarga, sin aviso de renovación (PM, 2026-11-30)", () => {
+        const validada = { subidaAt: "2026-08-01T15:00:00.000Z", revisadaAt: "2026-08-03T15:00:00.000Z" };
+        render(<RevisionWizardClient {...props({
             estatus: "APROBADA", acciones: { ...nada, pedirCambiosAprobada: true },
             constanciaFiscal: { disponible: false, resultado: "VALIDADA", subidaAt: null, revisadaAt: null, validada },
         })} />);
         fireEvent.click(screen.getByRole("button", { name: /Docs Legales/ }));
 
         expect(screen.getByText("Última constancia validada")).toBeInTheDocument();
-        expect(screen.getByText(/Subida hace 3 meses/)).toBeInTheDocument();
-        expect(screen.getByText(/Tiene más de 3 meses/)).toBeInTheDocument();
+        expect(screen.getByText(/Subida el/)).toHaveTextContent("Subida el 1/8/2026 · validada el 3/8/2026");
         expect(screen.getByRole("link", { name: /Descargar la validada/ })).toHaveAttribute("href", "/api/admin/empresas/19/constancia-fiscal?version=validada");
-        expect(screen.queryByText(/El archivo ya fue eliminado/)).not.toBeInTheDocument();
-
-        rerender(<RevisionWizardClient {...props({
-            estatus: "APROBADA", acciones: { ...nada, pedirCambiosAprobada: true },
-            constanciaFiscal: { disponible: false, resultado: "VALIDADA", subidaAt: null, revisadaAt: null, validada: { ...validada, antiguedad: "Subida hace 1 mes", vieja: false } },
-        })} />);
-        expect(screen.queryByText(/Tiene más de 3 meses/)).not.toBeInTheDocument();
+        // La regla de emisión («emitido hace no más de 3 meses») se queda; el aviso de renovación, no
+        expect(screen.queryByText(/Tiene más de 3 meses|Subida hace/)).not.toBeInTheDocument();
     });
 
     it("RN-EMP-04 «Pedir nuevos cambios» manda si se pide otra CSF y se cierra al confirmar (HZ-55)", async () => {

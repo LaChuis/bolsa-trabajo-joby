@@ -114,19 +114,19 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-95 | ⚪ Bajo | 0 | CTA | Un enlace con `?email=` pone a cualquiera en la pantalla del código de otro correo | — | KAN-52 ✅ |
 | HZ-96 | 🟡 Medio | 0 | EMP | El registro de empresa crea la cuenta antes de enviar el código y falla si el envío falla | ✅ PM 2026-11-23 (sin código no hay cuenta) | KAN-29 ✅ |
 | HZ-97 | 🟡 Medio | 0 | CTA | Alguien puede registrar el correo de otra persona con su propia contraseña | ✅ DEC-079 | KAN-52 ✅ |
-| HZ-98 | ⚪ Bajo | 0 | CTA | Cambiar la contraseña y darse de baja revisan la contraseña sin límite de intentos | — | — |
+| HZ-98 | ⚪ Bajo | 0 | CTA | Cambiar la contraseña y darse de baja revisan la contraseña sin límite de intentos | — | ✅ 2026-11-30, sin ticket |
 | HZ-99 | 🟡 Medio | 2 | GEN | Los mensajes del chat mandan el documento completo al navegador | — | KAN-45 ✅ |
 | HZ-100 | 🟡 Medio | 0 | CTA | Al volver al paso 2 del registro, «Continuar» crea la cuenta sin mostrar el paso 3 | — | KAN-54 ✅ |
 | HZ-101 | 🟡 Medio | 0 | POS | En una vacante de estadía, el modal para postularse no cabe en la pantalla y no se desplaza | — | KAN-54 ✅ |
 | HZ-102 | ⚪ Bajo | 0 | CTA | El panel del estudiante falla una vez si su perfil llega al 100 % sin marcarse | — | KAN-51 ✅ |
 | HZ-103 | ⚪ Bajo | 3-4 | POS | El CV que genera Joby lleva el correo del estudiante, así que la empresa lo ve antes de seleccionarlo | ✅ DEC-037 (precisión 2026-11-12) | KAN-42 ✅ |
-| HZ-104 | 🟡 Medio | 0 | GEN | Un interbloqueo en una escritura de Prisma no se reintenta, y cerrar una vacante puede cruzarse con la baja o la desactivación de un candidato | — | — |
+| HZ-104 | 🟡 Medio | 0 | GEN | Un interbloqueo en una escritura de Prisma no se reintenta, y cerrar una vacante puede cruzarse con la baja o la desactivación de un candidato | — | ✅ 2026-11-30, sin ticket (se reintenta) |
 | HZ-105 | ⚪ Bajo | latente | EMP/ADM | Si algún día se borra una empresa, su bitácora y su cola conservarían los correos y nombres de sus responsables | — | — |
 | HZ-106 | ⚪ Bajo | 2 | GEN | El aviso de una solicitud de seguimiento enlaza a un perfil que no existe | — (comunidad, DEC-058) | ✅ en parte 2026-11-29, sin ticket |
 | HZ-107 | ⚪ Bajo | 0 | GEN | En `/p`, una experiencia en una empresa de Joby dice «Empresa externa» | — | KAN-39 ✅ |
 | HZ-108 | 🟡 Medio | 2 | GEN | Se puede publicar en el muro una experiencia sin confirmar o rechazada | — (comunidad, DEC-058) | — |
 | HZ-109 | ⚪ Bajo | 2 | GEN | El interruptor de comunidad de la app borra la presentación y las propuestas | — (comunidad, DEC-058) | ✅ 2026-11-29, sin ticket |
-| HZ-110 | ⚪ Bajo | 0 | POS | El vencimiento de reservas de plaza quedó sin uso | ✅ DEC-024 (sin plazas) | — |
+| HZ-110 | ⚪ Bajo | 0 | POS | El vencimiento de reservas de plaza quedó sin uso | ✅ DEC-024 (sin plazas) | ✅ 2026-11-30, sin ticket (queda el modelo) |
 | HZ-111 | ⚪ Bajo | 0 | CTA | El script del primer superadmin guarda el correo sin normalizar | — | KAN-47 ✅ |
 | HZ-112 | 🟡 Medio | 0 | VAC/NOT | El enlace «Revisar candidatos» del recordatorio no abre la vacante | — | KAN-43 ✅ |
 | HZ-113 | 🟡 Medio | 0 | GEN | En Vercel, un archivo de más de 4.5 MB truena con un error técnico | P-GEN-06 | ✅ (arreglo previo a producción) |
@@ -134,13 +134,13 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-115 | 🟠 Alto | 0 | EMP | Una empresa recién registrada no puede subir su primera foto de instalaciones | — | ✅ 2026-11-28, sin ticket |
 | HZ-116 | ⚪ Bajo | 0 | ADM | Al guardar su nombre por primera vez, el panel del admin se queda en «Guardando...» | — | ✅ 2026-11-28, sin ticket |
 | HZ-117 | ⚪ Bajo | 0 | VAC | Algunas pantallas muestran valores internos («TIEMPO_COMPLETO», «HIBRIDO») en vez de su nombre | — | ✅ 2026-11-29, sin ticket |
-| HZ-118 | ⚪ Bajo | 0 | VAC | En `/vacantes`, «Publicada» dice el día siguiente a partir de las 19:00 de Chetumal | — | — |
-| HZ-119 | ⚪ Bajo | 0 | GEN | El panel de `/login` y el formulario de experiencia prometen cosas que Joby no hace | — (criterio de DEC-086) | — |
+| HZ-118 | ⚪ Bajo | 0 | VAC | En `/vacantes`, «Publicada» dice el día siguiente a partir de las 19:00 de Chetumal | — | ✅ 2026-11-30, sin ticket |
+| HZ-119 | ⚪ Bajo | 0 | GEN | El panel de `/login` y el formulario de experiencia prometen cosas que Joby no hace | — (criterio de DEC-086) | ✅ 2026-11-30, sin ticket |
 | HZ-120 | ⚪ Bajo | 0 | POS | El contador de «Mis Postulaciones» causa un error de hidratación de React | — | ✅ 2026-11-28, sin ticket |
 | HZ-121 | 🟠 Alto | 0 | CTA | Desde el Magic Resume, un estudiante puede cambiar los proyectos, la educación y las experiencias de otro | — | ✅ 2026-11-29, sin ticket |
 | HZ-122 | ⚪ Bajo | 0 | CTA | Los nombres que empiezan con acento se guardan mal («Luis Ángel» queda «Luis ÁNgel») | — | ✅ 2026-11-30, sin ticket |
 | HZ-123 | ⚪ Bajo | 0 | CTA | Las habilidades pierden sus mayúsculas al guardar el perfil («TypeScript» queda «Typescript») | ✅ DEC-089 | ✅ 2026-11-29, sin ticket |
-| HZ-124 | 🟡 Medio | 0 | CTA | El Magic Resume no incluye las experiencias que el estudiante captura hoy | — | — |
+| HZ-124 | 🟡 Medio | 0 | CTA | El Magic Resume no incluye las experiencias que el estudiante captura hoy | — | ✅ 2026-11-30, sin ticket |
 | HZ-125 | 🟡 Medio | 0 | GEN | El perfil del estudiante y el panel de empresa se desacomodan entre 1024 y 1600 px | — | ✅ 2026-11-29, sin ticket |
 | HZ-126 | ⚪ Bajo | 0 | NOT | La campana no se actualiza al marcar avisos en la página y no explica su número | ✅ DEC-068 | ✅ 2026-11-29, sin ticket |
 | HZ-127 | 🟡 Medio | 0 | VAC | «Ver convocatoria», «Búsqueda rápida» y «Compartir» llevan o dicen algo equivocado | — | ✅ 2026-11-29, sin ticket |
@@ -818,6 +818,10 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
   (`src/lib/auth/credenciales.ts`), así que no cuentan en el límite de RN-CTA-18.
 - **Cuándo pasa:** solo con una sesión abierta, por ejemplo en una computadora compartida que alguien
   dejó con la sesión iniciada.
+- **Resuelto (2026-11-30, sin ticket, lote 7):** cambiar la contraseña y darse de baja revisan la contraseña actual con
+  el mismo límite que el nivel 1 del login (10 fallos en 15 minutos dan 15 minutos de espera), con un contador por
+  cuenta compartido por las dos acciones. El cambio de correo de la empresa usa la misma función
+  (`src/lib/auth/contrasenaActual.ts`).
 
 ### HZ-99 · Los mensajes del chat mandan el documento completo al navegador
 - **Severidad:** 🟡 Medio · **Verificado en código** (2026-11-04, KAN-45)
@@ -1448,6 +1452,9 @@ cuando el PM lo pida (DEC-077).
   (`FOR KEY SHARE`). El cambio de correo de una empresa toma su cuenta `FOR UPDATE` y después su Empresa, como
   la desactivación. Si coinciden, PostgreSQL aborta una (verificado con dos sesiones de psql). La cola usa
   `$transaction` sin reintento, así que gasta uno de sus cuatro intentos y lo vuelve a intentar más tarde.
+- **Resuelto (2026-11-30, sin ticket, lote 7):** `ejecutarTransaccionSeleccion` también reintenta el interbloqueo o la
+  serialización que Prisma entrega sin código (`PrismaClientUnknownRequestError` con 40P01 o 40001 en el mensaje,
+  `esAbortoRecuperable`). La transacción completa se repite hasta 3 veces; el orden de los bloqueos no cambió.
 
 ### HZ-105 · Si algún día se borra una empresa, su bitácora y su cola conservarían los correos y nombres de sus responsables
 - **Severidad:** ⚪ Bajo · **Verificado por lectura** (2026-11-18, revisión de KAN-38). Latente: hoy no pasa.
@@ -1512,6 +1519,9 @@ cuando el PM lo pida (DEC-077).
   llama nadie desde que no hay plazas (DEC-024, KAN-41). Siguen en el repositorio con sus pruebas.
 - **Impacto:** ninguno en el uso; es código que confunde (el ticket de KAN-47 lo citaba como algo vigente).
 - **Sugerencia:** borrarlos junto con `AsignacionPlaza` cuando se limpie lo de plazas.
+- **Resuelto (2026-11-30, sin ticket, lote 7):** se borraron `expirarReservas.ts`, `responderOfertaPlaza.ts` y sus
+  pruebas, y `bloquearAsignacion` y `contarOcupacionVigente`, que solo ellos usaban. **Queda:** el modelo
+  `AsignacionPlaza` y sus lecturas en la eliminación de vacantes y en las bajas; quitarlo necesita una migración.
 
 ### HZ-111 · El script del primer superadmin guarda el correo sin normalizar
 - **Severidad:** ⚪ Bajo · **Verificado en código** (KAN-47)
@@ -1614,6 +1624,8 @@ cuando el PM lo pida (DEC-077).
   que usa la hora de Chetumal.
 - **Impacto:** una vacante publicada a las 22:00 del 26 aparece como «Publicada 27 nov».
 - **Ticket:** — (detalle de pantalla).
+- **Resuelto (2026-11-30, sin ticket, lote 7):** «Publicada» usa `formatearInstante`, con el día de Chetumal; la fecha
+  de cierre sigue con `formatearFechaGuardada`, porque es de calendario.
 
 ### HZ-119 · El panel de `/login` y el formulario de experiencia prometen cosas que Joby no hace
 - **Severidad:** ⚪ Bajo · **Verificado** (prueba de punta a punta, 2026-11-26)
@@ -1628,6 +1640,10 @@ cuando el PM lo pida (DEC-077).
 - **Ticket:** — (textos; aplicar el criterio de DEC-086).
 - **Avance (2026-11-29):** el aviso de `ModalExperiencia` se quitó junto con el apagado de las acreditaciones
   (DEC-090), porque era falso con o sin ellas (HZ-114). Quedan el panel de `/login` y «Snapshoot».
+- **Resuelto (2026-11-30, sin ticket, lote 7):** el panel de `/login` ya no tiene «100% Convenios Acreditados»,
+  «Validación Universitaria», «Directo Vinculación Inmediata» ni «empresas vinculadas formalmente»; dice «empresas que
+  revisa la UT Chetumal». La postulación dice «Se envía una copia del CV de tu perfil» y «Copia fija de tu postulación»
+  en lugar de «Snapshoot».
 
 ### HZ-120 · El contador de «Mis Postulaciones» causa un error de hidratación de React
 - **Severidad:** ⚪ Bajo · **Verificado** (prueba de punta a punta, 2026-11-28: «Minified React error #418» en la consola)
@@ -1677,6 +1693,15 @@ cuando el PM lo pida (DEC-077).
   `generarCVAction`). En la base de prueba, los 6 estudiantes tienen su experiencia en `ExperienciaEstudiante` y ninguna
   en `Experiencia`.
 - **Impacto:** el CV que arma el Magic Resume sale sin la trayectoria laboral del estudiante.
+- **Resuelto (2026-11-30, sin ticket, lote 7):** el Magic Resume lee las experiencias de «Mi Perfil»
+  (`ExperienciaEstudiante` sin `postulacionId`, igual que la copia del perfil al postular): puesto, empresa, fechas y
+  una viñeta por renglón de las actividades y del logro (`src/lib/cv/experienciasMagicCV.ts`).
+  - Lo que el estudiante retoca ahí se guarda en su borrador del CV, sin cambiar el perfil ni el estado de
+    confirmación de la experiencia. Se guarda solo el campo que cambió (puesto, empresa o viñetas).
+  - Si después cambia ese mismo campo en «Mi Perfil», el CV muestra lo nuevo del perfil y el retoque deja de valer.
+    Dejarlo igual que el perfil borra el retoque.
+  - La web ya no escribe el modelo `Experiencia`; se sigue leyendo en algunos lugares (la copia al postular cuando no
+    hay otras experiencias, el perfil).
 
 ### HZ-125 · El perfil del estudiante y el panel de empresa se desacomodan entre 1024 y 1600 px
 - **Severidad:** 🟡 Medio · **Verificado (capturas a 1000 y 1440 px, 2026-11-29)**

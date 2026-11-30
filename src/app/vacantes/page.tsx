@@ -6,7 +6,7 @@ import { encodeId } from "@/lib/hash";
 import { ModalidadTrabajo, TipoContrato } from "@prisma/client";
 import type { Prisma } from "@prisma/client";
 import { filtroVacanteVisibleParaEstudiantes } from "@/lib/vacanteEstatus";
-import { formatearFechaGuardada } from "@/lib/fechasChetumal";
+import { formatearFechaGuardada, formatearInstante } from "@/lib/fechasChetumal";
 import { etiquetaContrato, etiquetaModalidad } from "@/lib/etiquetasVacante";
 
 interface SearchParams {
@@ -24,7 +24,7 @@ export const metadata: Metadata = { robots: { index: false } };
 const MODALIDADES = new Set<ModalidadTrabajo>(["PRESENCIAL", "HIBRIDO", "REMOTO"]);
 const CONTRATOS = new Set<TipoContrato>(["ESTADIA", "MEDIO_TIEMPO", "TIEMPO_COMPLETO"]);
 
-// La fecha límite es una fecha de calendario: se muestra con su fecha guardada (RN-GEN-04).
+/** La fecha límite es de calendario (guardada a medianoche UTC): se muestra con su fecha guardada (RN-GEN-04). */
 const formatFecha = (fecha: Date): string => formatearFechaGuardada(fecha, "corta");
 
 export const dynamic = "force-dynamic";
@@ -218,7 +218,8 @@ export default async function VacantesPublicasPage({
                                 </dl>
                                 <footer className="mt-4 flex items-center justify-between">
                                     <span className="text-[10px] uppercase tracking-widest font-bold text-slate-400">
-                                        Publicada {formatFecha(vacante.createdAt)}
+                                        {/* HZ-118: la publicación es un instante: el día de Chetumal, no el de UTC */}
+                                        Publicada {formatearInstante(vacante.createdAt, "corta")}
                                     </span>
                                     <Link
                                         href={destino}

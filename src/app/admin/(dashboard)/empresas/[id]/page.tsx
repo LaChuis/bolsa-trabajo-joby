@@ -17,7 +17,6 @@ import { exigirPermisoAdmin } from "@/lib/auth/exigirPermisoAdmin"
 import { puedeAcceder } from "@/lib/permisosAdmin"
 import { accionesAdminEmpresa } from "@/lib/transicionesEmpresa"
 import { faltantesDelExpediente, faltantesParaAprobar } from "@/lib/perfilEmpresa"
-import { antiguedadConstancia } from "@/lib/empresas/constanciaValidada"
 
 export default async function RevisionEmpresaPage(props: { params: Promise<{ id: string }> }) {
     // La página revisa el permiso por su cuenta: el layout no basta en una navegación parcial
@@ -76,14 +75,11 @@ export default async function RevisionEmpresaPage(props: { params: Promise<{ id:
     // RN-ADM-03: la pantalla solo ofrece lo que el servidor acepta; RN-EMP-03: y dice qué falta para aprobar
     const acciones = accionesAdminEmpresa(empresa)
     const faltantesAprobar = faltantesParaAprobar(empresa, documentoFiscal?.resultado === "VALIDADA")
-    // DEC-092: la última constancia validada, con hace cuánto se subió y el aviso a los 3 meses
+    // DEC-092: la última constancia validada, con sus fechas (sin aviso de renovación, PM 2026-11-30)
     const subidaValidada = documentoFiscal?.validadaSubidaAt
-    const antiguedadValidada = subidaValidada ? antiguedadConstancia(subidaValidada) : null
-    const constanciaValidada = subidaValidada && antiguedadValidada ? {
+    const constanciaValidada = subidaValidada ? {
         subidaAt: subidaValidada.toISOString(),
         revisadaAt: documentoFiscal?.validadaRevisadaAt?.toISOString() ?? null,
-        antiguedad: antiguedadValidada.texto,
-        vieja: antiguedadValidada.vieja,
     } : null
 
     return (

@@ -106,9 +106,9 @@ stateDiagram-v2
 ### 1.4 Reserva de plaza ⚫ Retirada (DEC-024, KAN-41) — `responderOfertaPlaza.ts`, `expirarReservas.ts`
 > Funcionalidad introducida en `9aae903` (2026-09-22). Desde KAN-41 nadie la llama: seleccionar no crea
 > reservas, la vacante no tiene número de plazas, no hay botones para confirmar o declinar, la tarea diaria
-> no vence reservas y la baja no libera plazas. El código de los servicios y las tablas
-> (`AsignacionPlaza`, `Vacante.numPosiciones`) se quedan sin usarse (DEC-001). Se documenta como era, para
-> referencia.
+> no vence reservas y la baja no libera plazas. Las tablas (`AsignacionPlaza`, `Vacante.numPosiciones`) se quedan
+> sin usarse (DEC-001); los servicios `responderOfertaPlaza.ts` y `expirarReservas.ts` se borraron el 2026-11-30
+> (HZ-110). Se documenta como era, para referencia.
 
 Cómo funcionaba (verificado 2026-10-20):
 - La vacante tiene un número de plazas (1–99, `vacanteForm.ts:40`), que el estudiante ve como "N plazas

@@ -10,6 +10,15 @@ vi.mock("@/lib/syncPerfilEstudiante", () => ({
     revalidateDashboardEstudiante: vi.fn(),
 }));
 vi.mock("bcryptjs", () => ({ default: { compare: vi.fn(), hash: vi.fn() } }));
+// RN-CTA-18 (HZ-98): el límite de intentos se prueba en contrasenaActual.test.ts; aquí solo compara con bcrypt
+vi.mock("@/lib/auth/contrasenaActual", async () => {
+    const bcrypt = (await import("bcryptjs")).default;
+    return {
+        claveContrasenaActual: (usuarioId: number) => `contrasena-actual:${usuarioId}`,
+        revisarContrasenaConLimite: vi.fn(async (_clave: string, hash: string, password: string, aviso: string) =>
+            ((await bcrypt.compare(password, hash)) ? null : aviso)),
+    };
+});
 const boundary = vi.hoisted(() => {
     const tx = {
         $queryRaw: vi.fn().mockResolvedValue([]),
@@ -28,6 +37,7 @@ const boundary = vi.hoisted(() => {
 vi.mock("@/lib/prisma", () => ({ prisma: boundary }));
 
 import bcrypt from "bcryptjs";
+import { revisarContrasenaConLimite } from "@/lib/auth/contrasenaActual";
 import { getSession } from "@/lib/session";
 import { sendEmail } from "@/lib/mail";
 import { prisma } from "@/lib/prisma";
@@ -184,6 +194,15 @@ describe("actualizarPasswordEstudiante", () => {
         expect(sendEmail).toHaveBeenCalledTimes(1);
     });
 
+    it("HZ-98 revisa la contraseña con el límite de intentos de la cuenta y, bloqueada, no cambia nada", async () => {
+        const espera = "Demasiados intentos con la contraseña. Intenta de nuevo en 15 minutos.";
+        vi.mocked(revisarContrasenaConLimite).mockResolvedValueOnce(espera);
+
+        expect(await actualizarPasswordEstudiante({ passwordActual: "vieja123", passwordNuevo: "nuevaSegura1" })).toEqual({ error: espera });
+        expect(revisarContrasenaConLimite).toHaveBeenCalledWith(expect.stringMatching(/^contrasena-actual:\d+$/), expect.anything(), "vieja123", "La contraseña actual es incorrecta");
+        expect(prisma.user.update).not.toHaveBeenCalled();
+    });
+
     it("RN-CTA-17 cambiar la contraseña cierra la sesión en todos los dispositivos", async () => {
         await actualizarPasswordEstudiante({ passwordActual: "vieja123", passwordNuevo: "nuevaSegura1" });
         expect(vi.mocked(prisma.user.update).mock.calls[0][0].data).toMatchObject({ sesionVersion: { increment: 1 } });
@@ -199,6 +218,15 @@ describe("suspenderCuentaEstudiante", () => {
         vi.mocked(bcrypt.compare).mockResolvedValue(false as never);
         const res = await suspenderCuentaEstudiante({ passwordActual: "mala" });
         expect(res).toEqual({ error: "La contraseña actual es incorrecta" });
+        expect(prisma.postulacion.findMany).not.toHaveBeenCalled();
+    });
+
+    it("HZ-98 darse de baja usa el mismo límite de intentos que cambiar la contraseña", async () => {
+        const espera = "Demasiados intentos con la contraseña. Intenta de nuevo en 15 minutos.";
+        vi.mocked(revisarContrasenaConLimite).mockResolvedValueOnce(espera);
+
+        expect(await suspenderCuentaEstudiante({ passwordActual: "mala" })).toEqual({ error: espera });
+        expect(vi.mocked(revisarContrasenaConLimite).mock.calls[0][0]).toMatch(/^contrasena-actual:\d+$/);
         expect(prisma.postulacion.findMany).not.toHaveBeenCalled();
     });
 

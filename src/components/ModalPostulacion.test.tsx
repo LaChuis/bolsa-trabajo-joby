@@ -58,4 +58,13 @@ describe("ModalPostulacion: datos de contacto (RN-POS-15)", () => {
         // HZ-103: no promete que el CV llegue sin datos de contacto
         expect(screen.getByText("Si la empresa te selecciona, verá tu correo y tu teléfono. Tu CV lo ve desde que te postulas, con los datos que incluya.")).toBeInTheDocument();
     });
+
+    it("HZ-119 dice en español que se envía una copia fija, sin «Snapshoot»", () => {
+        render(<ModalPostulacion {...props} tipoContrato="TIEMPO_COMPLETO" />);
+
+        expect(screen.getByText("Se envía una copia del CV de tu perfil")).toBeInTheDocument();
+        expect(screen.getByText("Copia fija de tu postulación")).toBeInTheDocument();
+        expect(screen.queryByText(/Snapshoot/)).not.toBeInTheDocument();
+    });
 });
+

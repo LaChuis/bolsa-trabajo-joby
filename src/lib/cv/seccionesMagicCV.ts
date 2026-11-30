@@ -1,10 +1,11 @@
 import { prisma } from "@/lib/prisma";
 
-// HZ-121: el Magic CV manda las experiencias, proyectos y educación que el estudiante editó, con sus ids. Esos ids
-// vienen del navegador, así que solo se cambian las filas de quien tiene la sesión: con el id de otro estudiante
-// (`updateMany` filtrado por `estudianteId`) no se cambia nada.
+// HZ-121: el Magic CV manda los proyectos y la educación que el estudiante editó, con sus ids. Esos ids vienen del
+// navegador, así que solo se cambian las filas de quien tiene la sesión: con el id de otro estudiante (`updateMany`
+// filtrado por `estudianteId`) no se cambia nada. Las experiencias ya no se escriben aquí: sus retoques van al borrador
+// del CV (HZ-124, `experienciasMagicCV.ts`).
 
-export type SeccionesMagicCV = { experiencias?: unknown; proyectos?: unknown; educacion_extra?: unknown };
+export type SeccionesMagicCV = { proyectos?: unknown; educacion_extra?: unknown };
 
 type Fila = Record<string, unknown>;
 
@@ -34,17 +35,8 @@ async function intentar(seccion: string, id: number, cambio: () => Promise<unkno
     }
 }
 
-/** Actualiza las experiencias, proyectos y educación del Magic CV que pertenecen al estudiante; ignora las demás. */
+/** Actualiza los proyectos y la educación del Magic CV que pertenecen al estudiante; ignora los demás. */
 export async function actualizarSeccionesPropias(estudianteId: number, datos: SeccionesMagicCV): Promise<void> {
-    for (const exp of filas(datos.experiencias)) {
-        const id = idValido(exp.id);
-        if (!id) continue;
-        await intentar("la experiencia", id, () => prisma.experiencia.updateMany({
-            where: { id, estudianteId },
-            data: { puesto: texto(exp.puesto), empresa: texto(exp.empresa), logros: lista(exp.logros) },
-        }));
-    }
-
     for (const proyecto of filas(datos.proyectos)) {
         const id = idValido(proyecto.id);
         if (!id) continue;

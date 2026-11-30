@@ -38,6 +38,15 @@ vi.mock("@/lib/prisma", () => ({ prisma: {
 vi.mock("@/lib/session", () => ({ getSession: mocks.session, createSession: vi.fn() }));
 vi.mock("@/lib/mail", () => ({ sendEmail: mocks.email }));
 vi.mock("bcryptjs", () => ({ default: { compare: mocks.compare, genSalt: vi.fn(), hash: vi.fn() } }));
+// RN-CTA-18 (HZ-98): el límite de intentos se prueba en contrasenaActual.test.ts; aquí solo compara con bcrypt
+vi.mock("@/lib/auth/contrasenaActual", async () => {
+    const bcrypt = (await import("bcryptjs")).default;
+    return {
+        claveContrasenaActual: (usuarioId: number) => `contrasena-actual:${usuarioId}`,
+        revisarContrasenaConLimite: vi.fn(async (_clave: string, hash: string, password: string, aviso: string) =>
+            ((await bcrypt.compare(password, hash)) ? null : aviso)),
+    };
+});
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/headers", () => ({ cookies: vi.fn(async () => ({ delete: mocks.cookieDelete })) }));
 vi.mock("@/lib/intentPostulacion", () => ({ leerIntencionPostular: vi.fn(), esRutaInternaPermitida: vi.fn() }));

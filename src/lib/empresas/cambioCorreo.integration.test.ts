@@ -45,6 +45,7 @@ vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
 import { revisarConstanciaFiscal } from "@/actions/adminEmpresas";
 import { GET as descargarConstancia } from "@/app/api/admin/empresas/[id]/constancia-fiscal/route";
+import { huellaConstancia } from "./constanciaValidada";
 import { desactivarCuenta } from "@/lib/cuentas/desactivacion";
 import { borrarConstanciasSinEnviar } from "@/lib/tareaDiaria/constanciasSinEnviar";
 import { hoyEnChetumal } from "@/lib/fechasChetumal";
@@ -247,7 +248,7 @@ describe.skipIf(!runtime.url)("cuenta de la empresa en PostgreSQL (RN-EMP-16, RN
         ]);
     });
 
-    it("RN-EMP-12 la descarga y cada revisión de la CSF quedan en el historial sin sobrescribirse", async () => {
+    it("RN-EMP-12 DEC-092 la descarga y cada revisión de la CSF quedan en el historial, con su huella, y se conserva la validada", async () => {
         const admin = await crearAdmin();
         const cuenta = await crearEmpresa("PENDIENTE");
         const empresaId = cuenta.empresa!.id;
@@ -258,7 +259,8 @@ describe.skipIf(!runtime.url)("cuenta de la empresa en PostgreSQL (RN-EMP-16, RN
         });
 
         await subir();
-        const respuesta = await runtime.actores.run(admin.id, () => descargarConstancia({} as NextRequest, { params: Promise.resolve({ id: String(empresaId) }) }));
+        const pedido = { nextUrl: new URL(`http://localhost:3000/api/admin/empresas/${empresaId}/constancia-fiscal`) } as NextRequest;
+        const respuesta = await runtime.actores.run(admin.id, () => descargarConstancia(pedido, { params: Promise.resolve({ id: String(empresaId) }) }));
         expect(respuesta.status).toBe(200);
         expect(await runtime.actores.run(admin.id, () => revisarConstanciaFiscal(empresaId, false, "La razón social no coincide"))).toEqual({ success: true });
         // KAN-36: la discrepancia la regresó a correcciones; la empresa corrige, sube otra y reenvía
@@ -266,13 +268,17 @@ describe.skipIf(!runtime.url)("cuenta de la empresa en PostgreSQL (RN-EMP-16, RN
         await subir();
         expect(await runtime.actores.run(admin.id, () => revisarConstanciaFiscal(empresaId, true))).toEqual({ success: true });
 
+        const huella = `Huella ${huellaConstancia("JVBERi0=").slice(0, 12)}…`;
         const historial = await historialEmpresa(empresaId);
         expect(historial.map((r) => [r.titulo, r.detalle, r.quien])).toEqual([
-            ["Revisión de la constancia fiscal", "Coincide con el expediente", "Laura Díaz"],
+            ["Revisión de la constancia fiscal", `Coincide con el expediente · ${huella}`, "Laura Díaz"],
             // KAN-47: la discrepancia también la pasó a correcciones en la misma acción
-            ["Revisión de la constancia fiscal", "No coincide: se pidió corregir · En revisión → Requiere cambios", "Laura Díaz"],
+            ["Revisión de la constancia fiscal", `No coincide: se pidió corregir · En revisión → Requiere cambios · ${huella}`, "Laura Díaz"],
             ["Descarga de la constancia fiscal", null, "Laura Díaz"],
         ]);
-        expect((await db().documentoVerificacionEmpresa.findUniqueOrThrow({ where: { empresaId } })).archivoBase64).toBeNull();
+        // DEC-092: la que espera revisión se vació y la que coincidió quedó como la última validada
+        expect(await db().documentoVerificacionEmpresa.findUniqueOrThrow({ where: { empresaId } })).toMatchObject({
+            archivoBase64: null, resultado: "VALIDADA", validadaBase64: "JVBERi0=", validadaSha256: huellaConstancia("JVBERi0="),
+        });
     });
 });

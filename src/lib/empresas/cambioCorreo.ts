@@ -5,7 +5,7 @@ import { EstadoCuenta, Prisma, RolUsuario, type CambioCorreoPendiente, type Empr
 import { prisma } from "@/lib/prisma";
 import { sendEmail } from "@/lib/mail";
 import { huella } from "@/lib/auth/claves";
-import { NIVEL_CONEXION, ponerBloqueo, reservarIntento } from "@/lib/auth/limiteIntentos";
+import { revisarContrasenaConLimite } from "@/lib/auth/contrasenaActual";
 import { VIGENCIA_ENLACE_MINUTOS } from "@/lib/auth/recuperacion";
 import {
     CODIGO_AGOTADO, CODIGO_VENCIDO, MAX_INTENTOS_CODIGO, MINUTOS_CODIGO, reenviosAgotados, segundosParaReenviar,
@@ -139,30 +139,6 @@ function claveIntentosContrasena(usuarioId: number): string {
     return `cambio-correo:${usuarioId}`;
 }
 
-/**
- * La contraseña actual, con el mismo límite que el nivel 1 del login (RN-CTA-18): 10 fallos en 15 minutos dan
- * 15 minutos de espera. El intento se cuenta antes de comparar. Devuelve el error, o `null` si es correcta.
- */
-async function revisarContrasena(usuarioId: number, passwordHash: string, password: string, ahora: Date): Promise<string | null> {
-    const clave = claveIntentosContrasena(usuarioId);
-    const bloqueo = await prisma.contadorIntentos.findUnique({ where: { clave }, select: { bloqueadoHasta: true } });
-    const esperaBloqueo = (hasta: Date) =>
-        `Demasiados intentos con la contraseña. Intenta de nuevo en ${describirEspera(Math.max(1, Math.ceil((hasta.getTime() - ahora.getTime()) / 1000)))}.`;
-    if (bloqueo?.bloqueadoHasta && bloqueo.bloqueadoHasta > ahora) return esperaBloqueo(bloqueo.bloqueadoHasta);
-
-    const intentos = await reservarIntento(clave, null, NIVEL_CONEXION, ahora);
-    if (intentos > NIVEL_CONEXION.intentos) {
-        await ponerBloqueo(clave, NIVEL_CONEXION, ahora);
-        return esperaBloqueo(new Date(ahora.getTime() + NIVEL_CONEXION.bloqueoMs));
-    }
-    if (await bcrypt.compare(password, passwordHash)) {
-        await prisma.contadorIntentos.deleteMany({ where: { clave } });
-        return null;
-    }
-    if (intentos >= NIVEL_CONEXION.intentos) await ponerBloqueo(clave, NIVEL_CONEXION, ahora);
-    return AVISO_CONTRASENA_INCORRECTA;
-}
-
 export type ResultadoSolicitud =
     | { ok: true; correoNuevo: string }
     | { ok: false; error: string; tiempoRestante?: number };
@@ -246,7 +222,9 @@ export async function solicitarCambioCorreo(usuarioId: number, entrada: unknown,
     if (usuario.empresa.estatus_verificacion === "PENDIENTE") return { ok: false, error: AVISO_CORREO_EN_REVISION };
     if (correoNuevo === usuario.correo) return { ok: false, error: AVISO_MISMO_CORREO };
 
-    const errorContrasena = await revisarContrasena(usuario.id, usuario.password_hash, password, ahora);
+    const errorContrasena = await revisarContrasenaConLimite(
+        claveIntentosContrasena(usuario.id), usuario.password_hash, password, AVISO_CONTRASENA_INCORRECTA, ahora,
+    );
     if (errorContrasena) return { ok: false, error: errorContrasena };
 
     // Solo con la contraseña correcta se dice si el correo ya existe
