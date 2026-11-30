@@ -13,6 +13,9 @@ import { cerrarProcesosEstudiante } from "@/lib/cuentas/desactivacion";
 import { correoBaja } from "@/lib/cuentas/baja";
 import { estatusAcademicoSchema } from "@/lib/registro/esquemas";
 import { MOTIVO_BAJA_ESTUDIANTE } from "@/lib/reglasPostulacion";
+import { claveContrasenaActual, revisarContrasenaConLimite } from "@/lib/auth/contrasenaActual";
+
+const AVISO_CONTRASENA_ACTUAL_INCORRECTA = "La contraseña actual es incorrecta";
 
 /**
  * Configuración → «Datos Personales y Academia». La matrícula no se recibe: solo la escuela la corrige
@@ -159,10 +162,11 @@ export async function actualizarPasswordEstudiante(data: {
 
         if (!usuario) return { error: "Usuario no encontrado" };
 
-        const passwordMatch = await bcrypt.compare(data.passwordActual, usuario.password_hash);
-        if (!passwordMatch) {
-            return { error: "La contraseña actual es incorrecta" };
-        }
+        // RN-CTA-18 (HZ-98): con el mismo límite de intentos que el login
+        const errorContrasena = await revisarContrasenaConLimite(
+            claveContrasenaActual(session.userId), usuario.password_hash, data.passwordActual, AVISO_CONTRASENA_ACTUAL_INCORRECTA,
+        );
+        if (errorContrasena) return { error: errorContrasena };
 
         const hashed = await bcrypt.hash(data.passwordNuevo, 10);
 
@@ -206,10 +210,11 @@ export async function suspenderCuentaEstudiante(data: {
 
         if (!usuario) return { error: "Usuario no encontrado" };
 
-        const passwordMatch = await bcrypt.compare(data.passwordActual, usuario.password_hash);
-        if (!passwordMatch) {
-            return { error: "La contraseña actual es incorrecta" };
-        }
+        // RN-CTA-18 (HZ-98): con el mismo límite de intentos que el login
+        const errorContrasena = await revisarContrasenaConLimite(
+            claveContrasenaActual(session.userId), usuario.password_hash, data.passwordActual, AVISO_CONTRASENA_ACTUAL_INCORRECTA,
+        );
+        if (errorContrasena) return { error: errorContrasena };
 
         const estudianteId = usuario.estudiante?.id;
         if (!estudianteId) {

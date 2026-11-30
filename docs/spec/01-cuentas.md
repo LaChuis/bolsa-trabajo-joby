@@ -452,6 +452,9 @@ Decisión: 🟢 Aprobada (DEC-007, DEC-075) · Código: ✅ Cumple (KAN-52)
   muestra con la contraseña correcta (DEC-075).
 - Los contadores se guardan en la base de datos, no en memoria (HZ-45).
 - Aplica igual en la app (`/api/v1`) (DEC-064).
+- Las acciones que piden la contraseña actual (cambiar la contraseña, darse de baja y el cambio de correo de la
+  empresa) cuentan con el mismo límite que el nivel 1: 10 fallos en 15 minutos dan 15 minutos de espera (HZ-98,
+  2026-11-30).
 - **Cómo quedó (KAN-52):**
   - Se cuenta por el correo escrito, exista o no, así que el bloqueo tampoco revela cuentas.
   - El intento se cuenta antes de comparar la contraseña. Si rebasa el límite, se responde bloqueo sin

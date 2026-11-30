@@ -41,3 +41,16 @@ describe("LoginClient: avisos al llegar (RN-EMP-16, RN-CTA-17)", () => {
         expect(mocks.alerta).toHaveBeenCalledWith(AVISO_SESION_CERRADA, expect.objectContaining({ id: "aviso_sesion" }));
     });
 });
+
+describe("LoginClient: panel lateral (HZ-119, criterio de DEC-086)", () => {
+    it.each(["estudiante", "empresa"])("HZ-119 para %s no promete convenios, validación ni vinculación que no se pueden comprobar", (tipo) => {
+        mocks.params = new URLSearchParams({ tipo });
+        const { container } = render(<LoginClient avisoSesion={null} />);
+
+        for (const frase of ["Convenios Acreditados", "Validación Universitaria", "Vinculación Inmediata", "Sin Intermediarios", "vinculadas formalmente", "100%"]) {
+            expect(container.textContent).not.toContain(frase);
+        }
+        mocks.params = new URLSearchParams();
+    });
+});
+

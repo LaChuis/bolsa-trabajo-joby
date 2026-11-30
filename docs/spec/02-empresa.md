@@ -322,7 +322,8 @@ Decisión: 🟢 Aprobada (DEC-021, DEC-050, DEC-092) · Código: ✅ Cumple (KAN
   reemplaza solo cuando se valida otra (DEC-092). La que espera revisión va aparte. La que no coincide se elimina al
   registrar la revisión. Una CSF subida y nunca enviada se elimina a los 30 días.
 - Cada revisión (quién, cuándo, resultado y la huella SHA-256 del PDF) queda en un historial que no se sobrescribe.
-- En la ficha se ve hace cuánto la subió la empresa y, a los 3 meses, un aviso (`src/lib/empresas/constanciaValidada.ts`).
+- En la ficha se ven sus fechas (subida y validada) y se descarga. No hay aviso de renovación (PM, 2026-11-30):
+  pedir otra es manual, con «Solicitar nuevos cambios».
 - No se pide renovarla periódicamente ni cambia el estado sola; solo cuando el admin la pide («Solicitar nuevos
   cambios» con «Pedir también una constancia fiscal nueva») o cambian RFC o razón social.
 - El aviso de privacidad (`src/app/aviso-de-privacidad/page.tsx`) lo describe con un texto provisional;

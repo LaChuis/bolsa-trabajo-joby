@@ -47,7 +47,7 @@ Tamaños aproximados en líneas de código. Los interruptores están en RN-GEN-0
 | Función | Qué es y cómo se llega | Costo externo | Defectos |
 |---|---|---|---|
 | **Perfil público `/p`** | Perfil por enlace firmado y QR; tarjeta "Compartir mi Perfil" en `/perfil`. Apagado por defecto (`Estudiante.perfil_publico`); el CV, con su propio interruptor (`compartir_cv`). ~1,000 líneas | Ninguno (QR en el servidor) | Corregidos en KAN-39 (HZ-75, HZ-76, HZ-107) y KAN-45 (HZ-41). No hay que quitar `/api/qr`, que usan las vacantes |
-| **Generador de CV** ("Magic Resume", sin IA) | Arma un PDF desde el perfil; botones en "Mi Perfil" > Currículum. ~3,600 líneas | Ninguno | Guarda cualquier archivo como CV (HZ-81); no lee las experiencias importadas |
+| **Generador de CV** ("Magic Resume", sin IA) | Arma un PDF desde el perfil; botones en "Mi Perfil" > Currículum. ~3,600 líneas | Ninguno | Guarda cualquier archivo como CV (HZ-81, resuelto); desde el 2026-11-30 lee las experiencias de «Mi Perfil» (HZ-124) |
 | **CV con IA** | Importar CV, asistente y "optimizar" con MiniMax (`MiniMax-M3`). Se apaga con `INTERRUPTOR_CV_IA` (RN-GEN-02). ~1,900 líneas | 2 llamadas por CV subido, 1 por mensaje; sin límite | HZ-77 |
 | **App móvil y `/api/v1`** | App Android (Capacitor) con comunidad, chat, perfil y ajustes; API para clientes nativos. Solo por dirección directa. ~3,400 líneas + `android/` | Correo de Joby (OTP, recuperación) | HZ-25 |
 | **Pantalla TV** | `/tv`: carrusel público de vacantes con QR, sin enlace en menús. Se apaga con `INTERRUPTOR_TV`, que viene encendido (DEC-087). ~400 líneas | Ninguno | Las cifras de la portada (HZ-82) se resolvieron en DEC-086. La copia de prueba `/test-slide` se retiró (HZ-17) |

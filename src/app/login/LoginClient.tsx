@@ -344,11 +344,12 @@ function LoginContent({ avisoSesion }: { avisoSesion?: string | null }) {
               <p className="text-slate-400 text-sm leading-relaxed">
                 {isEmpresa
                   ? "Conecta directamente con alumnos de las 4 carreras de la UT Chetumal para estadías y contrataciones."
-                  : "Postúlate a estadías profesionales y empleo en empresas vinculadas formalmente con la UT Chetumal."}
+                  : "Postúlate a estadías y empleos de empresas que revisa la UT Chetumal."}
               </p>
             </div>
 
-            {/* Tarjeta Minimalista de Carreras y Métricas */}
+            {/* Carreras de la UT. HZ-119 (criterio de DEC-086): sin «100% Convenios Acreditados», «Validación
+                Universitaria» ni «Vinculación Inmediata», que no se pueden comprobar */}
             <div className="p-6 rounded-2xl bg-white/[0.03] backdrop-blur-xl border border-white/10 space-y-5">
               <div className="flex items-center justify-between text-xs text-slate-400 font-medium">
                 <span>Carreras oficiales UT Chetumal</span>
@@ -382,26 +383,6 @@ function LoginContent({ avisoSesion }: { avisoSesion?: string | null }) {
                 </div>
                 <div className="px-3 py-2 rounded-xl bg-white/[0.04] text-slate-300 border border-white/5 truncate">
                   Ing. de Software
-                </div>
-              </div>
-
-              {/* Métricas destacadas limpias */}
-              <div className="pt-3 border-t border-white/5 grid grid-cols-2 gap-4 text-center">
-                <div>
-                  <div className={`text-xl font-black ${isEmpresa ? "text-indigo-400" : "text-emerald-400"}`}>
-                    100%
-                  </div>
-                  <div className="text-[11px] text-slate-400 mt-0.5">
-                    {isEmpresa ? "Validación Universitaria" : "Convenios Acreditados"}
-                  </div>
-                </div>
-                <div>
-                  <div className={`text-xl font-black ${isEmpresa ? "text-indigo-400" : "text-emerald-400"}`}>
-                    Directo
-                  </div>
-                  <div className="text-[11px] text-slate-400 mt-0.5">
-                    {isEmpresa ? "Sin Intermediarios" : "Vinculación Inmediata"}
-                  </div>
                 </div>
               </div>
             </div>

@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
     session: vi.fn(), cambiarCV: vi.fn(), marcar: vi.fn(), estudiante: vi.fn(), actualizar: vi.fn(), secciones: vi.fn(),
+    experiencias: vi.fn(), borrador: vi.fn(), guardarBorrador: vi.fn(),
 }));
 vi.mock("@/lib/cv/seccionesMagicCV", () => ({ actualizarSeccionesPropias: mocks.secciones }));
 vi.mock("@/lib/session", () => ({ getSession: mocks.session }));
@@ -12,7 +13,11 @@ vi.mock("@/lib/cv/archivoCV", async (original) => ({
     cambiarCVDelPerfil: mocks.cambiarCV,
 }));
 vi.mock("@/lib/prisma", () => ({
-    prisma: { estudiante: { findUnique: mocks.estudiante, update: mocks.actualizar } },
+    prisma: {
+        estudiante: { findUnique: mocks.estudiante, update: mocks.actualizar },
+        experienciaEstudiante: { findMany: mocks.experiencias },
+        magicCVDraft: { findUnique: mocks.borrador, upsert: mocks.guardarBorrador },
+    },
 }));
 vi.mock("@react-pdf/renderer", () => ({ renderToBuffer: vi.fn() }));
 vi.mock("@/lib/pdf/PlantillaCV", () => ({ PlantillaCV: () => null }));
@@ -31,11 +36,18 @@ function formulario(campo: string, valor: File | string) {
     return datos;
 }
 
+const EXPERIENCIA_PERFIL = {
+    id: 7, puestoFuncion: "Auxiliar de cocina", empresaNombreExterno: null, empresa: { nombre_comercial: "Hotel Caribe" },
+    fechaInicio: new Date("2025-01-15T00:00:00Z"), fechaFin: null, esActual: true, actividades: "Preparar la línea fría", aportacionLogro: null,
+};
+
 beforeEach(() => {
     vi.resetAllMocks();
     mocks.session.mockResolvedValue({ userId: 7 });
     mocks.cambiarCV.mockResolvedValue({ estudianteId: 3, teniaCV: true });
-    mocks.estudiante.mockResolvedValue({ id: 3, bio: "Bio", habilidades: ["React"], idiomas: [], experiencias: [], proyectos: [], educacion_extra: [] });
+    mocks.estudiante.mockResolvedValue({ id: 3, bio: "Bio", habilidades: ["React"], idiomas: [], proyectos: [], educacion_extra: [] });
+    mocks.experiencias.mockResolvedValue([]);
+    mocks.borrador.mockResolvedValue(null);
 });
 
 describe("subir y quitar el CV del perfil (RN-POS-05, DEC-042)", () => {
@@ -92,10 +104,11 @@ describe("Magic Resume: solo cambia las secciones del estudiante de la sesión (
     const deOtro = { experiencias: [{ id: 999, puesto: "Cambiado por otro" }], proyectos: [{ id: 998 }], educacion_extra: [{ id: 997 }] };
 
     it("HZ-121 el borrador pasa las secciones con el estudiante de la sesión, no con los ids que manda el navegador", async () => {
-        mocks.estudiante.mockResolvedValue({ id: 3, experiencias: [], proyectos: [], educacion_extra: [] });
         const res = await saveMagicCVDraftAction({ bio: "Bio", ...deOtro });
         expect(res).toEqual({ success: true });
-        expect(mocks.secciones).toHaveBeenCalledWith(3, deOtro);
+        expect(mocks.secciones).toHaveBeenCalledWith(3, { proyectos: deOtro.proyectos, educacion_extra: deOtro.educacion_extra });
+        // HZ-124: la experiencia de otro estudiante no se retoca (no está en su perfil)
+        expect(mocks.guardarBorrador.mock.calls[0][0].update.draftState).toEqual({ retoquesExperiencias: {} });
     });
 
     it("HZ-121 al guardar el PDF, igual", async () => {
@@ -103,7 +116,37 @@ describe("Magic Resume: solo cambia las secciones del estudiante de la sesión (
         datos.set("updatedData", JSON.stringify({ bio: "Bio", habilidades: ["React"], ...deOtro }));
         const res = await saveMagicCVAction(datos);
         expect(res).toMatchObject({ success: true });
-        expect(mocks.secciones).toHaveBeenCalledWith(3, expect.objectContaining(deOtro));
+        expect(mocks.secciones).toHaveBeenCalledWith(3, { proyectos: deOtro.proyectos, educacion_extra: deOtro.educacion_extra });
+    });
+
+    it("HZ-124 un perfil con solo experiencias en «Mi Perfil» ya no cuenta como CV vacío", async () => {
+        mocks.estudiante.mockResolvedValue({ id: 3, bio: "", habilidades: [], idiomas: [], proyectos: [], educacion_extra: [] });
+        mocks.experiencias.mockResolvedValue([{
+            id: 7, puestoFuncion: "Auxiliar de cocina", empresaNombreExterno: "Taller Pech", empresa: null,
+            fechaInicio: new Date("2025-01-15T00:00:00Z"), fechaFin: null, esActual: true, actividades: null, aportacionLogro: null,
+        }]);
+        expect(await saveMagicCVAction(formulario("pdfBlob", archivo(PDF)))).toMatchObject({ success: true });
+    });
+
+    it("HZ-124 lo que retoca de sus experiencias va al borrador del CV, no al perfil", async () => {
+        mocks.experiencias.mockResolvedValue([EXPERIENCIA_PERFIL]);
+        await saveMagicCVDraftAction({
+            experiencias: [{ id: 7, puesto: "Cocinero de línea", empresa: "Hotel Caribe", logros: ["Preparar la línea fría"] }],
+        });
+
+        const { where, update } = mocks.guardarBorrador.mock.calls[0][0];
+        expect(where).toEqual({ estudianteId: 3 });
+        // Solo el puesto cambió; la empresa y las viñetas siguen como en el perfil
+        expect(update.draftState.retoquesExperiencias).toEqual({ "7": { puesto: { valor: "Cocinero de línea", desde: expect.any(String) } } });
+        expect(mocks.secciones).toHaveBeenCalledWith(3, { proyectos: undefined, educacion_extra: undefined });
+    });
+
+    it("HZ-124 el guardado automático sin cambios en las experiencias no deja retoques", async () => {
+        mocks.experiencias.mockResolvedValue([EXPERIENCIA_PERFIL]);
+        await saveMagicCVDraftAction({
+            experiencias: [{ id: 7, puesto: "Auxiliar de cocina", empresa: "Hotel Caribe", logros: ["Preparar la línea fría"] }],
+        });
+        expect(mocks.guardarBorrador.mock.calls[0][0].update.draftState).toEqual({ retoquesExperiencias: {} });
     });
 
     it("sin sesión no se toca nada", async () => {
@@ -115,7 +158,6 @@ describe("Magic Resume: solo cambia las secciones del estudiante de la sesión (
 
 describe("Magic Resume: habilidades normalizadas (DEC-089)", () => {
     it("DEC-089 el borrador guarda las habilidades con la forma del catálogo y sin repetidas", async () => {
-        mocks.estudiante.mockResolvedValue({ id: 3, experiencias: [], proyectos: [], educacion_extra: [] });
         await saveMagicCVDraftAction({ habilidades: ["nodejs", "Node.js", "sql"] });
         expect(mocks.actualizar).toHaveBeenCalledWith({ where: { id: 3 }, data: { habilidades: ["Node.js", "SQL"] } });
     });

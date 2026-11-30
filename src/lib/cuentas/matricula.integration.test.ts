@@ -181,7 +181,10 @@ describe.skipIf(!runtime.url)("corregir la matrícula en PostgreSQL (RN-CTA-20)"
         const resultado = await borrarCuentasProgramadas({ hoy: hoyEnChetumal(), presupuesto: { agotado: () => false } });
         expect(resultado.fallidos).toBe(0);
         expect(await db().user.findUnique({ where: { id: ids.anaUsuario } })).toBeNull();
-        const [registro] = await db().bitacoraAdmin.findMany({ where: { objetivoTipo: "ESTUDIANTE", objetivoId: ids.ana } });
+        // El borrado también queda en la bitácora del estudiante (lo hace el sistema): se busca la corrección
+        const registro = await db().bitacoraAdmin.findFirst({
+            where: { objetivoTipo: "ESTUDIANTE", objetivoId: ids.ana, accion: ACCION_MATRICULA_CORREGIDA },
+        });
         expect(registro).toMatchObject({ accion: ACCION_MATRICULA_CORREGIDA, motivo: "Error de captura", antes: null, despues: null });
     });
 });

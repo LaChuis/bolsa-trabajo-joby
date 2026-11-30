@@ -172,7 +172,7 @@ export default function ModalPostulacion({
                                         Usar mi CV del perfil
                                     </p>
                                     <p className="text-xs font-bold text-gray-400">
-                                        {tieneCVPerfil ? "Snapshoot de tu archivo guardado" : "No tienes un CV guardado"}
+                                        {tieneCVPerfil ? "Se envía una copia del CV de tu perfil" : "No tienes un CV guardado"}
                                     </p>
                                 </div>
                                 <div className={cn(
@@ -243,7 +243,7 @@ export default function ModalPostulacion({
                         <div className="flex items-start gap-3">
                             <ShieldCheck className="w-5 h-5 text-teal-600 shrink-0 mt-0.5" />
                             <div>
-                                <p className="text-xs font-black text-gray-800 uppercase tracking-tighter">Snapshoot Inmutable</p>
+                                <p className="text-xs font-black text-gray-800 uppercase tracking-tighter">Copia fija de tu postulación</p>
                                 <p className="text-[10px] font-bold text-gray-500 leading-tight">
                                     Tu perfil y CV se «congelarán» para esta empresa. Si editas tu perfil general después de postularte, la empresa seguirá viendo esta versión.
                                 </p>

@@ -1,3 +1,4 @@
+import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { EMPRESA_VISIBLE } from "@/lib/cuentas/visibilidad";
 
@@ -30,5 +31,21 @@ describe("/vacantes (lista pública)", () => {
         expect(where.AND[0]).toMatchObject({ estatus: "ABIERTA", empresa: EMPRESA_VISIBLE });
         expect(where.AND).toHaveLength(2); // la búsqueda va aparte y no pisa la visibilidad
         expect(mocks.contarVacantes).toHaveBeenCalledWith({ where });
+    });
+
+    it("HZ-118 «Publicada» dice el día de Chetumal, aunque en UTC ya sea el siguiente; el cierre sigue siendo de calendario", async () => {
+        mocks.contarVacantes.mockResolvedValue(1);
+        mocks.findVacantes.mockResolvedValue([{
+            id: 7, titulo: "Barista", descripcion: "Café", modalidad: "PRESENCIAL", tipo_contrato: "MEDIO_TIEMPO",
+            municipio: "Othón P. Blanco", estado: "Quintana Roo",
+            // Cierre: el 15 de diciembre, guardado a medianoche UTC. Publicada: el 26 a las 22:00 de Chetumal
+            fecha_limite: new Date("2026-12-15T00:00:00Z"), createdAt: new Date("2026-11-27T03:00:00Z"),
+            empresa: { id: 2, nombre_comercial: "Café Bacalar", logo_url: null, municipio: null, estado: null },
+        }]);
+
+        const html = renderToStaticMarkup(await VacantesPublicasPage({ searchParams: Promise.resolve({}) }));
+
+        expect(html).toMatch(/Publicada (<!-- -->)?26 nov 2026/);
+        expect(html).toMatch(/Cierra (<!-- -->)?15 dic 2026/);
     });
 });

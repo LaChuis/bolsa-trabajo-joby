@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { CheckCircle2, AlertTriangle, XCircle, MessagesSquare, CheckCircle, ShieldAlert, MailWarning, Download, FileCheck2, CircleAlert } from "lucide-react"
+import { CheckCircle2, AlertTriangle, XCircle, MessagesSquare, CheckCircle, ShieldAlert, MailWarning, Download, FileCheck2 } from "lucide-react"
 import { aprobarEmpresa, rechazarEmpresa, solicitarCorreccion, reactivarEmpresa, revisarConstanciaFiscal, enviarCambioDesdeAprobada } from "@/actions/adminEmpresas"
 import { toast } from "sonner"
 import { useRouter } from "next/navigation"
@@ -36,7 +36,7 @@ interface RevisionWizardClientProps {
         subidaAt: string | null;
         revisadaAt: string | null;
         /** DEC-092: la última validada, que se conserva mientras exista la cuenta; `null` si no hay. */
-        validada?: { subidaAt: string; revisadaAt: string | null; antiguedad: string; vieja: boolean } | null;
+        validada?: { subidaAt: string; revisadaAt: string | null } | null;
     };
     /** RN-ADM-03: lo que el servidor acepta en el estado actual (`accionesAdminEmpresa`). */
     acciones: AccionesAdminEmpresa;
@@ -318,21 +318,15 @@ export default function RevisionWizardClient({ empresa, enlaces, constanciaFisca
                                     </p>
                                 )}
 
-                                {/* DEC-092: la última validada se conserva y se descarga; a los 3 meses de subida, un aviso */}
+                                {/* DEC-092: la última validada se conserva y se descarga. Pedir otra es manual, con «Solicitar nuevos cambios» */}
                                 {constanciaFiscal.validada && (
                                     <div className="rounded-xl border border-gray-200 bg-gray-50 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                                         <div className="text-sm">
                                             <p className="font-semibold text-gray-800">Última constancia validada</p>
-                                            <p className="text-gray-600 flex items-center gap-1.5 flex-wrap">
-                                                {constanciaFiscal.validada.antiguedad} ({formatearInstante(constanciaFiscal.validada.subidaAt, "numerica")})
+                                            <p className="text-gray-600">
+                                                Subida el {formatearInstante(constanciaFiscal.validada.subidaAt, "numerica")}
                                                 {constanciaFiscal.validada.revisadaAt && ` · validada el ${formatearInstante(constanciaFiscal.validada.revisadaAt, "numerica")}`}
                                             </p>
-                                            {constanciaFiscal.validada.vieja && (
-                                                <p className="mt-1 flex items-center gap-1.5 text-amber-700 font-medium">
-                                                    <CircleAlert className="w-4 h-4 shrink-0" aria-hidden="true" />
-                                                    Tiene más de 3 meses. Si necesitas una actual, pídela con «Solicitar nuevos cambios».
-                                                </p>
-                                            )}
                                         </div>
                                         <a
                                             href={`/api/admin/empresas/${empresa.id}/constancia-fiscal?version=validada`}

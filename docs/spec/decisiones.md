@@ -1660,10 +1660,14 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 - **Decisión:**
   - **Constancia fiscal:** se conserva la última validada mientras exista la cuenta, también si está desactivada. Se
     reemplaza solo cuando se valida otra: la que espera revisión va aparte, y la que no coincide se borra como antes.
-    La huella del PDF (SHA-256) queda en la bitácora con cada revisión. En la ficha se ve hace cuánto la subió la
-    empresa (Joby no lee la fecha impresa en el PDF) y, a los 3 meses, un aviso. No se borra cada cierto tiempo ni
-    cambia el estado sola: pedir otra sigue siendo manual, con «Solicitar nuevos cambios» y «Pedir también una
-    constancia fiscal nueva». La descarga sigue siendo solo de admins y queda registrada.
+    La huella del PDF (SHA-256) queda en la bitácora con cada revisión. En la ficha se ven sus fechas (subida y
+    validada). No se borra cada cierto tiempo ni cambia el estado sola: pedir otra sigue siendo manual, con «Solicitar
+    nuevos cambios» y «Pedir también una constancia fiscal nueva», cuando de verdad se necesite. La descarga sigue
+    siendo solo de admins y queda registrada.
+  - **Sin aviso de renovación (PM, 2026-11-30):** el aviso a los 3 meses de subida que se agregó el 2026-11-29 se
+    quita. Renovar la constancia es un requisito que dependería de la escuela y nadie lo ha pedido; quien la revisa es
+    el admin. Sigue la regla de antes: al subirla, la constancia debe tener máximo 3 meses de emitida (lo revisa el
+    admin a mano).
   - **Aviso de privacidad:** cambia con un texto provisional que dice que se conserva la última validada; lo revisa
     Vinculación (DEC-076).
   - **Corrección directa del admin:** la ubicación (estado y municipio) y el contacto (nombre, apellidos, cargo y
