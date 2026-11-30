@@ -56,6 +56,22 @@ export const obtenerOCrearPerfilComunidad = cache(async (usuario: UsuarioAutenti
 });
 
 /**
+ * «Permitir publicar en comunidad» (app) y «Presencia Social en Joby» (web) son el mismo interruptor del estudiante,
+ * `presenciaSocialActiva`. Apagado, el estudiante no publica en el muro ni en su grupo de carrera y no comenta.
+ */
+export const AVISO_SIN_PRESENCIA_SOCIAL = "Activa tu presencia en la comunidad desde Configuración para publicar y comentar.";
+
+/** Si puede publicar y comentar: la empresa siempre (sus reglas son otras, RN-EMP-07); el estudiante, con el interruptor. */
+export function puedePublicarEnComunidad(resuelto: { perfil: { presenciaSocialActiva: boolean }; tipo: "ESTUDIANTE" | "EMPRESA" }): boolean {
+    return resuelto.tipo !== "ESTUDIANTE" || resuelto.perfil.presenciaSocialActiva;
+}
+
+/** El muro de quien recibe un aviso: la empresa tiene el suyo y `/comunidad` es del panel del estudiante. */
+export function rutaMuroComunidad(esEmpresa: boolean): string {
+    return esEmpresa ? "/empresa/comunidad" : "/comunidad";
+}
+
+/**
  * Verifica si existe un bloqueo bilateral activo entre dos perfiles.
  */
 export async function existeBloqueoBilateral(perfilAId: number, perfilBId: number): Promise<boolean> {

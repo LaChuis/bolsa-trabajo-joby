@@ -7,6 +7,7 @@ import { Heart, Building2, Briefcase, Trash2, ShieldCheck, Clock, MessageSquare,
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { toast } from "sonner";
 import { establecerReaccionAction, retirarPublicacionAction, compartirPublicacionAction } from "@/actions/comunidad/publicaciones";
+import { JobyConfirmDialog } from "@/components/joby";
 import ModalReportar from "./ModalReportar";
 import SeccionComentarios from "./SeccionComentarios";
 import { TarjetaLogroPublicacion } from "./TarjetaLogroPublicacion";
@@ -61,6 +62,7 @@ export default function PublicacionCard({ publicacion, onRetirada, soloLectura =
     const [mostrarComentarios, setMostrarComentarios] = useState(false);
     const [reaccionando, setReaccionando] = useState(false);
     const [retirando, setRetirando] = useState(false);
+    const [confirmarRetiro, setConfirmarRetiro] = useState(false);
     const [compartirAbierto, setCompartirAbierto] = useState(false);
     const [linkCopiado, setLinkCopiado] = useState(false);
 
@@ -93,7 +95,6 @@ export default function PublicacionCard({ publicacion, onRetirada, soloLectura =
     };
 
     const handleRetirar = async () => {
-        if (!confirm("¿Estás seguro de que deseas retirar esta publicación?")) return;
         setRetirando(true);
 
         const res = await retirarPublicacionAction({
@@ -101,6 +102,7 @@ export default function PublicacionCard({ publicacion, onRetirada, soloLectura =
         });
 
         setRetirando(false);
+        setConfirmarRetiro(false);
         if (res.error) {
             toast.error(res.error);
         } else {
@@ -244,7 +246,8 @@ export default function PublicacionCard({ publicacion, onRetirada, soloLectura =
                 </div>
 
                 <div className="flex items-center gap-2">
-                    {!soloLectura && (
+                    {/* La publicación propia se retira, no se reporta */}
+                    {!soloLectura && !publicacion.esMio && (
                         <ModalReportar
                             tipoDestino="PUBLICACION"
                             targetId={publicacion.id}
@@ -252,15 +255,27 @@ export default function PublicacionCard({ publicacion, onRetirada, soloLectura =
                         />
                     )}
                     {publicacion.esMio && (
-                        <button
-                            type="button"
-                            onClick={handleRetirar}
-                            disabled={retirando}
-                            className="p-1.5 text-stone-400 hover:text-red-600 dark:hover:text-red-400 transition-colors rounded-lg hover:bg-stone-100 dark:hover:bg-stone-800"
-                            title="Retirar publicación"
-                        >
-                            <Trash2 className="w-4 h-4" />
-                        </button>
+                        <>
+                            <button
+                                type="button"
+                                onClick={() => setConfirmarRetiro(true)}
+                                disabled={retirando}
+                                className="p-1.5 text-stone-400 hover:text-red-600 dark:hover:text-red-400 transition-colors rounded-lg hover:bg-stone-100 dark:hover:bg-stone-800"
+                                title="Retirar publicación"
+                                aria-label="Retirar publicación"
+                            >
+                                <Trash2 className="w-4 h-4" />
+                            </button>
+                            <JobyConfirmDialog
+                                open={confirmarRetiro}
+                                onOpenChange={setConfirmarRetiro}
+                                title="¿Retirar esta publicación?"
+                                description="Dejará de verse en el muro de la comunidad."
+                                confirmLabel="Retirar"
+                                loading={retirando}
+                                onConfirm={handleRetirar}
+                            />
+                        </>
                     )}
                 </div>
             </div>

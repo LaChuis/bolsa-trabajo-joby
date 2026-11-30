@@ -61,7 +61,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-42 | ⚪ Bajo | 3-4 | VAC | Editar una vacante no exige empresa aprobada | ✅ DEC-034, DEC-035 | KAN-40 ✅ |
 | HZ-43 | 🟡 Medio | 3-4 | POS | El estudiante no puede retirarse pasados 5 minutos | ✅ DEC-038 (no se corrige) | — |
 | HZ-44 | 🟡 Medio | 3-4 | ADM | La escuela no puede administrar estudiantes ni vacantes | ✅ DEC-045, DEC-046 | KAN-45 ✅ (estudiantes), KAN-46 ✅ (vacantes) |
-| HZ-45 | ⚪ Bajo | 0 | GEN | El límite de frecuencia vive en la memoria del servidor y no funciona en Vercel | ✅ DEC-007 | KAN-52 🟠 |
+| HZ-45 | ⚪ Bajo | 0 | GEN | El límite de frecuencia vive en la memoria del servidor y no funciona en Vercel | ✅ DEC-007 | KAN-52 ✅ (login); comunidad ✅ 2026-11-29, sin ticket |
 | HZ-46 | 🟠 Alto | 0 | EMP | El perfil público dice "Empresa Verificada" en cualquier estado | ✅ DEC-027 | KAN-39 ✅ |
 | HZ-47 | 🟡 Medio | 0 | EMP/VAC | La vacante de un enlace o QR se muestra en cualquier estado con "Postular" | ✅ DEC-027 | KAN-27 ✅, KAN-45 ✅ (comprobado en KAN-37) |
 | HZ-48 | ⚪ Bajo | 0 | EMP | Abrir el perfil público crea un perfil de comunidad activo | ✅ DEC-027 | KAN-39 ✅ |
@@ -85,7 +85,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-66 | ⚪ Bajo | 0 | POS | Con una postulación cancelada, la vacante muestra "Solicitud Enviada con Éxito" | ✅ DEC-038 | KAN-54 ✅ |
 | HZ-67 | ⚪ Bajo | 0 | POS | "Mensaje de la empresa" muestra textos del sistema y del estudiante | ✅ DEC-031 | KAN-42 ✅ |
 | HZ-68 | 🟠 Alto | 0 | ADM/NOT | Las consultas del Centro de ayuda no le llegan a nadie | ✅ DEC-056 (límite: precisión del 2026-11-23) | KAN-44 ✅ |
-| HZ-69 | ⚪ Bajo | 2 | GEN | Controles de comunidad que no hacen lo que dicen | DEC-049 · DEC-058 (se define después) | — |
+| HZ-69 | ⚪ Bajo | 2 | GEN | Controles de comunidad que no hacen lo que dicen | DEC-049 · DEC-058 (se define después) | ✅ en parte 2026-11-29, sin ticket (falta «Bloquear») |
 | HZ-70 | 🟠 Alto | 2 | NOT | Cada mensaje de chat manda un correo, sin límite | P-GEN-05 (chat por definir) · DEC-066 (ZeptoMail) | — |
 | HZ-71 | 🟠 Alto | 0 | NOT | Los correos insertan textos de usuarios sin escapar HTML | — | KAN-29 ✅ |
 | HZ-72 | 🟡 Medio | 3-4 | NOT | La empresa y el admin no tienen campana | ✅ DEC-053, DEC-055 | KAN-43 ✅ |
@@ -122,10 +122,10 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-103 | ⚪ Bajo | 3-4 | POS | El CV que genera Joby lleva el correo del estudiante, así que la empresa lo ve antes de seleccionarlo | ✅ DEC-037 (precisión 2026-11-12) | KAN-42 ✅ |
 | HZ-104 | 🟡 Medio | 0 | GEN | Un interbloqueo en una escritura de Prisma no se reintenta, y cerrar una vacante puede cruzarse con la baja o la desactivación de un candidato | — | — |
 | HZ-105 | ⚪ Bajo | latente | EMP/ADM | Si algún día se borra una empresa, su bitácora y su cola conservarían los correos y nombres de sus responsables | — | — |
-| HZ-106 | ⚪ Bajo | 2 | GEN | El aviso de una solicitud de seguimiento enlaza a un perfil que no existe | — (comunidad, DEC-058) | — |
+| HZ-106 | ⚪ Bajo | 2 | GEN | El aviso de una solicitud de seguimiento enlaza a un perfil que no existe | — (comunidad, DEC-058) | ✅ en parte 2026-11-29, sin ticket |
 | HZ-107 | ⚪ Bajo | 0 | GEN | En `/p`, una experiencia en una empresa de Joby dice «Empresa externa» | — | KAN-39 ✅ |
 | HZ-108 | 🟡 Medio | 2 | GEN | Se puede publicar en el muro una experiencia sin confirmar o rechazada | — (comunidad, DEC-058) | — |
-| HZ-109 | ⚪ Bajo | 2 | GEN | El interruptor de comunidad de la app borra la presentación y las propuestas | — (comunidad, DEC-058) | — |
+| HZ-109 | ⚪ Bajo | 2 | GEN | El interruptor de comunidad de la app borra la presentación y las propuestas | — (comunidad, DEC-058) | ✅ 2026-11-29, sin ticket |
 | HZ-110 | ⚪ Bajo | 0 | POS | El vencimiento de reservas de plaza quedó sin uso | ✅ DEC-024 (sin plazas) | — |
 | HZ-111 | ⚪ Bajo | 0 | CTA | El script del primer superadmin guarda el correo sin normalizar | — | KAN-47 ✅ |
 | HZ-112 | 🟡 Medio | 0 | VAC/NOT | El enlace «Revisar candidatos» del recordatorio no abre la vacante | — | KAN-43 ✅ |
@@ -145,6 +145,9 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-126 | ⚪ Bajo | 0 | NOT | La campana no se actualiza al marcar avisos en la página y no explica su número | ✅ DEC-068 | ✅ 2026-11-29, sin ticket |
 | HZ-127 | 🟡 Medio | 0 | VAC | «Ver convocatoria», «Búsqueda rápida» y «Compartir» llevan o dicen algo equivocado | — | ✅ 2026-11-29, sin ticket |
 | HZ-128 | ⚪ Bajo | 0 | GEN | `/comunidad` y `/empresa/vacantes` a veces avisan de un desfase de hidratación en desarrollo | — | — |
+| HZ-129 | 🟡 Medio | 2 | GEN | El muro no muestra lo recién publicado hasta recargar la página | — (comunidad, DEC-058) | ✅ 2026-11-29, sin ticket |
+| HZ-130 | ⚪ Bajo | 2 | GEN | «Seguir» a una empresa dice algo falso, aparece sin sesión y no recarga su perfil | — (comunidad, DEC-058) | ✅ 2026-11-29, sin ticket |
+| HZ-131 | ⚪ Bajo | 2 | GEN | Los avisos de comunidad llevan a una empresa a `/comunidad`, que es del estudiante | — (comunidad, DEC-058) | ✅ 2026-11-29, sin ticket |
 
 ---
 
@@ -283,7 +286,8 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 ### HZ-11 · Login y reactivación sin límite de intentos; enumeración de cuentas
 - **Severidad:** 🟡 Medio · **Verificado**
 - **Evidencia:** `auth.ts:31-39` revisa el rol antes que la contraseña; `auth.ts:306` (reactivar) y
-  `recovery.ts:49-53` delatan si un correo existe; `src/lib/rateLimit.ts` solo se usa en comunidad.
+  `recovery.ts:49-53` delatan si un correo existe; `src/lib/rateLimit.ts` solo se usa en comunidad (se borró el
+  2026-11-29: HZ-45).
 - **Decisión:** DEC-007 (límites de intentos) y DEC-075 (la contraseña se revisa antes que el acceso;
   el aviso de acceso equivocado solo sale con la contraseña correcta).
 - **Ticket:** `[HZ-11] Limitar intentos de login y unificar mensajes de error`
@@ -436,6 +440,9 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 - **Decisión:** DEC-007 (límite de login en dos niveles, RN-CTA-18).
 - **Ticket:** `[HZ-45] Guardar los límites de frecuencia en la base de datos`
 - **Resuelto para el login (2026-11-04, KAN-52):** los contadores del login viven en la tabla `ContadorIntentos`, con una sola sentencia atómica por fallo, y la tarea diaria borra los vencidos. El Centro de ayuda puede usar la misma tabla (KAN-44). Comunidad sigue con `src/lib/rateLimit.ts` en memoria porque se define después (DEC-058).
+- **Resuelto para comunidad (2026-11-29, sin ticket):** `src/lib/comunidad/limiteFrecuencia.ts` cuenta en la misma tabla, con una
+  clave por acción y usuario y los mismos números por minuto (30 «me gusta», 10 comentarios, 20 seguimientos o compartidos
+  y 5 reportes). `src/lib/rateLimit.ts` se borró. Reportar ahora también usa su límite (HZ-69).
 
 ---
 
@@ -950,6 +957,21 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
     (`ModalReportar.tsx:71`) y `crearReporteAction` no usa el límite "reporte" (`src/lib/rateLimit.ts:22`).
   - Bloquear existe en el servidor (`seguimientos.ts:109`), pero ninguna pantalla lo usa.
 - **Decisión:** DEC-049 (se resuelve después, junto con la comunidad: DEC-058).
+- **Resuelto en parte (2026-11-29, sin ticket; la comunidad sigue apagada):**
+  - «Permitir publicar» (`presenciaSocialActiva`) ahora también frena comentar y publicar en el grupo de carrera, con el
+    mismo aviso que el muro (`puedePublicarEnComunidad`). Solo aplica al estudiante; la empresa sigue con sus reglas
+    (RN-EMP-07). Configuración en la web ahora lo dice.
+  - El estudiante retira su publicación, igual que la empresa dueña o un admin. Si es su tarjeta de logro, la experiencia
+    deja de marcarse como compartida; si la retira un admin, sigue marcada para que no se ofrezca volver a publicarla. La
+    confirmación es el diálogo de Joby, y en la publicación propia ya no aparece «Reportar». Lo retirado se quita de todas
+    las pestañas del muro.
+  - La pestaña «Empresas» pide solo lo que publican las empresas.
+  - La clave del reporte la arma el servidor con lo reportado y quien reporta. Cada persona tiene a lo más un reporte en
+    revisión por cosa («Ya reportaste esto y está en revisión»), también si llegan dos a la vez; si el admin ya lo
+    resolvió, puede volver a reportarla. Se aplican 5 reportes por minuto (HZ-45).
+  - **Falta:** «Bloquear» sigue sin pantalla.
+  - **Para el PM:** como `presenciaSocialActiva` viene apagado en cada estudiante nuevo, al encender la comunidad nadie
+    comenta ni publica hasta activarlo en Configuración, y la caja de comentarios no lo avisa antes de enviar.
 
 ### HZ-70 · Cada mensaje de chat manda un correo, sin límite
 - **Severidad:** 🟠 Alto · **Verificado en código** (el efecto en la cuota depende del plan de Resend,
@@ -1449,6 +1471,11 @@ cuando el PM lo pida (DEC-077).
 - **Impacto:** quien recibe una solicitud de seguimiento no llega desde el aviso a ver quién la mandó.
 - **Sugerencia:** enlazar a donde se aceptan las solicitudes, o al perfil de quien la mandó con
   `urlPerfilPublico` si compartió su perfil. Es de comunidad (DEC-058, se define después).
+- **Resuelto (2026-11-29, sin ticket):** el aviso lleva al perfil público de quien la mandó (`urlPerfilPublico`), donde
+  están «Aceptar» y «Rechazar», si lo compartió; si no, va sin enlace. Se quitaron los dos `revalidatePath("/p/…")`.
+  **Queda para cuando se defina la comunidad:** no hay una lista de solicitudes recibidas
+  (`obtenerSolicitudesSeguimientoRecibidasAction` no la usa ninguna pantalla), así que la solicitud de quien no compartió
+  su perfil, o de una empresa, no se puede contestar.
 
 ### HZ-107 · En `/p`, una experiencia en una empresa de Joby dice «Empresa externa»
 - **Severidad:** ⚪ Bajo · **Verificado** (en Chrome, KAN-39)
@@ -1475,6 +1502,8 @@ cuando el PM lo pida (DEC-077).
   «no recibir propuestas».
 - **Sugerencia:** que la acción acepte solo los campos que cambian, o que el interruptor mande los valores actuales.
   Es de comunidad (DEC-058).
+- **Resuelto (2026-11-29, sin ticket):** `actualizarConfiguracionComunidadAction` guarda solo los campos que recibe, y el
+  interruptor de la app manda solo `presenciaSocialActiva`.
 
 ### HZ-110 · El vencimiento de reservas de plaza quedó sin uso
 - **Severidad:** ⚪ Bajo · **Verificado** (KAN-47)
@@ -1707,4 +1736,33 @@ cuando el PM lo pida (DEC-077).
   pintar el formulario de vacante (`src/components/empresa/FormularioVacante.tsx:408-409`), y la fecha de cada
   publicación del muro (`src/components/comunidad/PublicacionCard.tsx:177`).
 - **Impacto:** solo un aviso en la consola de desarrollo; React vuelve a pintar esa parte en el navegador.
+- **Avance (2026-11-29, lote 4):** en `/perfil-publico-empresa` y `/empresa/comunidad` el atributo que no coincide es
+  `bis_skin_checked="1"`, que agrega una extensión del navegador antes de que cargue React. No viene de Joby; falta
+  confirmar en un navegador sin extensiones que no quede ningún otro.
 
+### HZ-129 · El muro no muestra lo recién publicado hasta recargar la página
+- **Severidad:** 🟡 Medio · **Verificado** (lectura del código, lote 4; comprobado en la demo)
+- **Evidencia:** `MuroClient.tsx` guardaba el muro en React Query y nadie lo invalidaba al publicar. Además no usaba la
+  primera página que ya trae la página del servidor (la volvía a pedir) y avisaba los errores con un `toast` en cada
+  render. Publicar como empresa no recargaba `/empresa/comunidad`.
+- **Resuelto (2026-11-29, sin ticket):** los dos modales de publicar invalidan `CLAVE_MURO`; el muro arranca con la
+  página del servidor (contada desde que se abrió, para que no pase por nueva si se vuelve a usar) y, si no carga, lo dice
+  con «Reintentar»; publicar y retirar recargan los dos muros y el perfil público de la empresa.
+
+### HZ-130 · «Seguir» a una empresa dice algo falso, aparece sin sesión y no recarga su perfil
+- **Severidad:** ⚪ Bajo · **Verificado** (lectura del código, lote 4; comprobado en la demo)
+- **Evidencia:** `BotonSeguirEmpresa.tsx` decía «Verás sus novedades en tu inicio», pero salen en Comunidad, en
+  «Siguiendo». En el perfil público de la empresa el botón salía sin sesión (el servidor responde «No autorizado») y,
+  para otra empresa, siempre como «Seguir» aunque ya la siguiera. `seguimientos.ts`, `publicaciones.ts` y
+  `empresas/testimonios.ts` recargaban `/perfil-publico-empresa/<id numérico>`, que no es la dirección de la página (lleva
+  el id cifrado).
+- **Resuelto (2026-11-29, sin ticket):** el texto dice dónde salen; sin sesión, o para la propia empresa, solo se ve
+  cuántos la siguen. Con sesión de estudiante o de otra empresa sí sale, aunque todavía no tenga perfil de comunidad (se
+  crea al seguir), y si lo tiene se sabe si ya la sigue. Las recargas usan `encodeId`.
+
+### HZ-131 · Los avisos de comunidad llevan a una empresa a `/comunidad`, que es del estudiante
+- **Severidad:** ⚪ Bajo · **Verificado** (lectura del código, lote 4)
+- **Evidencia:** los avisos de «me gusta», compartido, comentario, respuesta y solicitud aceptada llevaban siempre a
+  `/comunidad`; una empresa que lo abre ve «Error cargando perfil».
+- **Resuelto (2026-11-29, sin ticket):** `rutaMuroComunidad` manda a la empresa a `/empresa/comunidad` y al estudiante a
+  `/comunidad`.

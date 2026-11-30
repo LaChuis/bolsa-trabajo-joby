@@ -4,11 +4,11 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getUsuarioAutenticado } from "@/lib/auth/requireUser";
 import {
-    SELECT_AUTOR_PUBLICACION, autorPublicacionVisible, existeBloqueoBilateral,
-    obtenerOCrearPerfilComunidad,
+    AVISO_SIN_PRESENCIA_SOCIAL, SELECT_AUTOR_PUBLICACION, autorPublicacionVisible, existeBloqueoBilateral,
+    obtenerOCrearPerfilComunidad, puedePublicarEnComunidad, rutaMuroComunidad,
 } from "@/actions/comunidad/helpers";
 import { revalidatePath } from "next/cache";
-import { checkRateLimit } from "@/lib/rateLimit";
+import { revisarLimiteFrecuencia } from "@/lib/comunidad/limiteFrecuencia";
 import { AVISO_SUSPENDIDA_EN_COMUNIDAD, permisosEmpresa } from "@/lib/empresas/permisosEmpresa";
 import { crearNotificacion } from "@/lib/notificaciones/crearNotificacion";
 import {
@@ -98,7 +98,7 @@ export async function crearComentarioAction(input: {
         return { success: false, error: AVISO_SUSPENDIDA_EN_COMUNIDAD };
     }
 
-    const rate = checkRateLimit(usuario.id, "comentario");
+    const rate = await revisarLimiteFrecuencia(usuario.id, "comentario");
     if (!rate.permitido) {
         return { success: false, error: `Demasiados comentarios. Intenta en ${rate.reintentarEnSegundos}s.` };
     }
@@ -106,6 +106,9 @@ export async function crearComentarioAction(input: {
     const perfilInfo = await obtenerOCrearPerfilComunidad(usuario);
     if (!perfilInfo) {
         return { success: false, error: "No se pudo identificar su perfil." };
+    }
+    if (!puedePublicarEnComunidad(perfilInfo)) {
+        return { success: false, error: AVISO_SIN_PRESENCIA_SOCIAL };
     }
 
     const limpio = (input.contenido || "").trim();
@@ -144,6 +147,7 @@ export async function crearComentarioAction(input: {
     }
 
     let parentData: { id: number; raizId: number | null; parentId: number | null; publicacionId: number; autorUsuarioId: number | null } | null = null;
+    let autorPadreEsEmpresa = false;
     if (input.parentId) {
         const padre = await prisma.comentarioPublicacion.findUnique({
             where: { id: input.parentId },
@@ -163,6 +167,7 @@ export async function crearComentarioAction(input: {
             return { success: false, error: AVISO_CUENTA_NO_DISPONIBLE };
         }
         parentData = padre;
+        autorPadreEsEmpresa = !!padre.autorPerfil?.empresa;
     }
 
     const raizIdFinal = parentData ? (parentData.raizId ?? parentData.id) : null;
@@ -193,7 +198,7 @@ export async function crearComentarioAction(input: {
                 tipo: "RESPUESTA_COMENTARIO",
                 titulo: "Nueva respuesta a tu comentario",
                 mensaje: "Alguien respondió a tu comentario.",
-                enlace: "/comunidad",
+                enlace: rutaMuroComunidad(autorPadreEsEmpresa),
                 datos: { publicacionId: pub.id, comentarioId: nuevo.id },
                 actorPerfilId: perfilInfo.perfil.id,
             });
@@ -203,7 +208,7 @@ export async function crearComentarioAction(input: {
                 tipo: "COMENTARIO_PUBLICACION",
                 titulo: "Nuevo comentario en tu publicación",
                 mensaje: "Alguien comentó tu publicación.",
-                enlace: "/comunidad",
+                enlace: rutaMuroComunidad(!!pub.empresa),
                 datos: { publicacionId: pub.id, comentarioId: nuevo.id },
                 actorPerfilId: perfilInfo.perfil.id,
             });

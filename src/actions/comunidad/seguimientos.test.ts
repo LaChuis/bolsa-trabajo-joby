@@ -14,7 +14,7 @@ vi.mock("./helpers", async (importOriginal) => ({
     obtenerOCrearPerfilComunidad: vi.fn(),
     existeBloqueoBilateral: vi.fn(),
 }));
-vi.mock("@/lib/rateLimit", () => ({ checkRateLimit: vi.fn(() => ({ permitido: true })) }));
+vi.mock("@/lib/comunidad/limiteFrecuencia", () => ({ revisarLimiteFrecuencia: vi.fn(async () => ({ permitido: true })) }));
 vi.mock("@/lib/notificaciones/crearNotificacion", () => ({ crearNotificacion: vi.fn() }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
@@ -28,6 +28,10 @@ import { existeBloqueoBilateral, obtenerOCrearPerfilComunidad } from "./helpers"
 import { getUsuarioAutenticado } from "@/lib/auth/requireUser";
 import { prisma } from "@/lib/prisma";
 import { AVISO_CUENTA_NO_DISPONIBLE, PERFIL_VISIBLE } from "@/lib/cuentas/visibilidad";
+import { crearNotificacion } from "@/lib/notificaciones/crearNotificacion";
+import { revalidatePath } from "next/cache";
+import { encodeId } from "@/lib/hash";
+import { urlPerfilPublico } from "@/lib/perfilPublico/enlace";
 
 // Cubre seguimientos.ts, solicitudesSeguimiento.ts y los conteos de perfil.ts.
 const MI_PERFIL_ID = 5;
@@ -120,5 +124,45 @@ describe("obtenerMiPerfilComunidadAction", () => {
         expect(prisma.seguimiento.count).toHaveBeenCalledWith({
             where: { seguidorPerfilId: MI_PERFIL_ID, seguido: PERFIL_VISIBLE },
         });
+    });
+});
+
+describe("seguir a una empresa (HZ-130)", () => {
+    it("HZ-130 recarga el perfil público de la empresa con el id cifrado de su dirección", async () => {
+        vi.mocked(prisma.perfilComunidad.findUnique).mockResolvedValue(empresaCon("APROBADA") as never);
+
+        expect(await establecerSeguimientoAction({ destinoPerfilId: 10, seguir: true })).toMatchObject({ success: true });
+        expect(revalidatePath).toHaveBeenCalledWith(`/perfil-publico-empresa/${encodeId(2)}`);
+        expect(revalidatePath).not.toHaveBeenCalledWith("/perfil-publico-empresa/2");
+    });
+});
+
+describe("aviso de una solicitud de seguimiento (HZ-106)", () => {
+    const tx = {};
+
+    beforeEach(() => {
+        vi.mocked(prisma.perfilComunidad.findUnique)
+            .mockResolvedValueOnce(estudianteCon("ACTIVA") as never)
+            .mockResolvedValueOnce({ estudiante: { usuarioId: 60 }, empresa: null } as never);
+        vi.mocked(prisma.seguimiento.findUnique).mockResolvedValue(null);
+        vi.mocked(prisma.solicitudSeguimiento.upsert).mockResolvedValue({ id: 31 } as never);
+        vi.mocked(prisma.$transaction).mockImplementation((async (fn: (t: typeof tx) => unknown) => fn(tx)) as never);
+    });
+
+    it("HZ-106 lleva al perfil público de quien la manda, donde están «Aceptar» y «Rechazar»", async () => {
+        vi.mocked(getUsuarioAutenticado).mockResolvedValue({ id: 40, estudiante: { id: 3, perfil_publico: true } } as never);
+
+        expect(await enviarSolicitudSeguimientoAction({ receptorPerfilId: 9 })).toMatchObject({ success: true });
+        expect(crearNotificacion).toHaveBeenCalledWith(tx, expect.objectContaining({
+            usuarioId: 60, tipo: "SOLICITUD_SEGUIMIENTO", enlace: urlPerfilPublico(3),
+        }));
+        expect(revalidatePath).not.toHaveBeenCalledWith(expect.stringMatching(/^\/p\//));
+    });
+
+    it("HZ-106 si no compartió su perfil, el aviso va sin enlace (antes llevaba a una página que no existe)", async () => {
+        vi.mocked(getUsuarioAutenticado).mockResolvedValue({ id: 40, estudiante: { id: 3, perfil_publico: false } } as never);
+
+        await enviarSolicitudSeguimientoAction({ receptorPerfilId: 9 });
+        expect(crearNotificacion).toHaveBeenCalledWith(tx, expect.objectContaining({ enlace: undefined }));
     });
 });

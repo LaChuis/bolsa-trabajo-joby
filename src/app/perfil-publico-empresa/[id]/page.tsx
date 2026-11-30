@@ -311,25 +311,21 @@ export default async function EmpresaPublicPage({ params, searchParams }: Params
         ? await prisma.seguimiento.count({ where: { seguidoPerfilId: perfilEmpresa.id, seguidor: PERFIL_VISIBLE } })
         : 0;
 
-    let siguiendoEmpresa = false;
-    let miPerfilId: number | null = null;
-    if (usuarioInfo?.estudiante && comunidadDisponible) {
-        const perfilEstudiante = await prisma.perfilComunidad.findUnique({
-            where: { estudianteId: usuarioInfo.estudiante.id }
-        });
-        if (perfilEstudiante) {
-            miPerfilId = perfilEstudiante.id;
-            const seg = perfilEmpresa ? await prisma.seguimiento.findUnique({
-                where: {
-                    seguidorPerfilId_seguidoPerfilId: {
-                        seguidorPerfilId: perfilEstudiante.id,
-                        seguidoPerfilId: perfilEmpresa.id
-                    }
-                }
-            }) : null;
-            siguiendoEmpresa = !!seg;
-        }
-    }
+    // «Seguir» lo usa quien tiene sesión de estudiante o de otra empresa: sin sesión el servidor lo rechazaría, y la dueña no
+    // se sigue a sí misma. Su perfil de comunidad puede no existir todavía (se crea al seguir); solo sirve para saber si ya
+    // la sigue y a qué publicaciones dio «me gusta».
+    const puedeSeguir = comunidadDisponible && !!session && !esDuena && !!(usuarioInfo?.estudiante || usuarioInfo?.empresa);
+    const perfilVisitante = puedeSeguir
+        ? await prisma.perfilComunidad.findFirst({
+            where: { OR: [{ estudiante: { usuarioId: session.userId } }, { empresa: { usuarioId: session.userId } }] },
+            select: { id: true },
+        })
+        : null;
+    const miPerfilId = perfilVisitante?.id ?? null;
+    const siguiendoEmpresa = !!(miPerfilId && perfilEmpresa && await prisma.seguimiento.findUnique({
+        where: { seguidorPerfilId_seguidoPerfilId: { seguidorPerfilId: miPerfilId, seguidoPerfilId: perfilEmpresa.id } },
+        select: { id: true },
+    }));
 
     // Publicaciones de la empresa
     const publicacionesEmpresaRaw = !comunidadDisponible ? [] : await prisma.publicacion.findMany({
@@ -537,6 +533,7 @@ export default async function EmpresaPublicPage({ params, searchParams }: Params
                                             inicialSiguiendo={siguiendoEmpresa}
                                             inicialConteoSeguidores={conteoSeguidores}
                                             nombreEmpresa={empresa.nombre_comercial}
+                                            puedeSeguir={puedeSeguir}
                                         />
                                         <ModalReportar
                                             tipoDestino="PERFIL_EMPRESA"

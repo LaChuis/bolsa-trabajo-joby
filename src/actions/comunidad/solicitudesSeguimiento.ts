@@ -4,11 +4,20 @@ import { logger } from "@/lib/logger";
 import { getUsuarioAutenticado } from "@/lib/auth/requireUser";
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
-import { existeBloqueoBilateral, obtenerOCrearPerfilComunidad } from "./helpers";
-import { checkRateLimit } from "@/lib/rateLimit";
+import { existeBloqueoBilateral, obtenerOCrearPerfilComunidad, rutaMuroComunidad } from "./helpers";
+import { revisarLimiteFrecuencia } from "@/lib/comunidad/limiteFrecuencia";
 import { crearNotificacion } from "@/lib/notificaciones/crearNotificacion";
 import { AVISO_CUENTA_NO_DISPONIBLE, PERFIL_VISIBLE, perfilVisible, SELECT_VISIBILIDAD_PERFIL } from "@/lib/cuentas/visibilidad";
 import { estaEncendido, MENSAJE_FUNCION_APAGADA } from "@/lib/interruptores";
+import { urlPerfilPublico } from "@/lib/perfilPublico/enlace";
+
+/**
+ * HZ-106: el aviso lleva al perfil público de quien manda la solicitud, donde están «Aceptar» y «Rechazar», si lo
+ * compartió. Si no, el aviso va sin enlace: antes llevaba a `/p/<id del perfil de comunidad>`, que da 404.
+ */
+function enlaceSolicitante(usuario: { estudiante: { id: number; perfil_publico: boolean } | null }): string | undefined {
+    return usuario.estudiante?.perfil_publico ? urlPerfilPublico(usuario.estudiante.id) : undefined;
+}
 
 /**
  * Envía una solicitud de seguimiento a otro perfil (estudiante o empresa).
@@ -25,7 +34,7 @@ export async function enviarSolicitudSeguimientoAction(input: {
             return { error: "No autorizado. Sesión inválida." };
         }
 
-        const rate = checkRateLimit(usuario.id, "seguimiento");
+        const rate = await revisarLimiteFrecuencia(usuario.id, "seguimiento");
         if (!rate.permitido) {
             return { error: `Demasiadas solicitudes. Intenta en ${rate.reintentarEnSegundos}s.` };
         }
@@ -114,7 +123,7 @@ export async function enviarSolicitudSeguimientoAction(input: {
                     tipo: "SOLICITUD_SEGUIMIENTO",
                     titulo: "Nueva solicitud de seguimiento",
                     mensaje: "Alguien quiere seguirte y ver tus próximas publicaciones.",
-                    enlace: `/p/${receptorPerfilId}`,
+                    enlace: enlaceSolicitante(usuario),
                     datos: { solicitudId: solicitud.id, solicitantePerfilId: miPerfilId },
                     actorPerfilId: miPerfilId,
                 });
@@ -122,7 +131,6 @@ export async function enviarSolicitudSeguimientoAction(input: {
         }
 
         revalidatePath("/comunidad");
-        revalidatePath(`/p/${receptorPerfilId}`);
 
         return {
             success: true,
@@ -224,7 +232,7 @@ export async function responderSolicitudSeguimientoAction(input: {
                         tipo: "SOLICITUD_SEGUIMIENTO_ACEPTADA",
                         titulo: "Tu solicitud fue aceptada",
                         mensaje: "Aceptaron tu solicitud. Ahora puedes ver sus próximas publicaciones.",
-                        enlace: "/comunidad",
+                        enlace: rutaMuroComunidad(!!solicitantePerfil?.empresa),
                         datos: { receptorPerfilId: solicitud.receptorPerfilId },
                         actorPerfilId: miPerfilId,
                     });
@@ -233,7 +241,6 @@ export async function responderSolicitudSeguimientoAction(input: {
         }
 
         revalidatePath("/comunidad");
-        revalidatePath(`/p/${solicitud.solicitantePerfilId}`);
 
         return {
             success: true,

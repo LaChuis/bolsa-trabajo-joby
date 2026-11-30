@@ -6,7 +6,8 @@ import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { obtenerOCrearPerfilComunidad } from "./helpers";
-import { TipoReporte, TipoDestinoReporte, AccionModeracion, EstatusReporte } from "@prisma/client";
+import { revisarLimiteFrecuencia } from "@/lib/comunidad/limiteFrecuencia";
+import { Prisma, TipoReporte, TipoDestinoReporte, AccionModeracion, EstatusReporte } from "@prisma/client";
 import { puedeAcceder } from "@/lib/permisosAdmin";
 import { estaEncendido, MENSAJE_FUNCION_APAGADA } from "@/lib/interruptores";
 import { ACCION_REPORTE_RESUELTO, ACTOR_ADMIN, OBJETIVO_REPORTE, registrarEnBitacora } from "@/lib/cuentas/bitacora";
@@ -24,8 +25,21 @@ const crearReporteSchema = z.object({
         "OTRO"
     ]),
     motivo: z.string().max(1000).optional().nullable(),
-    claveDeduplicacion: z.string().min(10),
 });
+
+/** La misma persona ya tiene un reporte de eso esperando al admin: no se guarda otro. */
+const AVISO_REPORTE_REPETIDO = "Ya reportaste esto y está en revisión. No hace falta enviarlo otra vez.";
+
+const ESTATUS_EN_REVISION: EstatusReporte[] = ["PENDIENTE", "EN_REVISION"];
+
+/**
+ * HZ-69: la clave la arma el servidor (antes la mandaba la pantalla con la hora, y se podía reportar lo mismo muchas
+ * veces). Cada persona tiene a lo más un reporte en revisión por cosa; si el admin ya lo resolvió, puede volver a
+ * reportarla y el nuevo lleva el siguiente número.
+ */
+function prefijoReporte(tipoDestino: TipoDestinoReporte, targetId: number, usuarioId: number): string {
+    return `reporte:${tipoDestino}:${targetId}:${usuarioId}:`;
+}
 
 /**
  * Verifica de forma ligera si existe una sesión activa para reportar.
@@ -43,7 +57,6 @@ export async function crearReporteAction(input: {
     targetId: number;
     tipo: TipoReporte;
     motivo?: string | null;
-    claveDeduplicacion: string;
 }) {
     // DEC-085 y PM 2026-11-24: lo que no se muestra no se reporta. Los testimonios dependen de su interruptor y todo lo
     // demás (publicaciones, comentarios y perfiles) de la comunidad. Se revisa antes de tocar la base; la moderación de
@@ -68,13 +81,19 @@ export async function crearReporteAction(input: {
 
         const denunciantePerfilId = resolved.perfil.id;
         const denuncianteUsuarioId = usuario.id;
-
-        // Comprobar idempotencia previa
-        const reporteExistente = await prisma.reporte.findUnique({
-            where: { claveDeduplicacion: parsed.data.claveDeduplicacion }
+        const prefijo = prefijoReporte(parsed.data.tipoDestino, parsed.data.targetId, usuario.id);
+        const anteriores = await prisma.reporte.findMany({
+            where: { claveDeduplicacion: { startsWith: prefijo } }, select: { estatus: true },
         });
-        if (reporteExistente) {
-            return { success: true, mensaje: "El reporte ya fue registrado previamente." };
+        if (anteriores.some((anterior) => ESTATUS_EN_REVISION.includes(anterior.estatus))) {
+            return { success: true, mensaje: AVISO_REPORTE_REPETIDO };
+        }
+        // Dos envíos a la vez arman la misma clave y el índice único deja pasar solo uno
+        const claveDeduplicacion = `${prefijo}${anteriores.length + 1}`;
+
+        const limite = await revisarLimiteFrecuencia(usuario.id, "reporte");
+        if (!limite.permitido) {
+            return { error: `Enviaste muchos reportes seguidos. Intenta en ${limite.reintentarEnSegundos}s.` };
         }
 
         let contenidoTexto = "";
@@ -224,7 +243,7 @@ export async function crearReporteAction(input: {
                     denuncianteUsuarioId,
                     tipo: parsed.data.tipo,
                     motivoExplicacion: parsed.data.motivo?.trim() || null,
-                    claveDeduplicacion: parsed.data.claveDeduplicacion,
+                    claveDeduplicacion,
                     estatus: "PENDIENTE",
                 }
             });
@@ -243,6 +262,10 @@ export async function crearReporteAction(input: {
             mensaje: "Reporte recibido correctamente. Nuestro equipo lo revisará a la brevedad."
         };
     } catch (error: unknown) {
+        // Dos envíos a la vez de la misma persona: el segundo choca con la clave del primero
+        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+            return { success: true, mensaje: AVISO_REPORTE_REPETIDO };
+        }
         logger.error("Error al crear reporte:", error);
         return { error: "Ocurrió un error al procesar el reporte." };
     }
