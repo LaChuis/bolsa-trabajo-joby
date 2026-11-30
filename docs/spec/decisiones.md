@@ -1612,6 +1612,23 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
   si el catálogo pasa a ser una tabla que edite el admin.
 - **Reglas afectadas:** RN-GEN-06 (nueva), RN-POS-02 (la habilidad mínima se cuenta ya normalizada) y las recomendaciones de vacantes (`08-transversal.md` §2.3).
 
+### DEC-090 · Las acreditaciones e insignias se apagan con un interruptor, y el chat apagado no deja rastro
+- **Fecha:** 2026-11-29 · **Decidió:** PM · **Estado:** Vigente
+- **Pregunta:** — (P-GEN-02, P-GEN-05, HZ-114; revisión del PM)
+- **Decisión:**
+  - **Acreditaciones e insignias:** se apagan con un interruptor nuevo, `INTERRUPTOR_ACREDITACIONES`, que viene apagado
+    como los testimonios y se enciende con `true`. Apagado no queda rastro: sin el menú «Acreditaciones» de la empresa,
+    sin «Insignias y Estadías Verificadas», su contador y la etiqueta «Declarada» en `/perfil`, y sin las experiencias
+    compartidas del perfil público de la empresa. El código se conserva. La trayectoria laboral del perfil sigue igual:
+    usa el mismo modelo (`ExperienciaEstudiante`).
+  - **Lo que falta definir** para encenderlas queda en P-GEN-07.
+  - **Chat apagado, sin rastro:** el aviso de privacidad, los términos y la app ya no mencionan el chat, la mensajería
+    ni la moderación de la comunidad mientras esas funciones están apagadas; tampoco las acreditaciones.
+- **Motivo:** la bandeja de la empresa nunca recibe nada (HZ-114) y anunciar insignias es prometer algo que no pasa,
+  como en DEC-086.
+- **Alternativas descartadas:** quitar el código; dejarla visible sin flujo.
+- **Reglas afectadas:** RN-GEN-01; los testimonios (DEC-085) necesitan las acreditaciones para evaluar una estadía.
+
 Acuerdos registrados por el equipo antes de este spec, en `LINEA_BASE_UX.md` y `LINEA_BASE_EMPRESA.md`
 ("Confirmado por quien solicita la mejora"), más el diseño de cupos de
 `ANALISIS_FLUJO_POSTULACION_CHAT_VACANTES.md`. El PM los confirma, modifica o retira en las sesiones de

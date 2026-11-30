@@ -1,14 +1,13 @@
-import { Metadata } from "next";
 import { redirect, notFound } from "next/navigation";
 import { getUsuarioAutenticado } from "@/lib/auth/requireUser";
 import { obtenerConexionesAction, obtenerSugerenciasConexionesAction } from "@/actions/comunidad/conexiones";
 import { RedEstudiantilClient } from "@/components/comunidad/RedEstudiantilClient";
-import { estaEncendido } from "@/lib/interruptores";
+import { estaEncendido, metadatosSiEncendido } from "@/lib/interruptores";
 
-export const metadata: Metadata = {
+export const generateMetadata = metadatosSiEncendido("comunidad", {
     title: "Mi Red Académica | Joby UTCH",
     description: "Conecta con compañeros de tu carrera en la Universidad Tecnológica de Chetumal.",
-};
+});
 
 export const dynamic = "force-dynamic";
 

@@ -83,8 +83,9 @@ export async function crearTestimonioEstadiaAction(input: {
     tagsSeleccionados: string[];
     esAnonimo?: boolean;
 }) {
-    // DEC-085: con el interruptor apagado no se aceptan testimonios nuevos
-    if (!estaEncendido("testimonios")) {
+    // DEC-085: con el interruptor apagado no se aceptan testimonios nuevos. DEC-090: se evalúa una estadía acreditada,
+    // así que también piden las acreditaciones
+    if (!estaEncendido("testimonios") || !estaEncendido("acreditaciones")) {
         return { success: false, error: MENSAJE_FUNCION_APAGADA };
     }
 

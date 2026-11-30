@@ -74,10 +74,11 @@ cp .env.example .env
 
 #### Interruptores de funciones extra (opcionales)
 Apagan una función completa sin cambiar código (RN-GEN-01, RN-GEN-02 en `docs/spec/08-transversal.md`).
-Vienen **encendidos**, salvo los testimonios: si la variable no existe, está vacía o tiene otro valor, la
-función se comporta como siempre. Solo la apagan `false`, `0`, `off`, `no` o `apagado` (sin distinguir
-mayúsculas). Los testimonios vienen **apagados** aunque la variable no exista (DEC-085); se encienden con
-cualquier otro valor, por ejemplo `true`.
+Vienen **encendidos**, salvo los testimonios, el chat, la comunidad y las acreditaciones: si la variable no existe,
+está vacía o tiene otro valor, la función se comporta como siempre. Solo la apagan `false`, `0`, `off`, `no` o
+`apagado` (sin distinguir mayúsculas). Los testimonios (DEC-085), el chat, la comunidad (PM 2026-11-24) y las
+acreditaciones (DEC-090) vienen **apagados** aunque la variable no exista; se encienden con cualquier otro valor, por
+ejemplo `true`. Apagada, una función tampoco aparece en el aviso de privacidad, los términos ni la app (DEC-090).
 En Vercel, el cambio se aplica en el siguiente despliegue.
 
 | Variable | Apagada |
@@ -87,9 +88,10 @@ En Vercel, el cambio se aplica en el siguiente despliegue.
 | `INTERRUPTOR_CV_IA` | Oculta "Importar datos desde mi CV con IA", "Importar datos desde CV" y "Asistente"; `/api/cv-upload`, `/api/cv-assistant` y `/api/perfil/importar-ia` responden 404. Subir un PDF y el Magic Resume siguen funcionando |
 | `INTERRUPTOR_RESUMEN_POSTULACIONES` | La tarea diaria deja de mandar a cada empresa el correo con sus postulaciones nuevas (KAN-43). La campana de la empresa las sigue contando |
 | `INTERRUPTOR_TV` | La cartelera pública `/tv` responde "no encontrado" sin consultar la base (DEC-087). No tiene enlace en ningún menú |
-| `INTERRUPTOR_CHAT` | Apagado por defecto (P-GEN-05). Oculta «Mensajes», el chat flotante, «Invitar a Conversar» y el aviso de invitación en «Mis postulaciones»; `/mensajes`, `/empresa/mensajes` y `/m/chat` responden "no encontrado"; sus acciones y `/api/chat/*` se niegan, y no salen sus correos. Se enciende con `true` |
-| `INTERRUPTOR_COMUNIDAD` | Apagado por defecto (DEC-058). Oculta «Comunidad», «Presumir en Muro», seguir y reportar en los perfiles públicos, la sección de Configuración y sus avisos en la campana; `/comunidad`, `/empresa/comunidad` y `/m/comunidad` responden "no encontrado" y sus acciones se niegan. La moderación del admin sigue igual. Se enciende con `true` |
-| `INTERRUPTOR_TESTIMONIOS` | Apagado por defecto. Oculta la sección de testimonios del perfil público de la empresa y el botón "Evaluar Empresa" del estudiante; el servidor no acepta testimonios nuevos. La moderación del admin sigue funcionando |
+| `INTERRUPTOR_CHAT` | Apagado por defecto (P-GEN-05). Oculta «Mensajes», el chat flotante, «Invitar a Conversar» y el aviso de invitación en «Mis postulaciones»; `/mensajes`, `/empresa/mensajes` y `/m/chat` responden "no encontrado"; sus acciones y `/api/chat/*` se niegan, y no salen sus correos. El aviso de privacidad, los términos y la app dejan de mencionarlo (DEC-090). Se enciende con `true` |
+| `INTERRUPTOR_COMUNIDAD` | Apagado por defecto (DEC-058). Oculta «Comunidad», «Presumir en Muro», seguir y reportar en los perfiles públicos, la sección de Configuración, sus avisos en la campana y su mención en los textos legales; `/comunidad`, `/empresa/comunidad` y `/m/comunidad` responden "no encontrado" y sus acciones se niegan. La moderación del admin sigue igual. Se enciende con `true` |
+| `INTERRUPTOR_TESTIMONIOS` | Apagado por defecto. Oculta la sección de testimonios del perfil público de la empresa y el botón "Evaluar Empresa" del estudiante; el servidor no acepta testimonios nuevos. La moderación del admin sigue funcionando. Para evaluar hace falta una estadía acreditada, así que necesita `INTERRUPTOR_ACREDITACIONES` |
+| `INTERRUPTOR_ACREDITACIONES` | Apagado por defecto (DEC-090, P-GEN-07). Oculta «Acreditaciones» en el menú de la empresa, «Insignias y Estadías Verificadas», el contador «Insignias» y la etiqueta «Declarada» en `/perfil`, y las experiencias compartidas del perfil público de la empresa; `/empresa/experiencias` responde "no encontrado" y sus acciones se niegan. La trayectoria laboral sigue igual. Se enciende con `true` |
 
 ```env
 # Ejemplo: congelar el reloj y las suscripciones (DEC-058)

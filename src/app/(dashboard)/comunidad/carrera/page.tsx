@@ -1,14 +1,13 @@
-import { Metadata } from "next";
 import { getUsuarioAutenticado } from "@/lib/auth/requireUser";
 import { redirect, notFound } from "next/navigation";
 import { obtenerMiGrupoCarreraAction } from "@/actions/comunidad/gruposCarrera";
 import GrupoCarreraClient from "@/components/comunidad/GrupoCarreraClient";
-import { estaEncendido } from "@/lib/interruptores";
+import { estaEncendido, metadatosSiEncendido } from "@/lib/interruptores";
 
-export const metadata: Metadata = {
+export const generateMetadata = metadatosSiEncendido("comunidad", {
     title: "Comunidad por Carrera | Joby UTCH",
     description: "Espacio de interacción, dudas y proyectos para estudiantes de tu carrera en la UT Chetumal.",
-};
+});
 
 export const dynamic = "force-dynamic";
 

@@ -100,7 +100,8 @@ function MobileLoginContent({ avisoSesion, inicio = "/m/perfil" }: { avisoSesion
                     Joby Estudiantes
                 </h1>
                 <p className="mt-1.5 text-sm text-muted-foreground">
-                    Comunidad y chat con tu carrera y empresas vinculadas.
+                    {/* Sin nombrar funciones que pueden estar apagadas (chat y comunidad, RN-GEN-01) */}
+                    Tu perfil de Joby, desde tu teléfono.
                 </p>
             </section>
 

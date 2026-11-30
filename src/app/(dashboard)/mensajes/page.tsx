@@ -1,12 +1,11 @@
-import { Metadata } from "next";
 import { BandejaMensajesPageContent } from "@/components/chat/BandejaMensajesPageContent";
 import { notFound } from "next/navigation";
-import { estaEncendido } from "@/lib/interruptores";
+import { estaEncendido, metadatosSiEncendido } from "@/lib/interruptores";
 
-export const metadata: Metadata = {
+export const generateMetadata = metadatosSiEncendido("chat", {
     title: "Mensajes y Contacto | Joby UTCH",
     description: "Canales de conversación privados con empresas y gestión de solicitudes de contacto.",
-};
+});
 
 export const dynamic = "force-dynamic";
 

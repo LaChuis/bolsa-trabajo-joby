@@ -12,7 +12,7 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
 
 ## Resumen
 
-**Progreso:** 53 de 55 respondidas · Cuentas ✅ · Empresa ✅ · Vacante ✅ · Postulación ✅ (2026-10-20) · Administración ✅ · Notificaciones ✅ · General (2026-10-21; P-GEN-04 pospuesta el 2026-10-28; quedan P-GEN-05 y P-GEN-06) · Verificación de consistencia (DEC-063 a DEC-073).
+**Progreso:** 53 de 56 respondidas · Cuentas ✅ · Empresa ✅ · Vacante ✅ · Postulación ✅ (2026-10-20) · Administración ✅ · Notificaciones ✅ · General (2026-10-21; P-GEN-04 pospuesta el 2026-10-28; quedan P-GEN-05, P-GEN-06 y P-GEN-07) · Verificación de consistencia (DEC-063 a DEC-073).
 
 | ID | Pregunta | Prioridad |
 |---|---|---|
@@ -22,6 +22,7 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
 | P-GEN-04 | ✅ Quién valida las reglas con la escuela (pospuesta) | 🟠 |
 | P-GEN-05 | Si el chat entra en la versión final | 🟠 |
 | P-GEN-06 | Dónde se aloja Joby en producción y cuánto cuesta | 🔴 |
+| P-GEN-07 | Cómo funcionan la acreditación de estadías y las insignias | ⚪ |
 | P-CTA-01 | ✅ Egresados y correo institucional | ⚪ |
 | P-CTA-02 | ✅ Dominio del correo de empresas | 🔴 |
 | P-CTA-03 | ✅ Purga de registros sin verificar | 🟠 |
@@ -204,6 +205,33 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
   correo (DEC-066).
 - **Recomendación:** decidirlo antes de implementar la tarea diaria y cualquier cambio en el manejo de
   archivos, para no hacer ese trabajo dos veces.
+- **Respuesta:** ❓
+
+### P-GEN-07 · ¿Cómo funcionan la acreditación de estadías y las insignias? ⚪
+- **Hoy:** está apagada con su interruptor, que viene apagado (DEC-090). El código existe (la bandeja
+  «Acreditaciones» de la empresa, la insignia con competencias y estrellas, los recordatorios del estudiante y la tarjeta
+  de logro del muro), pero nunca llega nada a la bandeja: el estudiante no puede ligar una experiencia a una empresa de
+  Joby ni pedirle que la confirme (HZ-114), y desde DEC-065 nada crea la estadía al seleccionar a un candidato.
+- **Para encenderla hay que definir:**
+  1. **Qué es una estadía de Joby:** ¿se crea al seleccionar a un candidato (seleccionado no es contratado, DEC-030),
+     cuando la empresa confirma que lo contrató, o la registra el estudiante y elige la empresa?
+  2. **Quién acredita:** ¿la empresa, Vinculación o los dos? ¿Vuelve la acreditación automática que quitó DEC-065?
+  3. **Experiencias externas:** ¿el estudiante puede pedir que confirme una experiencia una empresa registrada en Joby
+     (el botón «Pedir confirmación» que falta)?
+  4. **Qué se acredita:** solo la participación, o también competencias (¿de qué catálogo?), horas, la calificación de 1
+     a 5 y un comentario. ¿El estudiante ve la calificación?
+  5. **Recordatorios:** hoy son 3, uno cada 48 horas, por la campana de la empresa. ¿Cuántos, por qué medio y qué pasa
+     si la empresa nunca responde?
+  6. **Cambios y rechazos:** hoy, editar una experiencia acreditada le quita la insignia y sube su versión, y la empresa
+     puede rechazarla. ¿Se puede corregir o volver a pedir? ¿Con qué motivo?
+  7. **Dónde se ve:** el perfil público `/p`, el CV en PDF, el expediente que ve la empresa, el perfil público de la
+     empresa y el muro. Hoy solo suma un contador en `/perfil` y sale en el perfil de la empresa si se compartió.
+  8. **Evidencia y cuentas ocultas:** ¿se sube un archivo de evidencia (el campo existe, sin pantalla), quién lo ve y
+     cuánto se guarda? ¿Qué pasa con una estadía de una empresa suspendida o dada de baja (RN-GEN-05)? Los testimonios
+     dependen de esto: solo se evalúa una estadía acreditada.
+- **Afecta:** DEC-065, DEC-085 (testimonios), RN-GEN-01, RN-GEN-05; HZ-59, HZ-79, HZ-108, HZ-114.
+- **Recomendación:** dejarla apagada en el MVP y definirla con Vinculación, porque la insignia habla en nombre de la
+  escuela.
 - **Respuesta:** ❓
 
 ---

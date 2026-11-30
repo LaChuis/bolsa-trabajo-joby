@@ -379,6 +379,21 @@ describe("/perfil-publico-empresa/[id]", () => {
         expect(tarjeta?.soloLectura).toBe(true);
     });
 
+    it("DEC-090 con las acreditaciones apagadas (por defecto) no consulta ni muestra las experiencias compartidas", async () => {
+        vi.stubEnv("INTERRUPTOR_ACREDITACIONES", undefined);
+        vi.stubEnv("INTERRUPTOR_TESTIMONIOS", "true");
+        mocks.findEmpresa.mockResolvedValue(empresaFixture(EstatusEmpresa.APROBADA, EstadoCuenta.ACTIVA));
+        mocks.getSession.mockResolvedValue({ userId: 7 });
+        mocks.findUsuario.mockResolvedValue({ id: 7, rol: RolUsuario.ESTUDIANTE, estudiante: { id: 42 }, empresa: null });
+
+        const pagina = await abrirPerfil();
+
+        expect(mocks.findExperiencias).not.toHaveBeenCalled();
+        // Evaluar pide una estadía acreditada: tampoco se busca
+        expect(mocks.findExperiencia).not.toHaveBeenCalled();
+        expect(contieneTexto(pagina, "Experiencias y Prácticas Compartidas")).toBe(false);
+    });
+
     it("DEC-085 con el interruptor de testimonios apagado (por defecto) no se consultan ni se muestran", async () => {
         vi.stubEnv("INTERRUPTOR_TESTIMONIOS", undefined);
         mocks.findEmpresa.mockResolvedValue(empresaFixture(EstatusEmpresa.APROBADA, EstadoCuenta.ACTIVA));

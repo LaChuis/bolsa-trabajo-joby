@@ -60,6 +60,16 @@ describe("obtenerMuroComunidadAction", () => {
         });
     });
 
+    it("DEC-090 con las acreditaciones apagadas no pide las tarjetas de logro ya publicadas", async () => {
+        vi.stubEnv("INTERRUPTOR_ACREDITACIONES", undefined);
+
+        await obtenerMuroComunidadAction();
+
+        const { where } = vi.mocked(prisma.publicacion.findMany).mock.calls[0][0]!;
+        expect(where?.AND).toContainEqual({ experienciaId: null });
+        vi.unstubAllEnvs();
+    });
+
     it("RN-GEN-05 sin sesión también oculta las publicaciones de cuentas que no se muestran", async () => {
         vi.mocked(getUsuarioAutenticado).mockResolvedValue(null);
 

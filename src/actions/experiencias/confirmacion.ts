@@ -9,6 +9,9 @@ import {
     AVISO_CUENTA_NO_DISPONIBLE, SELECT_VISIBILIDAD_ESTUDIANTE, USUARIO_NO_DISPONIBLE,
     empresaVisible, estudianteVisible,
 } from "@/lib/cuentas/visibilidad";
+import { estaEncendido, MENSAJE_FUNCION_APAGADA } from "@/lib/interruptores";
+
+// DEC-090: con las acreditaciones apagadas (RN-GEN-01), estas acciones se niegan sin tocar la base
 
 /**
  * El estudiante envía una solicitud de confirmación a una empresa registrada en Joby.
@@ -18,6 +21,7 @@ export async function solicitarConfirmacionEmpresaAction(input: {
     mensajeOpcional?: string;
     archivoEvidenciaUrl?: string;
 }) {
+    if (!estaEncendido("acreditaciones")) return { success: false, error: MENSAJE_FUNCION_APAGADA };
     const usuario = await getUsuarioAutenticado();
     if (!usuario || !usuario.estudiante) {
         return { success: false, error: "Solo los estudiantes pueden solicitar confirmación de sus prácticas." };
@@ -86,6 +90,7 @@ export async function responderConfirmacionEmpresaAction(input: {
     decision: "CONFIRMAR" | "SOLICITAR_CORRECCION" | "RECHAZAR";
     motivo?: string;
 }) {
+    if (!estaEncendido("acreditaciones")) return { success: false, error: MENSAJE_FUNCION_APAGADA };
     const usuario = await getUsuarioAutenticado();
     if (!usuario || !usuario.empresa || usuario.empresa.estatus_verificacion !== "APROBADA") {
         return { success: false, error: "Solo empresas aprobadas pueden emitir o responder confirmaciones." };
@@ -167,6 +172,7 @@ export async function validarExperienciaInstitucionalAction(input: {
     experienciaId: number;
     motivoResolucion?: string;
 }) {
+    if (!estaEncendido("acreditaciones")) return { success: false, error: MENSAJE_FUNCION_APAGADA };
     const usuario = await getUsuarioAutenticado({ rolesPermitidos: ["ADMIN"], exigirVerificado: false });
     if (!usuario || !usuario.admin) {
         return { success: false, error: "Acceso denegado. Se requiere rol de administración o vinculación institucional." };
@@ -216,6 +222,7 @@ export async function validarExperienciaInstitucionalAction(input: {
  * crea el estudiante y pide la confirmación.
  */
 export async function obtenerSolicitudesValidacionEmpresaAction() {
+    if (!estaEncendido("acreditaciones")) return { pendientes: [], confirmadas: [], historial: [] };
     const usuario = await getUsuarioAutenticado();
     if (!usuario || !usuario.empresa || usuario.empresa.estatus_verificacion !== "APROBADA") {
         return { pendientes: [], confirmadas: [], historial: [] };

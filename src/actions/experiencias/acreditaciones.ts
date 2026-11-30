@@ -6,6 +6,9 @@ import { obtenerOCrearPerfilComunidad } from "@/actions/comunidad/helpers";
 import { revalidatePath } from "next/cache";
 import { SELECT_EMPRESA_HISTORIAL, empresaEnHistorial, type EmpresaEnHistorial } from "@/lib/cuentas/empresaEnHistorial";
 import { USUARIO_NO_DISPONIBLE, estudianteVisible } from "@/lib/cuentas/visibilidad";
+import { estaEncendido, MENSAJE_FUNCION_APAGADA } from "@/lib/interruptores";
+
+// DEC-090: con las acreditaciones apagadas (RN-GEN-01), estas acciones se niegan sin tocar la base
 
 export interface EstadiaAcreditadaItem {
     id: number;
@@ -45,6 +48,7 @@ export interface EstadiaAcreditadaItem {
  * Solo lee: desde KAN-41 (DEC-065) no crea experiencias ni las acredita sola.
  */
 export async function obtenerEstadiasYPostulacionesAceptadasAction(): Promise<EstadiaAcreditadaItem[]> {
+    if (!estaEncendido("acreditaciones")) return [];
     const usuario = await getUsuarioAutenticado();
     if (!usuario || !usuario.estudiante) {
         return [];
@@ -162,6 +166,7 @@ export async function obtenerEstadiasYPostulacionesAceptadasAction(): Promise<Es
  * Aplica cooldown estricto de 48 horas e incrementa contadorRecordatorios.
  */
 export async function recordarAcreditacionEmpresaAction(input: { experienciaId: number }) {
+    if (!estaEncendido("acreditaciones")) return { success: false, error: MENSAJE_FUNCION_APAGADA };
     const usuario = await getUsuarioAutenticado();
     if (!usuario || !usuario.estudiante) {
         return { success: false, error: "Solo estudiantes autenticados pueden enviar recordatorios." };
@@ -271,6 +276,7 @@ export interface OtorgarInsigniaInput {
  * - Comentario breve opcional de 1 línea
  */
 export async function otorgarInsigniaEmpresaAction(input: OtorgarInsigniaInput) {
+    if (!estaEncendido("acreditaciones")) return { success: false, error: MENSAJE_FUNCION_APAGADA };
     const usuario = await getUsuarioAutenticado();
     if (!usuario || !usuario.empresa || usuario.empresa.estatus_verificacion !== "APROBADA") {
         return { success: false, error: "Solo empresas aprobadas pueden otorgar insignias oficiales." };

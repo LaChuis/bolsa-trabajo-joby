@@ -22,9 +22,11 @@ interface FormPaso3Props {
     cvUrl: string | null;
     /** Interruptor del CV con IA (RN-GEN-02), leído en el servidor. */
     cvIaDisponible: boolean;
+    /** DEC-090: se pasa al aviso de importar con IA. */
+    acreditacionesDisponibles?: boolean;
 }
 
-export default function FormPaso3({ valoresIniciales, isTech, cvUrl, cvIaDisponible }: FormPaso3Props) {
+export default function FormPaso3({ valoresIniciales, isTech, cvUrl, cvIaDisponible, acreditacionesDisponibles = false }: FormPaso3Props) {
     const router = useRouter();
     const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<FormValues>({
         resolver: zodResolver(paso3Schema),
@@ -77,7 +79,7 @@ export default function FormPaso3({ valoresIniciales, isTech, cvUrl, cvIaDisponi
 
             <div className="pt-2">
                 <label className="block text-sm font-medium text-gray-700 mb-3">Tu Currículum</label>
-                <GestionCV cvUrl={cvUrl} cvIaDisponible={cvIaDisponible} />
+                <GestionCV cvUrl={cvUrl} cvIaDisponible={cvIaDisponible} acreditacionesDisponibles={acreditacionesDisponibles} />
             </div>
 
             <div className="flex justify-between pt-4 mt-6">

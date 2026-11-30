@@ -1534,6 +1534,8 @@ cuando el PM lo pida (DEC-077).
   que no pasa. La portada ya no las anuncia (DEC-086).
 - **Ticket:** — (experiencias e insignias se definen después, DEC-058). Si se encienden: dejar elegir una empresa de
   Joby al capturar la experiencia, el botón «Pedir confirmación» y la marca en `/p`.
+- **Avance (2026-11-29, DEC-090):** quedan apagadas con `INTERRUPTOR_ACREDITACIONES`, sin rastro en las pantallas; lo
+  que falta definir para encenderlas está en P-GEN-07.
 
 ### HZ-115 · Una empresa recién registrada no puede subir su primera foto de instalaciones
 - **Severidad:** 🟠 Alto · **Verificado** (prueba de punta a punta con navegador, 2026-11-26)
@@ -1594,6 +1596,8 @@ cuando el PM lo pida (DEC-077).
   - la postulación ofrece «Snapshoot de tu archivo guardado».
 - **Impacto:** las mismas promesas sin sustento que se quitaron de la portada siguen a un clic.
 - **Ticket:** — (textos; aplicar el criterio de DEC-086).
+- **Avance (2026-11-29):** el aviso de `ModalExperiencia` se quitó junto con el apagado de las acreditaciones
+  (DEC-090), porque era falso con o sin ellas (HZ-114). Quedan el panel de `/login` y «Snapshoot».
 
 ### HZ-120 · El contador de «Mis Postulaciones» causa un error de hidratación de React
 - **Severidad:** ⚪ Bajo · **Verificado** (prueba de punta a punta, 2026-11-28: «Minified React error #418» en la consola)

@@ -5,11 +5,11 @@ import { useState } from "react";
 import SidebarEmpresa from "./SidebarEmpresa";
 import { NotificacionesBellRoot, NotificacionesBellButton } from "@/components/notificaciones/CampanaNotificaciones";
 
-export default function DashboardShellEmpresa({ children, perfil, funciones = { chat: false, comunidad: false } }: {
+export default function DashboardShellEmpresa({ children, perfil, funciones = { chat: false, comunidad: false, acreditaciones: false } }: {
     children: React.ReactNode,
     perfil: any,
-    /** Interruptores del chat y la comunidad (RN-GEN-01). */
-    funciones?: { chat: boolean; comunidad: boolean },
+    /** Interruptores del chat, la comunidad y las acreditaciones (RN-GEN-01, DEC-090). */
+    funciones?: { chat: boolean; comunidad: boolean; acreditaciones: boolean },
 }) {
     const [sidebarOpen, setSidebarOpen] = useState(false);
 

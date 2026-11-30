@@ -38,6 +38,8 @@ interface CVData {
 
 interface ImportarCVModalProps {
   onClose: () => void;
+  /** DEC-090: con las acreditaciones apagadas, el aviso no habla de experiencias acreditadas ni en revisión. */
+  acreditacionesDisponibles?: boolean;
 }
 
 type Step = "UPLOAD" | "PROCESSING" | "PREVIEW" | "SUCCESS";
@@ -51,21 +53,21 @@ const NOMBRE_SECCION: Record<string, string> = {
 };
 
 /** HZ-77 (KAN-48): qué se reemplaza al importar, dicho completo, en la carga y en la vista previa. */
-function AvisoReemplazo() {
+function AvisoReemplazo({ acreditacionesDisponibles }: { acreditacionesDisponibles: boolean }) {
   return (
     <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 flex gap-3 text-amber-800">
       <AlertTriangle className="w-5 h-5 shrink-0 text-amber-600" />
       <div className="text-xs leading-relaxed">
         <span className="font-bold">¡Atención!</span> Al confirmar se reemplazan tu biografía, habilidades, idiomas,
-        educación y las experiencias que declaraste por lo que revises aquí. No se tocan las experiencias acreditadas,
-        las que una empresa está revisando ni las ligadas a una vacante. Si una sección queda vacía, se conserva lo que
-        ya tienes.
+        educación y las experiencias que declaraste por lo que revises aquí.{" "}
+        {acreditacionesDisponibles && "No se tocan las experiencias acreditadas, las que una empresa está revisando ni las ligadas a una vacante. "}
+        Si una sección queda vacía, se conserva lo que ya tienes.
       </div>
     </div>
   );
 }
 
-export default function ImportarCVModal({ onClose }: ImportarCVModalProps) {
+export default function ImportarCVModal({ onClose, acreditacionesDisponibles = false }: ImportarCVModalProps) {
   useScrollLock();
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
@@ -474,7 +476,7 @@ export default function ImportarCVModal({ onClose }: ImportarCVModalProps) {
           {/* STEP 1: UPLOAD */}
           {step === "UPLOAD" && (
             <div className="space-y-6">
-              <AvisoReemplazo />
+              <AvisoReemplazo acreditacionesDisponibles={acreditacionesDisponibles} />
               {uso && (
                 <p className={`text-xs font-semibold ${uso.restantes > 0 ? "text-teal-700" : "text-red-700"}`} role="status">
                   {uso.mensaje}
@@ -541,7 +543,7 @@ export default function ImportarCVModal({ onClose }: ImportarCVModalProps) {
                 <Sparkles className="w-5 h-5 text-emerald-600 shrink-0" />
                 <span>Se han extraído los siguientes datos. Revisa la información y edita o agrega detalles en los campos si es necesario.</span>
               </div>
-              <AvisoReemplazo />
+              <AvisoReemplazo acreditacionesDisponibles={acreditacionesDisponibles} />
 
               {/* SECCIÓN: BIO/RESUMEN */}
               <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm space-y-3">

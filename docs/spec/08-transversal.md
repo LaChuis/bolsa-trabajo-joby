@@ -40,8 +40,7 @@ Verificado el 2026-11-03 (KAN-27).
 
 ## 2. Funciones extra — cómo están hoy
 
-Tamaños aproximados en líneas de código. Solo el reloj, las suscripciones y el CV con IA tienen
-interruptor (§3).
+Tamaños aproximados en líneas de código. Los interruptores están en RN-GEN-01 y RN-GEN-02 (§3).
 
 ### 2.1 Activas en el MVP
 
@@ -59,7 +58,8 @@ interruptor (§3).
 |---|---|---|
 | **Reloj** | Vincular un reloj con un código de 6 dígitos (Configuración > "Reloj Inteligente", `/reloj`, `/api/smartwatch/*`). Se congela con `INTERRUPTOR_RELOJ` apagado. ~430 líneas, modelo `DeviceLinkCode` | No funciona y sus APIs públicas permiten probar códigos (HZ-78) |
 | **Suscripciones** | Plan gratis o premium para limitar la IA. `INTERRUPTOR_SUSCRIPCIONES` | Solo existe el modelo `Subscription`. Desde KAN-48 el límite de la IA es el de RN-GEN-02, sin planes, así que el interruptor hoy no controla nada |
-| **Testimonios** | Reseña con estrellas y frases de catálogo en el perfil público de la empresa. `INTERRUPTOR_TESTIMONIOS`, que viene apagado (DEC-085, KAN-39). ~950 líneas | Depende de una experiencia acreditada; HZ-83 |
+| **Testimonios** | Reseña con estrellas y frases de catálogo en el perfil público de la empresa. `INTERRUPTOR_TESTIMONIOS`, que viene apagado (DEC-085, KAN-39). ~950 líneas | Depende de una experiencia acreditada, así que sin las acreditaciones no se puede evaluar; HZ-83 |
+| **Acreditaciones e insignias** | Acreditación de estadías por la empresa, insignia con competencias y estrellas, recordatorios del estudiante y tarjeta de logro; menú «Acreditaciones» (empresa). `INTERRUPTOR_ACREDITACIONES`, que viene apagado (DEC-090). Lo que falta definir está en P-GEN-07. ~4,000 líneas. `ExperienciaEstudiante` también es la trayectoria laboral del CV, la copia al postular y la importación con IA: el modelo se queda | Nunca recibe nada (HZ-114); HZ-59, HZ-79, HZ-108. Ya no se crean ni se acreditan solas (DEC-065) |
 
 ### 2.3 Se quedan como están; se definen después
 
@@ -67,18 +67,17 @@ interruptor (§3).
 |---|---|---|---|---|
 | **Comunidad** | Muro, comentarios, "me gusta", seguir, conexiones y grupos por carrera; menú "Comunidad". ~7,500 líneas, 14 modelos | Ninguno | El panel del estudiante crea su perfil de comunidad en cada carga (HZ-22); chat, experiencias e importación con IA usan `PerfilComunidad` | Moderación (HZ-26, DEC-049), HZ-60, HZ-69, HZ-106, HZ-108, HZ-109 |
 | **Chat** | Mensajes empresa–estudiante con invitación ("Invitar a Conversar") y documentos con permiso; menú "Mensajes" y chat flotante. ~4,700 líneas, 6 modelos | Un correo por mensaje (HZ-70); conexión abierta en Vercel y consulta cada 20 s; se define al completar el MVP si entra en la versión final (P-GEN-05) | El panel del estudiante lo consulta en cada carga (HZ-22); seleccionar crea una invitación (HZ-23, DEC-037 la retira); borrar una vacante con chats falla | HZ-24, HZ-65, HZ-71, HZ-74, HZ-80 |
-| **Experiencias e insignias** | Estadías creadas al seleccionar o al abrir `/perfil`, acreditación por la empresa, insignias y tarjeta de logro; menú "Acreditaciones" (empresa). ~4,000 líneas | Ninguno: desde KAN-43 sus avisos van solo a la campana (PM, 2026-11-22) | `ExperienciaEstudiante` también es la "Trayectoria laboral" del CV, la copia al postular y la importación con IA: el modelo no se puede quitar | HZ-59, HZ-61, HZ-79. Se elimina la creación y la acreditación automática de experiencias (DEC-065) |
 | **Recomendaciones de vacantes** | Widget «Recomendadas para ti» en `/inicio` del estudiante: hasta 4 vacantes que piden habilidades de su perfil, ordenadas por cuántas coinciden y luego por fecha, con «X de Y habilidades», cuáles tiene y cuáles le faltan (DEC-089, `src/lib/recomendacionesVacantes.ts`). ~200 líneas | Ninguno (sin IA) | Solo lee | Las vacantes de empresas no aprobadas ya no salen (HZ-29, HZ-50 resueltos) |
 
 ## 3. Reglas
 
 ### RN-GEN-01 · Cada función congelada tiene un interruptor que la oculta por completo
 Decisión: 🟢 Aprobada (DEC-058; encendido por defecto, 2026-11-03; testimonios apagados por defecto, DEC-085; chat y
-comunidad apagados por defecto, PM 2026-11-24) ·
+comunidad apagados por defecto, PM 2026-11-24; acreditaciones apagadas por defecto y sin rastro del chat, DEC-090) ·
 Código: ✅ Cumple
 - **Dado** una función que se congela (reloj, suscripciones) con su interruptor apagado
-- **Entonces** sus menús y botones no aparecen, sus páginas responden "no encontrado" y sus acciones y
-  APIs se niegan sin tocar la base de datos
+- **Entonces** sus menús y botones no aparecen, sus páginas responden "no encontrado" (sin su título en la pestaña,
+  DEC-090) y sus acciones y APIs se niegan sin tocar la base de datos
 - El código se conserva y la función se reactiva cambiando su interruptor (variable de entorno). En
   Vercel, el cambio se aplica en el siguiente despliegue.
 - El interruptor viene encendido: si su variable no existe o tiene otro valor, la función sigue como
@@ -118,10 +117,30 @@ Código: ✅ Cumple
       necesitan;
     - la moderación del admin de lo ya reportado;
     - los cierres y bajas que tocan invitaciones o mensajes;
-    - quitar una publicación ya hecha, también retirar del muro una estadía ya compartida (sigue visible en el perfil
-      público de la empresa).
+    - quitar una publicación ya hecha, también retirar del muro una estadía ya compartida (se ve en el perfil público
+      de la empresa mientras las acreditaciones estén encendidas).
   - Abrir un chat desde una conexión pide los dos interruptores. Reportar un testimonio depende del de testimonios, y
     reportar cualquier otra cosa, del de comunidad.
+  - **Textos (DEC-090):** con el chat o la comunidad apagados, el aviso de privacidad, los términos y la configuración
+    de la app no los mencionan (mensajería, documentos compartidos, moderación y denuncias de la comunidad). El acceso
+    y el cierre de sesión de la app usan textos que valen con o sin ellos.
+- Acreditaciones e insignias (`INTERRUPTOR_ACREDITACIONES`, DEC-090): **vienen apagadas**, como los testimonios, hasta
+  que se defina su flujo (P-GEN-07). Se encienden con `true`. Apagadas:
+  - no aparecen «Acreditaciones» en el menú de la empresa, «Insignias y Estadías Verificadas» ni el contador
+    «Insignias» en `/perfil`, la etiqueta «Declarada» en la trayectoria, ni las experiencias compartidas del perfil
+    público de la empresa, que no se consultan;
+  - `/empresa/experiencias` responde «no encontrado»;
+  - pedir y responder la confirmación, la validación de la escuela, recordar a la empresa, otorgar la insignia y
+    publicar la tarjeta de logro se niegan sin tocar la base; la lista de estadías y la bandeja de la empresa
+    regresan vacías;
+  - el muro no muestra las tarjetas de logro ya publicadas, y «Retirar del Muro», que vive en la sección de insignias,
+    tampoco aparece: lo compartido no se ve en ningún lado;
+  - el aviso de privacidad, los términos y el aviso de importar el CV con IA no mencionan acreditar competencias ni
+    experiencias acreditadas;
+  - siguen igual la trayectoria laboral del perfil (agregar, editar y borrar experiencias), su copia al postular y la
+    importación con IA;
+  - los testimonios necesitan una estadía acreditada: con las acreditaciones apagadas no se aceptan testimonios nuevos
+    aunque su interruptor esté encendido.
 - Resumen diario de postulaciones (`INTERRUPTOR_RESUMEN_POSTULACIONES`, KAN-43, DEC-053): no es una función extra,
   pero usa el mismo mecanismo y viene encendido. Apagado, la tarea diaria no manda el resumen a las empresas; su
   campana las sigue contando (PM, 2026-11-22).
@@ -129,7 +148,13 @@ Evidencia: `src/lib/interruptores.ts`, `src/app/(dashboard)/configuracion/page.t
 `src/app/(dashboard)/reloj/page.tsx`, `src/actions/smartwatch.ts`, `src/app/api/smartwatch/*`,
 testimonios: `src/actions/empresas/testimonios.ts`,
 `src/actions/comunidad/moderacion.ts` (no se reportan), `src/app/perfil-publico-empresa/[id]/page.tsx` y
-`src/app/(dashboard)/perfil/page.tsx`
+`src/app/(dashboard)/perfil/page.tsx`; acreditaciones: `src/actions/experiencias/*`, `SeccionExperiencias.tsx`,
+`SidebarEmpresa.tsx`, `src/app/empresa/(dashboard)/experiencias/page.tsx`; textos: `src/app/aviso-de-privacidad/page.tsx`,
+`src/app/terminos-y-condiciones/page.tsx`, `src/app/(mobile)/m/(protected)/configuracion/page.tsx`. Pruebas en
+`interruptores.test.ts`, `navegacionInterruptores.test.tsx`, `interruptorAcreditaciones.test.ts`,
+`SeccionExperiencias.test.tsx`, `(dashboard)/perfil/page.test.tsx`, `perfil-publico-empresa/[id]/page.test.tsx`,
+`gestion.test.ts`, `comunidad/publicaciones.test.ts`, `textosSegunInterruptores.test.tsx` y
+`(mobile)/m/(protected)/configuracion/page.test.tsx`
 
 ### RN-GEN-02 · El CV con IA se puede apagar con un interruptor
 Decisión: 🟢 Aprobada (DEC-060; encendido por defecto, 2026-11-03; límite de uso, PM 2026-11-23) · Código: ✅ Cumple

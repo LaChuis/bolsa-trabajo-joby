@@ -55,6 +55,8 @@ import { etiquetaContrato } from "@/lib/etiquetasVacante";
 export default async function PerfilPage() {
     const session = await getSession();
     if (!session) redirect("/login");
+    // DEC-090: con las acreditaciones apagadas no se ven las insignias ni su contador
+    const acreditacionesDisponibles = estaEncendido("acreditaciones");
 
     const [
         usuarioInfo,
@@ -228,9 +230,9 @@ export default async function PerfilPage() {
 
                     {/* Stats grid */}
                     <JobyResponsiveCardGrid
-                        cols={4}
+                        cols={acreditacionesDisponibles ? 4 : 3}
                         gap="default"
-                        className="mt-6 sm:mt-8"
+                        className={acreditacionesDisponibles ? "mt-6 sm:mt-8" : "mt-6 sm:mt-8 sm:grid-cols-3 md:grid-cols-3"}
                     >
                         <JobyStat
                             tone="teal"
@@ -239,13 +241,15 @@ export default async function PerfilPage() {
                             icon={<Briefcase className="size-3.5" />}
                             helper="Empleos externos"
                         />
-                        <JobyStat
-                            tone="emerald"
-                            label="Insignias"
-                            value={insigniaCount}
-                            icon={<Sparkles className="size-3.5" />}
-                            helper="Verificadas Joby"
-                        />
+                        {acreditacionesDisponibles && (
+                            <JobyStat
+                                tone="emerald"
+                                label="Insignias"
+                                value={insigniaCount}
+                                icon={<Sparkles className="size-3.5" />}
+                                helper="Verificadas Joby"
+                            />
+                        )}
                         <JobyStat
                             tone="blue"
                             label="Habilidades"
@@ -319,6 +323,7 @@ export default async function PerfilPage() {
                         empresasDisponibles={empresasDisponibles as EmpresaDisponible[]}
                         testimoniosDisponibles={estaEncendido("testimonios")}
                         comunidadDisponible={estaEncendido("comunidad")}
+                        acreditacionesDisponibles={acreditacionesDisponibles}
                     />
 
                     <JobyCard variant="default" padding="default">
@@ -420,7 +425,7 @@ export default async function PerfilPage() {
                                 </JobyBadge>
                             )}
                         </div>
-                        <GestionCV cvUrl={estudiante.cvArchivoId ? URL_CV_PERFIL : null} cvIaDisponible={estaEncendido("cvIa")} />
+                        <GestionCV cvUrl={estudiante.cvArchivoId ? URL_CV_PERFIL : null} cvIaDisponible={estaEncendido("cvIa")} acreditacionesDisponibles={acreditacionesDisponibles} />
                     </JobyCard>
 
                     {/* Compartir Perfil */}

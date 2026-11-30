@@ -87,8 +87,10 @@ interface SeccionExperienciasProps {
     empresasDisponibles?: EmpresaMin[];
     /** DEC-085: con el interruptor de testimonios apagado no se ofrece «Evaluar Empresa». */
     testimoniosDisponibles?: boolean;
-    /** Con la comunidad apagada (RN-GEN-01) no aparecen «Presumir en Muro» ni «Retirar del Muro». */
+    /** Con la comunidad apagada (RN-GEN-01) no aparece «Presumir en Muro»; «Retirar del Muro» sigue para lo ya compartido. */
     comunidadDisponible?: boolean;
+    /** DEC-090: con las acreditaciones apagadas no aparecen «Insignias y Estadías Verificadas» ni la etiqueta «Declarada». */
+    acreditacionesDisponibles?: boolean;
 }
 
 export function SeccionExperiencias({
@@ -97,6 +99,7 @@ export function SeccionExperiencias({
     empresasDisponibles = [],
     testimoniosDisponibles = false,
     comunidadDisponible = false,
+    acreditacionesDisponibles = false,
 }: SeccionExperienciasProps) {
     // Estado derivado del prop: se sincroniza al recibir nuevas referencias tras revalidación.
     const [experienciasExternas, setExperienciasExternas] = useDerivedState(
@@ -262,7 +265,7 @@ export function SeccionExperiencias({
             )}
 
             {/* ====== INSIGNIAS Y ESTADÍAS VERIFICADAS ====== */}
-            <JobySection
+            {acreditacionesDisponibles && <JobySection
                 variant="default"
                 title="Insignias y Estadías Verificadas"
                 description="Acreditaciones oficiales respaldadas por empresas que te contrataron o aceptaron en estadías a través de Joby."
@@ -566,7 +569,7 @@ export function SeccionExperiencias({
                         })}
                     </div>
                 )}
-            </JobySection>
+            </JobySection>}
 
             {/* ====== TRAYECTORIA LABORAL ====== */}
             <JobySection
@@ -654,7 +657,7 @@ export function SeccionExperiencias({
                                                     <span suppressHydrationWarning>
                                                         {fInicio} - {fFin || "—"}
                                                     </span>
-                                                    {exp.estatusConfirmacion === "DECLARADA" && (
+                                                    {acreditacionesDisponibles && exp.estatusConfirmacion === "DECLARADA" && (
                                                         <JobyBadge tone="amber" size="xs">
                                                             Declarada
                                                         </JobyBadge>

@@ -1,18 +1,17 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { estaEncendido } from "@/lib/interruptores";
+import { estaEncendido, metadatosSiEncendido } from "@/lib/interruptores";
 import VacantesCarousel from "@/components/VacantesCarousel";
-import { Metadata } from "next";
 import { filtroVacanteVisibleParaEstudiantes } from "@/lib/vacanteEstatus";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
+export const generateMetadata = metadatosSiEncendido("tv", {
     title: "Joby TV | Cartelera de Vacantes",
     description: "Visualizador para Smart TV y pantallas públicas de las vacantes activas en Joby",
     // RN-VAC-03: muestra las mismas vacantes que el catálogo, así que tampoco se indexa (PM, 2026-11-09)
     robots: { index: false },
-};
+});
 
 export default async function TVDisplayPage() {
     // DEC-087: con la cartelera apagada, `/tv` responde "no encontrado" sin consultar la base

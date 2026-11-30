@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { NextResponse } from "next/server";
 
 /**
@@ -13,8 +14,9 @@ import { NextResponse } from "next/server";
  * solo con un valor de apagado explícito (`VALORES_APAGADO`, sin distinguir mayúsculas ni espacios).
  * Si la variable no existe, está vacía o tiene cualquier otro valor, la función sigue como hoy.
  *
- * Los testimonios (DEC-085, PM 2026-11-20), el chat y la comunidad (PM 2026-11-24) vienen apagados: si la variable no
- * existe o está vacía quedan apagados; se encienden con cualquier valor que no sea de apagado (por ejemplo, `true`).
+ * Los testimonios (DEC-085, PM 2026-11-20), el chat y la comunidad (PM 2026-11-24) y las acreditaciones e insignias
+ * (DEC-090, PM 2026-11-29) vienen apagados: si la variable no existe o está vacía quedan apagados; se encienden con
+ * cualquier valor que no sea de apagado (por ejemplo, `true`).
  *
  * Para agregar un interruptor (por ejemplo, el chat) basta una línea en `VARIABLES_INTERRUPTOR`.
  */
@@ -31,12 +33,15 @@ export const VARIABLES_INTERRUPTOR = {
     comunidad: "INTERRUPTOR_COMUNIDAD",
     // DEC-087 (PM 2026-11-29): la cartelera pública `/tv`; viene encendida, para apagarla si no hay pantallas en el campus
     tv: "INTERRUPTOR_TV",
+    // DEC-090 (PM 2026-11-29): la acreditación de estadías por la empresa y sus insignias; viene apagada hasta que se
+    // defina su flujo (P-GEN-07). La trayectoria laboral del perfil (`ExperienciaEstudiante`) no depende de él
+    acreditaciones: "INTERRUPTOR_ACREDITACIONES",
 } as const;
 
 export type Interruptor = keyof typeof VARIABLES_INTERRUPTOR;
 
-/** DEC-085 y PM 2026-11-24: los que quedan apagados si la variable no existe o está vacía. */
-export const APAGADOS_SI_NO_EXISTEN: readonly Interruptor[] = ["testimonios", "chat", "comunidad"];
+/** DEC-085, PM 2026-11-24 y DEC-090: los que quedan apagados si la variable no existe o está vacía. */
+export const APAGADOS_SI_NO_EXISTEN: readonly Interruptor[] = ["testimonios", "chat", "comunidad", "acreditaciones"];
 
 export const VALORES_APAGADO: readonly string[] = ["false", "0", "off", "no", "apagado"];
 
@@ -63,4 +68,13 @@ export function estaEncendido(interruptor: Interruptor): boolean {
 /** Respuesta de una API cuya función está apagada: "no encontrado", como sus páginas. */
 export function responderFuncionApagada() {
     return NextResponse.json({ error: MENSAJE_FUNCION_APAGADA }, { status: 404 });
+}
+
+/**
+ * Los metadatos de una página que se apaga con un interruptor: con la función apagada la página responde "no
+ * encontrado", y su título tampoco debe aparecer en la pestaña (RN-GEN-01, sin rastro). Se usa como
+ * `export const generateMetadata = metadatosSiEncendido("chat", { title: "Mensajes" })`.
+ */
+export function metadatosSiEncendido(interruptor: Interruptor, metadatos: Metadata): () => Promise<Metadata> {
+    return async () => (estaEncendido(interruptor) ? metadatos : {});
 }

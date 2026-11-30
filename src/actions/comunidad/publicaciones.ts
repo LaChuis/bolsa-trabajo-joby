@@ -418,6 +418,8 @@ export async function obtenerMuroComunidadAction(input?: {
         whereClause.AND = [
             miPerfilId ? { OR: [{ autorPerfilId: miPerfilId }, PUBLICACION_DE_AUTOR_VISIBLE] } : PUBLICACION_DE_AUTOR_VISIBLE,
         ];
+        // DEC-090: con las acreditaciones apagadas tampoco salen las tarjetas de logro ya publicadas
+        if (!estaEncendido("acreditaciones")) whereClause.AND.push({ experienciaId: null });
 
         // Audiencia: si no está autenticado, solo publicaciones PUBLICA
         if (!usuario) {

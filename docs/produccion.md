@@ -73,8 +73,8 @@ En Vercel → Settings → Environment Variables, en **Production** (y en Previe
 | `INTERRUPTOR_TV` | `apagado` (DEC-088) | La cartelera `/tv` sigue abierta |
 
 No pongas `ZEPTOMAIL_TOKEN` hasta que ZeptoMail envíe: con las dos claves gana ZeptoMail (DEC-066). De los demás
-`INTERRUPTOR_*` no pongas ninguno: quedan como vienen (CV con IA y resumen diario encendidos; chat, comunidad y
-testimonios apagados). `ADMIN_*`, `SEED_*` y `JOBY_TEST_DATABASE_URL` son de los scripts, no de la app.
+`INTERRUPTOR_*` no pongas ninguno: quedan como vienen (CV con IA y resumen diario encendidos; chat, comunidad,
+testimonios y acreditaciones apagados). `ADMIN_*`, `SEED_*` y `JOBY_TEST_DATABASE_URL` son de los scripts, no de la app.
 
 ## 4. Desplegar
 
