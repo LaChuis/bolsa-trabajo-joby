@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { ShieldCheck, ArrowLeft, Lock, CheckCircle2, AlertCircle, Building2, GraduationCap } from "lucide-react";
 import { estaEncendido } from "@/lib/interruptores";
+import { nombreProveedorIa } from "@/lib/ia/proveedorIa";
 
 export const metadata = {
     title: "Aviso de Privacidad Integral · Joby UT Chetumal",
-    description: "Aviso de Privacidad de la Bolsa de Trabajo Joby de la Universidad Tecnológica de Chetumal conforme a la LFPDPPP (2025).",
+    description: "Aviso de Privacidad de Joby, la Bolsa de Trabajo de la Universidad Tecnológica de Chetumal, responsable de los datos personales.",
 };
 
 export default function AvisoPrivacidadPage() {
@@ -16,6 +17,8 @@ export default function AvisoPrivacidadPage() {
     const acreditaciones = estaEncendido("acreditaciones");
     const testimonios = estaEncendido("testimonios");
     const cvIa = estaEncendido("cvIa");
+    // DEC-094: el proveedor que se nombra es el elegido con IA_PROVEEDOR
+    const proveedorIa = nombreProveedorIa();
     return (
         <div className="min-h-screen bg-slate-50 text-slate-800 antialiased selection:bg-emerald-500 selection:text-white">
             {/* Header Superior */}
@@ -58,7 +61,7 @@ export default function AvisoPrivacidadPage() {
                     <div className="mt-6 flex flex-wrap items-center justify-center gap-4 text-xs text-slate-500 font-medium">
                         <span>📅 Última actualización: 30 de noviembre de 2026</span>
                         <span>•</span>
-                        <span>🏛️ Regulación: Secretaría Anticorrupción y Buen Gobierno</span>
+                        <span>🏛️ Responsable: Universidad Tecnológica de Chetumal</span>
                     </div>
                 </div>
             </section>
@@ -89,7 +92,8 @@ export default function AvisoPrivacidadPage() {
                             Identidad y Domicilio del Responsable
                         </h2>
                         <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-                            La plataforma digital <strong>Joby</strong>, operada en estrecha colaboración con la <strong>Universidad Tecnológica de Chetumal (UT Chetumal)</strong>, con domicilio oficial en Av. Instituto Politécnico Nacional S/N, Lote 170, C.P. 77965, Subteniente López, Othón P. Blanco, Quintana Roo, México, es la entidad responsable del tratamiento, resguardo y protección de sus datos personales conforme a la <em>Ley Federal de Protección de Datos Personales en Posesión de los Particulares (DOF 20 de marzo de 2025)</em>.
+                            {/* DEC-094: la responsable es la UT; el equipo que desarrolló Joby se lo entrega */}
+                            La <strong>Universidad Tecnológica de Chetumal (UT Chetumal)</strong>, organismo público descentralizado del Gobierno del Estado de Quintana Roo, con domicilio en Av. Instituto Politécnico Nacional S/N, Lote 170, C.P. 77965, Subteniente López, Othón P. Blanco, Quintana Roo, México, es la responsable del tratamiento de los datos personales que se recaban en <strong>Joby</strong>, su bolsa de trabajo, conforme a la <em>Ley General de Protección de Datos Personales en Posesión de Sujetos Obligados</em> y la <em>Ley de Protección de Datos Personales en Posesión de Sujetos Obligados para el Estado de Quintana Roo</em>.
                         </p>
                     </section>
 
@@ -191,7 +195,7 @@ export default function AvisoPrivacidadPage() {
                         <ul className="text-xs sm:text-sm text-slate-600 space-y-2 list-disc list-inside pl-1">
                             <li><strong>Postulación:</strong> Al postularte, la empresa de la vacante recibe una copia de tu perfil (con tu matrícula) y tu CV, con los datos que incluya. El correo y el teléfono de tu cuenta de Joby solo los ve si te selecciona.</li>
                             <li><strong>Administración universitaria:</strong> El personal autorizado de la UT Chetumal que administra Joby revisa cuentas, empresas y vacantes para mantener segura la plataforma.</li>
-                            <li><strong>Proveedores de infraestructura (Encargados):</strong> Servicios de alojamiento web y base de datos en la nube{cvIa ? ", de inteligencia artificial (MiniMax, solo cuando usas las funciones con IA)" : ""} y de envío de correos transaccionales, que tratan los datos únicamente para prestar su servicio.</li>
+                            <li><strong>Proveedores de infraestructura (Encargados):</strong> Servicios de alojamiento web y base de datos en la nube y de envío de correos transaccionales, que tratan los datos únicamente para prestar su servicio{cvIa ? `; y el proveedor de inteligencia artificial (${proveedorIa}), solo cuando usas las funciones con IA y conforme a sus propios términos` : ""}.</li>
                         </ul>
                     </section>
 
@@ -238,15 +242,15 @@ export default function AvisoPrivacidadPage() {
                     <section className="space-y-3">
                         <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2 border-b border-slate-100 pb-2">
                             <span className="w-7 h-7 rounded-lg bg-slate-900 text-white text-xs font-bold inline-flex items-center justify-center">7</span>
-                            Ejercicio de Derechos ARCO y Revocación
+                            Ejercicio de Derechos ARCO y Portabilidad
                         </h2>
                         <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-                            Usted tiene derecho a <strong>Acceder</strong> a sus datos, solicitar su <strong>Rectificación</strong> si son inexactos, solicitar su <strong>Cancelación</strong> (eliminación de cuenta) u <strong>Oponerse</strong> al tratamiento para fines específicos. Muchos de sus datos puede verlos y corregirlos usted mismo desde «Mi Perfil» y «Configuración».
+                            Usted tiene derecho a <strong>Acceder</strong> a sus datos, solicitar su <strong>Rectificación</strong> si son inexactos, solicitar su <strong>Cancelación</strong> (eliminación de cuenta) u <strong>Oponerse</strong> al tratamiento para fines específicos, así como a la <strong>Portabilidad</strong> de sus datos. Muchos de sus datos puede verlos y corregirlos usted mismo desde «Mi Perfil» y «Configuración».
                         </p>
                         <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-5 space-y-2 text-xs sm:text-sm text-slate-700">
-                            <div><strong>• Correo para solicitudes ARCO:</strong> <a href="mailto:privacidad@jobychetumal.online" className="text-emerald-700 font-semibold underline">privacidad@jobychetumal.online</a></div>
-                            <div><strong>• Requisitos:</strong> Nombre del titular, documento de acreditación (credencial de estudiante UTCH vigente o documento oficial), y descripción clara del derecho solicitado.</div>
-                            <div><strong>• Plazos de respuesta:</strong> Máximo <strong>20 días hábiles</strong> para emitir resolución y <strong>15 días hábiles</strong> adicionales para hacerla efectiva. El trámite es completamente <strong>gratuito</strong>.</div>
+                            <div><strong>• Dónde:</strong> ante la <a href="http://www.utchetumal.edu.mx/index/unidad-de-transparencia/" className="text-emerald-700 font-semibold underline">Unidad de Transparencia de la UT Chetumal</a>, en el correo <a href="mailto:transparencia@utchetumal.edu.mx" className="text-emerald-700 font-semibold underline">transparencia@utchetumal.edu.mx</a>, en persona o por la Plataforma Nacional de Transparencia.</div>
+                            <div><strong>• Requisitos:</strong> Nombre del titular, documento que acredite su identidad (credencial de estudiante de la UT Chetumal vigente o identificación oficial) y descripción clara del derecho que solicita.</div>
+                            <div><strong>• Plazos y costo:</strong> La Unidad de Transparencia responde en los plazos que marca la ley. El trámite es <strong>gratuito</strong>.</div>
                         </div>
                     </section>
 
@@ -257,7 +261,7 @@ export default function AvisoPrivacidadPage() {
                             Autoridad Garante
                         </h2>
                         <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-                            Si considera que su derecho a la protección de datos personales ha sido vulnerado, puede acudir ante la autoridad federal competente en los términos de la nueva legislación: la <strong>Secretaría Anticorrupción y Buen Gobierno</strong> del Gobierno de México.
+                            Si considera que su derecho a la protección de datos personales ha sido vulnerado, puede presentar un recurso de revisión ante la <strong>autoridad garante en materia de protección de datos personales del Estado de Quintana Roo</strong>, en los términos de la ley estatal.
                         </p>
                     </section>
 

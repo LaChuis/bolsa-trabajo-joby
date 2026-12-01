@@ -72,9 +72,13 @@ describe("textos legales según los interruptores (RN-GEN-01, DEC-090)", () => {
         expect(texto(AvisoPrivacidadPage)).toContain("MiniMax");
         expect(texto(TerminosCondicionesPage)).toContain("Las sugerencias del CV con inteligencia artificial son orientativas");
 
+        vi.stubEnv("IA_PROVEEDOR", "gemini");
+        expect(texto(AvisoPrivacidadPage)).toContain("el proveedor de inteligencia artificial (Google Gemini)");
+
         vi.stubEnv("INTERRUPTOR_CV_IA", "apagado");
         expect(texto(AvisoPrivacidadPage)).not.toContain(AVISO_IA);
         expect(texto(AvisoPrivacidadPage)).not.toContain("MiniMax");
+        expect(texto(AvisoPrivacidadPage)).not.toContain("Gemini");
         expect(texto(TerminosCondicionesPage)).not.toContain("inteligencia artificial");
     });
 
@@ -88,5 +92,13 @@ describe("textos legales según los interruptores (RN-GEN-01, DEC-090)", () => {
     it("HZ-103 DEC-093 no promete que la empresa no vea el correo: el CV que recibe al postular puede traerlo", () => {
         const aviso = texto(AvisoPrivacidadPage);
         expect(aviso).toContain("y tu CV, con los datos que incluya. El correo y el teléfono de tu cuenta de Joby solo los ve si te selecciona");
+    });
+
+    it("DEC-094 la UT Chetumal es la responsable y las solicitudes ARCO van a su Unidad de Transparencia", () => {
+        const aviso = texto(AvisoPrivacidadPage);
+        expect(aviso).toContain("es la responsable del tratamiento de los datos personales que se recaban en Joby");
+        expect(aviso).toContain("Ley de Protección de Datos Personales en Posesión de Sujetos Obligados para el Estado de Quintana Roo");
+        expect(aviso).toContain("transparencia@utchetumal.edu.mx");
+        for (const frase of ["Posesión de los Particulares", "privacidad@jobychetumal.online", "autoridad federal"]) expect(aviso).not.toContain(frase);
     });
 });

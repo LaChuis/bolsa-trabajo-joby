@@ -638,7 +638,7 @@ function RegistroContent() {
                                             <Link href="/terminos-y-condiciones" target="_blank" className="font-bold text-emerald-700 underline hover:text-emerald-800">
                                                 Términos y Condiciones
                                             </Link>{" "}
-                                            de Joby UT Chetumal. Autorizo el tratamiento de mis datos académicos y curriculares para la intermediación laboral (LFPDPPP 2025).
+                                            de Joby UT Chetumal. Autorizo el tratamiento de mis datos académicos y curriculares para la intermediación laboral.
                                         </label>
                                     </div>
                                     {errors.aceptaTerminos && (
@@ -723,7 +723,7 @@ function RegistroContent() {
                                             <Link href="/terminos-y-condiciones" target="_blank" className="font-bold text-indigo-700 underline hover:text-indigo-800">
                                                 Términos y Condiciones
                                             </Link>{" "}
-                                            de Joby. Me comprometo a publicar ofertas reales sin cobro alguno a los postulantes y a respetar la confidencialidad de sus datos curriculares (LFPDPPP 2025).
+                                            de Joby. Me comprometo a publicar ofertas reales sin cobro alguno a los postulantes y a respetar la confidencialidad de sus datos curriculares.
                                         </label>
                                     </div>
                                     {errors.aceptaTerminos && (

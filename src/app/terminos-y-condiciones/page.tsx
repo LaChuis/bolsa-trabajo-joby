@@ -60,7 +60,7 @@ export default function TerminosCondicionesPage() {
                             1. Naturaleza del Servicio y Aceptación
                         </h2>
                         <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-                            Joby es una plataforma institucional de vinculación laboral y formativa desarrollada exclusivamente para la comunidad de la <strong>Universidad Tecnológica de Chetumal</strong>. Su propósito es conectar de forma segura a estudiantes y egresados con empresas verificadas para estadías profesionales y empleo formal. El servicio es gratuito para estudiantes y egresados.
+                            Joby es una plataforma institucional de vinculación laboral y formativa desarrollada exclusivamente para la comunidad de la <strong>Universidad Tecnológica de Chetumal</strong>. Su propósito es conectar de forma segura a estudiantes y egresados con empresas verificadas para estadías profesionales y empleo formal. La universidad administra la plataforma y el servicio es gratuito para estudiantes y egresados.
                         </p>
                         <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
                             Al crear una cuenta aceptas estos términos y el <Link href="/aviso-de-privacidad" className="text-indigo-700 font-semibold hover:underline">Aviso de Privacidad</Link>. Si no estás de acuerdo con ellos, no utilices la plataforma.
