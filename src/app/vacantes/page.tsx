@@ -3,27 +3,15 @@ import type { Metadata } from "next";
 import { Search, MapPin, Briefcase, Building2, Clock, ChevronRight } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { encodeId } from "@/lib/hash";
-import { ModalidadTrabajo, TipoContrato } from "@prisma/client";
-import type { Prisma } from "@prisma/client";
-import { filtroVacanteVisibleParaEstudiantes } from "@/lib/vacanteEstatus";
+import { CONTRATOS_CATALOGO, MODALIDADES_CATALOGO, consultaCatalogo, filtroCatalogoVacantes, leerFiltrosCatalogo, type ParametrosCatalogo } from "@/lib/vacantes/catalogo";
 import { formatearFechaGuardada, formatearInstante } from "@/lib/fechasChetumal";
 import { etiquetaContrato, etiquetaModalidad } from "@/lib/etiquetasVacante";
 import { urlImagenEmpresa } from "@/lib/imagenes/imagenesEmpresa";
-
-interface SearchParams {
-    q?: string;
-    modalidad?: string;
-    tipo_contrato?: string;
-    page?: string;
-}
 
 const PAGE_SIZE = 12;
 
 // RN-VAC-03 (DEC-036): el catálogo se ve sin cuenta, pero pide a los buscadores no indexarlo
 export const metadata: Metadata = { robots: { index: false } };
-
-const MODALIDADES = new Set<ModalidadTrabajo>(["PRESENCIAL", "HIBRIDO", "REMOTO"]);
-const CONTRATOS = new Set<TipoContrato>(["ESTADIA", "MEDIO_TIEMPO", "TIEMPO_COMPLETO"]);
 
 /** La fecha límite es de calendario (guardada a medianoche UTC): se muestra con su fecha guardada (RN-GEN-04). */
 const formatFecha = (fecha: Date): string => formatearFechaGuardada(fecha, "corta");
@@ -33,35 +21,12 @@ export const dynamic = "force-dynamic";
 export default async function VacantesPublicasPage({
     searchParams,
 }: {
-    searchParams: Promise<SearchParams>;
+    searchParams: Promise<ParametrosCatalogo>;
 }) {
-    const params = await searchParams;
-    const q = (params.q ?? "").trim();
-    const modalidad = params.modalidad && MODALIDADES.has(params.modalidad as ModalidadTrabajo)
-        ? (params.modalidad as ModalidadTrabajo)
-        : undefined;
-    const tipoContrato =
-        params.tipo_contrato && CONTRATOS.has(params.tipo_contrato as TipoContrato)
-            ? (params.tipo_contrato as TipoContrato)
-            : undefined;
-    const page = Math.max(1, Number.parseInt(params.page ?? "1", 10) || 1);
-
-    // RN-VAC-04 + RN-GEN-05: abiertas, vigentes y de empresas aprobadas con la cuenta activa.
-    const conditions: Prisma.VacanteWhereInput[] = [filtroVacanteVisibleParaEstudiantes()];
-
-    if (q) {
-        conditions.push({
-            OR: [
-                { titulo: { contains: q, mode: "insensitive" } },
-                { descripcion: { contains: q, mode: "insensitive" } },
-                { empresa: { nombre_comercial: { contains: q, mode: "insensitive" } } },
-            ],
-        });
-    }
-    if (modalidad) conditions.push({ modalidad });
-    if (tipoContrato) conditions.push({ tipo_contrato: tipoContrato });
-
-    const where: Prisma.VacanteWhereInput = { AND: conditions };
+    const filtros = leerFiltrosCatalogo(await searchParams);
+    const { q, modalidad, tipoContrato, pagina: page } = filtros;
+    // RN-VAC-04 + RN-GEN-05: la misma visibilidad que el catálogo de la app (DEC-095)
+    const where = filtroCatalogoVacantes(filtros);
 
     const [total, vacantes] = await Promise.all([
         prisma.vacante.count({ where }),
@@ -95,16 +60,7 @@ export default async function VacantesPublicasPage({
 
     const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
-    const buildHref = (overrides: Partial<SearchParams>) => {
-        const merged: Record<string, string> = {};
-        if (q) merged.q = q;
-        if (modalidad) merged.modalidad = modalidad;
-        if (tipoContrato) merged.tipo_contrato = tipoContrato;
-        if (overrides.page) merged.page = overrides.page;
-        Object.assign(merged, overrides);
-        const qs = new URLSearchParams(merged).toString();
-        return `/vacantes${qs ? `?${qs}` : ""}`;
-    };
+    const buildHref = (pagina: number) => `/vacantes${consultaCatalogo(filtros, pagina)}`;
 
     return (
         <div className="min-h-screen bg-slate-50 text-slate-900 font-sans">
@@ -145,7 +101,7 @@ export default async function VacantesPublicasPage({
                         className="sm:col-span-3 bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm shadow-sm"
                     >
                         <option value="">Modalidad (todas)</option>
-                        {Array.from(MODALIDADES).map((opcion) => (
+                        {MODALIDADES_CATALOGO.map((opcion) => (
                             <option key={opcion} value={opcion}>{etiquetaModalidad(opcion)}</option>
                         ))}
                     </select>
@@ -155,7 +111,7 @@ export default async function VacantesPublicasPage({
                         className="sm:col-span-3 bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm shadow-sm"
                     >
                         <option value="">Contrato (todos)</option>
-                        {Array.from(CONTRATOS).map((opcion) => (
+                        {CONTRATOS_CATALOGO.map((opcion) => (
                             <option key={opcion} value={opcion}>{etiquetaContrato(opcion)}</option>
                         ))}
                     </select>
@@ -240,7 +196,7 @@ export default async function VacantesPublicasPage({
                 {totalPages > 1 && (
                     <nav className="mt-8 flex items-center justify-between text-sm font-semibold text-slate-500">
                         {page > 1 ? (
-                            <Link href={buildHref({ page: String(page - 1) })} className="hover:text-emerald-600">
+                            <Link href={buildHref(page - 1)} className="hover:text-emerald-600">
                                 ← Página anterior
                             </Link>
                         ) : (
@@ -250,7 +206,7 @@ export default async function VacantesPublicasPage({
                             Página {page} de {totalPages}
                         </span>
                         {page < totalPages ? (
-                            <Link href={buildHref({ page: String(page + 1) })} className="hover:text-emerald-600">
+                            <Link href={buildHref(page + 1)} className="hover:text-emerald-600">
                                 Página siguiente →
                             </Link>
                         ) : (
