@@ -6,7 +6,6 @@ import { useRouter, useSearchParams } from "next/navigation";
 import {
     GraduationCap,
     Mail,
-    Lock,
     Loader2,
     ArrowRight,
     KeyRound,
@@ -20,7 +19,7 @@ import { Label } from "@/components/ui/label";
 import { loginAction } from "@/actions/auth";
 import { toast } from "sonner";
 
-function MobileLoginContent({ avisoSesion, inicio = "/m/perfil" }: { avisoSesion?: string | null; inicio?: string }) {
+function MobileLoginContent({ avisoSesion, inicio = "/m/vacantes" }: { avisoSesion?: string | null; inicio?: string }) {
     const router = useRouter();
     const searchParams = useSearchParams();
     const redirectParam = searchParams.get("redirect");
