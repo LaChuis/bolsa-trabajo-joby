@@ -22,13 +22,13 @@ const m = vi.hoisted(() => ({
 vi.mock("@/lib/prisma", () => ({ prisma: { $transaction: (fn: (tx: typeof m.tx) => unknown) => fn(m.tx) } }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/ia/estudianteIa", () => ({ estudianteParaIa: m.estudiante }));
-vi.mock("@/lib/ia/minimax", async (original) => ({ ...(await original<typeof import("@/lib/ia/minimax")>()), llamarMiniMax: m.llamar }));
+vi.mock("@/lib/ia/proveedorIa", async (original) => ({ ...(await original<typeof import("@/lib/ia/proveedorIa")>()), llamarIa: m.llamar }));
 vi.mock("@/lib/ia/usoIa", async (original) => ({
     ...(await original<typeof import("@/lib/ia/usoIa")>()),
     reservarUsoIa: m.reservar, registrarTokensUsoIa: m.registrarTokens, liberarUsoIa: m.liberar, consultarUsoIa: m.consultar,
 }));
 
-import { ErrorProveedorIa } from "@/lib/ia/minimax";
+import { ErrorProveedorIa } from "@/lib/ia/llamadaIa";
 import { GET as getCvUpload, POST as postCvUpload } from "./cv-upload/route";
 import { GET as getCvAssistant, POST as postCvAssistant } from "./cv-assistant/route";
 import { POST as postImportarIa } from "./perfil/importar-ia/route";

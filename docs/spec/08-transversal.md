@@ -123,7 +123,8 @@ Código: ✅ Cumple
     reportar cualquier otra cosa, del de comunidad.
   - **Textos (DEC-090):** con el chat o la comunidad apagados, el aviso de privacidad, los términos y la configuración
     de la app no los mencionan (mensajería, documentos compartidos, moderación y denuncias de la comunidad). El acceso
-    y el cierre de sesión de la app usan textos que valen con o sin ellos.
+    y el cierre de sesión de la app usan textos que valen con o sin ellos. Desde DEC-093 siguen la misma regla los
+    testimonios (con nombre y carrera, o solo la carrera si son anónimos) y el CV con IA (el proveedor, MiniMax).
 - Acreditaciones e insignias (`INTERRUPTOR_ACREDITACIONES`, DEC-090): **vienen apagadas**, como los testimonios, hasta
   que se defina su flujo (P-GEN-07). Se encienden con `true`. Apagadas:
   - no aparecen «Acreditaciones» en el menú de la empresa, «Insignias y Estadías Verificadas» ni el contador
@@ -188,13 +189,22 @@ Si la variable no existe, queda encendido, como hoy; se apaga con los mismos val
 (DEC-060, 2026-11-03).
 Estado al lanzar: encendido si se termina de corregir a tiempo (es de lo último del MVP); si no, apagado
 (DEC-060, 2026-10-28).
+**Proveedor (DEC-094):** `IA_PROVEEDOR` elige quién contesta: MiniMax si no existe, Gemini de Google con `gemini`
+(`GEMINI_API_KEY`, modelo `gemini-flash-latest` o el de `GEMINI_MODELO`). Las rutas llaman a `llamarIa`
+(`src/lib/ia/proveedorIa.ts`) y no saben cuál contesta; los dos comparten los errores, el tiempo máximo y la limpieza
+de la respuesta (`src/lib/ia/llamadaIa.ts`). Para la presentación, la versión gratuita de Gemini, solo con datos de prueba.
 Evidencia: `src/lib/interruptores.ts`, `src/app/perfil/components/GestionCV.tsx`,
 `src/app/perfil/components/magic-cv/MagicCVHeader.tsx`, `src/app/perfil/components/MagicCVBuilder.tsx`,
-`src/app/api/{cv-upload,cv-assistant,perfil/importar-ia}/route.ts`, `src/lib/ia/{minimax,usoIa,estudianteIa}.ts`
+`src/app/api/{cv-upload,cv-assistant,perfil/importar-ia}/route.ts`, `src/lib/ia/{proveedorIa,llamadaIa,minimax,gemini,usoIa,estudianteIa}.ts`
 
 ### RN-GEN-03 · El perfil público nunca muestra la matrícula; el CV solo si el estudiante lo elige
-Decisión: 🟢 Aprobada (DEC-059, DEC-069, DEC-072) · Código: ✅ Cumple (KAN-39)
+Decisión: 🟢 Aprobada (DEC-059, DEC-069, DEC-072, DEC-093) · Código: ✅ Cumple (KAN-39; secciones apagadas, lote 10)
 - El interruptor "Compartir mi CV" viene apagado.
+- **Secciones apagadas (DEC-093, PM 2026-11-30):** las de «Secciones a compartir» (trayectoria, proyectos,
+  habilidades, idiomas y educación) también vienen apagadas; el estudiante activa las que quiera mostrar. La migración
+  `lote10_secciones_apagadas` solo cambia el valor por defecto: lo que cada estudiante ya eligió se queda. Al activar
+  «Compartir mi Perfil», la tarjeta avisa «Ninguna sección se muestra hasta que la actives: elige solo lo que quieras
+  compartir.» (provisional). Lo que la empresa recibe al postularse no depende de estas secciones (RN-POS-05).
 - El CV se sirve por la ruta con permiso de DEC-042, no incrustado en la página; el permiso es
   "Compartir mi CV" activado y la cuenta ACTIVA (DEC-069).
 - `/p` lleva `noindex` (DEC-072).

@@ -68,7 +68,7 @@ En Vercel → Settings → Environment Variables, en **Production** (y en Previe
 | `POSTULAR_INTENT_SECRET` | `openssl rand -hex 32`, distinta de `SESSION_SECRET` | No compila |
 | `CRON_SECRET` | `openssl rand -hex 32` | La tarea diaria responde 401 y no corre nada |
 | `RESEND_API_KEY` | La clave de Resend (paso 0) | Nadie puede registrarse: si el código no sale, la cuenta no se crea |
-| `MINIMAX_API_KEY` | La clave de MiniMax | Los botones del CV con IA aparecen y fallan |
+| `IA_PROVEEDOR` y `GEMINI_API_KEY` | Para la presentación, `gemini` y la clave gratuita de Google AI Studio (DEC-094). Con MiniMax, en su lugar `MINIMAX_API_KEY` | Los botones del CV con IA aparecen y fallan. `produccion:revisar` dice qué proveedor usará |
 | `INTERRUPTOR_RELOJ` | `apagado` (DEC-088) | El reloj queda encendido, con sus APIs públicas (HZ-78) |
 | `INTERRUPTOR_TV` | `apagado` (DEC-088) | La cartelera `/tv` sigue abierta |
 
@@ -99,7 +99,10 @@ testimonios y acreditaciones apagados). `ADMIN_*`, `SEED_*` y `JOBY_TEST_DATABAS
 
 - ZeptoMail: los 2 registros DNS en Hostinger, verificar el dominio, poner `ZEPTOMAIL_TOKEN` y quitar `RESEND_API_KEY`
   cuando ZeptoMail ya envíe (DEC-066).
-- Decidir si se apaga el CV con IA (`INTERRUPTOR_CV_IA=apagado`, hasta que el aviso de privacidad mencione la IA, HZ-77).
+- Confirmar con Vinculación el aviso de privacidad y los términos (DEC-076, DEC-093, DEC-094): la UT como responsable,
+  la ley estatal y las solicitudes ARCO por su Unidad de Transparencia.
+- Antes de usuarios reales, dejar la versión gratuita de Gemini (DEC-094): Google puede usar lo que se le manda para
+  mejorar sus productos. Pasar a MiniMax o a Gemini de pago.
 - Llevar las imágenes y los PDF a un servicio de archivos («Pendientes» de `tickets.md`).
 - Dónde se aloja Joby al final (P-GEN-06).
 
@@ -126,3 +129,4 @@ app lee lo que quitan.
 | `kan43_resumen_postulaciones` | Desde cuándo cuenta el resumen diario de cada empresa |
 | `kan44_consultas_soporte` | Tabla de consultas del Centro de ayuda |
 | `lote6_constancia_validada` | Guarda la última constancia fiscal validada, con su fecha y su huella (DEC-092) |
+| `lote10_secciones_apagadas` | Las secciones del perfil público vienen apagadas; solo cambia el valor por defecto (DEC-093) |

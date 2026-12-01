@@ -60,6 +60,18 @@ describe("produccion:revisar · variables (ticket 28)", () => {
         expect(de(revisarVariables({ ...COMPLETO, MINIMAX_API_KEY: "", INTERRUPTOR_CV_IA: "apagado" }), "MINIMAX_API_KEY")).toBeUndefined();
     });
 
+    it("DEC-094 con IA_PROVEEDOR=gemini revisa GEMINI_API_KEY y dice qué proveedor usará", () => {
+        const conGemini = { ...COMPLETO, MINIMAX_API_KEY: "", IA_PROVEEDOR: "gemini" };
+        expect(de(revisarVariables(conGemini), "GEMINI_API_KEY")).toMatchObject({ estado: "aviso", detalle: expect.stringContaining("Google Gemini") });
+        expect(de(revisarVariables({ ...conGemini, GEMINI_API_KEY: "g_clave" }), "CV con IA")).toEqual({ nombre: "CV con IA", estado: "ok", detalle: "Usará Google Gemini." });
+        expect(de(revisarVariables(COMPLETO), "CV con IA")?.detalle).toBe("Usará MiniMax.");
+    });
+
+    it("DEC-094 con MiniMax, GEMINI_API_KEY sola no cuenta como clave; un IA_PROVEEDOR desconocido avisa", () => {
+        expect(de(revisarVariables({ ...COMPLETO, MINIMAX_API_KEY: "", GEMINI_API_KEY: "g_clave" }), "MINIMAX_API_KEY")?.estado).toBe("aviso");
+        expect(de(revisarVariables({ ...COMPLETO, IA_PROVEEDOR: "google" }), "IA_PROVEEDOR")?.detalle).toContain("se usará MiniMax");
+    });
+
     it("RN-GEN-01 resume cómo queda cada interruptor", () => {
         const detalle = de(revisarVariables({ ...COMPLETO, INTERRUPTOR_TV: "false" }), "Interruptores")?.detalle;
         expect(detalle).toContain("tv apagado");

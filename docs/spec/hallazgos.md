@@ -89,11 +89,11 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-70 | 🟠 Alto | 2 | NOT | Cada mensaje de chat manda un correo, sin límite | P-GEN-05 (chat por definir) · DEC-066 (ZeptoMail) | — |
 | HZ-71 | 🟠 Alto | 0 | NOT | Los correos insertan textos de usuarios sin escapar HTML | — | KAN-29 ✅ |
 | HZ-72 | 🟡 Medio | 3-4 | NOT | La empresa y el admin no tienen campana | ✅ DEC-053, DEC-055 | KAN-43 ✅ |
-| HZ-73 | ⚪ Bajo | 3-4 | NOT | Interruptor de alertas activado por defecto que no hace nada | ✅ DEC-057 | KAN-43 ✅ (el aviso de privacidad, con Vinculación) |
+| HZ-73 | ⚪ Bajo | 3-4 | NOT | Interruptor de alertas activado por defecto que no hace nada | ✅ DEC-057, DEC-093 | KAN-43 ✅ (el aviso, 2026-11-30) |
 | HZ-74 | 🟠 Alto | 0 | GEN | El chat entrega el documento compartido aunque el permiso esté revocado | DEC-058 (se define después) | — |
 | HZ-75 | 🟠 Alto | 0 | GEN | El perfil público publica matrícula y CV contra lo que promete | ✅ DEC-059 | KAN-39 ✅ |
 | HZ-76 | 🟡 Medio | 0 | GEN | El enlace del perfil público se podría falsificar | — | KAN-39 ✅ |
-| HZ-77 | 🟠 Alto | 3-4 | GEN | CV con IA sin límite de uso, sin control de rol y con borrado de datos del perfil | DEC-060 | KAN-48 ✅ (falta el aviso de privacidad) |
+| HZ-77 | 🟠 Alto | 3-4 | GEN | CV con IA sin límite de uso, sin control de rol y con borrado de datos del perfil | DEC-060, DEC-093 | KAN-48 ✅ (el aviso, 2026-11-30) |
 | HZ-78 | 🟡 Medio | 2 | GEN | El reloj no funciona y sus APIs públicas permiten probar códigos | ✅ DEC-058 (se congela) | KAN-30 🟠 |
 | HZ-79 | 🟡 Medio | 2 | GEN | Insignias y tarjetas de logro que no reflejan una acreditación real | DEC-058 (se define después) · DEC-065 (sin acreditación automática) | KAN-41 🟠 |
 | HZ-80 | ⚪ Bajo | 2 | GEN | Detalles del chat: descarga rota, invitación sin aviso y texto de monitoreo falso | DEC-058 (se define después) | — |
@@ -150,6 +150,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-131 | ⚪ Bajo | 2 | GEN | Los avisos de comunidad llevan a una empresa a `/comunidad`, que es del estudiante | — (comunidad, DEC-058) | ✅ 2026-11-29, sin ticket |
 | HZ-132 | 🟡 Medio | 0 | ADM | Una empresa desactivada parece aprobada y activa en el panel, y «Empresas Activas» la cuenta | ✅ DEC-091 | ✅ 2026-11-29, sin ticket |
 | HZ-133 | 🟡 Medio | 2 | VAC | `/vacantes` pesa 298 KB porque lleva cada logo en base64 dos veces, y alguna vez no hidrató | P-GEN-06 (manejo de archivos) | ✅ 2026-11-30 en las imágenes de la empresa, sin ticket (quedan las fotos de estudiantes) |
+| HZ-134 | ⚪ Bajo | 0 | CTA | Quien cierra el aviso de postular sin entrar vuelve a esa vacante al iniciar sesión después desde la portada | ✅ DEC-093 | ✅ 2026-11-30, sin ticket |
 
 ---
 
@@ -1384,6 +1385,8 @@ cuando el PM lo pida (DEC-077).
 - **Decisión:** DEC-057: se quitan los interruptores y, con Vinculación, la promesa del aviso.
 - **Resuelto en parte (2026-11-22, KAN-43):** el registro ya no muestra los interruptores ni guarda la preferencia. La
   promesa del aviso de privacidad sigue, hasta revisarla con Vinculación (DEC-076).
+- **Resuelto (2026-11-30, DEC-093, lote 10):** el aviso de privacidad y los términos ya no prometen alertas por
+  compatibilidad. Vinculación los revisa después (DEC-076).
 
 ### HZ-77 · CV con IA sin límite de uso, sin control de rol y con borrado de datos del perfil
 - **Severidad:** 🟠 Alto · **Verificado en código**
@@ -1413,6 +1416,10 @@ cuando el PM lo pida (DEC-077).
   - **Registros:** ya no se escriben la respuesta de la IA ni el cuerpo de los errores de MiniMax.
   - **Pendiente:** mencionar a MiniMax en el aviso de privacidad (DEC-060, DEC-076). El respaldo a `GEMINI_API_KEY`
     sigue como lo documenta `.env.example`.
+- **Aviso de privacidad (2026-11-30, DEC-093, lote 10):** con `INTERRUPTOR_CV_IA` encendido, el aviso dice que el
+  texto del CV o de la consulta se procesa para sugerir contenido, nombra a MiniMax entre los encargados y aclara que
+  Joby solo guarda cuántas veces se usó; los términos dicen que las sugerencias son orientativas. Apagado, no lo
+  mencionan. Vinculación lo revisa después (DEC-076).
 
 ### HZ-103 · El CV que genera Joby lleva el correo del estudiante, así que la empresa lo ve antes de seleccionarlo
 - **Severidad:** ⚪ Bajo · **Verificado en código** (2026-11-09, revisión de KAN-41)
@@ -1853,3 +1860,22 @@ cuando el PM lo pida (DEC-077).
     app (`/api/v1`, `/api/vacantes`) y la pantalla de TV, y el formulario de fotos del paso 3, que sigue trabajando con
     las guardadas. Las fotos de estudiantes siguen dentro del HTML: quién las ve depende de dónde se muestran, así que
     van con P-GEN-06.
+
+### HZ-134 · Quien cierra el aviso de postular sin entrar vuelve a esa vacante al iniciar sesión después desde la portada
+- **Severidad:** ⚪ Bajo · **Verificado** (reporte del PM, 2026-11-30, y en código)
+- **Evidencia:** «Iniciar Sesión para Postularte» guarda la vacante en una cookie de 24 horas (RN-CTA-16). Si el
+  visitante cierra la ventana sin entrar, vuelve a la portada e inicia sesión desde «Iniciar sesión», `loginAction`
+  (`src/actions/auth.ts`) encontraba la cookie y lo mandaba a la vacante. El registro ya distinguía ese caso: solo usa la
+  vacante si llega desde ella, con su `redirect` (`src/actions/registro.ts`).
+- **Impacto:** el estudiante termina en una vacante que no pidió; en un equipo compartido, la de la visita anterior.
+- **Resuelto (2026-11-30, DEC-093, lote 10):**
+  - Con una cuenta activa, `loginAction` usa la vacante guardada solo si el formulario trae un `redirect` a una
+    vacante, como el registro; si no, la descarta. Una empresa nunca la usa y también la descarta.
+  - La cuenta sin verificar conserva la vacante de su registro aunque entre sin `redirect`: su acceso a la pantalla del
+    código dura 15 minutos y el correo del código lleva al login sin él (lo encontró la revisión del lote).
+  - «Iniciar sesión» del registro y «Regístrate» del login se pasan el `redirect` de la vacante
+    (`rutaConRedirect`, `src/lib/rutaInterna.ts`), para quien cambia de uno a otro.
+  - La ventana de login de la vacante tiene «Cerrar» como nombre accesible (antes el botón no tenía nombre).
+  - Pruebas: `src/actions/auth.test.ts`, `src/lib/rutaInterna.test.ts`, `src/app/login/LoginClient.test.tsx`,
+    `src/app/registro/registroEstudiante.test.tsx` y el e2e A8b de `e2e/a-registro-acceso.e2e.ts`, que repite el caso
+    del PM.

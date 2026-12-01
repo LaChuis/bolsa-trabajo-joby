@@ -113,7 +113,8 @@ corrida) y a `/api/cron/cleanup-users` (el primer error cortaba el lote), que nu
 Desde KAN-43 el registro ya no muestra los interruptores "Alertas inteligentes de vacantes afines" (estudiante) y
 "Avisos sobre candidatos altamente calificados" (empresa), y no guarda `User.aceptaNotificacionesEmpleo`, que queda en
 su valor por defecto (`false`). La columna y el código de alertas (`matchingNotificaciones.ts`) se quedan sin usar
-(DEC-057). El aviso de privacidad todavía promete las alertas: se revisa con Vinculación (DEC-076).
+(DEC-057). Desde DEC-093 el aviso de privacidad y los términos ya no prometen alertas; Vinculación los revisa
+después (DEC-076).
 
 ## 2. Reglas
 

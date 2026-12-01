@@ -1,18 +1,19 @@
 import { NextResponse } from 'next/server';
 import { estaEncendido, responderFuncionApagada } from '@/lib/interruptores';
 import { estudianteParaIa } from '@/lib/ia/estudianteIa';
-import { ErrorProveedorIa, limpiarRespuestaJson, llamarMiniMax, type RespuestaIa } from '@/lib/ia/minimax';
+import { ErrorProveedorIa, limpiarRespuestaJson, type RespuestaIa } from '@/lib/ia/llamadaIa';
+import { llamarIa } from '@/lib/ia/proveedorIa';
 import {
   consultarUsoIa, liberarUsoIa, mensajeLimiteIa, registrarTokensUsoIa, reservarUsoIa, textoUsoIa,
 } from '@/lib/ia/usoIa';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
-// Una llamada a MiniMax de hasta 50 s; 60 s caben en cualquier plan de Vercel
+// Una llamada a la IA de hasta 50 s; 60 s caben en cualquier plan de Vercel
 export const maxDuration = 60;
 
-// RN-GEN-02 (KAN-48): cada mensaje que llega a la IA gasta uno de los mensajes del día en cuanto MiniMax responde (también
-// si responde vacío: ya se cobró). Los que se contestan sin IA (texto sin sentido) y los que MiniMax no responde no
+// RN-GEN-02 (KAN-48): cada mensaje que llega a la IA gasta uno de los mensajes del día en cuanto la IA responde (también
+// si responde vacío: ya se cobró). Los que se contestan sin IA (texto sin sentido) y los que la IA no responde no
 // cuentan.
 const ACCION = 'CV_ASSISTANT' as const;
 const MAX_CARACTERES_MENSAJE = 2_000;
@@ -138,7 +139,7 @@ REGLAS DE PROPUESTA DE CAMBIOS:
     }
     reservaId = reserva.id;
 
-    // Mapeamos los mensajes recientes al formato de chat de OpenAI/MiniMax
+    // Mapeamos los mensajes recientes al formato de chat (el de OpenAI, que traducen los proveedores)
     const messagesList = recentMessages.map((msg) => ({
       role: msg.role === 'user' ? 'user' as const : 'assistant' as const,
       content: textoDelMensaje(msg),
@@ -159,7 +160,7 @@ ${JSON.stringify(assistantResponseSchema, null, 2)}`;
 
     let respuesta: RespuestaIa;
     try {
-      respuesta = await llamarMiniMax({
+      respuesta = await llamarIa({
         mensajes: messagesPayload,
         temperatura: 0.2, // Muy baja temperatura para evitar alucinaciones y desvíos
         maxTokens: 1000,
@@ -187,7 +188,7 @@ ${JSON.stringify(assistantResponseSchema, null, 2)}`;
   } catch (error: unknown) {
     if (error instanceof ErrorProveedorIa) {
       if (reservaId !== null) await liberarUsoIa(reservaId).catch(() => {});
-      console.error("[cv-ia] MiniMax no respondió al asistente:", error.message);
+      console.error("[cv-ia] La IA no respondió al asistente:", error.message);
       return NextResponse.json({ error: 'IA_NO_DISPONIBLE', message: IA_NO_DISPONIBLE }, { status: 502 });
     }
     console.error("Error en el Asistente de Perfil IA:", error instanceof Error ? error.message : error);

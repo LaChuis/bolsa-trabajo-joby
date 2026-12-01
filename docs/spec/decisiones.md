@@ -1099,6 +1099,8 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
     decida, en producción va `INTERRUPTOR_CV_IA=apagado` (ticket 28).
 - **Pendiente para cuando se encienda:** mencionar al proveedor de IA en el aviso de privacidad (con Vinculación,
   DEC-076).
+- **Hecho (DEC-093, 2026-11-30):** con el interruptor encendido, el aviso nombra al proveedor (MiniMax) y los términos
+  dicen que las sugerencias son orientativas; apagado, no lo mencionan.
 - **Alternativas consideradas:** límite mensual (3 importaciones al mes y 20 mensajes del asistente al
   día); sin límite midiendo el consumo; como hoy.
 - **Reglas afectadas:** RN-GEN-02. Relacionado: HZ-77.
@@ -1691,6 +1693,66 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
   que el admin corrija también el RFC y la razón social; guardar las imágenes anteriores.
 - **Reglas afectadas:** RN-EMP-12 (ya no se borra la validada), RN-EMP-11 (registro de cambios), RN-EMP-16 (corrección
   directa del admin), RN-ADM-07 (lo que queda en la bitácora).
+
+### DEC-093 · El perfil público nace con todo apagado, el aviso y los términos dicen solo lo que Joby hace, y la vacante guardada solo vuelve desde la vacante
+- **Fecha:** 2026-11-30 · **Decidió:** PM · **Estado:** Vigente (precisa DEC-076 y RN-CTA-16)
+- **Pregunta:** — (revisión del PM antes de la presentación)
+- **Decisión:**
+  - **Secciones del perfil público:** las cinco que estaban encendidas por defecto (trayectoria, proyectos,
+    habilidades, idiomas y educación) vienen apagadas, como el CV. El estudiante activa las que quiera, para no
+    compartir nada sin su consentimiento. Solo cambia el valor por defecto: lo que cada estudiante ya eligió se queda.
+  - **Aviso de privacidad y términos:** el PM pidió confirmar que no digan nada que no aplique, sin esperar la revisión
+    con Vinculación (que sigue pendiente, DEC-076). Se quita lo que Joby no hace: alertas por compatibilidad (HZ-73),
+    servicio social, ferias de empleo, «directorio de talento» y «TLS 1.3 de punta a punta». Se corrige el domicilio
+    (era el del Instituto Tecnológico de Chetumal; ahora es el que publica la UT en sus avisos). Se agrega lo que
+    faltaba: teléfono, biografía y preferencias del estudiante; qué recibe la empresa al postularse (perfil con
+    matrícula y CV con los datos que traiga; el correo y el teléfono de la cuenta solo al seleccionarlo, HZ-103);
+    qué muestra siempre el perfil público (nombre, foto, carrera, ubicación y biografía); una huella cifrada de la
+    conexión para limitar intentos; conservación (baja a 15 días, registros sin verificar a 7)
+    y cookies (solo las necesarias). Con el CV con IA encendido, el aviso nombra al proveedor (MiniMax, DEC-060), y con
+    los testimonios encendidos, que se publican con nombre y carrera, o solo con la carrera si son anónimos. Los términos pasan a ser generales: aceptación,
+    cuentas y seguridad, conducta, moderación, notificaciones, contenido, alcance y legislación. Siguen siendo
+    provisionales.
+  - **Vacante guardada (HZ-134):** con una cuenta activa, solo la retoma el inicio de sesión que viene de la vacante
+    («Iniciar Sesión para Postularte», o el login o el registro con su `redirect`), como ya hacía el registro. Entrar
+    desde la portada o el menú la descarta. La cuenta sin verificar conserva la vacante de su registro, porque el
+    acceso a la pantalla del código dura 15 minutos y el correo del código lleva al login sin el `redirect`.
+- **Motivo:** el perfil compartía cinco secciones sin que el estudiante lo pidiera; los textos legales prometían
+  funciones que no existen; y quien cerraba el aviso de postular sin entrar volvía a esa vacante al iniciar sesión
+  después desde otro lado.
+- **Pendiente con Vinculación:** quién es el responsable de los datos (lo decidió el PM el mismo día: la UT, DEC-094). Si es la UT (organismo público), el fundamento
+  sería la ley estatal de Quintana Roo para sujetos obligados y las solicitudes ARCO irían a su Unidad de
+  Transparencia; el aviso hoy cita la ley federal para particulares. También si existe el buzón
+  `privacidad@jobychetumal.online`. La UT no publica términos de uso propios.
+- **Alternativas descartadas:** dejar los textos como estaban hasta la revisión con Vinculación; copiar los avisos de
+  la UT, que citan una ley estatal abrogada en 2025.
+- **Reglas afectadas:** RN-GEN-03 (secciones apagadas), RN-CTA-16 (vacante guardada), RN-GEN-01 (textos según los
+  interruptores).
+
+### DEC-094 · La UT Chetumal es la responsable de los datos y el CV con IA puede usar Gemini
+- **Fecha:** 2026-11-30 · **Decidió:** PM · **Estado:** Vigente (resuelve lo pendiente de DEC-093)
+- **Pregunta:** — (revisión del PM antes de la presentación)
+- **Decisión:**
+  - **Responsable:** la Universidad Tecnológica de Chetumal; el equipo le entrega el software. El aviso de privacidad
+    cita la Ley General de Protección de Datos Personales en Posesión de Sujetos Obligados (DOF 2025) y la ley estatal
+    para sujetos obligados de Quintana Roo (POE, 25 de noviembre de 2025); las solicitudes ARCO (y de portabilidad) van
+    a la Unidad de Transparencia de la UT, y el recurso, a la autoridad garante estatal. Deja de citar la ley federal
+    para particulares y el buzón `privacidad@jobychetumal.online`. Los términos dicen que la universidad administra la
+    plataforma.
+  - **Proveedor del CV con IA:** se elige con `IA_PROVEEDOR`. Sin ella sigue MiniMax; con `gemini`, Gemini de Google con
+    `GEMINI_API_KEY` y el modelo `gemini-flash-latest` (cambiable con `GEMINI_MODELO`). Para la presentación se usa la
+    versión gratuita. El aviso nombra al proveedor elegido; el registro de uso guarda su modelo y sus tokens (con el
+    razonamiento); `produccion:revisar` revisa su clave, dice cuál usará y avisa si `IA_PROVEEDOR` trae otro valor.
+    MiniMax ya no toma `GEMINI_API_KEY` como respaldo, para que la clave de Google nunca llegue a otra empresa. A Gemini
+    no se le manda la temperatura de la ruta (Google recomienda la del modelo) y la conversación del asistente se
+    acomoda a lo que acepta: sin turnos vacíos, sin dos seguidos del mismo rol y empezando por el estudiante.
+- **Motivo:** la UT es la dueña del servicio; y para la presentación basta la versión gratuita de Gemini.
+- **Cuidado:** en la versión gratuita, Google puede usar lo que se le manda para mejorar sus productos, y personas
+  pueden revisarlo. Por eso el aviso dice «conforme a sus propios términos». Solo sirve con datos de prueba: antes de
+  usuarios reales, MiniMax o Gemini de pago.
+- **Alternativas descartadas:** cambiar MiniMax por Gemini en el código (se pierde volver a MiniMax sin desplegar
+  otro código); usar el SDK `@google/genai` (la API REST basta y evita otra dependencia en las rutas).
+- **Reglas afectadas:** RN-GEN-02 (CV con IA), RN-GEN-01 (textos según los interruptores).
 
 Acuerdos registrados por el equipo antes de este spec, en `LINEA_BASE_UX.md` y `LINEA_BASE_EMPRESA.md`
 ("Confirmado por quien solicita la mejora"), más el diseño de cupos de

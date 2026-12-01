@@ -220,11 +220,12 @@ model Estudiante {
   cvArchivoId           Int?      @unique
   perfil_completado_at  DateTime? // Hito: llegó al 100% al menos una vez (no se revierte)
   perfil_publico        Boolean   @default(false)
-  compartir_experiencia Boolean   @default(true)
-  compartir_proyectos   Boolean   @default(true)
-  compartir_habilidades Boolean   @default(true)
-  compartir_idiomas     Boolean   @default(true)
-  compartir_educacion   Boolean   @default(true)
+  // RN-GEN-03 (DEC-093): cada sección del perfil público viene apagada; el estudiante activa las que quiera mostrar
+  compartir_experiencia Boolean   @default(false)
+  compartir_proyectos   Boolean   @default(false)
+  compartir_habilidades Boolean   @default(false)
+  compartir_idiomas     Boolean   @default(false)
+  compartir_educacion   Boolean   @default(false)
   // RN-GEN-03 (DEC-059): el CV solo se abre desde el perfil público si el estudiante lo activa
   compartir_cv          Boolean   @default(false)
 

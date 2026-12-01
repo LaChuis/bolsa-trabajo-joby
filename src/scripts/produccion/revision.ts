@@ -1,5 +1,6 @@
 import { getSecreto, SECRETOS_OBLIGATORIOS } from "../../lib/env";
 import { APAGADOS_SI_NO_EXISTEN, interpretarInterruptor, VARIABLES_INTERRUPTOR, type Interruptor } from "../../lib/interruptores";
+import { claveProveedorIa, nombreProveedorIa, proveedorIaDesconocido } from "../../lib/ia/proveedorIa";
 
 // Revisiones de `npm run produccion:revisar` (ticket 28, docs/produccion.md), sin base de datos ni archivos, para poder
 // probarlas. Nunca devuelven el valor de una variable: solo si está, si sirve y qué hacer.
@@ -87,8 +88,18 @@ export function revisarVariables(entorno: Entorno): Revision[] {
     }
 
     const encendido = (i: Interruptor) => interpretarInterruptor(entorno[VARIABLES_INTERRUPTOR[i]], !APAGADOS_SI_NO_EXISTEN.includes(i));
-    if (encendido("cvIa") && !tiene(entorno, "MINIMAX_API_KEY") && !tiene(entorno, "GEMINI_API_KEY")) {
-        r.push({ nombre: "MINIMAX_API_KEY", estado: "aviso", detalle: "El CV con IA está encendido, pero sin clave sus botones aparecen y siempre fallan." });
+    // DEC-094: la clave que se revisa es la del proveedor elegido con IA_PROVEEDOR
+    if (encendido("cvIa")) {
+        const clave = claveProveedorIa(entorno);
+        const proveedor = nombreProveedorIa(entorno);
+        if (proveedorIaDesconocido(entorno)) {
+            r.push({ nombre: "IA_PROVEEDOR", estado: "aviso", detalle: `«${entorno.IA_PROVEEDOR}» no es un proveedor: se usará MiniMax. Usa «gemini» o déjala vacía.` });
+        }
+        if (tiene(entorno, clave)) {
+            r.push({ nombre: "CV con IA", estado: "ok", detalle: `Usará ${proveedor}.` });
+        } else {
+            r.push({ nombre: clave, estado: "aviso", detalle: `El CV con IA está encendido con ${proveedor}, pero sin ${clave} sus botones aparecen y siempre fallan.` });
+        }
     }
     // DEC-088: en producción el reloj y la cartelera van apagados
     for (const i of ["reloj", "tv"] as const) {

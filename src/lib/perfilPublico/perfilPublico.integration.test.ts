@@ -1,6 +1,6 @@
 // @vitest-environment node
-// Lo público de KAN-39 contra PostgreSQL de verdad (RN-GEN-03, RN-EMP-14): la columna «Compartir mi CV» viene
-// apagada, el CV del perfil público solo sale con el permiso y aprobar a una empresa crea su perfil de comunidad. Solo
+// Lo público de KAN-39 contra PostgreSQL de verdad (RN-GEN-03, RN-EMP-14): las columnas de «Compartir mi Perfil» vienen
+// apagadas (DEC-093), el CV del perfil público solo sale con el permiso y aprobar a una empresa crea su perfil de comunidad. Solo
 // corre con JOBY_TEST_DATABASE_URL apuntando a una base de prueba local (`joby_test_*`, puerto distinto de 5432) con
 // las migraciones aplicadas.
 import type { PrismaClient } from "@prisma/client";
@@ -99,6 +99,22 @@ describe.skipIf(!runtime.url)("perfil público en PostgreSQL (RN-GEN-03, RN-EMP-
     afterAll(async () => {
         await limpiar();
         await db().$disconnect();
+    });
+
+    it("RN-GEN-03 DEC-093 un estudiante nuevo tiene el perfil y cada sección apagados hasta que él los active", async () => {
+        const { estudianteId } = await crearEstudianteConCV();
+        await db().estudiante.update({ where: { id: estudianteId }, data: { perfil_publico: false } });
+
+        expect(await db().estudiante.findUniqueOrThrow({
+            where: { id: estudianteId },
+            select: {
+                perfil_publico: true, compartir_experiencia: true, compartir_proyectos: true, compartir_habilidades: true,
+                compartir_idiomas: true, compartir_educacion: true, compartir_cv: true,
+            },
+        })).toEqual({
+            perfil_publico: false, compartir_experiencia: false, compartir_proyectos: false, compartir_habilidades: false,
+            compartir_idiomas: false, compartir_educacion: false, compartir_cv: false,
+        });
     });
 
     it("RN-GEN-03 «Compartir mi CV» viene apagado y el CV solo se abre al activarlo; al apagarlo deja de servir (DEC-059)", async () => {
