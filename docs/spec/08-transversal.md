@@ -189,9 +189,13 @@ Si la variable no existe, queda encendido, como hoy; se apaga con los mismos val
 (DEC-060, 2026-11-03).
 Estado al lanzar: encendido si se termina de corregir a tiempo (es de lo último del MVP); si no, apagado
 (DEC-060, 2026-10-28).
+**Proveedor (DEC-094):** `IA_PROVEEDOR` elige quién contesta: MiniMax si no existe, Gemini de Google con `gemini`
+(`GEMINI_API_KEY`, modelo `gemini-flash-latest` o el de `GEMINI_MODELO`). Las rutas llaman a `llamarIa`
+(`src/lib/ia/proveedorIa.ts`) y no saben cuál contesta; los dos comparten los errores, el tiempo máximo y la limpieza
+de la respuesta (`src/lib/ia/llamadaIa.ts`). Para la presentación, la versión gratuita de Gemini, solo con datos de prueba.
 Evidencia: `src/lib/interruptores.ts`, `src/app/perfil/components/GestionCV.tsx`,
 `src/app/perfil/components/magic-cv/MagicCVHeader.tsx`, `src/app/perfil/components/MagicCVBuilder.tsx`,
-`src/app/api/{cv-upload,cv-assistant,perfil/importar-ia}/route.ts`, `src/lib/ia/{minimax,usoIa,estudianteIa}.ts`
+`src/app/api/{cv-upload,cv-assistant,perfil/importar-ia}/route.ts`, `src/lib/ia/{proveedorIa,llamadaIa,minimax,gemini,usoIa,estudianteIa}.ts`
 
 ### RN-GEN-03 · El perfil público nunca muestra la matrícula; el CV solo si el estudiante lo elige
 Decisión: 🟢 Aprobada (DEC-059, DEC-069, DEC-072, DEC-093) · Código: ✅ Cumple (KAN-39; secciones apagadas, lote 10)

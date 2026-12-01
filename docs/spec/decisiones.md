@@ -1720,7 +1720,7 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 - **Motivo:** el perfil compartía cinco secciones sin que el estudiante lo pidiera; los textos legales prometían
   funciones que no existen; y quien cerraba el aviso de postular sin entrar volvía a esa vacante al iniciar sesión
   después desde otro lado.
-- **Pendiente con Vinculación:** quién es el responsable de los datos. Si es la UT (organismo público), el fundamento
+- **Pendiente con Vinculación:** quién es el responsable de los datos (lo decidió el PM el mismo día: la UT, DEC-094). Si es la UT (organismo público), el fundamento
   sería la ley estatal de Quintana Roo para sujetos obligados y las solicitudes ARCO irían a su Unidad de
   Transparencia; el aviso hoy cita la ley federal para particulares. También si existe el buzón
   `privacidad@jobychetumal.online`. La UT no publica términos de uso propios.
@@ -1728,6 +1728,31 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
   la UT, que citan una ley estatal abrogada en 2025.
 - **Reglas afectadas:** RN-GEN-03 (secciones apagadas), RN-CTA-16 (vacante guardada), RN-GEN-01 (textos según los
   interruptores).
+
+### DEC-094 · La UT Chetumal es la responsable de los datos y el CV con IA puede usar Gemini
+- **Fecha:** 2026-11-30 · **Decidió:** PM · **Estado:** Vigente (resuelve lo pendiente de DEC-093)
+- **Pregunta:** — (revisión del PM antes de la presentación)
+- **Decisión:**
+  - **Responsable:** la Universidad Tecnológica de Chetumal; el equipo le entrega el software. El aviso de privacidad
+    cita la Ley General de Protección de Datos Personales en Posesión de Sujetos Obligados (DOF 2025) y la ley estatal
+    para sujetos obligados de Quintana Roo (POE, 25 de noviembre de 2025); las solicitudes ARCO (y de portabilidad) van
+    a la Unidad de Transparencia de la UT, y el recurso, a la autoridad garante estatal. Deja de citar la ley federal
+    para particulares y el buzón `privacidad@jobychetumal.online`. Los términos dicen que la universidad administra la
+    plataforma.
+  - **Proveedor del CV con IA:** se elige con `IA_PROVEEDOR`. Sin ella sigue MiniMax; con `gemini`, Gemini de Google con
+    `GEMINI_API_KEY` y el modelo `gemini-flash-latest` (cambiable con `GEMINI_MODELO`). Para la presentación se usa la
+    versión gratuita. El aviso nombra al proveedor elegido; el registro de uso guarda su modelo y sus tokens (con el
+    razonamiento); `produccion:revisar` revisa su clave, dice cuál usará y avisa si `IA_PROVEEDOR` trae otro valor.
+    MiniMax ya no toma `GEMINI_API_KEY` como respaldo, para que la clave de Google nunca llegue a otra empresa. A Gemini
+    no se le manda la temperatura de la ruta (Google recomienda la del modelo) y la conversación del asistente se
+    acomoda a lo que acepta: sin turnos vacíos, sin dos seguidos del mismo rol y empezando por el estudiante.
+- **Motivo:** la UT es la dueña del servicio; y para la presentación basta la versión gratuita de Gemini.
+- **Cuidado:** en la versión gratuita, Google puede usar lo que se le manda para mejorar sus productos, y personas
+  pueden revisarlo. Por eso el aviso dice «conforme a sus propios términos». Solo sirve con datos de prueba: antes de
+  usuarios reales, MiniMax o Gemini de pago.
+- **Alternativas descartadas:** cambiar MiniMax por Gemini en el código (se pierde volver a MiniMax sin desplegar
+  otro código); usar el SDK `@google/genai` (la API REST basta y evita otra dependencia en las rutas).
+- **Reglas afectadas:** RN-GEN-02 (CV con IA), RN-GEN-01 (textos según los interruptores).
 
 Acuerdos registrados por el equipo antes de este spec, en `LINEA_BASE_UX.md` y `LINEA_BASE_EMPRESA.md`
 ("Confirmado por quien solicita la mejora"), más el diseño de cupos de
