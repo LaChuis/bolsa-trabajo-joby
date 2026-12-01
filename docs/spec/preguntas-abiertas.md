@@ -135,6 +135,10 @@ registra en [`decisiones.md`](decisiones.md) y las reglas afectadas pasan a 🟢
   determinarse.
 - **Respuesta (2026-10-28):** se pospone. El PM decide y se avanza con el núcleo; los temas de
   arriba se revisan con Vinculación más adelante → DEC-076.
+- **Avance (PM, 2026-11-30, DEC-093):** el aviso de privacidad y los términos ya dicen solo lo que Joby hace: sin
+  alertas, con la retención de la CSF de DEC-092 y con el proveedor de IA cuando el CV con IA está encendido. Con
+  Vinculación quedan quién es el responsable de los datos (si es la UT, la ley estatal de Quintana Roo para sujetos
+  obligados y su Unidad de Transparencia) y el buzón para solicitudes ARCO.
 
 ### P-GEN-05 · ¿El chat entra en la versión final? 🟠
 - **Hoy:** el chat existe y funciona: mensajes entre empresa y estudiante con invitación ("Invitar a

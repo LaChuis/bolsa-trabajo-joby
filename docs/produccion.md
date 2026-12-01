@@ -99,7 +99,8 @@ testimonios y acreditaciones apagados). `ADMIN_*`, `SEED_*` y `JOBY_TEST_DATABAS
 
 - ZeptoMail: los 2 registros DNS en Hostinger, verificar el dominio, poner `ZEPTOMAIL_TOKEN` y quitar `RESEND_API_KEY`
   cuando ZeptoMail ya envíe (DEC-066).
-- Decidir si se apaga el CV con IA (`INTERRUPTOR_CV_IA=apagado`, hasta que el aviso de privacidad mencione la IA, HZ-77).
+- Revisar con Vinculación el aviso de privacidad y los términos (DEC-076, DEC-093): quién es el responsable de los
+  datos y el buzón para solicitudes ARCO. Con el CV con IA encendido, el aviso ya nombra al proveedor (HZ-77).
 - Llevar las imágenes y los PDF a un servicio de archivos («Pendientes» de `tickets.md`).
 - Dónde se aloja Joby al final (P-GEN-06).
 
@@ -126,3 +127,4 @@ app lee lo que quitan.
 | `kan43_resumen_postulaciones` | Desde cuándo cuenta el resumen diario de cada empresa |
 | `kan44_consultas_soporte` | Tabla de consultas del Centro de ayuda |
 | `lote6_constancia_validada` | Guarda la última constancia fiscal validada, con su fecha y su huella (DEC-092) |
+| `lote10_secciones_apagadas` | Las secciones del perfil público vienen apagadas; solo cambia el valor por defecto (DEC-093) |

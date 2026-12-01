@@ -399,19 +399,25 @@ Sin `SESSION_SECRET`, `ENCRYPTION_KEY` o `POSTULAR_INTENT_SECRET` la aplicación
   (`src/lib/env.ts`).
 
 ### RN-CTA-16 · La intención de postularse sobrevive al login, registro, verificación y perfil
-Decisión: 🟢 Aprobada (DEC-008) · Código: ✅ Cumple (KAN-33)
+Decisión: 🟢 Aprobada (DEC-008, DEC-093) · Código: ✅ Cumple (KAN-33; HZ-134, lote 10)
 - **Dado** un visitante que presionó "Postular" en una vacante y eligió registrarse
 - **Cuando** verifica su cuenta
 - **Entonces** va a completar su perfil con un aviso que nombra la vacante
 - **Y cuando** su perfil cumple el mínimo para postular (RN-POS-02, DEC-039)
 - **Entonces** la app lo regresa a esa vacante
-Un usuario que ya tenía cuenta e inicia sesión vuelve directo a la vacante (como hoy).
+Un usuario que ya tenía cuenta e inicia sesión desde la vacante vuelve directo a ella. Si cierra el aviso sin entrar e
+inicia sesión después desde la portada o el menú, va a su inicio y la vacante guardada se descarta (DEC-093, HZ-134).
 
 **Cómo se cumple (KAN-33):**
 - "Iniciar Sesión para Postularte", "Regístrate aquí" y "Completar mi Perfil" guardan la vacante en una
   cookie firmada que dura 24 horas desde que se guarda (PM, 2026-11-05); cambiarla no reinicia el plazo.
 - La vacante queda ligada a la cuenta al entrar o al verificar; otra cuenta en el mismo navegador la
   ignora, cerrar sesión la borra y quien se registra sin pasar por una vacante no la hereda.
+- **Solo desde la vacante (DEC-093, HZ-134):** el registro y el login de una cuenta activa usan la vacante guardada
+  solo si traen el `redirect` de una vacante (la ventana de la vacante, `/login?redirect=` o `/registro?redirect=`);
+  si no, la descartan. La cuenta sin verificar conserva la de su registro aunque entre sin `redirect` (el acceso a la
+  pantalla del código dura 15 minutos y el correo del código lleva al login sin él). «Iniciar sesión» del registro y
+  «Regístrate» del login se pasan ese `redirect`.
 - Al verificar la cuenta, `destinoTrasVerificar` lo manda a `/perfil` si su perfil no tiene lo necesario
   y marca que hay que regresarlo; "Completar mi Perfil" también lo marca. Entrar a su perfil por su
   cuenta no marca nada.
