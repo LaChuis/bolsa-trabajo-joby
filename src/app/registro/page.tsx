@@ -26,6 +26,7 @@ import {
 import { registrarEstudiante, verificarCorreoDisponibleRegistro } from "@/actions/registro"
 import { registrarEmpresa } from "@/actions/registroEmpresa"
 import { useRouter, useSearchParams } from "next/navigation"
+import { rutaConRedirect } from "@/lib/rutaInterna"
 import { toast } from "sonner"
 import {
     camposRegistroEmpresa,
@@ -258,8 +259,7 @@ function RegistroContent() {
                 router.push(respuesta.redirect)
             } else {
                 toast.success("¡Bienvenido a Joby!", { description: "Revisa tu correo para el código de verificación." })
-                const redirectSuffix = redirectUrl ? `?redirect=${encodeURIComponent(redirectUrl)}` : ""
-                router.push(`/login${redirectSuffix}`)
+                router.push(rutaConRedirect("/login", redirectUrl))
             }
         } catch (error) {
             console.error("Error al registrar estudiante:", error)
@@ -324,7 +324,7 @@ function RegistroContent() {
                 <div className="flex items-center gap-3">
                     <span className="text-xs text-slate-500 hidden sm:inline">¿Ya tienes cuenta?</span>
                     <Link 
-                        href={isEmpresa ? "/login?tipo=empresa" : "/login"} 
+                        href={isEmpresa ? "/login?tipo=empresa" : rutaConRedirect("/login", searchParams.get("redirect"))} 
                         className={`text-xs sm:text-sm font-bold px-3.5 py-1.5 rounded-xl border transition-all ${
                             isEmpresa 
                                 ? 'border-indigo-200 text-indigo-700 bg-indigo-50/50 hover:bg-indigo-100/70' 

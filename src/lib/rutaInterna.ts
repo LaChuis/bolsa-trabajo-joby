@@ -19,6 +19,14 @@ export function esRutaInterna(ruta: string | null | undefined): ruta is string {
     }
 }
 
+/**
+ * RN-CTA-16 (HZ-134): el login y el registro del estudiante se pasan el `redirect` de la vacante, para que quien llegó
+ * desde ella no la pierda al cambiar de uno a otro.
+ */
+export function rutaConRedirect(ruta: "/login" | "/registro", redirect: string | null | undefined): string {
+    return esRutaInterna(redirect) ? `${ruta}?redirect=${encodeURIComponent(redirect)}` : ruta;
+}
+
 /** La ruta pedida si es interna; si no, la de respaldo (el inicio del rol). */
 export function destinoInterno(ruta: string | null | undefined, porDefecto: string): string {
     return esRutaInterna(ruta) ? ruta : porDefecto;

@@ -321,6 +321,27 @@ test.describe("A7-A9 · Recuperar la contraseña, volver a la vacante y limpieza
         });
     });
 
+    test("A8b · HZ-134 quien cierra el aviso de postular y entra después desde la portada no vuelve a la vacante", async ({ page, context }) => {
+        const alumno = alumnoNuevo();
+        await paso(page, "Estudiante con el perfil completo", async () => {
+            await registrarAlumno(page, alumno);
+            await completarPerfilAlumno(page);
+        });
+        await context.clearCookies();
+        await paso(page, "Sin sesión pulsa «Iniciar Sesión para Postularte» en una vacante y cierra la ventana sin entrar", async () => {
+            await page.goto("/vacantes?q=Soporte");
+            await page.getByRole("article").filter({ hasText: "Estadía en Soporte de Sistemas" }).getByRole("link", { name: "Ver detalle" }).click();
+            await page.getByRole("button", { name: /Iniciar Sesión para Postularte/ }).click();
+            await page.getByRole("button", { name: "Ingresar a la plataforma" }).waitFor();
+            await page.getByRole("button", { name: "Cerrar" }).click();
+        });
+        await paso(page, "Vuelve a la portada, entra con «Iniciar sesión» y llega a su inicio, no a la vacante", async () => {
+            await page.goto("/");
+            await iniciarSesionYEsperar(page, { correo: alumno.correo, clave: claves().prueba });
+            expect(new URL(page.url()).pathname).toBe("/inicio");
+        });
+    });
+
     test("A9 · RN-CTA-05 un registro sin verificar se borra a los 7 días con la tarea diaria", async ({ page }) => {
         const alumno = alumnoNuevo();
         await paso(page, "Registro que nunca se verifica", async () => {

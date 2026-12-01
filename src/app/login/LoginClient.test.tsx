@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
-import { render } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ params: new URLSearchParams(), exito: vi.fn(), alerta: vi.fn(), info: vi.fn() }));
@@ -54,3 +54,10 @@ describe("LoginClient: panel lateral (HZ-119, criterio de DEC-086)", () => {
     });
 });
 
+describe("LoginClient: «Regístrate» conserva la vacante (RN-CTA-16, HZ-134)", () => {
+    it("HZ-134 quien llegó desde una vacante la conserva al ir a registrarse", () => {
+        mocks.params = new URLSearchParams({ redirect: "/v/xyz" });
+        render(<LoginClient avisoSesion={null} />);
+        expect(screen.getByRole("link", { name: "Regístrate gratis aquí" })).toHaveAttribute("href", "/registro?redirect=%2Fv%2Fxyz");
+    });
+});

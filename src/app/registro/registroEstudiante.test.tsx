@@ -122,3 +122,17 @@ describe("registro de estudiante, paso 2 (RN-CTA-20)", () => {
         expect(document.querySelector('input[name="aceptaNotificacionesEmpleo"]')).toBeNull();
     });
 });
+
+describe("«Iniciar sesión» desde el registro (RN-CTA-16, HZ-134)", () => {
+    it("HZ-134 quien llegó desde una vacante conserva el regreso a ella al preferir entrar", async () => {
+        mocks.parametros = new URLSearchParams({ redirect: "/v/xyz" });
+        render(<RegistroPage />);
+        expect(await screen.findByRole("link", { name: "Iniciar sesión" })).toHaveAttribute("href", "/login?redirect=%2Fv%2Fxyz");
+    });
+
+    it("HZ-134 sin vacante lleva al login sin nada más", async () => {
+        mocks.parametros = new URLSearchParams("");
+        render(<RegistroPage />);
+        expect(await screen.findByRole("link", { name: "Iniciar sesión" })).toHaveAttribute("href", "/login");
+    });
+});

@@ -6,6 +6,7 @@ import { redirect } from "next/navigation"
 import { sendEmail } from "@/lib/mail"
 import {
   crearIntencionPostular, esRutaInternaPermitida, intencionEsDe, leerIntencionPostular, limpiarIntencionPostular,
+  type PostularIntentPayload,
 } from "@/lib/intentPostulacion"
 import { destinoTrasVerificar } from "@/lib/postulaciones/regresoAVacante"
 import { formatearInstante } from "@/lib/fechasChetumal"
@@ -33,6 +34,22 @@ const AVISO_ACCESO_EQUIVOCADO: Record<TipoAcceso, string> = {
 
 function esTipoDeAcceso(valor: string): valor is TipoAcceso {
   return (TIPOS_DE_ACCESO as readonly string[]).includes(valor)
+}
+
+/**
+ * RN-CTA-16 (HZ-134): al entrar con una cuenta activa, la vacante guardada solo sirve al estudiante que inicia sesión
+ * desde una vacante (el formulario trae su `redirect`), como en el registro, y si no es de otra cuenta. Entrar desde la
+ * portada o el menú la descarta: quien cerró el aviso de postular sin entrar ya no vuelve a esa vacante sin pedirlo.
+ */
+async function vacanteGuardadaDelInicio(
+  usuario: { id: number; rol: string },
+  redirectUrl: string,
+): Promise<PostularIntentPayload | null> {
+  const intent = await leerIntencionPostular()
+  const vieneDeVacante = usuario.rol === "ESTUDIANTE" && esRutaInternaPermitida(redirectUrl)
+  if (vieneDeVacante && intencionEsDe(intent, usuario.id) && esRutaInternaPermitida(intent.redirect)) return intent
+  if (intent) await limpiarIntencionPostular()
+  return null
 }
 
 export async function loginAction(formData: FormData) {
@@ -76,11 +93,12 @@ export async function loginAction(formData: FormData) {
     if ((user.rol === "ESTUDIANTE" || user.rol === "EMPRESA") && user.estadoCuenta === "PENDIENTE") {
       await establecerAccesoPendiente(user)
 
-      // Priorizar intent de postulación sobre el redirect explícito (RN-CTA-16: solo la de esta cuenta)
-      const intent = await leerIntencionPostular();
+      // RN-CTA-16: la cuenta sin verificar sigue su registro y conserva la vacante con la que se registró aunque entre
+      // sin `redirect` (el acceso a la pantalla del código dura 15 minutos y el correo del código lleva al login sin él)
+      const intent = await leerIntencionPostular()
       const destino = intencionEsDe(intent, user.id) && esRutaInternaPermitida(intent.redirect)
         ? intent.redirect
-        : (esRutaInternaPermitida(redirectUrl) ? redirectUrl : "");
+        : (esRutaInternaPermitida(redirectUrl) ? redirectUrl : "")
 
       return { redirect: rutaPantallaCodigo({ redirect: destino || undefined }) }
     }
@@ -88,14 +106,12 @@ export async function loginAction(formData: FormData) {
     // Creamos la cookie de sesión
     await createSession(user.id, user.sesionVersion)
 
-    // RN-CTA-16: con una vacante guardada en este navegador, el estudiante vuelve directo a ella y la
-    // vacante pasa a ser de su cuenta. La de otra cuenta (un equipo compartido) se descarta.
-    const intent = await leerIntencionPostular();
-    if (user.rol === "ESTUDIANTE" && intencionEsDe(intent, user.id) && esRutaInternaPermitida(intent.redirect)) {
-      if (intent.usuarioId === undefined) await crearIntencionPostular({ ...intent, usuarioId: user.id });
-      return { success: true, rol: user.rol, redirect: intent.redirect };
+    // RN-CTA-16: si entró desde la vacante guardada, vuelve directo a ella y la vacante pasa a ser de su cuenta
+    const intent = await vacanteGuardadaDelInicio(user, redirectUrl)
+    if (intent) {
+      if (intent.usuarioId === undefined) await crearIntencionPostular({ ...intent, usuarioId: user.id })
+      return { success: true, rol: user.rol, redirect: intent.redirect }
     }
-    if (intent) await limpiarIntencionPostular();
 
     return { success: true, rol: user.rol }
 

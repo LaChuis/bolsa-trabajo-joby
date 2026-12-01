@@ -86,17 +86,57 @@ describe("loginAction (HZ-10)", () => {
 describe("vacante guardada al entrar (RN-CTA-16)", () => {
     const VACANTE = "/perfil-publico-empresa/abc?vacante=xyz";
 
-    it("RN-CTA-16 quien ya tenía cuenta vuelve directo a la vacante, que pasa a ser de su cuenta", async () => {
+    // Lo que manda el inicio de sesión de la vacante («Iniciar Sesión para Postularte» o `/login?redirect=`)
+    const DESDE_LA_VACANTE = "/v/xyz";
+
+    it("RN-CTA-16 quien ya tenía cuenta y entra desde la vacante vuelve directo a ella, que pasa a ser de su cuenta", async () => {
         mocks.leerIntencion.mockResolvedValue({ vacanteId: 7, redirect: VACANTE, regresarAlCompletar: false });
-        expect(await entrar({ email: ANA, tipo: "estudiante" })).toEqual({ success: true, rol: "ESTUDIANTE", redirect: VACANTE });
+        expect(await entrar({ email: ANA, tipo: "estudiante", redirect: DESDE_LA_VACANTE }))
+            .toEqual({ success: true, rol: "ESTUDIANTE", redirect: VACANTE });
         expect(mocks.crearIntencion).toHaveBeenCalledWith(expect.objectContaining({ vacanteId: 7, usuarioId: 3 }));
+    });
+
+    it.each([
+        ["la portada o el menú (sin redirect)", {}],
+        ["otra página que no es una vacante", { redirect: "/perfil" }],
+    ])("HZ-134 entrar desde %s no regresa a la vacante guardada y la descarta", async (_desde, campos: Record<string, string>) => {
+        mocks.leerIntencion.mockResolvedValue({ vacanteId: 7, redirect: VACANTE });
+        expect(await entrar({ email: ANA, tipo: "estudiante", ...campos })).toEqual({ success: true, rol: "ESTUDIANTE" });
+        expect(mocks.limpiarIntencion).toHaveBeenCalled();
+        expect(mocks.crearIntencion).not.toHaveBeenCalled();
     });
 
     it("RN-CTA-16 la vacante que guardó otra cuenta en este navegador no se usa y se borra", async () => {
         mocks.leerIntencion.mockResolvedValue({ vacanteId: 7, redirect: VACANTE, usuarioId: 8 });
-        expect(await entrar({ email: ANA, tipo: "estudiante" })).toEqual({ success: true, rol: "ESTUDIANTE" });
+        expect(await entrar({ email: ANA, tipo: "estudiante", redirect: DESDE_LA_VACANTE })).toEqual({ success: true, rol: "ESTUDIANTE" });
         expect(mocks.limpiarIntencion).toHaveBeenCalled();
         expect(mocks.crearIntencion).not.toHaveBeenCalled();
+    });
+
+    it("RN-CTA-16 una empresa no usa la vacante guardada y la descarta", async () => {
+        mocks.credenciales.mockResolvedValue({ ok: true, usuario: usuario({ rol: "EMPRESA", estudiante: null, empresa: { id: 4 } }) });
+        mocks.leerIntencion.mockResolvedValue({ vacanteId: 7, redirect: VACANTE });
+        expect(await entrar({ tipo: "empresa", redirect: DESDE_LA_VACANTE })).toEqual({ success: true, rol: "EMPRESA" });
+        expect(mocks.limpiarIntencion).toHaveBeenCalled();
+    });
+
+    describe("con la cuenta sin verificar", () => {
+        beforeEach(() => {
+            mocks.credenciales.mockResolvedValue({ ok: true, usuario: usuario({ verifiedAt: null, estadoCuenta: "PENDIENTE" as const }) });
+            mocks.leerIntencion.mockResolvedValue({ vacanteId: 7, redirect: VACANTE });
+        });
+
+        it("RN-CTA-16 desde la vacante, la pantalla del código lleva a la vacante guardada", async () => {
+            expect(await entrar({ tipo: "estudiante", redirect: DESDE_LA_VACANTE }))
+                .toEqual({ redirect: `/verificar-correo?redirect=${encodeURIComponent(VACANTE)}` });
+            expect(mocks.limpiarIntencion).not.toHaveBeenCalled();
+        });
+
+        it("RN-CTA-16 sin redirect (venció su acceso de 15 minutos o viene del correo) sigue con la vacante de su registro", async () => {
+            expect(await entrar({ tipo: "estudiante" }))
+                .toEqual({ redirect: `/verificar-correo?redirect=${encodeURIComponent(VACANTE)}` });
+            expect(mocks.limpiarIntencion).not.toHaveBeenCalled();
+        });
     });
 
     it.each(["logoutAction", "logoutAdminAction", "mobileLogoutAction"] as const)(
