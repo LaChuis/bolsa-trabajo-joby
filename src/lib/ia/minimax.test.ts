@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ErrorProveedorIa, MODELO_MINIMAX, URL_API_MINIMAX, limpiarRespuestaJson, llamarMiniMax } from "./minimax";
+import { ErrorProveedorIa } from "./llamadaIa";
+import { MODELO_MINIMAX, URL_API_MINIMAX, llamarMiniMax } from "./minimax";
 
 const fetchMock = vi.fn<typeof fetch>();
 const mensajes = [{ role: "user" as const, content: "Hola" }];
@@ -37,15 +38,19 @@ describe("llamarMiniMax", () => {
         expect(opciones?.signal).toBeInstanceOf(AbortSignal);
     });
 
-    it("usa GEMINI_API_KEY si falta MINIMAX_API_KEY y la dirección de MINIMAX_API_URL; sin tokens, cuenta 0", async () => {
-        vi.stubEnv("MINIMAX_API_KEY", "");
-        vi.stubEnv("GEMINI_API_KEY", "clave-anterior");
+    it("usa la dirección de MINIMAX_API_URL; sin tokens, cuenta 0", async () => {
         vi.stubEnv("MINIMAX_API_URL", "http://127.0.0.1:3049/v1/chat/completions");
         fetchMock.mockResolvedValue(respuesta(200, { choices: [{ message: { content: "hola" } }] }));
 
         expect(await llamarMiniMax({ mensajes })).toEqual({ texto: "hola", tokensEntrada: 0, tokensSalida: 0 });
         expect(fetchMock.mock.calls[0][0]).toBe("http://127.0.0.1:3049/v1/chat/completions");
-        expect(fetchMock.mock.calls[0][1]?.headers).toMatchObject({ Authorization: "Bearer clave-anterior" });
+    });
+
+    it("DEC-094 no manda GEMINI_API_KEY a MiniMax: es la clave de Google", async () => {
+        vi.stubEnv("MINIMAX_API_KEY", "");
+        vi.stubEnv("GEMINI_API_KEY", "clave-de-google");
+        await expect(llamarMiniMax({ mensajes })).rejects.toMatchObject({ message: "Falta MINIMAX_API_KEY." });
+        expect(fetchMock).not.toHaveBeenCalled();
     });
 
     it("sin ninguna clave falla sin llamar a MiniMax", async () => {
@@ -73,17 +78,5 @@ describe("llamarMiniMax", () => {
         const error = await llamarMiniMax({ mensajes }).catch((e) => e);
         expect(error).toBeInstanceOf(ErrorProveedorIa);
         expect(error).toMatchObject({ message: mensaje, respondio });
-    });
-});
-
-describe("limpiarRespuestaJson", () => {
-    it.each([
-        ["<think>pensando</think>\n{\"a\":1}", "{\"a\":1}"],
-        ["```json\n{\"a\":1}\n```", "{\"a\":1}"],
-        ["Aquí tienes: {\"a\":1} gracias", "{\"a\":1}"],
-        ["Lista: [1,2] fin", "[1,2]"],
-        ["sin json", "sin json"],
-    ])("limpia %j", (entrada, esperado) => {
-        expect(limpiarRespuestaJson(entrada)).toBe(esperado);
     });
 });

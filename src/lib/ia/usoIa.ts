@@ -2,11 +2,11 @@ import { prisma } from "@/lib/prisma";
 import {
     formatearFechaCalendario, hoyEnChetumal, inicioDelDiaEnChetumal, sumarDias, type FechaCalendario,
 } from "@/lib/fechasChetumal";
-import { MODELO_MINIMAX } from "./minimax";
+import { modeloIa } from "./proveedorIa";
 
 // RN-GEN-02 (KAN-48, PM 2026-11-23): límite provisional del CV con IA por estudiante, «después evaluaremos». Cuenta en
 // la zona de Chetumal (DEC-061). La fila de `AIUsageLog` se crea antes de llamar a la IA, con la fila del usuario
-// bloqueada, así dos peticiones a la vez no pasan el límite; si MiniMax falla, se borra y no cuenta.
+// bloqueada, así dos peticiones a la vez no pasan el límite; si la IA falla, se borra y no cuenta.
 
 export type AccionIa = "CV_PDF_PARSE" | "CV_ASSISTANT";
 type Periodo = "mes" | "dia";
@@ -51,7 +51,7 @@ export async function reservarUsoIa(usuarioId: number, accion: AccionIa, ahora: 
         await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${usuarioId} FOR UPDATE`;
         const usados = await tx.aIUsageLog.count({ where: { usuarioId, action: accion, createdAt: { gte: desde } } });
         if (usados >= limite) return { ok: false as const, renuevaEl };
-        const fila = await tx.aIUsageLog.create({ data: { usuarioId, action: accion, modelUsed: MODELO_MINIMAX } });
+        const fila = await tx.aIUsageLog.create({ data: { usuarioId, action: accion, modelUsed: modeloIa() } });
         return { ok: true as const, id: fila.id, restantes: limite - usados - 1 };
     });
 }
@@ -60,7 +60,7 @@ export async function registrarTokensUsoIa(id: number, tokens: { tokensEntrada: 
     await prisma.aIUsageLog.update({ where: { id }, data: { tokensInput: tokens.tokensEntrada, tokensOutput: tokens.tokensSalida } });
 }
 
-/** MiniMax falló: ese intento no cuenta. */
+/** La IA falló: ese intento no cuenta. */
 export async function liberarUsoIa(id: number): Promise<void> {
     await prisma.aIUsageLog.deleteMany({ where: { id } });
 }

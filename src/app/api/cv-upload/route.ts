@@ -2,19 +2,20 @@ import { NextResponse } from 'next/server';
 import { estaEncendido, responderFuncionApagada } from '@/lib/interruptores';
 import { estudianteParaIa } from '@/lib/ia/estudianteIa';
 import { cvSinDatos, normalizarDatosCv } from '@/lib/ia/datosCv';
-import { ErrorProveedorIa, limpiarRespuestaJson, llamarMiniMax, type MensajeIa, type RespuestaIa } from '@/lib/ia/minimax';
+import { ErrorProveedorIa, limpiarRespuestaJson, type MensajeIa, type RespuestaIa } from '@/lib/ia/llamadaIa';
+import { llamarIa } from '@/lib/ia/proveedorIa';
 import {
   consultarUsoIa, liberarUsoIa, mensajeLimiteIa, registrarTokensUsoIa, reservarUsoIa, textoUsoIa,
 } from '@/lib/ia/usoIa';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
-// Una llamada a MiniMax de hasta 50 s; 60 s caben en cualquier plan de Vercel
+// Una llamada a la IA de hasta 50 s; 60 s caben en cualquier plan de Vercel
 export const maxDuration = 60;
 
 // RN-GEN-02 (KAN-48): analizar un CV gasta uno de los análisis del mes, con una sola llamada a la IA. Cuenta en cuanto
-// MiniMax responde (también «no es un CV», una respuesta vacía o una que no se puede leer: ya se cobró). No cuenta si
-// MiniMax no responde, ni si el archivo no pasa las revisiones previas (tipo, tamaño, PDF ilegible, sin texto o muy largo).
+// la IA responde (también «no es un CV», una respuesta vacía o una que no se puede leer: ya se cobró). No cuenta si
+// la IA no responde, ni si el archivo no pasa las revisiones previas (tipo, tamaño, PDF ilegible, sin texto o muy largo).
 const ACCION = 'CV_PDF_PARSE' as const;
 const IA_NO_DISPONIBLE = 'El servicio de IA no respondió. Inténtalo más tarde; este intento no cuenta.';
 // Unas 15 páginas: más texto multiplica el costo de cada análisis
@@ -212,11 +213,11 @@ IMPORTANTE: Se extremadamente breve y conciso en las descripciones para evitar e
     // 6. Una sola llamada: revisa si es un CV y extrae sus datos (HZ-77: antes eran dos, con el documento completo en cada una)
     let respuesta: RespuestaIa | null = null;
     try {
-      respuesta = await llamarMiniMax({ mensajes: mensajesParaIa(prompt, cvSchema, documento), maxTokens: 4096 });
+      respuesta = await llamarIa({ mensajes: mensajesParaIa(prompt, cvSchema, documento), maxTokens: 4096 });
     } catch (error) {
-      // Si MiniMax no respondió, el error sigue y el uso se libera. Si respondió sin texto, ya se cobró y cuenta
+      // Si la IA no respondió, el error sigue y el uso se libera. Si respondió sin texto, ya se cobró y cuenta
       if (!(error instanceof ErrorProveedorIa) || !error.respondio) throw error;
-      console.error("[cv-ia] MiniMax respondió sin datos:", error.message);
+      console.error("[cv-ia] La IA respondió sin datos:", error.message);
     }
     reservaId = null; // desde aquí el uso cuenta pase lo que pase
     if (respuesta) await registrarTokensUsoIa(reserva.id, respuesta);
@@ -253,9 +254,9 @@ IMPORTANTE: Se extremadamente breve y conciso en las descripciones para evitar e
 
   } catch (error: unknown) {
     if (error instanceof ErrorProveedorIa) {
-      // MiniMax no respondió: el intento no cuenta. Si respondió (vacío), `reservaId` ya es null y sí cuenta
+      // La IA no respondió: el intento no cuenta. Si respondió (vacío), `reservaId` ya es null y sí cuenta
       if (reservaId !== null) await liberarUsoIa(reservaId).catch(() => {});
-      console.error("[cv-ia] MiniMax no respondió:", error.message);
+      console.error("[cv-ia] La IA no respondió:", error.message);
       return NextResponse.json({ error: 'IA_NO_DISPONIBLE', message: IA_NO_DISPONIBLE }, { status: 502 });
     }
     console.error("Error al procesar el CV con IA:", error instanceof Error ? error.message : error);
