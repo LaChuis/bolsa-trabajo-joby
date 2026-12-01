@@ -110,3 +110,22 @@ export function aTarjetaPostulacion(postulacion: PostulacionLeidaTarjeta) {
 }
 
 export type TarjetaPostulacion = ReturnType<typeof aTarjetaPostulacion>;
+
+/**
+ * RN-POS-14: cuántas hay en cada pestaña de «Mis postulaciones», en la web y en la app (DEC-095). Cada pestaña cuenta
+ * todas las suyas; «Todas» cuenta lo que muestra (sin las terminadas hace más de 30 días). `total` es el de todas.
+ */
+export function conteosDePestanas(
+    porEstatus: readonly { estatus: EstatusPostulacion; _count: { _all: number } }[],
+    totalTodas: number,
+): { conteos: Record<FiltroPostulaciones, number>; total: number } {
+    const de = (estatus: EstatusPostulacion) => porEstatus.find((c) => c.estatus === estatus)?._count._all ?? 0;
+    const enProceso = de(EstatusPostulacion.ENVIADA) + de(EstatusPostulacion.VISTA) + de(EstatusPostulacion.EN_REVISION);
+    const seleccionadas = de(EstatusPostulacion.ACEPTADA);
+    const rechazadas = de(EstatusPostulacion.RECHAZADA);
+    const canceladas = de(EstatusPostulacion.CANCELADA);
+    return {
+        conteos: { TODAS: totalTodas, EN_PROCESO: enProceso, ACEPTADA: seleccionadas, RECHAZADA: rechazadas, CANCELADA: canceladas },
+        total: enProceso + seleccionadas + rechazadas + canceladas,
+    };
+}

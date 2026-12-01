@@ -4,7 +4,7 @@ import { AutorMensaje, EstadoCuenta, EstatusEmpresa, EstatusPostulacion, type Pr
 vi.mock("@/lib/prisma", () => ({ prisma: {} }));
 vi.mock("@/lib/utils/hash", () => ({ encodeId: (id: number) => `hash-${id}` }));
 
-import { aTarjetaPostulacion, filtroPestanaPostulaciones, type PostulacionLeidaTarjeta } from "./misPostulaciones";
+import { aTarjetaPostulacion, conteosDePestanas, filtroPestanaPostulaciones, type PostulacionLeidaTarjeta } from "./misPostulaciones";
 import { AVISO_EMPRESA_EN_CORRECCIONES, AVISO_EMPRESA_SUSPENDIDA } from "@/lib/empresas/permisosEmpresa";
 import { ETIQUETA_AVISO_JOBY, ETIQUETA_MENSAJE_EMPRESA, mensajeParaTarjeta } from "./mensajeTarjeta";
 
@@ -145,5 +145,25 @@ describe("lo que recibe cada tarjeta (RN-POS-12, RN-POS-05)", () => {
     it("RN-POS-05 sin CV no hay dirección; sin copia válida, el envío queda vacío", () => {
         const tarjeta = aTarjetaPostulacion(leida({ cvArchivoId: null, perfil_snapshot: { bio: {} } }));
         expect(tarjeta.envio).toEqual({ bio: null, habilidades: [], idiomas: [], urlCV: null });
+    });
+});
+
+describe("conteosDePestanas (RN-POS-14, DEC-095: la web y la app cuentan igual)", () => {
+    it("RN-POS-14 «En proceso» suma Enviada, Vista y En revisión; «Todas» es lo que muestra y el total, todas", () => {
+        const porEstatus = [
+            { estatus: EstatusPostulacion.ENVIADA, _count: { _all: 2 } },
+            { estatus: EstatusPostulacion.VISTA, _count: { _all: 1 } },
+            { estatus: EstatusPostulacion.EN_REVISION, _count: { _all: 1 } },
+            { estatus: EstatusPostulacion.ACEPTADA, _count: { _all: 1 } },
+            { estatus: EstatusPostulacion.RECHAZADA, _count: { _all: 3 } },
+        ];
+        expect(conteosDePestanas(porEstatus, 6)).toEqual({
+            conteos: { TODAS: 6, EN_PROCESO: 4, ACEPTADA: 1, RECHAZADA: 3, CANCELADA: 0 },
+            total: 8,
+        });
+    });
+
+    it("sin postulaciones, todo en cero", () => {
+        expect(conteosDePestanas([], 0)).toEqual({ conteos: { TODAS: 0, EN_PROCESO: 0, ACEPTADA: 0, RECHAZADA: 0, CANCELADA: 0 }, total: 0 });
     });
 });
