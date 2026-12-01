@@ -29,6 +29,7 @@ import { loginAction, reactivarCuentaAction } from "@/actions/auth"
 import { toast } from "sonner"
 import { AVISO_INICIA_SESION_PARA_VERIFICAR } from "@/lib/registro/registroPendiente"
 import { destinoInterno } from "@/lib/rutaInterna"
+import { LogoJoby } from "@/components/LogoJoby"
 import {
   AVISO_LOGIN_CORREO_CAMBIADO, AVISO_LOGIN_CORREO_CAMBIADO_SIN_ENLACE, TEXTO_LOGIN_CORREO_CAMBIADO,
   TEXTO_LOGIN_CORREO_CAMBIADO_SIN_ENLACE,
@@ -312,7 +313,8 @@ function LoginContent({ avisoSesion }: { avisoSesion?: string | null }) {
 
           {/* Contenido con amplio espacio negativo */}
           <div className="relative z-10 max-w-md w-full space-y-6">
-            
+            <LogoJoby tamano={64} className="ring-4 ring-white/10" />
+
             {/* Tag superior discreto */}
             <div className="space-y-2.5">
               <span
