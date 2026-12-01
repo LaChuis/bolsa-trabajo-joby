@@ -94,6 +94,9 @@ const SECCIONES: Array<{
     },
 ];
 
+export const AVISO_SECCIONES_APAGADAS =
+    "Ninguna sección se muestra hasta que la actives: elige solo lo que quieras compartir.";
+
 export default function CompartirPerfil({
     enlace,
     publicoInicial,
@@ -316,6 +319,10 @@ export default function CompartirPerfil({
                             <Sparkles className="size-2.5" /> {SECCIONES.length} configurables
                         </JobyBadge>
                     </div>
+                    {/* RN-GEN-03 (DEC-093): todas vienen apagadas; texto provisional */}
+                    <p className="text-[11px] text-muted-foreground leading-snug">
+                        {AVISO_SECCIONES_APAGADAS}
+                    </p>
 
                     {SECCIONES.map((seccion) => {
                         const [valor] = valueMap[seccion.campo];
@@ -342,6 +349,7 @@ export default function CompartirPerfil({
                                     onClick={() => handleToggleOption(seccion.campo)}
                                     disabled={cargando}
                                     aria-label={`Alternar ${seccion.label}`}
+                                    aria-pressed={valor}
                                     className="focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 rounded-full transition-all disabled:opacity-50 shrink-0"
                                 >
                                     {cargando ? (

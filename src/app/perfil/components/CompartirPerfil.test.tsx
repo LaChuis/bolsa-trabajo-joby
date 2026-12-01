@@ -7,7 +7,7 @@ const mocks = vi.hoisted(() => ({ guardar: vi.fn() }));
 vi.mock("@/actions/perfil", () => ({ updateOpcionesCompartir: mocks.guardar }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
-import CompartirPerfil from "./CompartirPerfil";
+import CompartirPerfil, { AVISO_SECCIONES_APAGADAS } from "./CompartirPerfil";
 
 const ENLACE = "3-AbCdEfGhIjKlMnOpQrStUv";
 
@@ -36,6 +36,18 @@ describe("«Compartir mi Perfil» (RN-GEN-03)", () => {
     it("RN-GEN-03 (HZ-76) el enlace usa el id firmado, sin codificarlo de nuevo", async () => {
         pintar();
         await waitFor(() => expect(screen.getByText(`${window.location.origin}/p/${ENLACE}`)).toBeInTheDocument());
+    });
+
+    it("RN-GEN-03 DEC-093 con las secciones como vienen (apagadas) avisa que nada se muestra hasta activarlo", () => {
+        pintar({
+            compartirExperienciaInicial: false, compartirProyectosInicial: false, compartirHabilidadesInicial: false,
+            compartirIdiomasInicial: false, compartirEducacionInicial: false,
+        });
+
+        expect(screen.getByText(AVISO_SECCIONES_APAGADAS)).toBeInTheDocument();
+        for (const boton of screen.getAllByRole("button", { name: /^Alternar / })) {
+            expect(boton).toHaveAttribute("aria-pressed", "false");
+        }
     });
 
     it("RN-GEN-03 (DEC-059) ofrece «Mi CV en PDF» entre las secciones y lo guarda al activarlo", async () => {
