@@ -151,6 +151,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-132 | 🟡 Medio | 0 | ADM | Una empresa desactivada parece aprobada y activa en el panel, y «Empresas Activas» la cuenta | ✅ DEC-091 | ✅ 2026-11-29, sin ticket |
 | HZ-133 | 🟡 Medio | 2 | VAC | `/vacantes` pesa 298 KB porque lleva cada logo en base64 dos veces, y alguna vez no hidrató | P-GEN-06 (manejo de archivos) | ✅ 2026-11-30 en las imágenes de la empresa, sin ticket (quedan las fotos de estudiantes) |
 | HZ-134 | ⚪ Bajo | 0 | CTA | Quien cierra el aviso de postular sin entrar vuelve a esa vacante al iniciar sesión después desde la portada | ✅ DEC-093 | ✅ 2026-11-30, sin ticket |
+| HZ-135 | 🟡 Medio | 0 | GEN | La barra inferior de la app no quedaba fija: sus clases `m-*` no estaban definidas | ✅ DEC-095 | ✅ 2026-12-01, sin ticket |
 
 ---
 
@@ -1879,3 +1880,16 @@ cuando el PM lo pida (DEC-077).
   - Pruebas: `src/actions/auth.test.ts`, `src/lib/rutaInterna.test.ts`, `src/app/login/LoginClient.test.tsx`,
     `src/app/registro/registroEstudiante.test.tsx` y el e2e A8b de `e2e/a-registro-acceso.e2e.ts`, que repite el caso
     del PM.
+
+### HZ-135 · La barra inferior de la app no quedaba fija: sus clases `m-*` no estaban definidas
+- **Severidad:** 🟡 Medio · **Verificado** en código (2026-12-01, al traer la parte móvil de `feat/movil`)
+- **Evidencia:**
+  - `MobileBottomNav` usa `m-bottom-nav`, las páginas usan `m-page` y los botones, `m-press`.
+  - El README de la app dice que esas clases están en `@layer mobile` de `globals.css`, pero ninguna hoja de estilos
+    las definía. La rama de Leonel las agregó en su último commit (`9b71141`, «barra fija»).
+- **Impacto:**
+  - La barra de la app se dibujaba al final del contenido y no fija abajo.
+  - El contenido no dejaba el espacio de la barra, y los botones no daban respuesta al tocarlos.
+- **Resuelto (2026-12-01, DEC-095, lote 11):** `globals.css` define `m-shell`, `m-bottom-nav`, `m-page`, `m-press`,
+  `m-no-tap-highlight` y `m-safe-*`, con el diseño de Leonel pero sin `!important`. `MobileShell` usa `m-shell`.
+

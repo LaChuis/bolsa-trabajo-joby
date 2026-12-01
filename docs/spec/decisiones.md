@@ -1754,6 +1754,49 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
   otro código); usar el SDK `@google/genai` (la API REST basta y evita otra dependencia en las rutas).
 - **Reglas afectadas:** RN-GEN-02 (CV con IA), RN-GEN-01 (textos según los interruptores).
 
+### DEC-095 · La app deja ver vacantes y postularse, con las reglas de la web; de la rama de Leonel entra solo la parte móvil
+- **Fecha:** 2026-12-01 · **Decidió:** PM · **Estado:** Vigente (avanza el ticket 24, KAN-49)
+- **Pregunta:** — (la app es lo que se muestra en la presentación; sin chat ni comunidad quedaba casi vacía)
+- **Decisión:**
+  - **La app (`/m`) deja ver el catálogo y postularse.** Antes la postulación quedaba en la web
+    (`src/app/(mobile)/README.md`). Pantallas nuevas: `/m/vacantes`, `/m/vacantes/[id]`, `/m/postulaciones`,
+    `/m/postulaciones/[id]` y `/m/postulaciones/enviada`. La app abre en Vacantes. La barra muestra Vacantes,
+    Postulaciones, Perfil y Config, más Comunidad y Chat solo si están encendidos (RN-GEN-01).
+  - **Mismas reglas que la web:**
+    - el catálogo usa la misma visibilidad y los mismos filtros que `/vacantes` (`src/lib/vacantes/catalogo.ts`);
+    - el detalle solo se ve si la vacante recibe postulaciones o si el estudiante ya se postuló;
+    - postular usa el mismo modal y la misma acción de la web, con la casilla de estadía (RN-POS-16), el tope de 4 MB
+      (HZ-113) y los requisitos del perfil (RN-POS-02), que la app avisa antes de abrir el modal;
+    - «Mis postulaciones» parte de `aTarjetaPostulacion`, con sus pestañas y conteos (RN-POS-14), el aviso neutro
+      (RN-EMP-17), la empresa no disponible (RN-GEN-05), el mensaje de la empresa (HZ-67) y el CV enviado (RN-POS-05);
+    - la gracia de 5 minutos muestra la cuenta regresiva y permite cancelar y reactivar con las acciones de la web
+      (RN-POS-04, RN-POS-03).
+  - **Diseño:** las tarjetas, el buscador, el panel de filtros, la cuenta regresiva y la paginación de 10 en 10 vienen
+    de la rama `feat/movil` de Leonel (commit `9b71141`), reescritos sobre los datos y las reglas de develop.
+- **Motivo:** la app es lo que se presenta, y sin chat ni comunidad (DEC-058) no tenía qué mostrar. Reusar las
+  acciones y los datos de la web evita una segunda versión de las reglas.
+- **Lo que no entra de `feat/movil`, y por qué (revisión del 2026-12-01):**
+  - **Su modal de postulación:** no pide la casilla de estadía, así que toda postulación a una estadía fallaría
+    (RN-POS-16); deja subir 5 MB cuando Vercel acepta hasta 4.5 MB (HZ-113); y muestra un mensaje que el servidor ignora.
+  - **Sus consultas:**
+    - filtran a mano la visibilidad, sin la cuenta activa (RN-GEN-05) y cortando el último día de la fecha límite
+      (RN-VAC-04);
+    - aceptan ids sin ofuscar y abren el detalle de cualquier vacante;
+    - leen `cv_url`, que ya no existe (KAN-42);
+    - meten los logos en base64 dentro del HTML (HZ-133);
+    - formatean las fechas sin la hora de Chetumal (RN-GEN-04).
+  - **Su middleware**, que deja entrar a `/m` solo desde la app nativa: se escribió sobre la versión anterior y
+    devolvería que `?email=` ponga la cookie del registro (HZ-95) y la cookie sin firmar (HZ-14). Si se quiere ese
+    aislamiento, se agrega aparte sobre el middleware actual.
+  - **Sus sanitizadores (`cleanName`, `cleanPeriodo`):** limpiaban datos que llegaban mal de la API de Flutter. Las
+    páginas leen Prisma directo y no los necesitan.
+  - **Lo demás de la rama** (sanciones y apelaciones, contenido editable, rediseño del admin y sus 3 migraciones):
+    contradice DEC-011, DEC-014, DEC-026, DEC-050, DEC-086, DEC-091 y KAN-26, o repite lo que develop ya tiene. Lo único
+    que queda como opción es poner los enlaces a redes sociales del pie como constantes, cuando Vinculación confirme
+    las direcciones.
+- **Reglas afectadas:** RN-POS-02, RN-POS-03, RN-POS-04, RN-POS-14, RN-POS-16, RN-VAC-02, RN-VAC-04, RN-GEN-01,
+  RN-GEN-05; HZ-135.
+
 Acuerdos registrados por el equipo antes de este spec, en `LINEA_BASE_UX.md` y `LINEA_BASE_EMPRESA.md`
 ("Confirmado por quien solicita la mejora"), más el diseño de cupos de
 `ANALISIS_FLUJO_POSTULACION_CHAT_VACANTES.md`. El PM los confirma, modifica o retira en las sesiones de
