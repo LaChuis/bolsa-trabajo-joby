@@ -8,6 +8,7 @@ import fotoEdificioUT from "../../../public/landing/ut-chetumal-edificio.jpg";
 import fotoFachadaUT from "../../../public/landing/ut-chetumal-fachada.jpg";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { LogoJoby } from "@/components/LogoJoby";
 import {
     Search,
     ArrowRight,
@@ -79,9 +80,8 @@ export default function LandingClient() {
             <header className="px-6 py-3.5 border-b border-slate-100 sticky top-0 bg-white/85 backdrop-blur-md z-50 transition-all">
                 <div className="container mx-auto flex items-center justify-between">
                     <Link href="/" className="flex items-center gap-2.5 group">
-                        <div className="w-8 h-8 bg-emerald-600 rounded-lg flex items-center justify-center text-white font-bold italic shadow-xs group-hover:bg-emerald-700 transition-colors">
-                            UT
-                        </div>
+                        {/* La portada lleva el logo de Joby; las demás pantallas conservan «UT» (PM, 2026-11-30) */}
+                        <LogoJoby tamano={32} prioridad decorativo />
                         <div className="flex items-center gap-1.5">
                             <span className="font-extrabold text-xl tracking-tight text-slate-900">Joby</span>
                             <span className="text-xs text-slate-500 font-medium hidden sm:inline">
@@ -502,7 +502,7 @@ export default function LandingClient() {
                 <div className="container mx-auto px-6 grid grid-cols-2 sm:grid-cols-4 gap-8">
                     <div className="col-span-2 sm:col-span-1">
                         <div className="flex items-center gap-2 mb-4">
-                            <div className="w-7 h-7 rounded-lg bg-emerald-600 text-white flex items-center justify-center font-bold italic">UT</div>
+                            <LogoJoby tamano={28} decorativo />
                             <span className="font-bold text-slate-800 text-lg">Joby</span>
                         </div>
                         <p className="leading-relaxed">
