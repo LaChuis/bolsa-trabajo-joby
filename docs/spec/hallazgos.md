@@ -156,6 +156,7 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-137 | ⚪ Bajo | 0 | GEN | La respuesta recién enviada a un comentario se veía dos veces | ✅ DEC-096 | ✅ 2026-12-02, sin ticket |
 | HZ-138 | 🟡 Medio | 0 | GEN | La paginación de la comunidad se saltaba un elemento por página y «Ver más respuestas» repetía las visibles | ✅ DEC-096 | ✅ 2026-12-02, sin ticket |
 | HZ-139 | ⚪ Bajo | 0 | GEN | En la app, «Reportar» y «Eliminar» de los comentarios quedaban fuera de la pantalla | ✅ DEC-096 | ✅ 2026-12-02, sin ticket |
+| HZ-140 | 🟡 Medio | 0 | GEN | En la app, lo último de Comunidad, Perfil y Configuración quedaba debajo de la barra inferior | ✅ DEC-095 · DEC-096 | ✅ 2026-12-02, sin ticket |
 
 ---
 
@@ -1952,4 +1953,18 @@ cuando el PM lo pida (DEC-077).
   - La cabecera se recorta (`min-w-0`, `max-w-full`).
   - En las respuestas, el autor va arriba y el texto abajo.
   - «N respuestas» baja al borrar una respuesta, y el contador de la tarjeta resta lo que el servidor desactivó.
+
+### HZ-140 · En la app, lo último de Comunidad, Perfil y Configuración quedaba debajo de la barra inferior
+- **Severidad:** 🟡 Medio · **Verificado** en Chrome a 430 px (2026-12-02)
+- **Evidencia:**
+  - Desde el lote 11, `.m-page` está en `@layer components` y reserva el espacio de la barra fija con
+    `padding-bottom`.
+  - Las páginas de comunidad, red, carrera, perfil, configuración y chat le agregaban `pb-6`, `pb-4` o `py-12`. Las
+    utilidades de Tailwind ganan a esa capa y quitaban el espacio.
+- **Impacto:**
+  - la última tarjeta (por ejemplo, el «Responder» de un comentario o «Abrir edición completa» del perfil) quedaba
+    debajo de la barra;
+  - la página no bajaba más, así que no se podía tocar.
+- **Resuelto (2026-12-02, lote 12):** esas páginas ya no ponen relleno inferior, así que usan el de `.m-page`. El
+  comentario en `globals.css` lo advierte.
 

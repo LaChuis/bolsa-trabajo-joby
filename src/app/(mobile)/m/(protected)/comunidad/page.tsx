@@ -56,7 +56,7 @@ export default async function MobileComunidadPage() {
                 }
             />
 
-            <div className="m-page px-4 pt-3 pb-6 space-y-4">
+            <div className="m-page px-4 pt-3 space-y-4">
                 <p className="flex items-center gap-2 text-[11px] text-muted-foreground">
                     <EtiquetaBeta />
                     <span>{TEXTO_BETA}</span>
