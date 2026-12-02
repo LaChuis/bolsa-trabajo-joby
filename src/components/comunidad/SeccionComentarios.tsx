@@ -8,8 +8,10 @@ import {
     obtenerComentariosPublicacionAction,
     obtenerMasRespuestasHiloAction
 } from "@/actions/comunidad/comentarios";
-import { Send, Trash2, User, Building2, Loader2, AlertCircle, CornerDownRight, X } from "lucide-react";
+import { Send, User, Building2, Loader2, AlertCircle, CornerDownRight, X } from "lucide-react";
+import { toast } from "sonner";
 import ModalReportar from "./ModalReportar";
+import BotonEliminarComentario from "./BotonEliminarComentario";
 import { formatearInstante } from "@/lib/fechasChetumal";
 import { ESTUDIANTE_DADO_DE_BAJA, USUARIO_NO_DISPONIBLE } from "@/lib/cuentas/visibilidad";
 
@@ -26,6 +28,9 @@ type RespuestaAPI = {
     activo: boolean;
     parentId: number | null;
     autorPerfil: any;
+    /** HZ-136: lo calcula el servidor; sin sesión los dos son falsos. */
+    esMio?: boolean;
+    puedeEliminar?: boolean;
 };
 
 type RaizAPI = RespuestaAPI & {
@@ -224,7 +229,7 @@ export default function SeccionComentarios({
             if (onComentarioEliminado) onComentarioEliminado();
         },
         onError: (err: Error) => {
-            alert(err.message);
+            toast.error(err.message);
         },
     });
 
@@ -241,10 +246,7 @@ export default function SeccionComentarios({
         crearMutation.mutate({ contenido: limpio, parentId });
     };
 
-    const handleEliminar = (comentarioId: number) => {
-        if (!confirm("¿Deseas eliminar este comentario?")) return;
-        eliminarMutation.mutate(comentarioId);
-    };
+    const eliminando = (comentarioId: number) => eliminarMutation.isPending && eliminarMutation.variables === comentarioId;
 
     function renderCabeceraAutor(perfil: any) {
         const esEmpresa = !!perfil.empresa;
@@ -350,18 +352,20 @@ export default function SeccionComentarios({
                                         <div className="flex items-center justify-between gap-2">
                                             {renderCabeceraAutor(perfil)}
                                             <div className="flex items-center gap-1 shrink-0">
-                                                <ModalReportar
-                                                    tipoDestino="COMENTARIO"
-                                                    targetId={c.id}
-                                                    tituloElemento={`Comentario de ${nombreAutor}`}
-                                                />
-                                                <button
-                                                    onClick={() => handleEliminar(c.id)}
-                                                    className="text-stone-400 hover:text-red-600 p-1 transition-colors"
-                                                    title="Eliminar comentario"
-                                                >
-                                                    <Trash2 className="w-3.5 h-3.5" />
-                                                </button>
+                                                {!c.esMio && (
+                                                    <ModalReportar
+                                                        tipoDestino="COMENTARIO"
+                                                        targetId={c.id}
+                                                        tituloElemento={`Comentario de ${nombreAutor}`}
+                                                    />
+                                                )}
+                                                {c.puedeEliminar && (
+                                                    <BotonEliminarComentario
+                                                        elemento="comentario"
+                                                        pendiente={eliminando(c.id)}
+                                                        onConfirmar={() => eliminarMutation.mutate(c.id)}
+                                                    />
+                                                )}
                                             </div>
                                         </div>
 
@@ -433,18 +437,20 @@ export default function SeccionComentarios({
                                                             {r.contenido}
                                                         </p>
                                                         <div className="flex items-center gap-1 shrink-0">
-                                                            <ModalReportar
-                                                                tipoDestino="COMENTARIO"
-                                                                targetId={r.id}
-                                                                tituloElemento={`Respuesta de ${nombreDelAutor(r.autorPerfil)}`}
-                                                            />
-                                                            <button
-                                                                onClick={() => handleEliminar(r.id)}
-                                                                className="text-stone-400 hover:text-red-600 p-1 transition-colors"
-                                                                title="Eliminar respuesta"
-                                                            >
-                                                                <Trash2 className="w-3 h-3" />
-                                                            </button>
+                                                            {!r.esMio && (
+                                                                <ModalReportar
+                                                                    tipoDestino="COMENTARIO"
+                                                                    targetId={r.id}
+                                                                    tituloElemento={`Respuesta de ${nombreDelAutor(r.autorPerfil)}`}
+                                                                />
+                                                            )}
+                                                            {r.puedeEliminar && (
+                                                                <BotonEliminarComentario
+                                                                    elemento="respuesta"
+                                                                    pendiente={eliminando(r.id)}
+                                                                    onConfirmar={() => eliminarMutation.mutate(r.id)}
+                                                                />
+                                                            )}
                                                         </div>
                                                     </div>
                                                     <span className="text-[10px] text-stone-400 mt-1 block">

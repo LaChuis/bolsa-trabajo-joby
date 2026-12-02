@@ -1,0 +1,93 @@
+// @vitest-environment jsdom
+import "@testing-library/jest-dom/vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+
+vi.mock("@/actions/comunidad/comentarios", () => ({
+    crearComentarioAction: vi.fn(),
+    eliminarComentarioAction: vi.fn(),
+    obtenerComentariosPublicacionAction: vi.fn(),
+    obtenerMasRespuestasHiloAction: vi.fn(),
+}));
+vi.mock("./ModalReportar", () => ({
+    default: ({ tituloElemento }: { tituloElemento: string }) => <button type="button">Reportar {tituloElemento}</button>,
+}));
+vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+
+import SeccionComentarios from "./SeccionComentarios";
+import { eliminarComentarioAction, obtenerComentariosPublicacionAction } from "@/actions/comunidad/comentarios";
+import { toast } from "sonner";
+
+const autor = (nombre: string) => ({ noDisponible: false, estudiante: { nombre, apellidoPaterno: "Paz", carrera: { nombre: "TI" } }, empresa: null });
+const comentario = (id: number, nombre: string, permisos: { esMio: boolean; puedeEliminar: boolean }, cambios: object = {}) => ({
+    id, contenido: `Texto de ${nombre}`, createdAt: "2026-12-02T15:00:00.000Z", activo: true, parentId: null,
+    autorPerfil: autor(nombre), ...permisos, ...cambios,
+});
+
+function mostrar() {
+    const cliente = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    return render(<QueryClientProvider client={cliente}><SeccionComentarios publicacionId={77} /></QueryClientProvider>);
+}
+
+beforeEach(() => {
+    vi.mocked(obtenerComentariosPublicacionAction).mockResolvedValue({
+        comentarios: [{
+            ...comentario(1, "Ana", { esMio: false, puedeEliminar: false }),
+            respuestas: [comentario(2, "Luis", { esMio: true, puedeEliminar: true }, { parentId: 1 })],
+            totalRespuestas: 1, respuestasRestantes: 0,
+        }],
+        siguienteCursor: null,
+    } as never);
+});
+
+afterEach(() => {
+    cleanup();
+    vi.clearAllMocks();
+});
+
+describe("SeccionComentarios (HZ-136)", () => {
+    it("solo ofrece borrar lo que el servidor deja borrar, y no ofrece reportar lo propio", async () => {
+        mostrar();
+        await screen.findByText("Texto de Ana");
+
+        expect(screen.getAllByRole("button", { name: /^Eliminar/ })).toHaveLength(1);
+        expect(screen.getByRole("button", { name: "Eliminar respuesta" })).toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: "Eliminar comentario" })).not.toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Reportar Comentario de Ana Paz" })).toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: /Reportar Respuesta de Luis/ })).not.toBeInTheDocument();
+    });
+
+    it("borrar pide confirmar ahí mismo y quita solo la respuesta", async () => {
+        vi.mocked(eliminarComentarioAction).mockResolvedValue({ success: true } as never);
+        const confirmNativo = vi.spyOn(window, "confirm");
+        mostrar();
+        await screen.findByText("Texto de Luis");
+
+        fireEvent.click(screen.getByRole("button", { name: "Eliminar respuesta" }));
+        expect(eliminarComentarioAction).not.toHaveBeenCalled();
+        fireEvent.click(within(screen.getByRole("group", { name: "¿Eliminar respuesta?" })).getByRole("button", { name: "Sí" }));
+
+        await waitFor(() => expect(screen.queryByText("Texto de Luis")).not.toBeInTheDocument());
+        expect(eliminarComentarioAction).toHaveBeenCalledWith({ comentarioId: 2 });
+        expect(screen.getByText("Texto de Ana")).toBeInTheDocument();
+        expect(confirmNativo).not.toHaveBeenCalled();
+    });
+
+    it("«No» cancela sin borrar, y un error se avisa con un toast, sin alert", async () => {
+        vi.mocked(eliminarComentarioAction).mockResolvedValue({ success: false, error: "No tienes permiso." } as never);
+        const alertNativo = vi.spyOn(window, "alert").mockImplementation(() => {});
+        mostrar();
+        await screen.findByText("Texto de Luis");
+
+        fireEvent.click(screen.getByRole("button", { name: "Eliminar respuesta" }));
+        fireEvent.click(screen.getByRole("button", { name: "No" }));
+        expect(screen.queryByRole("group", { name: "¿Eliminar respuesta?" })).not.toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole("button", { name: "Eliminar respuesta" }));
+        fireEvent.click(screen.getByRole("button", { name: "Sí" }));
+        await waitFor(() => expect(toast.error).toHaveBeenCalledWith("No tienes permiso."));
+        expect(alertNativo).not.toHaveBeenCalled();
+        expect(screen.getByText("Texto de Luis")).toBeInTheDocument();
+    });
+});
