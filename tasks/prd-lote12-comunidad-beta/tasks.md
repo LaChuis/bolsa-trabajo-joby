@@ -29,7 +29,7 @@ Fuente: [prd.md](prd.md) y [techspec.md](techspec.md). Rama `feat/lote12-comunid
   - DEC-096 y HZ-136; HZ-26 resuelto en parte.
   - `05-administracion.md` §1.5, `06-notificaciones.md` y RN-GEN-01.
   - `docs/produccion.md` y `.env.example` con `INTERRUPTOR_COMUNIDAD=true`.
-- [ ] 8.0 **Validación.**
+- [x] 8.0 **Validación.**
   - tsc, lint, vitest, integración y e2e.
   - Revisión independiente.
   - Prueba en Chrome de los casos de uso (crear, comentar, borrar, reportar, moderar).
