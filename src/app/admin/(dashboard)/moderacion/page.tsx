@@ -14,7 +14,8 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
-export default async function ModeracionAdminPage() {
+/** DEC-096: `?reporte=` (el enlace del aviso de la campana) abre ese caso. */
+export default async function ModeracionAdminPage(props: { searchParams?: Promise<{ reporte?: string }> }) {
     const session = await getSession();
     const usuario = session?.userId
         ? await prisma.user.findUnique({
@@ -30,7 +31,9 @@ export default async function ModeracionAdminPage() {
     }
 
     const res = await obtenerReportesAdminAction();
-    const reportes = res.reportes || [];
+    const casos = res.reportes ?? [];
+    const pedido = Number((await props.searchParams)?.reporte);
+    const casoInicialId = casos.some((caso) => caso.id === pedido) ? pedido : null;
 
     return (
         <div className="space-y-6">
@@ -41,15 +44,15 @@ export default async function ModeracionAdminPage() {
                         <span>Administración y Seguridad</span>
                     </div>
                     <h1 className="text-2xl font-bold text-stone-900 dark:text-stone-100">
-                        Casos de Moderación Comunitaria
+                        Moderación de la comunidad
                     </h1>
                     <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
-                        Gestión de reportes sobre publicaciones y perfiles con evidencia congelada y trazabilidad obligatoria.
+                        Los reportes de estudiantes y empresas, con lo que se reportó, su autor y la medida que se tomó.
                     </p>
                 </div>
             </div>
 
-            <ModeracionCasosClient reportesIniciales={reportes} />
+            <ModeracionCasosClient casos={casos} casoInicialId={casoInicialId} />
         </div>
     );
 }
