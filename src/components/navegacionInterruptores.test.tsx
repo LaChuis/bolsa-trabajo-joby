@@ -48,18 +48,18 @@ describe("barras de navegación con los interruptores (RN-GEN-01)", () => {
         expect(screen.getByText("Acreditaciones")).toBeTruthy();
     });
 
-    it("app: apagados quedan solo «Perfil» y «Config»; encendidos, las cuatro pestañas", () => {
+    it("DEC-095 app: apagados quedan «Vacantes», «Postulaciones», «Perfil» y «Config»; encendidos, las seis pestañas", () => {
         const { unmount } = render(<MobileBottomNav funciones={APAGADOS} />);
-        expect(screen.getAllByRole("link").map((enlace) => enlace.textContent)).toEqual(["Perfil", "Config"]);
+        expect(screen.getAllByRole("link").map((enlace) => enlace.textContent)).toEqual(["Vacantes", "Postulaciones", "Perfil", "Config"]);
         unmount();
 
         render(<MobileBottomNav funciones={ENCENDIDOS} />);
-        expect(screen.getAllByRole("link").map((enlace) => enlace.textContent)).toEqual(["Comunidad", "Chat", "Perfil", "Config"]);
+        expect(screen.getAllByRole("link").map((enlace) => enlace.textContent)).toEqual(["Vacantes", "Postulaciones", "Comunidad", "Chat", "Perfil", "Config"]);
     });
 
     it("sin la prop, las tres barras quedan con todo apagado", () => {
         const { unmount } = render(<MobileBottomNav />);
-        expect(screen.getAllByRole("link")).toHaveLength(2);
+        expect(screen.getAllByRole("link")).toHaveLength(4);
         unmount();
         const estudiante = render(<Sidebar />);
         expect(screen.queryByText("Comunidad")).toBeNull();

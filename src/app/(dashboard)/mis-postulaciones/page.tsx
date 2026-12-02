@@ -10,8 +10,8 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import PostulacionCard from "./PostulacionCard";
-import { EstatusPostulacion, EstatusVacante } from "@prisma/client";
-import { SELECT_TARJETA_POSTULACION, aTarjetaPostulacion, filtroPestanaPostulaciones } from "@/lib/postulaciones/misPostulaciones";
+import { EstatusVacante } from "@prisma/client";
+import { SELECT_TARJETA_POSTULACION, aTarjetaPostulacion, conteosDePestanas, filtroPestanaPostulaciones } from "@/lib/postulaciones/misPostulaciones";
 import {
     FILTROS_POSTULACIONES,
     FiltroPostulaciones,
@@ -82,8 +82,6 @@ export default async function MisPostulacionesPage(props: {
         // «Todas» cuenta lo mismo que muestra: sin las terminadas hace más de 30 días
         prisma.postulacion.count({ where: filtroPestanaPostulaciones(estudianteId, "TODAS", ahora) }),
     ]);
-    const conteos: Record<string, number> = {};
-    for (const c of conteoPorEstatus) conteos[c.estatus] = c._count._all;
 
     const hayMas = postulacionesCrudas.length > POSTULACIONES_POR_PAGINA;
     const visibles = hayMas ? postulacionesCrudas.slice(0, POSTULACIONES_POR_PAGINA) : postulacionesCrudas;
@@ -96,26 +94,11 @@ export default async function MisPostulacionesPage(props: {
         return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
     }).map(aTarjetaPostulacion);
 
-    // Conteos por estatus (para los chips de filtro).
-    const enProceso =
-        (conteos[EstatusPostulacion.ENVIADA] ?? 0) +
-        (conteos[EstatusPostulacion.VISTA] ?? 0) +
-        (conteos[EstatusPostulacion.EN_REVISION] ?? 0);
-    const seleccionadas = conteos[EstatusPostulacion.ACEPTADA] ?? 0;
-    const rechazadas = conteos[EstatusPostulacion.RECHAZADA] ?? 0;
-    const canceladas = conteos[EstatusPostulacion.CANCELADA] ?? 0;
-    // El encabezado cuenta todas las postulaciones del estudiante; la pestaña «Todas», solo las que muestra
-    const total = enProceso + seleccionadas + rechazadas + canceladas;
+    // Conteos de los chips de filtro. El encabezado cuenta todas las postulaciones del estudiante; la pestaña
+    // «Todas», solo las que muestra
+    const { conteos: conteosPorFiltro, total } = conteosDePestanas(conteoPorEstatus, totalTodas);
     // RN-POS-14: tiene postulaciones, pero todas terminaron hace más de 30 días
     const soloAntiguas = filtroActivo === "TODAS" && totalTodas === 0 && total > 0;
-
-    const conteosPorFiltro: Record<FiltroPostulaciones, number> = {
-        TODAS: totalTodas,
-        EN_PROCESO: enProceso,
-        ACEPTADA: seleccionadas,
-        RECHAZADA: rechazadas,
-        CANCELADA: canceladas,
-    };
 
     const buildHref = (filtro: FiltroPostulaciones, cursor?: number | null) => {
         const params = new URLSearchParams();

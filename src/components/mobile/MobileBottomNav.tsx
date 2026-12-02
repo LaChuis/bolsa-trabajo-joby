@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+    Briefcase,
+    Send,
     Users,
     MessageCircle,
     User,
@@ -10,6 +12,7 @@ import {
     type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { strings } from "./strings";
 
 interface Tab {
     href: string;
@@ -21,19 +24,25 @@ interface Tab {
     badge?: number;
 }
 
+const nav = strings.es.nav;
+
+// DEC-095: Vacantes y Postulaciones van primero; la app abre en Vacantes. Con el chat y la comunidad apagados
+// quedan cuatro pestañas; con todo encendido, seis (como en la rama de la app de Leonel).
 const tabs: Tab[] = [
-    { href: "/m/comunidad", label: "Comunidad", icon: Users, funcion: "comunidad" },
-    { href: "/m/chat", label: "Chat", icon: MessageCircle, funcion: "chat" },
-    { href: "/m/perfil", label: "Perfil", icon: User },
-    { href: "/m/configuracion", label: "Config", icon: Settings },
+    { href: "/m/vacantes", label: nav.vacantes, icon: Briefcase },
+    { href: "/m/postulaciones", label: nav.postulaciones, icon: Send },
+    { href: "/m/comunidad", label: nav.comunidad, icon: Users, funcion: "comunidad" },
+    { href: "/m/chat", label: nav.chat, icon: MessageCircle, funcion: "chat" },
+    { href: "/m/perfil", label: nav.perfil, icon: User },
+    { href: "/m/configuracion", label: nav.config, icon: Settings },
 ];
 
 /**
  * Barra de navegación inferior fija de la app móvil.
  *
  * Diseño mobile-first:
- * - 4 tabs distribuidos uniformemente.
- * - Iconos grandes (w-6 h-6) para área de tap generosa.
+ * - De 4 a 6 tabs distribuidos uniformemente, según los interruptores.
+ * - Iconos de w-5 h-5 para que quepan seis pestañas con su texto.
  * - Labels cortos (una palabra).
  * - Estado activo: color primario + ícono ligeramente escalado + barra
  *   superior del color primario como indicador visual.
@@ -57,7 +66,7 @@ export function MobileBottomNav({ funciones = { chat: false, comunidad: false } 
                     return (
                         <li
                             key={tab.href}
-                            className="flex-1"
+                            className="flex-1 min-w-0"
                         >
                             <Link
                                 href={tab.href}
@@ -67,7 +76,7 @@ export function MobileBottomNav({ funciones = { chat: false, comunidad: false } 
                                     "m-press m-no-tap-highlight",
                                     "relative flex flex-col items-center justify-center",
                                     "h-full min-h-[64px] px-1 gap-1",
-                                    "text-[11px] font-semibold transition-colors",
+                                    "text-[10px] font-semibold transition-colors",
                                     active
                                         ? "text-primary"
                                         : "text-muted-foreground hover:text-foreground",
@@ -87,7 +96,7 @@ export function MobileBottomNav({ funciones = { chat: false, comunidad: false } 
                                 <span className="relative inline-flex">
                                     <Icon
                                         className={cn(
-                                            "w-6 h-6 transition-transform duration-150",
+                                            "w-5 h-5 transition-transform duration-150",
                                             active && "scale-110",
                                         )}
                                         strokeWidth={active ? 2.5 : 2}
