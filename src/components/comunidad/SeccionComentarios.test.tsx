@@ -16,7 +16,7 @@ vi.mock("./ModalReportar", () => ({
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 import SeccionComentarios from "./SeccionComentarios";
-import { eliminarComentarioAction, obtenerComentariosPublicacionAction } from "@/actions/comunidad/comentarios";
+import { crearComentarioAction, eliminarComentarioAction, obtenerComentariosPublicacionAction } from "@/actions/comunidad/comentarios";
 import { toast } from "sonner";
 
 const autor = (nombre: string) => ({ noDisponible: false, estudiante: { nombre, apellidoPaterno: "Paz", carrera: { nombre: "TI" } }, empresa: null });
@@ -89,5 +89,23 @@ describe("SeccionComentarios (HZ-136)", () => {
         await waitFor(() => expect(toast.error).toHaveBeenCalledWith("No tienes permiso."));
         expect(alertNativo).not.toHaveBeenCalled();
         expect(screen.getByText("Texto de Luis")).toBeInTheDocument();
+    });
+});
+
+describe("SeccionComentarios: responder (HZ-137)", () => {
+    it("la respuesta nueva aparece una sola vez", async () => {
+        vi.mocked(crearComentarioAction).mockResolvedValue({
+            success: true,
+            comentario: comentario(3, "Ana", { esMio: true, puedeEliminar: true }, { parentId: 1, contenido: "Gracias por leer" }),
+        } as never);
+        mostrar();
+        await screen.findByText("Texto de Ana");
+
+        fireEvent.click(screen.getByRole("button", { name: "Responder" }));
+        fireEvent.change(screen.getByPlaceholderText(/Responder a Ana/), { target: { value: "Gracias por leer" } });
+        fireEvent.click(screen.getByRole("button", { name: "Enviar respuesta" }));
+
+        await screen.findByText("Gracias por leer");
+        expect(screen.getAllByText("Gracias por leer")).toHaveLength(1);
     });
 });
