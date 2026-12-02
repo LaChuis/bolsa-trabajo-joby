@@ -191,7 +191,10 @@ describe("resolverReporteAction: medidas (DEC-096)", () => {
 
     it("DEC-096 la advertencia le llega al autor con el motivo, dentro de la misma transacción", async () => {
         expect(await resolver("ADVERTENCIA")).toEqual({ success: true, mensaje: "Listo: se le envió la advertencia al autor." });
-        expect(advertirAlAutor).toHaveBeenCalledWith(tx, expect.objectContaining({ tipo: "EMPRESA", usuarioId: 40, correo: "rh@hotel.test" }), 13, "Lenguaje ofensivo");
+        expect(advertirAlAutor).toHaveBeenCalledWith(
+            tx, expect.objectContaining({ tipo: "EMPRESA", usuarioId: 40, correo: "rh@hotel.test" }),
+            expect.objectContaining({ id: 13, tipoDestino: "PERFIL_EMPRESA" }), "Lenguaje ofensivo",
+        );
         expect(tx.reporte.updateMany).toHaveBeenCalledWith(expect.objectContaining({ data: { estatus: "RESUELTO_SANCIONADO" } }));
     });
 
@@ -217,3 +220,30 @@ describe("resolverReporteAction: medidas (DEC-096)", () => {
         expect(transaction).not.toHaveBeenCalled();
     });
 });
+
+describe("resolverReporteAction: suspender una cuenta que ya está suspendida o a la vez que otro admin (DEC-096)", () => {
+    const suspender = () => resolverReporteAction({ reporteId: 13, accion: "SUSPENDER_PERFIL", motivo: "Reincidencia" });
+    const conEmpresa = (estatus_verificacion: string, estadoCuenta = "ACTIVA") => ({
+        ...reporte, perfilReportado: { estudiante: null, empresa: { ...empresaAutora, estatus_verificacion, usuario: { ...empresaAutora.usuario, estadoCuenta } } },
+    });
+
+    it.each([
+        { caso: "empresa ya suspendida", fixture: () => conEmpresa("SUSPENDIDA") },
+        { caso: "cuenta ya desactivada", fixture: () => conEmpresa("APROBADA", "DESACTIVADA") },
+    ])("DEC-096 con la $caso no se vuelve a suspender: se registra la medida en el reporte", async ({ fixture }) => {
+        vi.mocked(prisma.reporte.findUnique).mockResolvedValue(fixture() as never);
+
+        expect(await suspender()).toEqual({ success: true, mensaje: "Listo: la cuenta ya estaba suspendida; se registró la medida." });
+        expect(suspenderEmpresa).not.toHaveBeenCalled();
+        expect(desactivarCuentaAction).not.toHaveBeenCalled();
+        expect(tx.reporteEvento.create).toHaveBeenCalledWith({ data: expect.objectContaining({ accion: "SUSPENDER_PERFIL" }) });
+    });
+
+    it("DEC-096 si suspendió y otro admin cerró el reporte en ese momento, el aviso lo dice", async () => {
+        tx.reporte.updateMany.mockResolvedValueOnce({ count: 0 });
+
+        expect(await suspender()).toEqual({ error: expect.stringContaining("La cuenta se suspendió, pero otro admin ya había cerrado este reporte") });
+        expect(suspenderEmpresa).toHaveBeenCalledOnce();
+    });
+});
+

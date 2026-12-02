@@ -1819,6 +1819,9 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
 | Enviar advertencia | Al autor le llega un aviso en la campana y un correo, con el motivo que escribió el admin |
 | Suspender cuenta | La misma acción de la ficha del autor en el panel, con sus reglas, permisos, bitácora y correo. A una **empresa** se le aplica «Suspender empresa» (RN-ADM-03, DEC-026): sus vacantes se pausan y no interactúa en la comunidad. A un **estudiante**, que no tiene suspensión, «Desactivar cuenta» (RN-CTA-11): no puede entrar y sus postulaciones en proceso se cancelan |
 
+  - **Si la cuenta del autor ya está suspendida o desactivada,** «Suspender cuenta» no la vuelve a suspender: solo
+    registra la medida en el reporte. Si otro admin cierra el reporte mientras se aplica la suspensión, el aviso lo
+    dice.
   - **Solo un admin revierte la suspensión o la desactivación,** desde la ficha del autor. Una cuenta desactivada no
     se reactiva sola. Lo único que alguien reactiva por su cuenta es su propia baja voluntaria (DEC-011).
   - **Nada se suspende solo.** Siempre lo decide un admin, para que un grupo no pueda reportar en masa a alguien
@@ -1842,7 +1845,7 @@ decisiones no se borran; si cambian, se agrega una nueva que reemplaza a la ante
   - la pantalla de «Bloquear» (HZ-69);
   - la pantalla de avisos en la app (la advertencia también llega por correo);
   - el contador de comentarios no baja al ocultar un comentario.
-- **Reglas afectadas:** RN-GEN-01, RN-NOT-05, RN-ADM-03, RN-ADM-07, RN-CTA-11; HZ-26, HZ-69, HZ-136, HZ-137.
+- **Reglas afectadas:** RN-GEN-01, RN-NOT-05, RN-ADM-03, RN-ADM-07, RN-CTA-11; HZ-26, HZ-69, HZ-136 a HZ-139.
 
 Acuerdos registrados por el equipo antes de este spec, en `LINEA_BASE_UX.md` y `LINEA_BASE_EMPRESA.md`
 ("Confirmado por quien solicita la mejora"), más el diseño de cupos de

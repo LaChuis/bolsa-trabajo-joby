@@ -18,7 +18,8 @@ import { ESTUDIANTE_DADO_DE_BAJA, USUARIO_NO_DISPONIBLE } from "@/lib/cuentas/vi
 interface SeccionComentariosProps {
     publicacionId: number;
     onComentarioAgregado?: () => void;
-    onComentarioEliminado?: () => void;
+    /** Cuántos comentarios se quitaron: un comentario raíz se lleva sus respuestas. */
+    onComentarioEliminado?: (eliminados: number) => void;
 }
 
 type RespuestaAPI = {
@@ -27,7 +28,7 @@ type RespuestaAPI = {
     createdAt: string | Date;
     activo: boolean;
     parentId: number | null;
-    autorPerfil: any;
+    autorPerfil: AutorComentario;
     /** HZ-136: lo calcula el servidor; sin sesión los dos son falsos. */
     esMio?: boolean;
     puedeEliminar?: boolean;
@@ -46,8 +47,13 @@ type AutorComentario = {
     noDisponible?: boolean;
     /** RN-CTA-19: la cuenta del autor se borró; el comentario se conserva sin su nombre. */
     dadoDeBaja?: boolean;
-    estudiante?: { nombre?: string | null; apellidoPaterno?: string | null } | null;
-    empresa?: { nombre_comercial?: string | null } | null;
+    estudiante?: {
+        nombre?: string | null;
+        apellidoPaterno?: string | null;
+        foto_perfil_url?: string | null;
+        carrera?: { nombre?: string | null } | null;
+    } | null;
+    empresa?: { nombre_comercial?: string | null; logo_url?: string | null } | null;
 };
 
 // RN-GEN-05: el servidor marca `noDisponible` al autor que ya no se muestra (sin estudiante ni empresa).
@@ -108,7 +114,9 @@ export default function SeccionComentarios({
         if (cargandoHilo[raizId] || hilosTerminados[raizId]) return;
         setCargandoHilo(prev => ({ ...prev, [raizId]: true }));
         try {
-            const cursorActual = cursoresHilo[raizId] ?? undefined;
+            // HZ-138: la primera vez empieza después de la última respuesta visible, no desde la primera
+            const visibles = [...(comentarios.find((c) => c.id === raizId)?.respuestas ?? []), ...(respuestasExtra[raizId] ?? [])];
+            const cursorActual = cursoresHilo[raizId] ?? visibles[visibles.length - 1]?.id;
             const res = await obtenerMasRespuestasHiloAction({
                 parentId: raizId,
                 publicacionId,
@@ -119,9 +127,10 @@ export default function SeccionComentarios({
                 setError(res.error || "No se pudieron cargar más respuestas.");
                 return;
             }
+            const yaVisibles = new Set(visibles.map((r) => r.id));
             setRespuestasExtra(prev => ({
                 ...prev,
-                [raizId]: [...(prev[raizId] ?? []), ...(res.respuestas as RespuestaAPI[])],
+                [raizId]: [...(prev[raizId] ?? []), ...(res.respuestas as RespuestaAPI[]).filter((r) => !yaVisibles.has(r.id))],
             }));
             setCursoresHilo(prev => ({ ...prev, [raizId]: res.siguienteCursor }));
             if (!res.siguienteCursor) {
@@ -195,9 +204,13 @@ export default function SeccionComentarios({
         mutationFn: async (comentarioId: number) => {
             const res = await eliminarComentarioAction({ comentarioId });
             if (!res.success) throw new Error(res.error || "No se pudo eliminar.");
-            return comentarioId;
+            return { comentarioId, eliminados: res.eliminados ?? 1 };
         },
-        onSuccess: (comentarioId) => {
+        onSuccess: ({ comentarioId, eliminados }) => {
+            // La raíz de la respuesta borrada (en la primera página o en «Ver más»): su «N respuestas» baja en 1
+            const raizDeRespuesta = comentarios.find((c) =>
+                c.respuestas.some((r) => r.id === comentarioId) || (respuestasExtra[c.id] ?? []).some((r) => r.id === comentarioId),
+            )?.id;
             queryClient.setQueryData(QUERY_KEY, (oldData: typeof query.data | undefined) => {
                 if (!oldData) return oldData;
                 return {
@@ -208,9 +221,12 @@ export default function SeccionComentarios({
                             if (c.id === comentarioId) {
                                 return { ...c, activo: false };
                             }
-                            const filteredRespuestas = c.respuestas.filter(r => r.id !== comentarioId);
-                            if (filteredRespuestas.length !== c.respuestas.length) {
-                                return { ...c, respuestas: filteredRespuestas };
+                            if (c.id === raizDeRespuesta) {
+                                return {
+                                    ...c,
+                                    respuestas: c.respuestas.filter(r => r.id !== comentarioId),
+                                    totalRespuestas: Math.max(0, (c.totalRespuestas ?? c.respuestas.length) - 1),
+                                };
                             }
                             return c;
                         }),
@@ -224,7 +240,7 @@ export default function SeccionComentarios({
                 }
                 return next;
             });
-            if (onComentarioEliminado) onComentarioEliminado();
+            if (onComentarioEliminado) onComentarioEliminado(eliminados);
         },
         onError: (err: Error) => {
             toast.error(err.message);
@@ -246,7 +262,7 @@ export default function SeccionComentarios({
 
     const eliminando = (comentarioId: number) => eliminarMutation.isPending && eliminarMutation.variables === comentarioId;
 
-    function renderCabeceraAutor(perfil: any) {
+    function renderCabeceraAutor(perfil: AutorComentario) {
         const esEmpresa = !!perfil.empresa;
         const nombre = nombreDelAutor(perfil);
         const subtitulo = perfil.noDisponible
@@ -256,8 +272,10 @@ export default function SeccionComentarios({
                 : perfil.estudiante?.carrera?.nombre || "Estudiante UTCH";
         const avatar = esEmpresa ? perfil.empresa?.logo_url : perfil.estudiante?.foto_perfil_url;
 
+        // min-w-0 y max-w-full: en celular, una carrera de nombre largo se recorta en lugar de empujar «Reportar» y
+        // «Eliminar» fuera de la pantalla
         return (
-            <div className="flex items-center gap-2 flex-wrap">
+            <div className="flex items-center gap-x-2 gap-y-0.5 flex-wrap min-w-0">
                 <div className="w-6 h-6 rounded-lg bg-teal-100 dark:bg-teal-900 text-teal-800 dark:text-teal-200 flex items-center justify-center shrink-0 overflow-hidden font-bold text-[10px]">
                     {avatar ? (
                         <img src={avatar} alt={nombre} className="w-full h-full object-cover" />
@@ -267,11 +285,11 @@ export default function SeccionComentarios({
                         <User className="w-3 h-3" />
                     )}
                 </div>
-                <span className="font-bold text-stone-900 dark:text-stone-100 text-[11px] truncate">
+                <span className="font-bold text-stone-900 dark:text-stone-100 text-[11px] truncate max-w-full">
                     {nombre}
                 </span>
                 {subtitulo && (
-                    <span className="text-[10px] text-stone-400 truncate">
+                    <span className="text-[10px] text-stone-400 truncate max-w-full">
                         · {subtitulo}
                     </span>
                 )}
@@ -336,7 +354,7 @@ export default function SeccionComentarios({
                                     <div className="w-8 h-8 rounded-xl bg-teal-100 dark:bg-teal-900 text-teal-800 dark:text-teal-200 flex items-center justify-center shrink-0 overflow-hidden font-bold text-[11px]">
                                         {perfil.empresa?.logo_url || perfil.estudiante?.foto_perfil_url ? (
                                             <img
-                                                src={perfil.empresa?.logo_url || perfil.estudiante?.foto_perfil_url}
+                                                src={perfil.empresa?.logo_url || perfil.estudiante?.foto_perfil_url || undefined}
                                                 alt={nombreAutor}
                                                 className="w-full h-full object-cover"
                                             />
@@ -430,9 +448,10 @@ export default function SeccionComentarios({
                                 {respuestasAMostrar.length > 0 && (
                                     <div className="ml-8 space-y-2 border-l-2 border-stone-100 dark:border-stone-800 pl-3">
                                         {respuestasAMostrar.map(r => (
-                                            <div key={r.id} className="flex items-start gap-2 p-2.5 rounded-xl bg-stone-50/60 dark:bg-stone-900/40 border border-stone-100/60 dark:border-stone-800/60 text-xs">
+                                            <div key={r.id} className="flex flex-col gap-0.5 p-2.5 rounded-xl bg-stone-50/60 dark:bg-stone-900/40 border border-stone-100/60 dark:border-stone-800/60 text-xs">
+                                                {/* El autor arriba y el texto abajo: en celular el texto tiene todo el ancho */}
                                                 {renderCabeceraAutor(r.autorPerfil)}
-                                                <div className="flex-1 min-w-0">
+                                                <div className="w-full min-w-0">
                                                     <div className="flex items-center justify-between gap-2 mt-1">
                                                         <p className="text-stone-700 dark:text-stone-300 font-medium whitespace-pre-wrap leading-relaxed flex-1">
                                                             {r.contenido}

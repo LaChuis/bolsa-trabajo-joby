@@ -9,11 +9,13 @@ import { resolverReporteAction } from "@/actions/comunidad/moderacion";
 import type { CasoModeracion } from "@/lib/comunidad/casosModeracion";
 import {
     descripcionMedida,
+    DESTINO_REPORTADO,
     ESTATUS_EN_REVISION,
     ETIQUETA_DESTINO_REPORTE,
     ETIQUETA_ESTATUS_REPORTE,
     ETIQUETA_MEDIDA,
     ETIQUETA_TIPO_REPORTE,
+    SUSPENSION_YA_APLICADA,
     type MedidaVigente,
 } from "@/lib/comunidad/medidasModeracion";
 import type { EstadoAutor } from "@/lib/comunidad/autorReporte";
@@ -154,7 +156,7 @@ export default function ModeracionCasosClient({ casos, casoInicialId }: Props) {
                         <div className="flex items-start justify-between gap-3 border-b border-stone-100 dark:border-stone-800 pb-4">
                             <div>
                                 <span className="text-xs text-stone-400 uppercase tracking-wider font-semibold">
-                                    {ETIQUETA_DESTINO_REPORTE[caso.tipoDestino]} reportado(a)
+                                    {DESTINO_REPORTADO[caso.tipoDestino]}
                                 </span>
                                 <h2 className="text-lg font-bold text-stone-900 dark:text-stone-100">
                                     Caso #{caso.id} · {ETIQUETA_TIPO_REPORTE[caso.tipo]}
@@ -227,14 +229,13 @@ export default function ModeracionCasosClient({ casos, casoInicialId }: Props) {
                                 <fieldset className="space-y-2">
                                     <legend className="text-xs font-bold text-stone-900 dark:text-stone-100 uppercase tracking-wider mb-2">Medida</legend>
                                     {caso.medidas.map((opcion) => {
-                                        const yaSuspendida = opcion === "SUSPENDER_PERFIL" && caso.autor?.estado !== "ACTIVA";
+                                        const yaSuspendida = opcion === "SUSPENDER_PERFIL" && (caso.autor?.estado === "SUSPENDIDA" || caso.autor?.estado === "DESACTIVADA");
                                         return (
                                             <label
                                                 key={opcion}
                                                 className={cn(
                                                     "flex items-start gap-3 p-3 rounded-xl border cursor-pointer",
                                                     medida === opcion ? "border-teal-500 bg-teal-50/50 dark:bg-teal-950/30" : "border-stone-200 dark:border-stone-800",
-                                                    yaSuspendida && "opacity-60 cursor-not-allowed",
                                                 )}
                                             >
                                                 <input
@@ -242,14 +243,13 @@ export default function ModeracionCasosClient({ casos, casoInicialId }: Props) {
                                                     name="medida"
                                                     value={opcion}
                                                     checked={medida === opcion}
-                                                    disabled={yaSuspendida}
                                                     onChange={() => setMedida(opcion)}
                                                     className="mt-0.5 accent-teal-600"
                                                 />
                                                 <span className="space-y-0.5">
                                                     <span className="block text-xs font-semibold text-stone-900 dark:text-stone-100">{ETIQUETA_MEDIDA[opcion]}</span>
                                                     <span className="block text-[11px] text-stone-500 dark:text-stone-400 leading-snug">
-                                                        {yaSuspendida ? "La cuenta del autor ya está suspendida o desactivada." : descripcionMedida(opcion, caso.autor?.tipo ?? null)}
+                                                        {yaSuspendida ? SUSPENSION_YA_APLICADA : descripcionMedida(opcion, caso.autor?.tipo ?? null)}
                                                     </span>
                                                 </span>
                                             </label>

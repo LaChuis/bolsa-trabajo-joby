@@ -136,7 +136,7 @@ solo en la suya, así que «Empresas Activas» ya no las cuenta (DEC-091).
 | Descartar | Cierra el reporte sin medida |
 | Ocultar contenido | Oculta la publicación o el comentario. Solo publicaciones del muro y comentarios; no se puede deshacer |
 | Enviar advertencia | Aviso en la campana y correo al autor, con el motivo |
-| Suspender cuenta | La acción de la ficha del autor: a la empresa, «Suspender empresa» (RN-ADM-03); al estudiante, «Desactivar cuenta» (RN-CTA-11). Si falla (por ejemplo, ya estaba suspendida), el reporte sigue pendiente. Solo un admin la revierte, desde la ficha |
+| Suspender cuenta | La acción de la ficha del autor: a la empresa, «Suspender empresa» (RN-ADM-03); al estudiante, «Desactivar cuenta» (RN-CTA-11). Si la cuenta ya está suspendida o desactivada, solo se registra la medida. Si la acción falla, el reporte sigue pendiente. Solo un admin la revierte, desde la ficha |
 
 - «Restringir publicaciones» ya no se ofrece; las decisiones anteriores con esa medida se muestran como «ya no se usa».
 - **Pendiente** (DEC-096):

@@ -154,6 +154,8 @@ hallazgos (DEC-077): el ticket de cada hallazgo está en [`tickets.md`](tickets.
 | HZ-135 | 🟡 Medio | 0 | GEN | La barra inferior de la app no quedaba fija: sus clases `m-*` no estaban definidas | ✅ DEC-095 | ✅ 2026-12-01, sin ticket |
 | HZ-136 | 🟠 Alto | 0 | GEN | Borrar una respuesta en la comunidad borraba el hilo completo, con comentarios de otros | ✅ DEC-096 | ✅ 2026-12-02, sin ticket |
 | HZ-137 | ⚪ Bajo | 0 | GEN | La respuesta recién enviada a un comentario se veía dos veces | ✅ DEC-096 | ✅ 2026-12-02, sin ticket |
+| HZ-138 | 🟡 Medio | 0 | GEN | La paginación de la comunidad se saltaba un elemento por página y «Ver más respuestas» repetía las visibles | ✅ DEC-096 | ✅ 2026-12-02, sin ticket |
+| HZ-139 | ⚪ Bajo | 0 | GEN | En la app, «Reportar» y «Eliminar» de los comentarios quedaban fuera de la pantalla | ✅ DEC-096 | ✅ 2026-12-02, sin ticket |
 
 ---
 
@@ -1926,3 +1928,28 @@ cuando el PM lo pida (DEC-077).
 - **Impacto:** la respuesta salía duplicada hasta recargar la página.
 - **Resuelto (2026-12-02, DEC-096, lote 12):** la respuesta nueva va solo en los datos de la consulta. Prueba en
   `SeccionComentarios.test.tsx`.
+
+### HZ-138 · La paginación de la comunidad se saltaba un elemento por página y «Ver más respuestas» repetía las visibles
+- **Severidad:** 🟡 Medio · **Verificado** en código (2026-12-02, revisión del lote 12)
+- **Evidencia:**
+  - El muro (`obtenerMuroComunidadAction`), los comentarios, las respuestas y las solicitudes de seguimiento piden
+    `limite + 1`, sacan el último con `pop()` y lo devuelven como cursor. La página siguiente usa `skip: 1`, así que
+    ese elemento no se mostraba nunca.
+  - «Ver N respuestas más» pedía la primera página sin cursor y volvía a traer las respuestas que ya se veían.
+- **Impacto:**
+  - en cada salto de página se perdía una publicación, un comentario, una respuesta o una solicitud;
+  - las respuestas salían repetidas.
+- **Resuelto (2026-12-02, DEC-096, lote 12):**
+  - El cursor es el último elemento que sí se devuelve.
+  - «Ver más respuestas» empieza después de la última visible y no agrega las que ya están.
+  - Pruebas en `comentarios.test.ts`, `publicaciones.test.ts` y `SeccionComentarios.test.tsx`.
+
+### HZ-139 · En la app, «Reportar» y «Eliminar» de los comentarios quedaban fuera de la pantalla
+- **Severidad:** ⚪ Bajo · **Verificado** en Chrome a 430 px (2026-12-02)
+- **Evidencia:** la cabecera del comentario (`renderCabeceraAutor` en `SeccionComentarios.tsx`) no se encogía, y el
+  nombre largo de una carrera empujaba los botones fuera de la tarjeta.
+- **Resuelto (2026-12-02, DEC-096, lote 12):**
+  - La cabecera se recorta (`min-w-0`, `max-w-full`).
+  - En las respuestas, el autor va arriba y el texto abajo.
+  - «N respuestas» baja al borrar una respuesta, y el contador de la tarjeta resta lo que el servidor desactivó.
+

@@ -28,7 +28,7 @@ describe("avisarReporteALosAdmins (DEC-096, RN-NOT-05)", () => {
         expect(data).toHaveLength(2);
         expect(data[0]).toEqual({
             usuarioId: 7, tipo: "GENERAL", titulo: "Reporte nuevo en la comunidad",
-            mensaje: "Reportaron un(a) comentario por «Acoso o amenazas». Revísalo en Moderación.",
+            mensaje: "Reportaron un comentario por «Acoso o amenazas». Revísalo en Moderación.",
             enlace: "/admin/moderacion?reporte=55",
         });
         expect(tx.outboxEvento.create).not.toHaveBeenCalled();
@@ -37,11 +37,11 @@ describe("avisarReporteALosAdmins (DEC-096, RN-NOT-05)", () => {
 
 describe("advertirAlAutor (DEC-096)", () => {
     it("al autor le llega el aviso en la campana y un correo con el motivo, una sola vez por reporte", async () => {
-        await advertirAlAutor(tx as never, { usuarioId: 40, correo: "rh@hotel.test", tipo: "EMPRESA" }, 55, "Lenguaje ofensivo");
+        await advertirAlAutor(tx as never, { usuarioId: 40, correo: "rh@hotel.test", tipo: "EMPRESA" }, { id: 55, tipoDestino: "COMENTARIO" }, "Lenguaje ofensivo.");
 
         expect(tx.notificacion.createMany).toHaveBeenCalledWith({ data: [expect.objectContaining({
             usuarioId: 40, titulo: "Advertencia de la administración de Joby",
-            mensaje: expect.stringContaining("Motivo: Lenguaje ofensivo"), enlace: "/empresa/comunidad",
+            mensaje: "Revisamos un reporte sobre lo que publicaste en la comunidad. Motivo: Lenguaje ofensivo.", enlace: "/empresa/comunidad",
         })] });
         expect(tx.outboxEvento.create).toHaveBeenCalledWith({ data: expect.objectContaining({
             tipo: "ADVERTENCIA_COMUNIDAD", destinatarioEmail: "rh@hotel.test", tipoColor: "WARNING",
@@ -52,7 +52,15 @@ describe("advertirAlAutor (DEC-096)", () => {
     });
 
     it("HZ-131 al estudiante lo lleva a su comunidad, no a la de la empresa", async () => {
-        await advertirAlAutor(tx as never, { usuarioId: 30, correo: "al@utchetumal.edu.mx", tipo: "ESTUDIANTE" }, 56, "Spam repetido");
+        await advertirAlAutor(tx as never, { usuarioId: 30, correo: "al@utchetumal.edu.mx", tipo: "ESTUDIANTE" }, { id: 56, tipoDestino: "PUBLICACION" }, "Spam repetido");
         expect(tx.notificacion.createMany.mock.calls[0][0].data[0].enlace).toBe("/comunidad");
+    });
+
+    it("DEC-096 por un perfil o un testimonio el texto dice de qué trata y no lleva a la comunidad (puede estar apagada)", async () => {
+        await advertirAlAutor(tx as never, { usuarioId: 30, correo: "al@utchetumal.edu.mx", tipo: "ESTUDIANTE" }, { id: 57, tipoDestino: "TESTIMONIO_EMPRESA" }, "Datos falsos");
+        expect(tx.notificacion.createMany.mock.calls[0][0].data[0]).toMatchObject({
+            mensaje: "Revisamos un reporte sobre tu evaluación de una empresa. Motivo: Datos falsos.", enlace: null,
+        });
+        expect(tx.outboxEvento.create).toHaveBeenCalledWith({ data: expect.objectContaining({ enlace: null, enlaceTexto: null }) });
     });
 });

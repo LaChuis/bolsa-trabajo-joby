@@ -143,12 +143,27 @@ describe("crearComentarioAction", () => {
     it("RN-GEN-05 no se responde a un comentario de Usuario no disponible", async () => {
         vi.mocked(prisma.publicacion.findUnique).mockResolvedValue(publicacion(perfilEstudiante("ACTIVA")) as never);
         vi.mocked(prisma.comentarioPublicacion.findUnique).mockResolvedValue({
-            id: 1, raizId: null, parentId: null, publicacionId: 77, autorUsuarioId: 60,
+            id: 1, raizId: null, parentId: null, publicacionId: 77, autorUsuarioId: 60, activo: true, ocultoPorModeracion: false,
             autorPerfil: perfilEmpresa("SUSPENDIDA"),
         } as never);
 
         expect(await crearComentarioAction({ publicacionId: 77, contenido: "Hola", parentId: 1 }))
             .toEqual({ success: false, error: AVISO_CUENTA_NO_DISPONIBLE });
+        expect(prisma.$transaction).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        { caso: "borrado", cambios: { activo: false } },
+        { caso: "oculto por la moderación", cambios: { ocultoPorModeracion: true } },
+    ])("DEC-096 no se responde a un comentario $caso", async ({ cambios }) => {
+        vi.mocked(prisma.publicacion.findUnique).mockResolvedValue(publicacion(perfilEstudiante("ACTIVA")) as never);
+        vi.mocked(prisma.comentarioPublicacion.findUnique).mockResolvedValue({
+            id: 1, raizId: null, parentId: null, publicacionId: 77, autorUsuarioId: 60, activo: true, ocultoPorModeracion: false,
+            autorPerfil: perfilEstudiante("ACTIVA"), ...cambios,
+        } as never);
+
+        expect(await crearComentarioAction({ publicacionId: 77, contenido: "Hola", parentId: 1 }))
+            .toEqual({ success: false, error: "Ese comentario ya no está disponible." });
         expect(prisma.$transaction).not.toHaveBeenCalled();
     });
 
@@ -311,5 +326,29 @@ describe("eliminarComentarioAction (HZ-136)", () => {
 
         expect(await eliminarComentarioAction({ comentarioId: 30 })).toMatchObject({ success: false });
         expect(prisma.$transaction).not.toHaveBeenCalled();
+    });
+});
+
+describe("paginación de comentarios (HZ-138)", () => {
+    it("el cursor es el último comentario que sí se devuelve, así la página siguiente no se salta ninguno", async () => {
+        vi.mocked(prisma.publicacion.findUnique).mockResolvedValue({ creadoPorUsuarioId: 99 } as never);
+        vi.mocked(prisma.comentarioPublicacion.findMany)
+            .mockResolvedValueOnce([1, 2, 3].map((id) => comentario(id, perfilEstudiante("ACTIVA"))) as never)
+            .mockResolvedValueOnce([] as never);
+
+        const { comentarios, siguienteCursor } = await obtenerComentariosPublicacionAction({ publicacionId: 77, limite: 2 });
+
+        expect(comentarios.map((c) => c.id)).toEqual([1, 2]);
+        expect(siguienteCursor).toBe(2);
+    });
+
+    it("eliminar dice cuántos comentarios quitó (la raíz con sus respuestas)", async () => {
+        const tx = { comentarioPublicacion: { updateMany: vi.fn(async () => ({ count: 4 })) }, publicacion: { update: vi.fn() } };
+        vi.mocked(prisma.$transaction).mockImplementation((async (callback: (cliente: typeof tx) => Promise<unknown>) => callback(tx)) as never);
+        vi.mocked(prisma.comentarioPublicacion.findUnique).mockResolvedValue({
+            id: 30, autorPerfilId: MI_PERFIL_ID, activo: true, parentId: null, publicacionId: 77, publicacion: { autorPerfilId: 9 },
+        } as never);
+
+        expect(await eliminarComentarioAction({ comentarioId: 30 })).toMatchObject({ success: true, eliminados: 4 });
     });
 });

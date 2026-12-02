@@ -161,11 +161,16 @@ export async function crearComentarioAction(input: {
             where: { id: input.parentId },
             select: {
                 id: true, raizId: true, parentId: true, publicacionId: true, autorUsuarioId: true,
+                activo: true, ocultoPorModeracion: true,
                 autorPerfil: { select: SELECT_VISIBILIDAD_PERFIL },
             },
         });
         if (!padre || padre.publicacionId !== pub.id) {
             return { success: false, error: "El comentario padre no pertenece a esta publicación." };
+        }
+        // Un comentario borrado u oculto por la moderación ya no recibe respuestas (no se verían y avisarían al autor)
+        if (!padre.activo || padre.ocultoPorModeracion) {
+            return { success: false, error: "Ese comentario ya no está disponible." };
         }
         if (padre.parentId !== null) {
             return { success: false, error: "Solo se permite responder a comentarios raíz." };
@@ -276,7 +281,7 @@ export async function eliminarComentarioAction(input: { comentarioId: number }) 
     // HZ-136: una respuesta se borra sola; un comentario raíz se lleva sus respuestas. Antes, borrar una respuesta
     // desactivaba su raíz y todo el hilo, aunque fueran de otras personas.
     const esRaiz = comentario.parentId === null;
-    await prisma.$transaction(async (tx) => {
+    const eliminados = await prisma.$transaction(async (tx) => {
         const desactivados = await tx.comentarioPublicacion.updateMany({
             where: esRaiz
                 ? { publicacionId: comentario.publicacionId, activo: true, OR: [{ id: comentario.id }, { parentId: comentario.id }] }
@@ -289,12 +294,14 @@ export async function eliminarComentarioAction(input: { comentarioId: number }) 
                 data: { conteoComentarios: { decrement: desactivados.count } },
             });
         }
+        return desactivados.count;
     });
 
     revalidatePath("/comunidad");
     revalidatePath("/empresa/comunidad");
 
-    return { success: true, mensaje: "Comentario eliminado." };
+    // Cuántos se desactivaron (la raíz con sus respuestas): la tarjeta resta eso de su contador
+    return { success: true, mensaje: "Comentario eliminado.", eliminados };
 }
 
 /**
@@ -336,8 +343,9 @@ export async function obtenerComentariosPublicacionAction(input: {
 
     let siguienteCursor: number | null = null;
     if (raices.length > limite) {
-        const next = raices.pop();
-        siguienteCursor = next ? next.id : null;
+        // HZ-138: el cursor es el último elemento que sí se devuelve; con `skip: 1`, la página siguiente empieza después de él.
+        raices.pop();
+        siguienteCursor = raices[raices.length - 1]?.id ?? null;
     }
 
     const raicesIds = raices.map(r => r.id);
@@ -474,8 +482,9 @@ export async function obtenerMasRespuestasHiloAction(input: {
 
     let siguienteCursor: number | null = null;
     if (respuestas.length > limite) {
-        const next = respuestas.pop();
-        siguienteCursor = next ? next.id : null;
+        // HZ-138: el cursor es el último elemento que sí se devuelve; con `skip: 1`, la página siguiente empieza después de él.
+        respuestas.pop();
+        siguienteCursor = respuestas[respuestas.length - 1]?.id ?? null;
     }
 
     return {

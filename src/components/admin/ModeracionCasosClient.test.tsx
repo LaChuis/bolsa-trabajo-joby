@@ -47,12 +47,17 @@ describe("ModeracionCasosClient (DEC-096)", () => {
         expect(screen.getByText(/Suspende a la empresa, como desde su ficha/)).toBeInTheDocument();
     });
 
-    it("con la cuenta ya suspendida, «Suspender cuenta» no se puede elegir", () => {
+    it("con la cuenta ya suspendida, «Suspender cuenta» explica que solo se registra la medida", () => {
         const yaSuspendida = caso({ autor: { ...caso().autor!, estado: "SUSPENDIDA" } });
         render(<ModeracionCasosClient casos={[yaSuspendida]} casoInicialId={null} />);
 
-        expect(screen.getByRole("radio", { name: /Suspender cuenta/ })).toBeDisabled();
-        expect(screen.getByText("La cuenta del autor ya está suspendida o desactivada.")).toBeInTheDocument();
+        expect(screen.getByRole("radio", { name: /Suspender cuenta/ })).toBeEnabled();
+        expect(screen.getByText(/ya está suspendida o desactivada: se registra la medida sin volver a aplicarla/)).toBeInTheDocument();
+    });
+
+    it("el título del caso dice qué se reportó, con su género", () => {
+        render(<ModeracionCasosClient casos={[caso({ tipoDestino: "PUBLICACION" })]} casoInicialId={null} />);
+        expect(screen.getByText("Publicación reportada")).toBeInTheDocument();
     });
 
     it("aplicar una medida llama a la acción con el motivo y vuelve a pedir los datos", async () => {

@@ -11,7 +11,7 @@ import { Prisma, TipoReporte, TipoDestinoReporte, AccionModeracion, EstatusRepor
 import { puedeAcceder } from "@/lib/permisosAdmin";
 import { estaEncendido, MENSAJE_FUNCION_APAGADA } from "@/lib/interruptores";
 import { ACCION_REPORTE_RESUELTO, ACTOR_ADMIN, OBJETIVO_REPORTE, registrarEnBitacora } from "@/lib/cuentas/bitacora";
-import { ESTATUS_EN_REVISION, MEDIDAS_VIGENTES, RESULTADO_MEDIDA, medidasParaReporte } from "@/lib/comunidad/medidasModeracion";
+import { ESTATUS_EN_REVISION, MEDIDAS_VIGENTES, RESULTADO_MEDIDA, RESULTADO_YA_SUSPENDIDA, medidasParaReporte } from "@/lib/comunidad/medidasModeracion";
 import { autorDelReporte, INCLUDE_AUTOR_REPORTE } from "@/lib/comunidad/autorReporte";
 import { aCasosModeracion, INCLUDE_CASO_MODERACION } from "@/lib/comunidad/casosModeracion";
 import { advertirAlAutor, avisarReporteALosAdmins } from "@/lib/comunidad/avisosModeracion";
@@ -37,6 +37,10 @@ const crearReporteSchema = z.object({
 const AVISO_REPORTE_REPETIDO = "Ya reportaste esto y está en revisión. No hace falta enviarlo otra vez.";
 
 const AVISO_REPORTE_YA_RESUELTO = "Este reporte ya se resolvió. Recarga la página para ver la decisión.";
+
+/** La suspensión se aplicó, pero otro admin cerró el reporte en ese momento: el reporte conserva su decisión. */
+const AVISO_SUSPENDIDA_Y_YA_RESUELTO =
+    "La cuenta se suspendió, pero otro admin ya había cerrado este reporte con otra decisión. Revisa su ficha.";
 
 /** Otro admin resolvió el reporte entre la lectura y la escritura: se deshace todo. */
 class ReporteYaResuelto extends Error {}
@@ -295,10 +299,7 @@ export async function crearReporteAction(input: {
 /**
  * Consulta la cola de casos de moderación (solo administradores).
  */
-export async function obtenerReportesAdminAction(filtro?: {
-    estatus?: EstatusReporte;
-    tipoDestino?: TipoDestinoReporte;
-}) {
+export async function obtenerReportesAdminAction() {
     try {
         const usuario = await getUsuarioAutenticado({ rolesPermitidos: ["ADMIN"], exigirVerificado: false });
         if (!usuario || !usuario.admin) {
@@ -308,11 +309,8 @@ export async function obtenerReportesAdminAction(filtro?: {
             return { error: "No tienes permisos para revisar moderación." };
         }
 
+        // Todos los reportes, sin filtro: los demás reportes de cada autor se cuentan sobre esta misma lista
         const reportes = await prisma.reporte.findMany({
-            where: {
-                estatus: filtro?.estatus,
-                tipoDestino: filtro?.tipoDestino,
-            },
             orderBy: { createdAt: "desc" },
             include: INCLUDE_CASO_MODERACION,
         });
@@ -342,6 +340,8 @@ export async function resolverReporteAction(input: {
     accion: AccionModeracion;
     motivo: string;
 }) {
+    // Si la suspensión ya se aplicó y luego otro admin cierra el reporte, el aviso lo dice (no basta «ya se resolvió»)
+    let suspensionAplicada = false;
     try {
         const usuario = await getUsuarioAutenticado({ rolesPermitidos: ["ADMIN"], exigirVerificado: false });
         if (!usuario || !usuario.admin) {
@@ -373,11 +373,14 @@ export async function resolverReporteAction(input: {
             return { error: "Esa medida no aplica a este reporte." };
         }
 
-        if (accion === "SUSPENDER_PERFIL" && autor) {
+        // Una cuenta ya suspendida o desactivada no se vuelve a suspender: solo se registra la medida en el reporte
+        const yaSuspendida = autor?.estado === "SUSPENDIDA" || autor?.estado === "DESACTIVADA";
+        if (accion === "SUSPENDER_PERFIL" && autor && !yaSuspendida) {
             const cuenta = autor.tipo === "EMPRESA" && autor.empresaId !== null
                 ? await suspenderEmpresa(autor.empresaId, motivo)
                 : await desactivarCuentaAction(autor.usuarioId, motivo);
             if ("error" in cuenta) return { error: cuenta.error };
+            suspensionAplicada = true;
         }
 
         const nuevoEstatus: EstatusReporte = accion === "DESCARTE" ? "DESCARTADO" : "RESUELTO_SANCIONADO";
@@ -413,16 +416,20 @@ export async function resolverReporteAction(input: {
                 }
             }
             if (accion === "ADVERTENCIA" && autor) {
-                await advertirAlAutor(tx, autor, reporteId, motivo);
+                await advertirAlAutor(tx, autor, reporte, motivo);
             }
         });
 
         revalidatePath("/admin/moderacion");
         for (const muro of ["/comunidad", "/empresa/comunidad", "/m/comunidad"]) revalidatePath(muro);
 
-        return { success: true, mensaje: RESULTADO_MEDIDA[accion] };
+        const mensaje = accion === "SUSPENDER_PERFIL" && yaSuspendida ? RESULTADO_YA_SUSPENDIDA : RESULTADO_MEDIDA[accion];
+        return { success: true, mensaje };
     } catch (error: unknown) {
-        if (error instanceof ReporteYaResuelto) return { error: AVISO_REPORTE_YA_RESUELTO };
+        if (error instanceof ReporteYaResuelto) {
+            if (suspensionAplicada) logger.error("Suspensión aplicada en un reporte que otro admin ya había cerrado", error);
+            return { error: suspensionAplicada ? AVISO_SUSPENDIDA_Y_YA_RESUELTO : AVISO_REPORTE_YA_RESUELTO };
+        }
         logger.error("Error al resolver reporte:", error);
         return { error: "Ocurrió un error al guardar la resolución del reporte." };
     }

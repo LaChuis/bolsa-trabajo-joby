@@ -29,6 +29,9 @@ export const ETIQUETA_MEDIDA: Record<AccionModeracion, string> = {
     RESTRINGIR_PUBLICACIONES: "Restringir publicaciones (ya no se usa)",
 };
 
+/** Con la cuenta del autor ya suspendida o desactivada, «Suspender» solo registra la medida. */
+export const SUSPENSION_YA_APLICADA = "La cuenta del autor ya está suspendida o desactivada: se registra la medida sin volver a aplicarla.";
+
 /** Lo que hace cada medida, dicho según el autor: «Suspender» es la misma acción de su ficha en el panel. */
 export function descripcionMedida(medida: MedidaVigente, autor: TipoAutor | null): string {
     switch (medida) {
@@ -53,6 +56,8 @@ export const RESULTADO_MEDIDA: Record<MedidaVigente, string> = {
     SUSPENDER_PERFIL: "Listo: se suspendió la cuenta del autor.",
 };
 
+export const RESULTADO_YA_SUSPENDIDA = "Listo: la cuenta ya estaba suspendida; se registró la medida.";
+
 export const ETIQUETA_ESTATUS_REPORTE: Record<EstatusReporte, string> = {
     PENDIENTE: "Pendiente",
     EN_REVISION: "En revisión",
@@ -71,6 +76,26 @@ export const ETIQUETA_TIPO_REPORTE: Record<TipoReporte, string> = {
     CONTENIDO_INAPROPIADO: "Contenido ofensivo o inapropiado",
     EXPOSICION_DATOS: "Exposición de datos personales o confidenciales",
     OTRO: "Otro motivo",
+};
+
+/** El título del caso: «Publicación reportada», «Comentario reportado»… */
+export const DESTINO_REPORTADO: Record<TipoDestinoReporte, string> = {
+    PUBLICACION: "Publicación reportada",
+    COMENTARIO: "Comentario reportado",
+    PERFIL_ESTUDIANTE: "Perfil de estudiante reportado",
+    PERFIL_EMPRESA: "Perfil de empresa reportado",
+    TESTIMONIO_EMPRESA: "Testimonio reportado",
+    GRUPO_PUBLICACION: "Publicación de grupo reportada",
+};
+
+/** Lo reportado dentro de una frase: «Reportaron una publicación por…». */
+export const DESTINO_EN_FRASE: Record<TipoDestinoReporte, string> = {
+    PUBLICACION: "una publicación",
+    COMENTARIO: "un comentario",
+    PERFIL_ESTUDIANTE: "el perfil de un estudiante",
+    PERFIL_EMPRESA: "el perfil de una empresa",
+    TESTIMONIO_EMPRESA: "un testimonio",
+    GRUPO_PUBLICACION: "una publicación de un grupo de carrera",
 };
 
 export const ETIQUETA_DESTINO_REPORTE: Record<TipoDestinoReporte, string> = {

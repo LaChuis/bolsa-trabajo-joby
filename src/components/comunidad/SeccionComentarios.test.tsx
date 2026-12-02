@@ -16,7 +16,7 @@ vi.mock("./ModalReportar", () => ({
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 import SeccionComentarios from "./SeccionComentarios";
-import { crearComentarioAction, eliminarComentarioAction, obtenerComentariosPublicacionAction } from "@/actions/comunidad/comentarios";
+import { crearComentarioAction, eliminarComentarioAction, obtenerComentariosPublicacionAction, obtenerMasRespuestasHiloAction } from "@/actions/comunidad/comentarios";
 import { toast } from "sonner";
 
 const autor = (nombre: string) => ({ noDisponible: false, estudiante: { nombre, apellidoPaterno: "Paz", carrera: { nombre: "TI" } }, empresa: null });
@@ -25,9 +25,9 @@ const comentario = (id: number, nombre: string, permisos: { esMio: boolean; pued
     autorPerfil: autor(nombre), ...permisos, ...cambios,
 });
 
-function mostrar() {
+function mostrar(onComentarioEliminado?: (eliminados: number) => void) {
     const cliente = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    return render(<QueryClientProvider client={cliente}><SeccionComentarios publicacionId={77} /></QueryClientProvider>);
+    return render(<QueryClientProvider client={cliente}><SeccionComentarios publicacionId={77} onComentarioEliminado={onComentarioEliminado} /></QueryClientProvider>);
 }
 
 beforeEach(() => {
@@ -107,5 +107,48 @@ describe("SeccionComentarios: responder (HZ-137)", () => {
 
         await screen.findByText("Gracias por leer");
         expect(screen.getAllByText("Gracias por leer")).toHaveLength(1);
+    });
+});
+
+describe("SeccionComentarios: contadores y «Ver más respuestas» (HZ-138)", () => {
+    it("borrar una respuesta baja «N respuestas» y le dice a la tarjeta cuántos comentarios quitó el servidor", async () => {
+        vi.mocked(eliminarComentarioAction).mockResolvedValue({ success: true, eliminados: 1 } as never);
+        const alEliminar = vi.fn();
+        mostrar(alEliminar);
+        await screen.findByText("· 1 respuesta");
+
+        fireEvent.click(screen.getByRole("button", { name: "Eliminar respuesta" }));
+        fireEvent.click(screen.getByRole("button", { name: "Sí" }));
+
+        await waitFor(() => expect(alEliminar).toHaveBeenCalledWith(1));
+        expect(screen.queryByText("· 1 respuesta")).not.toBeInTheDocument();
+    });
+
+    it("«Ver más respuestas» pide las que siguen después de la última visible y no repite ninguna", async () => {
+        vi.mocked(obtenerComentariosPublicacionAction).mockResolvedValue({
+            comentarios: [{
+                ...comentario(1, "Ana", { esMio: false, puedeEliminar: false }),
+                respuestas: [
+                    comentario(2, "Luis", { esMio: false, puedeEliminar: false }, { parentId: 1 }),
+                    comentario(3, "Rosa", { esMio: false, puedeEliminar: false }, { parentId: 1 }),
+                ],
+                totalRespuestas: 3, respuestasRestantes: 1,
+            }],
+            siguienteCursor: null,
+        } as never);
+        vi.mocked(obtenerMasRespuestasHiloAction).mockResolvedValue({
+            success: true, siguienteCursor: null,
+            respuestas: [
+                comentario(3, "Rosa", { esMio: false, puedeEliminar: false }, { parentId: 1 }),
+                comentario(4, "Iván", { esMio: false, puedeEliminar: false }, { parentId: 1 }),
+            ],
+        } as never);
+        mostrar();
+
+        fireEvent.click(await screen.findByRole("button", { name: "Ver 1 respuesta más" }));
+
+        await screen.findByText("Texto de Iván");
+        expect(obtenerMasRespuestasHiloAction).toHaveBeenCalledWith(expect.objectContaining({ parentId: 1, cursor: 3 }));
+        expect(screen.getAllByText("Texto de Rosa")).toHaveLength(1);
     });
 });

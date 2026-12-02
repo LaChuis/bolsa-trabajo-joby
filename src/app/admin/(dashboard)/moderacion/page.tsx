@@ -36,7 +36,7 @@ export default async function ModeracionAdminPage(props: { searchParams?: Promis
     const casoInicialId = casos.some((caso) => caso.id === pedido) ? pedido : null;
 
     return (
-        <div className="space-y-6">
+        <div className="p-6 lg:p-10 space-y-6">
             <div className="flex items-center justify-between gap-4 border-b border-stone-200 dark:border-stone-800 pb-4">
                 <div>
                     <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-rose-700 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/60 px-2.5 py-1 rounded-full mb-1.5">
@@ -52,7 +52,8 @@ export default async function ModeracionAdminPage(props: { searchParams?: Promis
                 </div>
             </div>
 
-            <ModeracionCasosClient casos={casos} casoInicialId={casoInicialId} />
+            {/* La key cambia con ?reporte=: el enlace de la campana abre su caso aunque la bandeja ya esté abierta */}
+            <ModeracionCasosClient key={casoInicialId ?? "bandeja"} casos={casos} casoInicialId={casoInicialId} />
         </div>
     );
 }
