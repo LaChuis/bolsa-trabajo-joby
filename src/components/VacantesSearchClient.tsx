@@ -19,6 +19,7 @@ import { postularVacanteAction, verificarPostulacionExistente } from "@/actions/
 import { toast } from "sonner";
 import { encodeId } from "@/lib/hash";
 import { urlPerfilPublicoVacante } from "@/lib/vacanteUrls";
+import { etiquetaContrato, etiquetaModalidad } from "@/lib/etiquetasVacante";
 
 interface Vacante {
     id: number;
@@ -112,10 +113,10 @@ export default function VacantesSearchClient({ vacantes }: VacantesSearchClientP
                                         v.tipo_contrato === 'MEDIO_TIEMPO' ? 'bg-emerald-50 text-emerald-700 border border-emerald-100' :
                                         'bg-teal-50 text-teal-700 border border-teal-100'
                                     )}>
-                                        {v.tipo_contrato.replace('_', ' ')}
+                                        {etiquetaContrato(v.tipo_contrato)}
                                     </span>
                                     <span className="px-3 py-1 bg-gray-50 text-gray-500 border border-gray-100 rounded-lg text-[10px] font-bold uppercase tracking-wider">
-                                        {v.modalidad}
+                                        {etiquetaModalidad(v.modalidad)}
                                     </span>
                                     {v.horario && (
                                         <span className="px-3 py-1 bg-violet-50 text-violet-600 border border-violet-100 rounded-lg text-[10px] font-bold uppercase tracking-wider flex items-center gap-1">
@@ -226,10 +227,10 @@ export default function VacantesSearchClient({ vacantes }: VacantesSearchClientP
                                 <div className="bg-gray-50 p-4 rounded-3xl border border-gray-100 flex flex-col justify-center gap-2">
                                     <div className="flex flex-wrap gap-2">
                                         <span className="px-2 py-1 bg-white text-teal-700 border border-teal-100 rounded-lg text-[10px] font-black uppercase tracking-tight">
-                                            {selectedVacante.modalidad}
+                                            {etiquetaModalidad(selectedVacante.modalidad)}
                                         </span>
                                         <span className="px-2 py-1 bg-white text-gray-600 border border-gray-100 rounded-lg text-[10px] font-black uppercase tracking-tight">
-                                            {selectedVacante.tipo_contrato?.replace('_', ' ')}
+                                            {etiquetaContrato(selectedVacante.tipo_contrato)}
                                         </span>
                                     </div>
                                     <div className="flex flex-col gap-1.5">

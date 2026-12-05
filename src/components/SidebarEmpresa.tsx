@@ -1,14 +1,14 @@
 "use client";
 
-import { logoutAction } from "@/actions/auth";
 import { enviarSolicitudVerificacion } from "@/actions/perfilEmpresa";
+import EtiquetaBeta from "@/components/comunidad/EtiquetaBeta";
 import { debeMostrarBarraProgreso, empresaAprobada } from "@/lib/perfilEmpresa";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { createPortal } from "react-dom";
 import { toast } from "sonner";
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, Award, UserCog } from "lucide-react";
+import { ModalSalir } from "./ModalSalir";
 
 interface SidebarEmpresaProps {
     perfil?: {
@@ -23,9 +23,14 @@ interface SidebarEmpresaProps {
         estatus: "SIN_ENVIAR" | "PENDIENTE" | "REQUIERE_CAMBIOS" | "APROBADA" | "RECHAZADA" | "SUSPENDIDA";
     };
     onClose?: () => void;
+    /**
+     * Interruptores del chat, la comunidad y las acreditaciones (RN-GEN-01, DEC-090): apagados, «Mensajes», «Comunidad»
+     * y «Acreditaciones» no aparecen.
+     */
+    funciones?: { chat: boolean; comunidad: boolean; acreditaciones: boolean };
 }
 
-export default function SidebarEmpresa({ perfil, onClose }: SidebarEmpresaProps) {
+export default function SidebarEmpresa({ perfil, onClose, funciones = { chat: false, comunidad: false, acreditaciones: false } }: SidebarEmpresaProps) {
     const pathname = usePathname();
     const [enviando, setEnviando] = useState(false);
     const [modalSalir, setModalSalir] = useState(false);
@@ -62,11 +67,17 @@ export default function SidebarEmpresa({ perfil, onClose }: SidebarEmpresaProps)
     return (
         <>
             <aside className="flex flex-col w-80 bg-white border-r border-gray-200 h-screen sticky top-0 rounded-r-[20px] drop-shadow-sm z-40 overflow-y-auto no-scrollbar">
-            <div className="p-6">
-                <span className="font-bold text-violet-700 text-xl tracking-tight">Joby</span>
-                <span className="ml-2 text-[10px] font-bold text-violet-400 uppercase tracking-wider bg-violet-50 px-2 py-0.5 rounded-full">Empresa</span>
+            <div className="p-6 flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                    <div className="w-7 h-7 bg-indigo-600 rounded-lg flex items-center justify-center text-white font-bold italic text-xs shadow-xs">UT</div>
+                    <div className="flex items-center gap-1.5">
+                        <span className="font-extrabold text-indigo-700 text-xl tracking-tight">Joby</span>
+                        <span className="text-xs text-slate-500 font-medium">· UT Chetumal</span>
+                    </div>
+                    <span className="text-[10px] font-bold text-indigo-500 uppercase tracking-wider bg-indigo-50 px-2 py-0.5 rounded-full ml-1">Empresa</span>
+                </div>
                 {onClose && (
-                    <button onClick={onClose} className="md:hidden float-right text-gray-400 hover:text-gray-600">
+                    <button onClick={onClose} className="md:hidden text-gray-400 hover:text-gray-600">
                         <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
                     </button>
                 )}
@@ -232,9 +243,27 @@ export default function SidebarEmpresa({ perfil, onClose }: SidebarEmpresaProps)
                     Mis Vacantes
                 </Link>
 
-                <Link href="#" className="flex items-center gap-3 p-3.5 text-gray-500 hover:text-gray-800 hover:bg-gray-50 rounded-xl font-medium transition-all group">
-                    <svg className="w-5 h-5 text-gray-400 group-hover:text-gray-600 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" /></svg>
-                    Candidatos
+                {funciones.comunidad && <Link href="/empresa/comunidad" className={`flex items-center gap-3 p-3.5 rounded-xl font-medium transition-all ${pathname === '/empresa/comunidad' ? 'text-violet-800 bg-violet-50 font-semibold shadow-sm' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50 group'}`}>
+                    <svg className={`w-5 h-5 ${pathname === '/empresa/comunidad' ? 'text-violet-600' : 'text-gray-400 group-hover:text-gray-600 transition-colors'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" /></svg>
+                    Comunidad
+                    <EtiquetaBeta className="ml-auto" />
+                </Link>}
+
+                {funciones.acreditaciones && <Link href="/empresa/experiencias" className={`flex items-center gap-3 p-3.5 rounded-xl font-medium transition-all ${pathname?.startsWith('/empresa/experiencias') ? 'text-violet-800 bg-violet-50 font-semibold shadow-sm' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50 group'}`}>
+                    <Award className={`w-5 h-5 ${pathname?.startsWith('/empresa/experiencias') ? 'text-violet-600' : 'text-gray-400 group-hover:text-gray-600 transition-colors'}`} />
+                    Acreditaciones
+                </Link>}
+
+
+                {funciones.chat && <Link href="/empresa/mensajes" className={`flex items-center gap-3 p-3.5 rounded-xl font-medium transition-all ${pathname?.startsWith('/empresa/mensajes') ? 'text-violet-800 bg-violet-50 font-semibold shadow-sm' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50 group'}`}>
+                    <svg className={`w-5 h-5 ${pathname?.startsWith('/empresa/mensajes') ? 'text-violet-600' : 'text-gray-400 group-hover:text-gray-600 transition-colors'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 10h.01M12 10h.01M16 10h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" /></svg>
+                    Mensajes
+                </Link>}
+
+                {/* RN-EMP-16: el correo de la cuenta y su cambio */}
+                <Link href="/empresa/cuenta" className={`flex items-center gap-3 p-3.5 rounded-xl font-medium transition-all ${pathname?.startsWith('/empresa/cuenta') ? 'text-violet-800 bg-violet-50 font-semibold shadow-sm' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50 group'}`}>
+                    <UserCog className={`w-5 h-5 ${pathname?.startsWith('/empresa/cuenta') ? 'text-violet-600' : 'text-gray-400 group-hover:text-gray-600 transition-colors'}`} />
+                    Cuenta
                 </Link>
             </nav>
 
@@ -247,23 +276,7 @@ export default function SidebarEmpresa({ perfil, onClose }: SidebarEmpresaProps)
             </div>
         </aside>
 
-        {/* MODAL DE CONFIRMACIÓN PARA CERRAR SESIÓN */}
-        {modalSalir && typeof document !== 'undefined' && createPortal(
-            <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4 animate-in fade-in">
-                <div className="bg-white rounded-2xl w-full max-w-sm p-6 text-center shadow-2xl animate-in zoom-in-95 duration-200">
-                    <div className="w-12 h-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center mx-auto mb-4">
-                        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" /></svg>
-                    </div>
-                    <h3 className="text-lg font-bold text-gray-900 mb-2">¿Cerrar sesión?</h3>
-                    <p className="text-sm text-gray-500 mb-6">Tendrás que volver a ingresar tus credenciales para acceder a tu cuenta.</p>
-                    <div className="flex gap-3">
-                        <button onClick={() => setModalSalir(false)} className="flex-1 px-4 py-2.5 text-sm font-medium bg-gray-100 hover:bg-gray-200 rounded-xl transition-colors">Cancelar</button>
-                        <button onClick={() => logoutAction()} className="flex-1 px-4 py-2.5 text-sm font-bold text-white bg-red-600 hover:bg-red-700 rounded-xl transition-colors">Sí, cerrar sesión</button>
-                    </div>
-                </div>
-            </div>,
-            document.body
-        )}
+        <ModalSalir open={modalSalir} onClose={() => setModalSalir(false)} />
         </>
     );
 }

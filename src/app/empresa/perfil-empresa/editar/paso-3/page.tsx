@@ -1,26 +1,36 @@
-import { getSession } from "@/lib/session";
-import { prisma } from "@/lib/prisma";
+import { getUsuarioAutenticado } from "@/lib/auth/requireUser";
+import { empresaEditaPerfilPublico, exigePerfilPublicoCompleto } from "@/lib/transicionesEmpresa";
+import type { Empresa } from "@prisma/client";
 import { redirect } from "next/navigation";
 import FormPaso3Empresa from "./FormPaso3Empresa";
 
 export default async function Paso3EmpresaPage() {
-    const session = await getSession();
-    if (!session) redirect("/login?tipo=empresa");
-
-    const usuario = await prisma.user.findUnique({
-        where: { id: session.userId },
-        include: { empresa: true }
+    const usuario = await getUsuarioAutenticado({
+        rolesPermitidos: ["EMPRESA"],
+        incluirDetalles: false,
+        exigirVerificado: false,
     });
 
-    if (!usuario?.empresa) redirect("/empresa/inicio");
+    if (!usuario?.empresa) redirect("/login?tipo=empresa");
+    // DEC-014: el estado se lee de estadoCuenta
+    if (usuario.estadoCuenta === "PENDIENTE") {
+        redirect("/verificar-correo");
+    }
 
-    const enlaces = (usuario.empresa.enlaces as { linkedin?: string; facebook?: string }) || {};
+    const empresa: Empresa = usuario.empresa;
+    if (!empresaEditaPerfilPublico(empresa.estatus_verificacion)) {
+        redirect("/empresa/inicio?error=locked");
+    }
+
+    const enlaces = empresa.enlaces && typeof empresa.enlaces === "object" && !Array.isArray(empresa.enlaces)
+        ? empresa.enlaces
+        : {};
 
     const valoresIniciales = {
-        descripcion: usuario.empresa.descripcion || "",
-        sitio_web: usuario.empresa.sitio_web || "",
-        linkedin: enlaces.linkedin || "",
-        facebook: enlaces.facebook || "",
+        descripcion: empresa.descripcion || "",
+        sitio_web: empresa.sitio_web || "",
+        linkedin: typeof enlaces.linkedin === "string" ? enlaces.linkedin : "",
+        facebook: typeof enlaces.facebook === "string" ? enlaces.facebook : "",
     };
 
     return (
@@ -28,8 +38,9 @@ export default async function Paso3EmpresaPage() {
             <h2 className="text-xl font-bold text-gray-800 border-b border-gray-100 pb-2 mb-6">Marketing y Presencia Digital</h2>
             <FormPaso3Empresa 
                 valoresIniciales={valoresIniciales} 
-                empresa={usuario.empresa}
-                fotosActuales={usuario.empresa.fotos_empresa}
+                empresa={empresa}
+                fotosActuales={empresa.fotos_empresa}
+                perfilCompleto={exigePerfilPublicoCompleto(empresa.estatus_verificacion)}
             />
         </div>
     );

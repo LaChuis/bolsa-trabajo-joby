@@ -2,192 +2,443 @@ import { getSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import ModalProyecto from "@/app/perfil/components/ModalProyecto";
+import {
+    Briefcase,
+    ChevronRight,
+    Edit3,
+    FileText,
+    Globe2,
+    Languages,
+    MapPin,
+    Settings,
+    Sparkles,
+    University,
+    Wrench,
+} from "lucide-react";
 import ListaProyectos from "@/app/perfil/components/ListaProyectos";
-import ListaExperiencias from "@/app/perfil/components/ListaExperiencias";
 import ListaEducacion from "@/app/perfil/components/ListaEducacion";
 import AvatarEditor from "@/app/perfil/components/AvatarEditor";
 import GestionCV from "@/app/perfil/components/GestionCV";
 import CompartirPerfil from "@/app/perfil/components/CompartirPerfil";
-import { encryptId } from "@/lib/utils/encryption";
-import { MapPin, ArrowLeft } from "lucide-react";
+import { SeccionExperiencias } from "@/components/perfil/SeccionExperiencias";
+import { obtenerMisExperienciasAction } from "@/actions/experiencias/gestion";
+import { obtenerEstadiasYPostulacionesAceptadasAction } from "@/actions/experiencias/acreditaciones";
+import { enlacePerfilPublico } from "@/lib/perfilPublico/enlace";
+import { calcularProgresoEstudiante } from "@/lib/perfilEstudiante";
+import { estaEncendido } from "@/lib/interruptores";
+import { EMPRESA_VISIBLE } from "@/lib/cuentas/visibilidad";
+import { URL_CV_PERFIL } from "@/lib/cv/archivoCV";
+import AvisoVacantePendiente from "@/components/perfil/AvisoVacantePendiente";
+
+interface ExperienciaResumen {
+    id: number;
+    estatusConfirmacion: string;
+    postulacionId: number | null;
+    [key: string]: unknown;
+}
+
+interface EmpresaDisponible {
+    id: number;
+    nombre_comercial: string;
+    logo_url?: string | null;
+    estatus_verificacion?: string;
+}
+import {
+    JobyButton,
+    JobyBadge,
+    JobyCard,
+    JobyStat,
+    JobyResponsiveCardGrid,
+} from "@/components/joby";
+import { etiquetaContrato } from "@/lib/etiquetasVacante";
 
 export default async function PerfilPage() {
     const session = await getSession();
     if (!session) redirect("/login");
+    // DEC-090: con las acreditaciones apagadas no se ven las insignias ni su contador
+    const acreditacionesDisponibles = estaEncendido("acreditaciones");
 
-    const usuarioInfo = await prisma.user.findUnique({
-        where: { id: session.userId },
-        include: {
-            estudiante: {
-                include: {
-                    universidad: true,
-                    carrera: true,
-                    experiencias: true,
-                    proyectos: true,
-                    educacion_extra: true,
-                }
-            }
-        }
-    });
+    const [
+        usuarioInfo,
+        experienciasAcreditadas,
+        estadiasJoby,
+        empresasDisponibles,
+    ] = await Promise.all([
+        prisma.user.findUnique({
+            where: { id: session.userId },
+            include: {
+                estudiante: {
+                    include: {
+                        universidad: true,
+                        carrera: true,
+                        experiencias: true,
+                        proyectos: true,
+                        educacion_extra: true,
+                    },
+                },
+            },
+        }),
+        obtenerMisExperienciasAction(),
+        obtenerEstadiasYPostulacionesAceptadasAction(),
+        // RN-GEN-05: solo se pueden elegir empresas que se muestran (cuenta activa y aprobada).
+        prisma.empresa.findMany({
+            where: EMPRESA_VISIBLE,
+            // Sin el logo: nadie lo muestra aquí y con cada empresa aprobada la página pesaba más (HZ-133)
+            select: { id: true, nombre_comercial: true },
+            orderBy: { nombre_comercial: "asc" },
+        }),
+    ]);
 
     if (!usuarioInfo || !usuarioInfo.estudiante) {
         return <div>Error: Perfil no encontrado</div>;
     }
 
     const estudiante = usuarioInfo.estudiante;
-    const enlaces = estudiante.enlaces ? (estudiante.enlaces as { linkedin?: string, github?: string, portafolio?: string }) : {};
+    const enlaces = estudiante.enlaces
+        ? (estudiante.enlaces as {
+              linkedin?: string;
+              github?: string;
+              portafolio?: string;
+          })
+        : {};
+
+    // HZ-09: las experiencias que agrega en esta página también cuentan en la barra
+    const progreso = calcularProgresoEstudiante({ ...estudiante, experienciasAcreditadas });
+    const insigniaCount = (experienciasAcreditadas as ExperienciaResumen[]).filter(
+        (e) =>
+            e.estatusConfirmacion === "CONFIRMADA_EMPRESA" ||
+            e.estatusConfirmacion === "CONFIRMADA_INSTITUCION" ||
+            e.estatusConfirmacion === "ACREDITACION_AUTOMATICA"
+    ).length;
+    const trayectoriaCount = (experienciasAcreditadas as ExperienciaResumen[]).filter(
+        (e) => !e.postulacionId
+    ).length;
+    const habilidadesCount = estudiante.habilidades?.length || 0;
+    const idiomasCount = estudiante.idiomas?.length || 0;
+
+    const reubicacionLabels: Record<string, string> = {
+        NO_DISPONIBLE: "Solo mi ciudad",
+        DENTRO_DEL_ESTADO: "Nivel estatal",
+        NACIONAL: "Nacional",
+        INTERNACIONAL: "Internacional",
+    };
 
     return (
-        <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 max-w-7xl mx-auto space-y-6 pb-12">
+        <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 max-w-7xl mx-auto space-y-6 pb-16">
+            {/* RN-CTA-16: la vacante que eligió antes de completar su perfil */}
+            <AvisoVacantePendiente usuarioId={session.userId} />
 
-            {/* BOTÓN VOLVER */}
+            {/* VOLVER */}
             <div>
-                <Link href="/inicio" className="inline-flex items-center text-sm font-medium text-gray-500 hover:text-teal-600 transition-colors">
-                    <ArrowLeft className="w-4 h-4 mr-1" />
+                <Link
+                    href="/inicio"
+                    className="inline-flex items-center text-sm font-medium text-muted-foreground hover:text-primary transition-colors group"
+                >
+                    <ChevronRight className="size-4 mr-1 rotate-180 group-hover:-translate-x-0.5 transition-transform" />
                     Volver a inicio
                 </Link>
             </div>
 
-            {/* ENCABEZADO Y ACCIONES */}
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-                <div>
-                    <h1 className="text-3xl font-bold text-gray-800 tracking-tight">Mi Perfil Profesional</h1>
-                    <p className="text-gray-500">Así es como te ven las empresas reclutadoras.</p>
-                </div>
-                <div className="flex gap-3">
-                    <Link href="/perfil/editar/paso-1" className="bg-white border text-gray-700 px-4 py-2 rounded-lg font-medium hover:bg-gray-50 flex items-center gap-2 shadow-sm transition-colors text-sm">
-                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
-                        Editar Perfil
-                    </Link>
-                    <Link href="/configuracion" className="bg-white border text-gray-700 px-4 py-2 rounded-lg font-medium hover:bg-gray-50 flex items-center gap-2 shadow-sm transition-colors text-sm">
-                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
-                        Configuración
-                    </Link>
-                </div>
-            </div>
+            {/* ============================================================ */}
+            {/* HERO DE IDENTIDAD                                              */}
+            {/* ============================================================ */}
+            <JobyCard variant="default" padding="none" className="overflow-hidden border-border joby-hero-gradient">
+                <div className="relative p-6 sm:p-8 lg:p-10">
+                    <div className="flex flex-col lg:flex-row gap-6 lg:gap-8 items-start">
+                        {/* Avatar + identidad */}
+                        <div className="flex items-start gap-4 sm:gap-5 min-w-0 flex-1">
+                            <AvatarEditor
+                                fotoActualUrl={estudiante.foto_perfil_url}
+                                iniciales={estudiante.nombre.charAt(0)}
+                            />
+                            <div className="min-w-0 space-y-3 flex-1">
+                                <div>
+                                    <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
+                                        {estudiante.nombre}{" "}
+                                        {estudiante.apellidoPaterno}{" "}
+                                        {estudiante.apellidoMaterno || ""}
+                                    </h1>
+                                    <p className="text-sm sm:text-base text-primary font-bold mt-1">
+                                        {estudiante.carrera.nombre}
+                                    </p>
+                                </div>
 
-            {/* TARJETA PRINCIPAL (Resumen) */}
-            <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-                <div className="h-24 bg-gradient-to-r from-teal-50/50 to-teal-100/50 border-b border-gray-100"></div>
-                <div className="px-8 pb-8 relative">
-                    <div className="flex flex-col sm:flex-row gap-6 items-start sm:items-end -mt-12 mb-6">
-                        <AvatarEditor fotoActualUrl={estudiante.foto_perfil_url} iniciales={estudiante.nombre.charAt(0)} />
-                        <div className="flex-1">
-                            <h2 className="text-2xl font-bold text-gray-800">
-                                {estudiante.nombre} {estudiante.apellidoPaterno} {estudiante.apellidoMaterno || ""}
-                            </h2>
-                            <p className="text-teal-700 font-medium">{estudiante.carrera.nombre}</p>
-                            
-                            <div className="flex flex-wrap items-center gap-4 text-sm text-gray-500 mt-2">
-                                <span className="flex items-center gap-1">
-                                    <MapPin className="w-4 h-4" />
-                                    {estudiante.municipio ? `${estudiante.municipio}, ${estudiante.estado}` : "Ubicación pendiente"}
-                                </span>
-                                <span className="flex items-center gap-1">
-                                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 14l9-5-9-5-9 5 9 5z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 14l9-5-9-5-9 5 9 5zm0 0l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14zm-4 6v-7.5l4-2.222" /></svg>
-                                    {estudiante.universidad.siglas}
-                                </span>
-                            </div>
+                                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
+                                    <span className="flex items-center gap-1.5">
+                                        <University className="size-3.5" />
+                                        {estudiante.universidad.siglas}
+                                    </span>
+                                    <span className="flex items-center gap-1.5">
+                                        <MapPin className="size-3.5" />
+                                        {estudiante.municipio
+                                            ? `${estudiante.municipio}, ${estudiante.estado}`
+                                            : "Ubicación pendiente"}
+                                    </span>
+                                    {estudiante.perfil_publico && (
+                                        <JobyBadge tone="emerald" size="xs">
+                                            <Sparkles className="size-2.5" />
+                                            Perfil público
+                                        </JobyBadge>
+                                    )}
+                                </div>
 
-                            <div className="flex flex-wrap gap-2 mt-3">
-                                {estudiante.reubicacion !== "NO_DISPONIBLE" && (
-                                    <span className="px-2.5 py-1 bg-blue-50 text-blue-700 rounded-md text-[10px] font-bold uppercase border border-blue-100">
-                                        Reubicación: {estudiante.reubicacion.replace(/_/g, ' ')}
-                                    </span>
-                                )}
-                                {estudiante.tipos_contrato.map(tipo => (
-                                    <span key={tipo} className="px-2.5 py-1 bg-teal-50 text-teal-700 rounded-md text-[10px] font-bold uppercase border border-teal-100">
-                                        {tipo.replace(/_/g, ' ')}
-                                    </span>
-                                ))}
+                                {/* Tags */}
+                                <div className="flex flex-wrap gap-1.5">
+                                    {estudiante.reubicacion !== "NO_DISPONIBLE" && (
+                                        <JobyBadge tone="blue" size="xs">
+                                            <Globe2 className="size-3" />
+                                            Reubicación:{" "}
+                                            {reubicacionLabels[estudiante.reubicacion] ||
+                                                estudiante.reubicacion.replace(/_/g, " ")}
+                                        </JobyBadge>
+                                    )}
+                                    {estudiante.tipos_contrato.map((tipo) => (
+                                        <JobyBadge
+                                            key={tipo}
+                                            tone="teal"
+                                            size="xs"
+                                        >
+                                            <Briefcase className="size-3" />
+                                            {etiquetaContrato(tipo)}
+                                        </JobyBadge>
+                                    ))}
+                                </div>
                             </div>
+                        </div>
+
+                        {/* CTAs */}
+                        <div className="flex flex-wrap items-center gap-2 shrink-0">
+                            <Link href="/perfil/editar/paso-1">
+                                <JobyButton
+                                    variant="primary"
+                                    size="default"
+                                    leftIcon={<Edit3 className="size-4" />}
+                                >
+                                    Editar
+                                </JobyButton>
+                            </Link>
+                            <Link href="/configuracion">
+                                <JobyButton
+                                    variant="outline"
+                                    size="default"
+                                    leftIcon={<Settings className="size-4" />}
+                                >
+                                    Configuración
+                                </JobyButton>
+                            </Link>
                         </div>
                     </div>
 
-                    <div className="pt-4 border-t border-gray-100">
-                        <h3 className="font-semibold text-gray-800 mb-2">Acerca de mí</h3>
-                        {estudiante.bio ? (
-                            <p className="text-gray-600 leading-relaxed text-sm whitespace-pre-wrap">{estudiante.bio}</p>
-                        ) : (
-                            <div className="bg-gray-50 border border-dashed border-gray-300 rounded-xl p-6 text-center">
-                                <p className="text-sm text-gray-500 mb-3">Aún no tienes una biografía. Un buen <i>elevator pitch</i> atrae más miradas.</p>
-                                <Link href="/perfil/editar/paso-1" className="text-teal-600 text-sm font-medium hover:underline">
-                                    + Añadir descripción
-                                </Link>
+                    {/* Stats grid */}
+                    <JobyResponsiveCardGrid
+                        cols={acreditacionesDisponibles ? 4 : 3}
+                        gap="default"
+                        className={acreditacionesDisponibles ? "mt-6 sm:mt-8" : "mt-6 sm:mt-8 sm:grid-cols-3 md:grid-cols-3"}
+                    >
+                        <JobyStat
+                            tone="teal"
+                            label="Trayectoria"
+                            value={trayectoriaCount}
+                            icon={<Briefcase className="size-3.5" />}
+                            helper="Empleos externos"
+                        />
+                        {acreditacionesDisponibles && (
+                            <JobyStat
+                                tone="emerald"
+                                label="Insignias"
+                                value={insigniaCount}
+                                icon={<Sparkles className="size-3.5" />}
+                                helper="Verificadas Joby"
+                            />
+                        )}
+                        <JobyStat
+                            tone="blue"
+                            label="Habilidades"
+                            value={habilidadesCount}
+                            icon={<Wrench className="size-3.5" />}
+                            helper="Técnicas y blandas"
+                        />
+                        <JobyStat
+                            tone="amber"
+                            label="Idiomas"
+                            value={idiomasCount}
+                            icon={<Languages className="size-3.5" />}
+                            helper="Registrados"
+                        />
+                    </JobyResponsiveCardGrid>
+
+                    {/* Progreso */}
+                    <div className="mt-6 p-4 bg-card/70 backdrop-blur-sm rounded-2xl border border-border/60">
+                        <div className="flex items-center justify-between mb-2">
+                            <div className="flex items-center gap-2">
+                                <Sparkles className="size-3.5 text-primary" />
+                                <span className="text-xs font-bold text-foreground">
+                                    Fortaleza del perfil
+                                </span>
                             </div>
+                            <span className="text-sm font-extrabold text-primary">
+                                {progreso.progreso}%
+                            </span>
+                        </div>
+                        <div className="h-2 bg-muted rounded-full overflow-hidden">
+                            <div
+                                className="h-full bg-gradient-to-r from-primary to-emerald-500 rounded-full transition-all duration-700 ease-out"
+                                style={{ width: `${progreso.progreso}%` }}
+                            />
+                        </div>
+                        {progreso.progreso < 100 && progreso.faltantes.length > 0 && (
+                            <p className="text-[10px] text-muted-foreground mt-2">
+                                Te faltan{" "}
+                                <span className="font-bold text-foreground">
+                                    {progreso.faltantes.length}
+                                </span>{" "}
+                                paso
+                                {progreso.faltantes.length !== 1 ? "s" : ""} para
+                                llegar al 100%:{" "}
+                                <span className="text-foreground">
+                                    {progreso.faltantes.join(" · ")}
+                                </span>
+                            </p>
+                        )}
+                        {progreso.progreso >= 100 && (
+                            <p className="text-[10px] text-emerald-700 dark:text-emerald-400 mt-2 font-bold flex items-center gap-1">
+                                <Sparkles className="size-2.5" />
+                                ¡Tu perfil está completo! Las empresas ya pueden verte al 100%.
+                            </p>
                         )}
                     </div>
                 </div>
-            </div>
+            </JobyCard>
 
-            <div className="grid grid-cols-1 lg:grid-cols-3 xl:grid-cols-4 gap-6 items-start">
-                <div className="lg:col-span-2 xl:col-span-3 space-y-6 lg:sticky lg:top-6 self-start">
-                    <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
-                        <ListaExperiencias experiencias={estudiante.experiencias} />
-                    </div>
-                    <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
-                        <ListaProyectos proyectos={estudiante.proyectos} />
-                    </div>
-                    <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
-                        <ListaEducacion educacion={estudiante.educacion_extra} />
-                    </div>
+            {/* ============================================================ */}
+            {/* GRID PRINCIPAL                                                 */}
+            {/* ============================================================ */}
+            {/* La columna derecha tiene ancho fijo solo en pantallas grandes: con un ancho proporcional quedaba de ~200 px
+                entre 1024 y 1279 px y su texto se partía palabra por palabra. Debajo de xl va abajo, a todo el ancho. */}
+            <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_22rem] gap-5 items-start">
+                {/* Columna izquierda: Experiencias */}
+                <div className="min-w-0 space-y-5 xl:sticky xl:top-6 self-start">
+                    <SeccionExperiencias
+                        experienciasIniciales={experienciasAcreditadas as unknown as Parameters<typeof SeccionExperiencias>[0]["experienciasIniciales"]}
+                        estadiasJobyIniciales={estadiasJoby as unknown as Parameters<typeof SeccionExperiencias>[0]["estadiasJobyIniciales"]}
+                        empresasDisponibles={empresasDisponibles as EmpresaDisponible[]}
+                        testimoniosDisponibles={estaEncendido("testimonios")}
+                        comunidadDisponible={estaEncendido("comunidad")}
+                        acreditacionesDisponibles={acreditacionesDisponibles}
+                    />
+
+                    <JobyCard variant="default" padding="default">
+                        <ListaProyectos proyectos={estudiante.proyectos as unknown as Parameters<typeof ListaProyectos>[0]["proyectos"]} />
+                    </JobyCard>
+
+                    <JobyCard variant="default" padding="default">
+                        <ListaEducacion
+                            educacion={estudiante.educacion_extra as unknown as Parameters<typeof ListaEducacion>[0]["educacion"]}
+                        />
+                    </JobyCard>
                 </div>
 
-                <div className="space-y-6 lg:sticky lg:top-6 self-start">
-                    <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
-                        <div className="flex justify-between items-center mb-4">
-                            <Link href="/perfil/editar/paso-2" className="group flex items-center gap-2">
-                                <h3 className="font-bold text-gray-800 group-hover:text-teal-600 transition-colors">Habilidades</h3>
-                                <svg className="w-4 h-4 text-gray-400 group-hover:text-teal-600 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
+                {/* Columna derecha: Sidebar */}
+                <div className="min-w-0 space-y-5 xl:sticky xl:top-6 self-start">
+                    {/* Habilidades + Idiomas */}
+                    <JobyCard variant="default" padding="default">
+                        <div className="flex items-center justify-between mb-4">
+                            <Link
+                                href="/perfil/editar/paso-2"
+                                className="group flex items-center gap-2"
+                            >
+                                <h3 className="font-extrabold text-foreground group-hover:text-primary transition-colors">
+                                    Habilidades
+                                </h3>
+                                <Edit3 className="size-3.5 text-muted-foreground group-hover:text-primary transition-colors" />
                             </Link>
+                            <JobyBadge tone="blue" size="xs">
+                                {habilidadesCount}
+                            </JobyBadge>
                         </div>
                         {estudiante.habilidades.length > 0 ? (
-                            <div className="flex flex-wrap gap-2">
+                            <div className="flex flex-wrap gap-1.5">
                                 {estudiante.habilidades.map((hab, idx) => (
-                                    <span key={idx} className="px-3 py-1 bg-gray-100 text-gray-700 rounded-full text-xs font-medium">{hab}</span>
+                                    <JobyBadge key={idx} tone="stone" size="sm">
+                                        <Wrench className="size-2.5" /> {hab}
+                                    </JobyBadge>
                                 ))}
                             </div>
                         ) : (
-                            <Link href="/perfil/editar/paso-2" className="text-sm text-teal-600 hover:underline">+ Añadir herramientas</Link>
-                        )}
-                        {/* Idiomas */}
-                        <div className="flex justify-between items-center mt-6 mb-3">
-                            <Link href="/perfil/editar/paso-2" className="group flex items-center gap-2">
-                                <h3 className="font-bold text-gray-800 group-hover:text-teal-600 transition-colors">Idiomas</h3>
-                                <svg className="w-4 h-4 text-gray-400 group-hover:text-teal-600 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
+                            <Link
+                                href="/perfil/editar/paso-2"
+                                className="text-sm text-primary hover:underline"
+                            >
+                                + Añadir herramientas
                             </Link>
+                        )}
+
+                        <div className="border-t border-border my-5" />
+
+                        <div className="flex items-center justify-between mb-4">
+                            <Link
+                                href="/perfil/editar/paso-2"
+                                className="group flex items-center gap-2"
+                            >
+                                <h3 className="font-extrabold text-foreground group-hover:text-primary transition-colors">
+                                    Idiomas
+                                </h3>
+                                <Edit3 className="size-3.5 text-muted-foreground group-hover:text-primary transition-colors" />
+                            </Link>
+                            <JobyBadge tone="amber" size="xs">
+                                {idiomasCount}
+                            </JobyBadge>
                         </div>
                         {estudiante.idiomas.length > 0 ? (
                             <div className="space-y-2">
                                 {estudiante.idiomas.map((idioma, idx) => (
-                                    <div key={idx} className="flex items-center gap-2 text-sm text-gray-600">
-                                        <span className="w-2 h-2 bg-teal-400 rounded-full"></span> {idioma}
+                                    <div
+                                        key={idx}
+                                        className="flex items-center gap-2 text-sm text-foreground"
+                                    >
+                                        <Languages className="size-3.5 text-primary shrink-0" />
+                                        <span>{idioma}</span>
                                     </div>
                                 ))}
                             </div>
                         ) : (
-                            <p className="text-sm text-gray-400">Sin idiomas especificados.</p>
+                            <Link
+                                href="/perfil/editar/paso-2"
+                                className="text-sm text-primary hover:underline"
+                            >
+                                + Añadir idiomas
+                            </Link>
                         )}
-                    </div>
+                    </JobyCard>
 
-                    <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
-                        <h3 className="font-bold text-gray-800 mb-4">Documentos y Redes</h3>
-                        <div className="space-y-4">
-                            <GestionCV cvUrl={estudiante.cv_url} />
-                            
-                            {/* ... Redes ... */}
+                    {/* CV Principal */}
+                    <JobyCard variant="default" padding="default">
+                        <div className="flex items-center justify-between mb-4">
+                            <div className="flex items-center gap-2">
+                                <FileText className="size-4 text-primary" />
+                                <h3 className="font-extrabold text-foreground">
+                                    Currículum Principal
+                                </h3>
+                            </div>
+                            {estudiante.cvArchivoId !== null && (
+                                <JobyBadge tone="emerald" size="xs">
+                                    Subido
+                                </JobyBadge>
+                            )}
                         </div>
-                    </div>
+                        <GestionCV cvUrl={estudiante.cvArchivoId ? URL_CV_PERFIL : null} cvIaDisponible={estaEncendido("cvIa")} acreditacionesDisponibles={acreditacionesDisponibles} />
+                    </JobyCard>
 
-                    <CompartirPerfil 
-                        idEncriptado={encryptId(estudiante.id)} 
-                        publicoInicial={estudiante.perfil_publico} 
+                    {/* Compartir Perfil */}
+                    <CompartirPerfil
+                        enlace={enlacePerfilPublico(estudiante.id)}
+                        publicoInicial={estudiante.perfil_publico}
                         compartirExperienciaInicial={estudiante.compartir_experiencia}
                         compartirProyectosInicial={estudiante.compartir_proyectos}
                         compartirHabilidadesInicial={estudiante.compartir_habilidades}
                         compartirIdiomasInicial={estudiante.compartir_idiomas}
                         compartirEducacionInicial={estudiante.compartir_educacion}
+                        compartirCvInicial={estudiante.compartir_cv}
                     />
                 </div>
             </div>

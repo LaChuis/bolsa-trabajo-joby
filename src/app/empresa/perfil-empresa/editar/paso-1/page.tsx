@@ -1,47 +1,79 @@
-import { getSession } from "@/lib/session";
+import { getUsuarioAutenticado } from "@/lib/auth/requireUser";
 import { prisma } from "@/lib/prisma";
+import { empresaEditaPerfilPublico, empresaEditable } from "@/lib/transicionesEmpresa";
+import Link from "next/link";
+import { ChevronRight } from "lucide-react";
+import DatosSoloLectura, { AVISO_DATOS_LEGALES_VERIFICADA } from "../DatosSoloLectura";
 import { redirect } from "next/navigation";
 import FormPaso1Empresa from "./FormPaso1Empresa";
-import Link from "next/link";
 
 export default async function Paso1EmpresaPage() {
-    const session = await getSession();
-    if (!session) redirect("/login?tipo=empresa");
-
-    const usuario = await prisma.user.findUnique({
-        where: { id: session.userId },
-        include: { empresa: true }
+    const usuario = await getUsuarioAutenticado({
+        rolesPermitidos: ["EMPRESA"],
+        incluirDetalles: false,
+        exigirVerificado: false,
     });
+    if (!usuario?.empresa) redirect("/login?tipo=empresa");
+    // DEC-014: el estado se lee de estadoCuenta
+    if (usuario.estadoCuenta === "PENDIENTE") {
+        redirect("/verificar-correo");
+    }
+    if (!empresaEditaPerfilPublico(usuario.empresa.estatus_verificacion)) {
+        redirect("/empresa/inicio?error=locked");
+    }
 
-    if (!usuario?.empresa) redirect("/empresa/inicio");
-
-    const valoresIniciales = {
-        rfc: usuario.empresa.rfc || "",
-        razon_social: usuario.empresa.razon_social || "",
-        estado: usuario.empresa.estado || "",
-        municipio: usuario.empresa.municipio || "",
-    };
-
-    if (usuario.empresa.estatus_verificacion === "APROBADA") {
+    // RN-EMP-11 (DEC-017): la aprobada ve sus datos legales sin editarlos y sin la CSF
+    if (!empresaEditable(usuario.empresa.estatus_verificacion)) {
+        const { rfc, razon_social, estado, municipio } = usuario.empresa;
         return (
-            <div className="animate-in fade-in slide-in-from-right-4 duration-300">
+            <div className="animate-in fade-in slide-in-from-right-4 duration-300 space-y-8">
                 <h2 className="text-xl font-bold text-gray-800 border-b border-gray-100 pb-2 mb-6">Datos Legales y Ubicación</h2>
-                <div className="bg-amber-50 border border-amber-200 text-amber-800 rounded-xl p-6 text-sm text-center">
-                    <svg className="w-8 h-8 mx-auto text-amber-500 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
-                    <p className="font-bold text-lg mb-1">Bloqueo de Seguridad</p>
-                    <p className="mb-4">Por normativas de autenticidad, al ser una <b>Empresa Verificada</b>, no es posible alterar los rubros fiscales. Si necesitas una actualización profunda legal, por favor contacta a la administración.</p>
-                    <Link href="/empresa/perfil-empresa/editar/paso-2" className="inline-flex items-center px-6 py-2.5 bg-amber-600 hover:bg-amber-700 text-white rounded-xl font-bold transition shadow-sm">
-                        Ir al Paso 2 (Fotos y Perfil)
+                <DatosSoloLectura
+                    titulo="Datos legales"
+                    filas={[["RFC", rfc], ["Razón social", razon_social], ["Estado", estado], ["Municipio", municipio]]}
+                    aviso={AVISO_DATOS_LEGALES_VERIFICADA}
+                />
+                <div className="flex justify-end pt-4 border-t border-gray-100">
+                    <Link href="/empresa/perfil-empresa/editar/paso-2" className="flex items-center bg-violet-600 text-white text-sm font-bold px-6 py-2.5 rounded-xl hover:bg-violet-700 transition-colors shadow-sm">
+                        Siguiente <ChevronRight className="w-4 h-4 ml-1" />
                     </Link>
                 </div>
             </div>
         );
     }
 
+    const empresa = await prisma.empresa.findUnique({
+        where: { usuarioId: usuario.id },
+        include: {
+            constanciaFiscal: {
+                select: { archivoSubidoAt: true, resultado: true },
+            },
+        }
+    });
+
+    if (!empresa) redirect("/login?tipo=empresa");
+    if (!empresaEditable(empresa.estatus_verificacion)) {
+        redirect("/empresa/inicio?error=locked");
+    }
+
+    const valoresIniciales = {
+        rfc: empresa.rfc || "",
+        razon_social: empresa.razon_social || "",
+        estado: empresa.estado || "",
+        municipio: empresa.municipio || "",
+    };
+
     return (
         <div className="animate-in fade-in slide-in-from-right-4 duration-300">
             <h2 className="text-xl font-bold text-gray-800 border-b border-gray-100 pb-2 mb-6">Datos Legales y Ubicación</h2>
-            <FormPaso1Empresa valoresIniciales={valoresIniciales} />
+            <FormPaso1Empresa
+                valoresIniciales={valoresIniciales}
+                constanciaFiscal={{
+                    disponible: empresa.constanciaFiscal?.resultado === "PENDIENTE" && Boolean(empresa.constanciaFiscal.archivoSubidoAt),
+                    validada: empresa.constanciaFiscal?.resultado === "VALIDADA",
+                    subidaAt: empresa.constanciaFiscal?.archivoSubidoAt?.toISOString() || null,
+                }}
+            />
         </div>
     );
 }

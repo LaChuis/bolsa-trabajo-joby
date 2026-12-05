@@ -1,5 +1,7 @@
-import { getSession } from "@/lib/session";
+import { getUsuarioAutenticado } from "@/lib/auth/requireUser";
 import { prisma } from "@/lib/prisma";
+import { RolUsuario } from "@prisma/client";
+import { leerSnapshotPerfil, leerSnapshotVacante } from "@/lib/postulaciones/snapshot";
 import { notFound, redirect } from "next/navigation";
 import { 
     FileText, 
@@ -15,17 +17,28 @@ import {
     UserCircle,
     MapPin,
     GraduationCap,
-    ExternalLink
+    ExternalLink,
+    UserX,
+    Phone
 } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { encodeId, decodeId } from "@/lib/utils/hash";
-
-interface CandidatoSnapshot {
-    bio: string;
-    habilidades: string[];
-    idiomas: string[];
-}
+import ExpedienteDecisionBar from "@/components/empresa/ExpedienteDecisionBar";
+import { formatearFechaGuardada, formatearInstante } from "@/lib/fechasChetumal";
+import { urlCVPostulacion } from "@/lib/cv/archivoCV";
+import {
+    estudianteOcultoAlLector, filtroLectorPostulacion, lectorDePostulacion, lectorPuedeVer,
+} from "@/lib/postulaciones/accesoPostulacion";
+import { puedeVerContacto, SIN_TELEFONO } from "@/lib/postulaciones/contactoSeleccionado";
+import { motivoSinPermiso, permisosEmpresa } from "@/lib/empresas/permisosEmpresa";
+import { ETIQUETA_ESTATUS_POSTULACION } from "@/lib/vacanteEstatus";
+import { estaEncendido } from "@/lib/interruptores";
+import {
+    AVISO_CUENTA_NO_DISPONIBLE, ESTUDIANTE_DADO_DE_BAJA, SELECT_VISIBILIDAD_EMPRESA, SELECT_VISIBILIDAD_ESTUDIANTE, USUARIO_NO_DISPONIBLE,
+    empresaVisible,
+} from "@/lib/cuentas/visibilidad";
+import { etiquetaContrato } from "@/lib/etiquetasVacante";
 
 export default async function PerfilSnapshotPage({ params }: { params: Promise<{ id: string }> }) {
     const { id } = await params;
@@ -33,74 +46,98 @@ export default async function PerfilSnapshotPage({ params }: { params: Promise<{
 
     if (!postulacionId) notFound();
 
-    const session = await getSession();
-    if (!session) redirect("/login");
-
-    const usuarioInfo = await prisma.user.findUnique({
-        where: { id: session.userId }
+    const usuarioInfo = await getUsuarioAutenticado({
+        incluirDetalles: false,
+        exigirVerificado: false,
     });
-
     if (!usuarioInfo) redirect("/login");
 
-    const postulacion = await prisma.postulacion.findUnique({
-        where: { id: postulacionId },
-        include: {
-            estudiante: {
-                include: {
-                    universidad: true,
-                    carrera: true,
-                    experiencias: {
-                        orderBy: { fechaInicio: 'desc' }
-                    },
-                    proyectos: {
-                        orderBy: { fechaInicio: 'desc' }
-                    },
-                    educacion_extra: {
-                        orderBy: { año: 'desc' }
-                    }
-                }
-            },
-            vacante: {
-                include: {
-                    empresa: true
-                }
-            }
-        }
-    });
-
-    if (!postulacion || !postulacion.estudiante) notFound();
-
-    // Seguridad: Solo admin o la empresa dueña pueden ver esto
-    const isAdmin = usuarioInfo.rol === "ADMIN";
-    const isEmpresaDueña = usuarioInfo.rol === "EMPRESA" && postulacion.vacante.empresa.usuarioId === session.userId;
-
-    if (!isAdmin && !isEmpresaDueña) {
-        notFound();
+    if ((usuarioInfo.rol === RolUsuario.EMPRESA || usuarioInfo.rol === RolUsuario.ESTUDIANTE) && usuarioInfo.estadoCuenta === "PENDIENTE") {
+        redirect("/verificar-correo");
     }
 
-    const snapshot = (postulacion.perfil_snapshot as unknown as CandidatoSnapshot) || { bio: "", habilidades: [], idiomas: [] };
-    const estudiante = postulacion.estudiante;
+    // RN-POS-05: la misma regla que la dirección del CV (`accesoPostulacion`)
+    const lector = lectorDePostulacion(usuarioInfo);
+    if (!lector) notFound();
+    const empresa = lector.rol === "EMPRESA" ? usuarioInfo.empresa : null;
+    const estudiante = lector.rol === "ESTUDIANTE" ? usuarioInfo.estudiante : null;
 
-    const backUrl = isAdmin 
-        ? "/admin/vacantes" 
-        : isEmpresaDueña 
-            ? `/empresa/candidatos/${encodeId(postulacion.vacanteId)}` 
-            : "/mis-postulaciones";
+    // La consulta filtra propiedad y gracia antes de leer los snapshots sensibles.
+    const ahora = new Date();
+    const postulacion = await prisma.postulacion.findFirst({
+        where: { id: postulacionId, ...filtroLectorPostulacion(lector, ahora) },
+        select: {
+            id: true,
+            vacanteId: true,
+            estudianteId: true,
+            estatus: true,
+            version: true,
+            createdAt: true,
+            perfil_snapshot: true,
+            vacante_snapshot: true,
+            cvArchivoId: true,
+            editableHasta: true,
+            canceladaAt: true,
+            motivoResolucion: true,
+            // RN-GEN-05: solo el estado de las cuentas, para saber si se muestran; nunca el perfil vivo.
+            estudiante: { select: SELECT_VISIBILIDAD_ESTUDIANTE },
+            vacante: { select: { procesoConcluidoAt: true, empresa: { select: SELECT_VISIBILIDAD_EMPRESA } } },
+        },
+    });
 
-    // Mostramos las secciones si existen y tienen elementos
-    const showExperiencias = estudiante.experiencias.length > 0;
-    const showProyectos = estudiante.proyectos.length > 0;
-    const showHabilidades = (snapshot.habilidades && snapshot.habilidades.length > 0) || (estudiante.habilidades && estudiante.habilidades.length > 0);
-    const showIdiomas = (snapshot.idiomas && snapshot.idiomas.length > 0) || (estudiante.idiomas && estudiante.idiomas.length > 0);
-    const showEducacion = estudiante.educacion_extra.length > 0;
+    if (!postulacion) notFound();
+    // La empresa ve lo mismo que en "Candidatos": sin canceladas, salvo las que se cancelaron por la baja
+    // del estudiante después de que la empresa ya las tenía (RN-CTA-12)
+    if (!lectorPuedeVer(lector, postulacion, ahora)) notFound();
 
-    const habilidadesAMostrar = snapshot.habilidades && snapshot.habilidades.length > 0 ? snapshot.habilidades : estudiante.habilidades;
-    const idiomasAMostrar = snapshot.idiomas && snapshot.idiomas.length > 0 ? snapshot.idiomas : estudiante.idiomas;
-    const bioAMostrar = snapshot.bio !== undefined ? snapshot.bio : estudiante.bio;
+    const backUrl = empresa
+        ? `/empresa/candidatos/${encodeId(postulacion.vacanteId)}`
+        : "/mis-postulaciones";
+
+    // RN-GEN-05: la empresa no ve el expediente de un estudiante que ya no se muestra (queda la postulación
+    // con su estatus) y el estudiante no ve el nombre de una empresa que ya no se muestra.
+    const estudianteOculto = estudianteOcultoAlLector(lector, postulacion.estudiante);
+    const empresaOculta = estudiante !== null && !empresaVisible(postulacion.vacante.empresa);
+    const snap = leerSnapshotPerfil(estudianteOculto ? null : postulacion.perfil_snapshot);
+    const snapV2 = snap && "version" in snap ? snap : null;
+    const esV2 = snapV2 !== null;
+    const identidad = snapV2?.identidad;
+    const vacanteSnapshot = leerSnapshotVacante(postulacion.vacante_snapshot);
+    const bioAMostrar = snap?.bio;
+    const habilidadesAMostrar = snap?.habilidades ?? [];
+    const idiomasAMostrar = snap?.idiomas ?? [];
+    const experienciasAMostrar = snapV2?.experiencias ?? [];
+    const proyectosAMostrar = snapV2?.proyectos ?? [];
+    const educacionAMostrar = snapV2?.educacion_extra ?? [];
+
+    // RN-POS-15 (DEC-037): del seleccionado, la empresa ve el correo de la cuenta y el teléfono, leídos de la cuenta
+    // viva (no van en la copia). Antes de seleccionar, o con la cuenta dada de baja o desactivada, no.
+    // RN-EMP-07 (KAN-37): `lectorDePostulacion` ya dejó fuera a la empresa que no ve a sus candidatos
+    const permisos = empresa ? permisosEmpresa(empresa) : null;
+    const contacto = postulacion.estudianteId !== null && puedeVerContacto({
+        esEmpresaDuena: empresa !== null,
+        empresaVeCandidatos: permisos?.verCandidatos === true,
+        estatus: postulacion.estatus,
+        estadoCuenta: postulacion.estudiante?.usuario?.estadoCuenta,
+    })
+        ? await prisma.estudiante.findUnique({
+            where: { id: postulacion.estudianteId },
+            select: { telefono: true, usuario: { select: { correo: true } } },
+        })
+        : null;
+
+    // RN-POS-05 (DEC-042): el PDF se abre por su dirección, que revisa los mismos permisos; no va en la página
+    const urlCV = postulacion.cvArchivoId ? urlCVPostulacion(postulacion.id) : null;
+
+    const showExperiencias = experienciasAMostrar && experienciasAMostrar.length > 0;
+    const showProyectos = proyectosAMostrar && proyectosAMostrar.length > 0;
+    const showHabilidades = habilidadesAMostrar && habilidadesAMostrar.length > 0;
+    const showIdiomas = idiomasAMostrar && idiomasAMostrar.length > 0;
+    const showEducacion = educacionAMostrar && educacionAMostrar.length > 0;
 
     return (
         <div className="min-h-screen bg-slate-50/50 flex flex-col font-sans text-slate-900 pb-20">
-            {/* Header / Nav similar al de QR pero adaptado a la empresa */}
+            {/* Header */}
             <header className="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm shadow-slate-100">
                 <div className="max-w-4xl mx-auto px-4 md:px-6 py-4 flex items-center justify-between gap-4">
                     <div className="flex items-center gap-4">
@@ -115,38 +152,101 @@ export default async function PerfilSnapshotPage({ params }: { params: Promise<{
                             <h1 className="text-sm md:text-base font-black tracking-tight leading-none text-slate-800">Expediente de Postulación</h1>
                             <p className="text-[9px] md:text-[10px] text-slate-450 font-black uppercase tracking-widest mt-1.5 flex items-center gap-1.5">
                                 <span className="inline-block w-1.5 h-1.5 rounded-full bg-amber-500"></span>
-                                Historial de Candidato
+                                {esV2 ? "Snapshot Inmutable V2" : snap ? "Snapshot Histórico V1" : "Snapshot no disponible"}
                             </p>
                         </div>
                     </div>
                     <div className="flex items-center gap-2.5 shrink-0">
-                        <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center text-white font-black italic text-xs shadow-sm">UT</div>
+                        <div className="w-8 h-8 bg-teal-600 rounded-lg flex items-center justify-center text-white font-black italic text-xs shadow-sm">UT</div>
                         <span className="font-black text-sm tracking-tight text-slate-800 hidden sm:inline">Joby</span>
                     </div>
                 </div>
             </header>
 
             <main className="max-w-4xl mx-auto px-4 md:px-6 pt-8 w-full space-y-6">
-                
-                {/* Registro de la Postulación / Histórica Info */}
-                <div className="bg-slate-100/60 rounded-[24px] p-6 border border-slate-200/70 flex items-start gap-4 shadow-sm">
+                {/* RN-POS-06 (PM, 2026-11-19): la aprobada y la que está en correcciones tras haber sido aprobada
+                    marcan «Vista» y deciden; en revisión, la empresa solo consulta */}
+                {permisos?.avanzarCandidatos && !estudianteOculto && (
+                    <ExpedienteDecisionBar
+                        postulacionId={postulacion.id}
+                        nombreCandidato={identidad ? `${identidad.nombre} ${identidad.apellidoPaterno}` : "Candidato"}
+                        estatusActual={postulacion.estatus}
+                        versionActual={postulacion.version}
+                        registrarPrimeraVista={postulacion.estatus !== "CANCELADA"}
+                        puedeDecidir={!postulacion.vacante.procesoConcluidoAt}
+                        puedeSeleccionar={permisos.seleccionar}
+                        // El chat sigue como estaba, solo para la empresa aprobada y con su interruptor encendido (P-GEN-05)
+                        puedeInvitarAConversar={estaEncendido("chat") && empresa?.estatus_verificacion === "APROBADA"}
+                    />
+                )}
+                {empresa && permisos && !permisos.avanzarCandidatos && (
+                    <p role="status" className="bg-white rounded-[24px] p-5 border border-slate-200 shadow-sm text-sm font-semibold text-slate-600">
+                        {motivoSinPermiso(empresa, "avanzar")}
+                    </p>
+                )}
+
+                {estudianteOculto ? (
+                    <div className="bg-slate-100/70 rounded-[24px] p-6 border border-slate-200/80 flex items-start gap-4 shadow-sm">
+                        <div className="p-2.5 bg-slate-200/70 rounded-xl shrink-0">
+                            <UserX className="w-5 h-5 text-slate-600" />
+                        </div>
+                        <div>
+                            <h5 className="text-xs font-black text-slate-800 uppercase tracking-wider mb-1">{postulacion.estudiante ? USUARIO_NO_DISPONIBLE : ESTUDIANTE_DADO_DE_BAJA}</h5>
+                            <p className="text-[11px] font-semibold text-slate-500 leading-relaxed">
+                                {AVISO_CUENTA_NO_DISPONIBLE} Se conserva el estatus de la postulación, sin los datos del candidato.
+                            </p>
+                        </div>
+                    </div>
+                ) : (
+                <div className="bg-slate-100/70 rounded-[24px] p-6 border border-slate-200/80 flex items-start gap-4 shadow-sm">
                     <div className="p-2.5 bg-slate-200/70 rounded-xl shrink-0">
                         <Clock className="w-5 h-5 text-slate-600" />
                     </div>
                     <div>
-                        <h5 className="text-xs font-black text-slate-800 uppercase tracking-wider mb-1">Información Histórica de la Postulación</h5>
+                        <h5 className="text-xs font-black text-slate-800 uppercase tracking-wider mb-1">
+                            {snap ? "Expediente Histórico Inmutable" : "Perfil histórico no disponible"}
+                        </h5>
                         <p className="text-[11px] font-semibold text-slate-500 leading-relaxed">
-                            Los datos de contacto, habilidades, idiomas y biografía presentados corresponden al momento exacto en el que el candidato se postuló. Los cambios posteriores a la postulación en estos campos no afectarán este expediente para garantizar la transparencia del proceso.
+                            {snap
+                                ? "Los datos presentados corresponden al momento exacto en el que el candidato formalizó su postulación. Los cambios posteriores en el perfil general del estudiante no alteran este expediente para asegurar la transparencia del proceso de selección."
+                                : "El perfil de esta postulación no fue registrado o no tiene un formato válido. No se muestran datos del perfil actual del estudiante como sustituto."}
                         </p>
                     </div>
                 </div>
+                )}
+
+                {contacto && (
+                    <section aria-label="Contacto del seleccionado" className="bg-emerald-50/60 rounded-[24px] p-6 border border-emerald-200/80 shadow-sm space-y-3">
+                        <h3 className="text-xs font-black text-emerald-900 uppercase tracking-wider">Contacto</h3>
+                        <p className="text-[11px] font-semibold text-emerald-800/80">
+                            Seleccionaste a este candidato: contáctalo para seguir el proceso fuera de Joby.
+                        </p>
+                        <div className="flex flex-col sm:flex-row sm:flex-wrap gap-3 text-sm font-semibold text-slate-700">
+                            <a href={`mailto:${contacto.usuario.correo}`} className="flex items-center gap-1.5 hover:text-emerald-700 break-all">
+                                <Mail className="w-4 h-4 text-emerald-600 shrink-0" />
+                                {contacto.usuario.correo}
+                            </a>
+                            {contacto.telefono ? (
+                                <a href={`tel:${contacto.telefono.replace(/[^\d+]/g, "")}`} className="flex items-center gap-1.5 hover:text-emerald-700">
+                                    <Phone className="w-4 h-4 text-emerald-600 shrink-0" />
+                                    {contacto.telefono}
+                                </a>
+                            ) : (
+                                <span className="flex items-center gap-1.5 text-slate-400">
+                                    <Phone className="w-4 h-4 shrink-0" />
+                                    {SIN_TELEFONO}
+                                </span>
+                            )}
+                        </div>
+                    </section>
+                )}
 
                 {/* Detalles de la postulación (Vacante, estatus y fecha de envío) */}
                 <div className="bg-white rounded-[24px] p-6 border border-slate-200/80 shadow-sm grid grid-cols-1 md:grid-cols-3 gap-6">
                     <div className="space-y-1">
                         <p className="text-[10px] text-slate-400 font-black uppercase tracking-widest">Vacante Asociada</p>
-                        <p className="text-sm font-black text-slate-800 leading-snug">{postulacion.vacante.titulo}</p>
-                        <p className="text-[11px] font-bold text-primary uppercase">{postulacion.vacante.empresa.nombre_comercial}</p>
+                        <p className="text-sm font-black text-slate-800 leading-snug">{vacanteSnapshot?.titulo ?? "Vacante sin datos históricos"}</p>
+                        <p className="text-[11px] font-bold text-teal-600 uppercase">{empresaOculta ? USUARIO_NO_DISPONIBLE : vacanteSnapshot?.empresaNombre ?? "Empresa sin datos históricos"}</p>
                     </div>
                     <div className="space-y-1">
                         <p className="text-[10px] text-slate-400 font-black uppercase tracking-widest">Estatus de Postulación</p>
@@ -154,29 +254,32 @@ export default async function PerfilSnapshotPage({ params }: { params: Promise<{
                             <span className={cn(
                                 "px-3 py-1 rounded-full font-black uppercase tracking-widest border text-[10px]",
                                 postulacion.estatus === "ENVIADA" ? "bg-blue-50 text-blue-600 border-blue-100" :
+                                postulacion.estatus === "VISTA" ? "bg-amber-50 text-amber-600 border-amber-100" :
+                                postulacion.estatus === "EN_REVISION" ? "bg-indigo-50 text-indigo-600 border-indigo-100" :
                                 postulacion.estatus === "ACEPTADA" ? "bg-emerald-50 text-emerald-600 border-emerald-100" :
                                 "bg-slate-50 text-slate-400 border-slate-200"
                             )}>
-                                {postulacion.estatus}
+                                {ETIQUETA_ESTATUS_POSTULACION[postulacion.estatus]}
                             </span>
                         </div>
                     </div>
                     <div className="space-y-1">
                         <p className="text-[10px] text-slate-400 font-black uppercase tracking-widest">Fecha de Envío</p>
-                        <p className="text-sm font-black text-slate-850 pt-0.5 flex items-center gap-1.5">
-                            <Calendar className="w-4 h-4 text-slate-450" />
-                            {new Date(postulacion.createdAt).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })}
+                        <p className="text-sm font-black text-slate-800 pt-0.5 flex items-center gap-1.5">
+                            <Calendar className="w-4 h-4 text-slate-400" />
+                            {formatearInstante(postulacion.createdAt, "larga")}
                         </p>
                     </div>
                 </div>
 
-                {/* Tarjeta Principal de Identidad (igual a la del QR) */}
+                {/* Tarjeta Principal de Identidad */}
+                {identidad ? (
                 <div className="bg-white rounded-[24px] p-8 border border-slate-200/80 shadow-sm relative overflow-hidden flex flex-col md:flex-row gap-8 items-center md:items-start">
                     <div className="w-32 h-32 bg-gradient-to-br from-slate-100 to-slate-50 border border-slate-200/60 rounded-[36px] flex items-center justify-center relative shadow-md overflow-hidden shrink-0">
-                        {estudiante.foto_perfil_url ? (
+                        {identidad.foto_perfil_url ? (
                             <img 
-                                src={estudiante.foto_perfil_url} 
-                                alt={`${estudiante.nombre} ${estudiante.apellidoPaterno}`} 
+                                src={identidad.foto_perfil_url} 
+                                alt={`${identidad.nombre} ${identidad.apellidoPaterno}`} 
                                 className="w-full h-full object-cover"
                             />
                         ) : (
@@ -187,65 +290,68 @@ export default async function PerfilSnapshotPage({ params }: { params: Promise<{
                     <div className="flex-1 text-center md:text-left space-y-4">
                         <div>
                             <h1 className="text-3xl font-black text-slate-900 tracking-tight leading-tight">
-                                {estudiante.nombre} {estudiante.apellidoPaterno} {estudiante.apellidoMaterno || ""}
+                                {identidad.nombre} {identidad.apellidoPaterno} {identidad.apellidoMaterno || ""}
                             </h1>
-                            <p className="text-primary font-black text-base mt-1 uppercase tracking-tight">
-                                {estudiante.carrera.nombre}
+                            <p className="text-teal-600 font-black text-base mt-1 uppercase tracking-tight">
+                                {identidad.carrera}
                             </p>
                             <p className="text-slate-400 text-xs font-bold uppercase tracking-wider mt-1">
-                                {estudiante.universidad.nombre} ({estudiante.universidad.siglas})
+                                {identidad.universidad} ({identidad.universidadSiglas})
                             </p>
                         </div>
 
                         <div className="flex flex-wrap items-center justify-center md:justify-start gap-4 text-sm text-slate-500 font-semibold">
                             <span className="flex items-center gap-1.5">
                                 <MapPin className="w-4 h-4 text-slate-400" />
-                                {estudiante.municipio ? `${estudiante.municipio}, ${estudiante.estado}` : "Ubicación"}
-                            </span>
-                            <span className="flex items-center gap-1.5">
-                                <Mail className="w-4 h-4 text-slate-400" />
-                                {estudiante.matricula}
+                                {identidad.municipio ? `${identidad.municipio}, ${identidad.estado}` : "Ubicación"}
                             </span>
                         </div>
 
                         <div className="flex flex-wrap gap-2 pt-2 justify-center md:justify-start">
-                            {estudiante.reubicacion !== "NO_DISPONIBLE" && (
+                            {identidad.reubicacion && identidad.reubicacion !== "NO_DISPONIBLE" && (
                                 <span className="px-3 py-1 bg-blue-50 text-blue-600 border border-blue-100 rounded-xl text-[10px] font-black uppercase tracking-widest">
-                                    Movilidad: {estudiante.reubicacion.replace(/_/g, ' ')}
+                                    Movilidad: {identidad.reubicacion.replace(/_/g, ' ')}
                                 </span>
                             )}
-                            {estudiante.tipos_contrato.map(tipo => (
+                            {Array.isArray(identidad.tipos_contrato) && identidad.tipos_contrato.map((tipo: string) => (
                                 <span key={tipo} className="px-3 py-1 bg-teal-50 text-teal-600 border border-teal-100 rounded-xl text-[10px] font-black uppercase tracking-widest">
-                                    {tipo.replace(/_/g, ' ')}
+                                    {etiquetaContrato(tipo)}
                                 </span>
                             ))}
                         </div>
                     </div>
                 </div>
+                ) : snap && (
+                    <div className="bg-white rounded-[24px] p-6 border border-slate-200/80 shadow-sm space-y-2">
+                        <h3 className="text-xs font-black text-slate-800 uppercase tracking-wider">Identidad y trayectoria históricas no disponibles</h3>
+                        <p className="text-xs font-semibold text-slate-500 leading-relaxed">
+                            El expediente V1 solo conservó biografía, habilidades e idiomas. No se capturaron identidad, experiencia, proyectos ni educación adicional.
+                        </p>
+                    </div>
+                )}
 
                 {/* Biografía / Acerca de */}
                 {bioAMostrar && (
                     <div className="bg-white rounded-[24px] p-8 border border-slate-200/80 shadow-sm space-y-4">
                         <h3 className="text-xs font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
-                            <UserCircle className="w-4 h-4 text-primary" />
+                            <UserCircle className="w-4 h-4 text-teal-600" />
                             Acerca de Mí (Carta de Presentación)
                         </h3>
-                        <p className="text-slate-650 leading-relaxed text-sm whitespace-pre-wrap italic">"{bioAMostrar}"</p>
+                        <p className="text-slate-600 leading-relaxed text-sm whitespace-pre-wrap italic">&quot;{bioAMostrar}&quot;</p>
                     </div>
                 )}
 
                 {/* Grid de Habilidades e Idiomas */}
                 {(showHabilidades || showIdiomas) && (
                     <div className={`grid grid-cols-1 ${showHabilidades && showIdiomas ? 'md:grid-cols-2' : ''} gap-6`}>
-                        {/* Habilidades */}
                         {showHabilidades && (
                             <div className="bg-white rounded-[24px] p-8 border border-slate-200/80 shadow-sm space-y-4">
                                 <h3 className="text-xs font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
-                                    <Cpu className="w-4 h-4 text-primary" />
+                                    <Cpu className="w-4 h-4 text-teal-600" />
                                     Habilidades Técnicas
                                 </h3>
                                 <div className="flex flex-wrap gap-2">
-                                    {habilidadesAMostrar.map((h, i) => (
+                                    {habilidadesAMostrar.map((h: string, i: number) => (
                                         <span key={i} className="px-3 py-1.5 bg-slate-50 border border-slate-200/60 rounded-xl text-xs font-bold text-slate-600 shadow-sm uppercase tracking-tight">
                                             {h}
                                         </span>
@@ -254,15 +360,14 @@ export default async function PerfilSnapshotPage({ params }: { params: Promise<{
                             </div>
                         )}
 
-                        {/* Idiomas */}
                         {showIdiomas && (
                             <div className="bg-white rounded-[24px] p-8 border border-slate-200/80 shadow-sm space-y-4">
                                 <h3 className="text-xs font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
-                                    <Globe className="w-4 h-4 text-primary" />
+                                    <Globe className="w-4 h-4 text-teal-600" />
                                     Idiomas
                                 </h3>
                                 <div className="space-y-2.5">
-                                    {idiomasAMostrar.map((l, i) => (
+                                    {idiomasAMostrar.map((l: string, i: number) => (
                                         <div key={i} className="flex items-center justify-between px-4 py-2.5 bg-slate-50 border border-slate-200/60 rounded-xl shadow-sm">
                                             <span className="text-xs font-bold text-slate-700 uppercase tracking-tight">{l}</span>
                                             <Globe className="w-3.5 h-3.5 text-slate-400" />
@@ -278,24 +383,24 @@ export default async function PerfilSnapshotPage({ params }: { params: Promise<{
                 {showExperiencias && (
                     <div className="bg-white rounded-[24px] p-8 border border-slate-200/80 shadow-sm space-y-6">
                         <h3 className="text-xs font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
-                            <Briefcase className="w-4 h-4 text-primary" />
+                            <Briefcase className="w-4 h-4 text-teal-600" />
                             Trayectoria Laboral
                         </h3>
                         <div className="space-y-6 relative before:absolute before:left-3 before:top-2 before:bottom-2 before:w-0.5 before:bg-slate-100">
-                            {estudiante.experiencias.map((exp) => (
+                            {experienciasAMostrar.map((exp) => (
                                 <div key={exp.id} className="relative pl-8 space-y-1.5">
-                                    <div className="absolute left-[7px] top-1.5 w-3 h-3 rounded-full bg-primary border-4 border-white shadow-sm ring-1 ring-primary/20"></div>
+                                    <div className="absolute left-[7px] top-1.5 w-3 h-3 rounded-full bg-teal-600 border-4 border-white shadow-sm ring-1 ring-teal-600/20"></div>
                                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
                                         <h4 className="font-bold text-slate-800 text-sm">{exp.puesto}</h4>
                                         <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wide flex items-center gap-1">
                                             <Calendar className="w-3 h-3 text-slate-300" />
-                                            {new Date(exp.fechaInicio).toLocaleDateString(undefined, { month: 'short', year: 'numeric' })} - {exp.fechaFin ? new Date(exp.fechaFin).toLocaleDateString(undefined, { month: 'short', year: 'numeric' }) : 'Actualidad'}
+                                            {formatearFechaGuardada(exp.fechaInicio, "mesAnio")} - {exp.fechaFin ? formatearFechaGuardada(exp.fechaFin, "mesAnio") : 'Actualidad'}
                                         </span>
                                     </div>
                                     <p className="text-xs text-slate-500 font-bold uppercase">{exp.empresa}</p>
                                     {exp.logros && exp.logros.length > 0 && (
                                         <ul className="list-disc pl-4 space-y-1 mt-2">
-                                            {exp.logros.map((logro, idx) => (
+                                            {exp.logros.map((logro: string, idx: number) => (
                                                 <li key={idx} className="text-xs text-slate-600 leading-relaxed">{logro}</li>
                                             ))}
                                         </ul>
@@ -310,11 +415,11 @@ export default async function PerfilSnapshotPage({ params }: { params: Promise<{
                 {showProyectos && (
                     <div className="bg-white rounded-[24px] p-8 border border-slate-200/80 shadow-sm space-y-6">
                         <h3 className="text-xs font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
-                            <FileText className="w-4 h-4 text-primary" />
+                            <FileText className="w-4 h-4 text-teal-600" />
                             Proyectos Destacados
                         </h3>
                         <div className="space-y-6">
-                            {estudiante.proyectos.map((proy) => (
+                            {proyectosAMostrar.map((proy) => (
                                 <div key={proy.id} className="border-b border-slate-100 last:border-0 pb-6 last:pb-0 space-y-2">
                                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                                         <div className="flex items-center gap-2">
@@ -324,7 +429,7 @@ export default async function PerfilSnapshotPage({ params }: { params: Promise<{
                                                     href={proy.url_enlace} 
                                                     target="_blank" 
                                                     rel="noopener noreferrer"
-                                                    className="text-primary hover:text-emerald-700 transition-colors"
+                                                    className="text-teal-600 hover:text-teal-700 transition-colors"
                                                     title="Ver proyecto en vivo"
                                                 >
                                                     <ExternalLink className="w-3.5 h-3.5" />
@@ -333,12 +438,12 @@ export default async function PerfilSnapshotPage({ params }: { params: Promise<{
                                         </div>
                                         <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wide flex items-center gap-1 shrink-0">
                                             <Calendar className="w-3 h-3 text-slate-300" />
-                                            {new Date(proy.fechaInicio).toLocaleDateString(undefined, { month: 'short', year: 'numeric' })} - {proy.fechaFin ? new Date(proy.fechaFin).toLocaleDateString(undefined, { month: 'short', year: 'numeric' }) : 'En Desarrollo'}
+                                            {formatearFechaGuardada(proy.fechaInicio, "mesAnio")} - {proy.fechaFin ? formatearFechaGuardada(proy.fechaFin, "mesAnio") : 'En Desarrollo'}
                                         </span>
                                     </div>
                                     {proy.puntos_clave && proy.puntos_clave.length > 0 && (
                                         <ul className="list-disc pl-4 space-y-1">
-                                            {proy.puntos_clave.map((pt, idx) => (
+                                            {proy.puntos_clave.map((pt: string, idx: number) => (
                                                 <li key={idx} className="text-xs text-slate-600 leading-relaxed">{pt}</li>
                                             ))}
                                         </ul>
@@ -349,18 +454,18 @@ export default async function PerfilSnapshotPage({ params }: { params: Promise<{
                     </div>
                 )}
 
-                {/* Educación Adicional / Certificados */}
+                {/* Educación Adicional */}
                 {showEducacion && (
                     <div className="bg-white rounded-[24px] p-8 border border-slate-200/80 shadow-sm space-y-6">
                         <h3 className="text-xs font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
-                            <GraduationCap className="w-4 h-4 text-primary" />
+                            <GraduationCap className="w-4 h-4 text-teal-600" />
                             Educación Complementaria y Certificados
                         </h3>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            {estudiante.educacion_extra.map((edu) => (
+                            {educacionAMostrar.map((edu) => (
                                 <div key={edu.id} className="p-4 bg-slate-50 border border-slate-200/50 rounded-xl space-y-1">
                                     <h4 className="font-bold text-slate-800 text-xs leading-snug">{edu.titulo}</h4>
-                                    <p className="text-[10px] text-slate-450 font-bold uppercase">{edu.institucion}</p>
+                                    <p className="text-[10px] text-slate-500 font-bold uppercase">{edu.institucion}</p>
                                     {edu.año && (
                                         <span className="inline-block text-[9px] bg-slate-200 text-slate-600 px-2 py-0.5 rounded font-black mt-1">
                                             AÑO {edu.año}
@@ -372,13 +477,14 @@ export default async function PerfilSnapshotPage({ params }: { params: Promise<{
                     </div>
                 )}
 
-                {/* Currículum Adjunto (Vista Previa Integrada) */}
+                {/* Currículum Adjunto */}
+                {!estudianteOculto && (
                 <div className="space-y-4">
                     <h3 className="text-xs font-black text-slate-400 uppercase tracking-widest flex items-center gap-2 ml-2">
-                        <ShieldCheck className="w-4 h-4 text-primary" />
-                        Currículum Adjunto
+                        <ShieldCheck className="w-4 h-4 text-teal-600" />
+                        Currículum Adjunto (PDF Inmutable)
                     </h3>
-                    {postulacion.cv_url_snapshot ? (
+                    {urlCV ? (
                         <div className="bg-white rounded-[24px] border border-slate-200 shadow-sm overflow-hidden">
                             <div className="p-4 bg-slate-50 border-b border-slate-200/60 flex flex-col sm:flex-row items-center justify-between gap-4">
                                 <div className="flex items-center gap-3">
@@ -386,13 +492,13 @@ export default async function PerfilSnapshotPage({ params }: { params: Promise<{
                                         <FileText className="w-5 h-5 text-slate-500" />
                                     </div>
                                     <div>
-                                        <p className="text-sm font-black text-slate-800 leading-none">CV_{estudiante.nombre}_{estudiante.apellidoPaterno}.pdf</p>
+                                        <p className="text-sm font-black text-slate-800 leading-none">{identidad ? `CV_${identidad.nombre}_${identidad.apellidoPaterno}.pdf` : "CV_Postulacion.pdf"}</p>
                                         <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">Archivo de Postulación (Inmutable)</p>
                                     </div>
                                 </div>
                                 <a 
-                                    href={postulacion.cv_url_snapshot} 
-                                    target="_blank"
+                                    href={urlCV}
+                                    target="_blank" 
                                     rel="noopener noreferrer"
                                     className="px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl shadow-sm transition-all flex items-center justify-center gap-2 font-black text-xs"
                                 >
@@ -402,7 +508,7 @@ export default async function PerfilSnapshotPage({ params }: { params: Promise<{
                             </div>
                             <div className="w-full bg-slate-100 flex items-center justify-center">
                                 <iframe 
-                                    src={`${postulacion.cv_url_snapshot}#toolbar=0&navpanes=0`}
+                                    src={`${urlCV}#toolbar=0&navpanes=0`}
                                     className="w-full h-[800px] border-0"
                                     title="Vista previa del CV"
                                 />
@@ -420,6 +526,7 @@ export default async function PerfilSnapshotPage({ params }: { params: Promise<{
                         </div>
                     )}
                 </div>
+                )}
             </main>
         </div>
     );

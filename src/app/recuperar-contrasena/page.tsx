@@ -72,8 +72,9 @@ export default function RecuperarContrasenaPage() {
           description: result.error
         })
       } else if (result?.success) {
-        toast.success("Correo reenviado", {
-          description: "Se ha enviado un nuevo enlace de recuperación."
+        // HZ-11: no dice que se envió un enlace nuevo; la respuesta es la misma exista o no el correo
+        toast.success("Solicitud procesada", {
+          description: result.message
         })
       }
     } catch (err) {
@@ -91,9 +92,12 @@ export default function RecuperarContrasenaPage() {
     <div className="min-h-screen flex flex-col font-sans text-foreground bg-background">
       {/* HEADER */}
       <header className="px-6 py-4 border-b border-border flex items-center justify-between sticky top-0 bg-background/90 backdrop-blur-sm z-50">
-        <Link href="/" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
-          <div className="w-8 h-8 rounded flex items-center justify-center text-white font-bold italic bg-primary">UT</div>
-          <span className="font-bold text-xl tracking-tight text-foreground">Joby</span>
+        <Link href="/" className="flex items-center gap-2.5 hover:opacity-80 transition-opacity">
+          <div className="w-8 h-8 rounded-lg flex items-center justify-center text-white font-bold italic bg-emerald-600 shadow-xs">UT</div>
+          <div className="flex items-center gap-1.5">
+            <span className="font-extrabold text-xl tracking-tight text-foreground">Joby</span>
+            <span className="text-xs text-muted-foreground font-medium hidden sm:inline">· UT Chetumal</span>
+          </div>
         </Link>
       </header>
 
@@ -153,8 +157,8 @@ export default function RecuperarContrasenaPage() {
               )}
 
               <div className="p-4 bg-emerald-50 dark:bg-emerald-950/20 text-emerald-600 dark:text-emerald-400 rounded-2xl text-sm border border-emerald-100 dark:border-emerald-950">
-                Hemos procesado tu solicitud. 
-                recibirás instrucciones en unos momentos.
+                Hemos procesado tu solicitud. Si el correo está registrado, recibirás un enlace de
+                recuperación en unos minutos.
               </div>
               <p className="text-muted-foreground text-xs">
                 ¿No recibiste el correo? Revisa tu carpeta de spam o correo no deseado.

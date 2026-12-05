@@ -146,6 +146,22 @@
   body {
     @apply bg-background text-foreground;
   }
+
+  html {
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    body,
+    html * {
+      transition-property: background-color, border-color, color, fill, stroke;
+      transition-duration: 250ms;
+      transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    }
+  }
 }
 
 /* Ocultar barra de desplazamiento manteniendo funcionalidad */
@@ -162,7 +178,168 @@
   to { width: 100%; }
 }
 
+/* Joby: sombras distintivas para elevaciones de tarjetas */
+:root {
+  --shadow-soft: 0 1px 2px 0 rgb(15 23 42 / 0.04), 0 1px 3px 0 rgb(15 23 42 / 0.06);
+  --shadow-elev:
+    0 4px 6px -1px rgb(15 23 42 / 0.05),
+    0 2px 4px -2px rgb(15 23 42 / 0.05);
+  --shadow-elev-lg:
+    0 10px 15px -3px rgb(15 23 42 / 0.06),
+    0 4px 6px -4px rgb(15 23 42 / 0.06);
+}
+
+.dark {
+  --shadow-soft: 0 1px 2px 0 rgb(0 0 0 / 0.4), 0 1px 3px 0 rgb(0 0 0 / 0.5);
+  --shadow-elev:
+    0 4px 6px -1px rgb(0 0 0 / 0.5),
+    0 2px 4px -2px rgb(0 0 0 / 0.5);
+  --shadow-elev-lg:
+    0 10px 15px -3px rgb(0 0 0 / 0.55),
+    0 4px 6px -4px rgb(0 0 0 / 0.5);
+}
+
+/* Joby: animación "shine" para CTAs principales */
+@keyframes joby-shine {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.joby-shine {
+  background-image: linear-gradient(
+    100deg,
+    transparent 30%,
+    rgb(255 255 255 / 0.18) 50%,
+    transparent 70%
+  );
+  background-size: 200% 100%;
+  animation: joby-shine 2.6s ease-in-out infinite;
+}
+
+/* Joby: pulso sutil para badges "live" / confirmados */
+@keyframes joby-ring {
+  0% {
+    box-shadow: 0 0 0 0 currentColor;
+    opacity: 0.6;
+  }
+  70% {
+    box-shadow: 0 0 0 6px transparent;
+    opacity: 0;
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+    opacity: 0;
+  }
+}
+
+.joby-ring {
+  animation: joby-ring 1.8s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+/* Joby: gradiente de marca para hero */
+.joby-hero-gradient {
+  background:
+    radial-gradient(at 0% 0%, rgb(0 147 116 / 0.10), transparent 50%),
+    radial-gradient(at 100% 0%, rgb(16 185 129 / 0.08), transparent 50%),
+    radial-gradient(at 50% 100%, rgb(20 184 166 / 0.06), transparent 60%);
+}
+
+.dark .joby-hero-gradient {
+  background:
+    radial-gradient(at 0% 0%, rgb(0 147 116 / 0.18), transparent 50%),
+    radial-gradient(at 100% 0%, rgb(16 185 129 / 0.12), transparent 50%),
+    radial-gradient(at 50% 100%, rgb(20 184 166 / 0.10), transparent 60%);
+}
+
 /* Bloquear scroll cuando un modal está abierto */
 body.modal-open {
   overflow: hidden !important;
+}
+/* ==========================================================================
+   App móvil /m (Capacitor). Las clases m-* las usan MobileShell, MobileBottomNav y las páginas de la app, y no
+   estaban definidas: la barra inferior no quedaba fija (HZ-135). Diseño tomado de la rama de la app de Leonel
+   (feat/movil). Van en `@layer components`, así las utilidades de una página (p. ej. un `pb-*`) las pueden ajustar.
+   ========================================================================== */
+@layer components {
+  .m-shell {
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 480px;
+    margin-inline: auto;
+    position: relative;
+    /* `clip` y no `hidden`: con `hidden` el shell sería el contenedor de scroll y el encabezado `sticky` se iría
+       con la página (revisión del lote 11) */
+    overflow-x: clip;
+    background-color: var(--background);
+    color: var(--foreground);
+    box-shadow: 0 0 40px -10px rgb(0 0 0 / 0.07);
+  }
+
+  .m-bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    width: 100%;
+    max-width: 480px;
+    margin-inline: auto;
+    z-index: 50;
+    background-color: var(--card);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-top: 1px solid var(--border);
+    box-shadow: 0 -4px 20px -2px rgb(0 0 0 / 0.08);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  /* El contenido de cada página nunca queda tapado por la barra inferior */
+  /* El espacio de abajo deja ver lo último sobre la barra fija. Las páginas no le ponen pb-* ni py-*: las utilidades
+     de Tailwind ganan a esta capa y lo taparían (HZ-140). */
+  .m-page {
+    flex: 1 1 auto;
+    width: 100%;
+    overflow-x: clip;
+    padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* Una barra de acción fija justo encima de la barra inferior (la barra mide 4rem más 1px de borde) */
+  .m-barra-accion {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: calc(4rem + 1px + env(safe-area-inset-bottom, 0px));
+    z-index: 40;
+    width: 100%;
+    max-width: 480px;
+    margin-inline: auto;
+  }
+
+  .m-press {
+    transition: transform 0.12s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.12s ease;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .m-press:active {
+    transform: scale(0.97);
+    opacity: 0.88;
+  }
+
+  .m-no-tap-highlight {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .m-safe-top {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+
+  .m-safe-bottom {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
 }

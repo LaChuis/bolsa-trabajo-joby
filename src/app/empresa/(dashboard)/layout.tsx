@@ -1,34 +1,45 @@
 import DashboardShellEmpresa from '@/components/DashboardShellEmpresa';
-import { getSession } from '@/lib/session';
+import { getUsuarioAutenticado } from '@/lib/auth/requireUser';
 import { prisma } from '@/lib/prisma';
 import { redirect } from 'next/navigation';
 import { calcularProgresoEmpresa } from '@/lib/perfilEmpresa';
+import VigiaSesion from '@/components/VigiaSesion';
+import { estaEncendido } from '@/lib/interruptores';
+import { urlImagenEmpresa } from '@/lib/imagenes/imagenesEmpresa';
 
 export default async function EmpresaLayout({ children }: { children: React.ReactNode; }) {
-    const session = await getSession();
+    const usuario = await getUsuarioAutenticado({
+        rolesPermitidos: ["EMPRESA"],
+        incluirDetalles: false,
+        exigirVerificado: false,
+    });
 
-    if (!session) {
+    if (!usuario?.empresa) {
         redirect('/login?tipo=empresa');
     }
 
-    const usuarioInfo = await prisma.user.findUnique({
-        where: { id: session.userId },
+    // DEC-014: el estado se lee de estadoCuenta
+    if (usuario.estadoCuenta === "PENDIENTE") {
+        redirect("/verificar-correo");
+    }
+
+    const empresa = await prisma.empresa.findUnique({
+        where: { usuarioId: usuario.id },
         include: {
-            empresa: true
+            constanciaFiscal: {
+                select: { archivoSubidoAt: true, resultado: true },
+            },
         }
     });
 
-    if (!usuarioInfo || !usuarioInfo.empresa) {
-        redirect('/inicio');
+    if (!empresa) {
+        redirect('/login?tipo=empresa');
     }
 
-    // --- PROTECCIÓN: VERIFICACIÓN DE CORREO (WALL) ---
-    if (!usuarioInfo.verifiedAt) {
-        redirect(`/verificar-correo?email=${encodeURIComponent(usuarioInfo.correo)}`);
-    }
-
-    const empresa = usuarioInfo.empresa;
-    const { progreso, faltantes, faltantesAlerta } = calcularProgresoEmpresa(empresa);
+    const constanciaFiscalLista =
+        empresa.constanciaFiscal?.resultado === "VALIDADA" ||
+        (empresa.constanciaFiscal?.resultado === "PENDIENTE" && Boolean(empresa.constanciaFiscal.archivoSubidoAt));
+    const { progreso, faltantes, faltantesAlerta } = calcularProgresoEmpresa({ ...empresa, constanciaFiscalLista });
 
     const perfilReal = {
         nombre_comercial: empresa.nombre_comercial,
@@ -38,12 +49,16 @@ export default async function EmpresaLayout({ children }: { children: React.Reac
         progreso,
         faltantes,
         faltantesAlerta,
-        logoUrl: empresa.logo_url,
+        // HZ-133: el logo va por su dirección, no dentro del HTML de cada página del panel
+        logoUrl: urlImagenEmpresa(empresa.id, "logo", empresa.logo_url),
         estatus: empresa.estatus_verificacion,
     };
 
     return (
-        <DashboardShellEmpresa perfil={perfilReal}>
+        // P-GEN-05 / DEC-058 (PM 2026-11-24): apagados, «Comunidad» y «Mensajes» no aparecen
+        <DashboardShellEmpresa perfil={perfilReal} funciones={{ chat: estaEncendido('chat'), comunidad: estaEncendido('comunidad'), acreditaciones: estaEncendido('acreditaciones') }}>
+            {/* RN-CTA-10: si la escuela desactiva la cuenta con el panel abierto, lo lleva al login */}
+            <VigiaSesion rutaLogin="/login?tipo=empresa" />
             {children}
         </DashboardShellEmpresa>
     );

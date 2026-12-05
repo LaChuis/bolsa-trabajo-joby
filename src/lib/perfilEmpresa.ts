@@ -10,10 +10,11 @@ export type EmpresaParaProgreso = {
     rfc: string | null;
     estado: string | null;
     municipio: string | null;
-    telefono_contacto: string | null;
+    contactoAutorizado?: boolean;
     descripcion: string | null;
     logo_url: string | null;
     fotos_empresa: string[];
+    constanciaFiscalLista?: boolean;
     estatus_verificacion?: EstatusEmpresa;
 };
 
@@ -26,12 +27,13 @@ export type ResultadoProgresoEmpresa = {
 };
 
 const LABELS = {
-    legales: { conPct: "Datos legales (RFC y razón social) (+15%)", sinPct: "Datos legales" },
+    legales: { conPct: "Datos legales (RFC y razón social) (+10%)", sinPct: "Datos legales" },
     ubicacion: { conPct: "Ubicación (+10%)", sinPct: "Ubicación" },
-    telefono: { conPct: "Teléfono de contacto (+10%)", sinPct: "Teléfono de contacto" },
+    contactoAutorizado: { conPct: "Autorización para gestionar vacantes (+10%)", sinPct: "Autorización del contacto" },
     descripcion: { conPct: "Descripción de la empresa (+25%)", sinPct: "Descripción de la empresa" },
     logo: { conPct: "Logo de la empresa (+15%)", sinPct: "Logo de la empresa" },
     fotos: { conPct: "Fotos de instalaciones (+15%)", sinPct: "Fotos de instalaciones" },
+    constanciaFiscal: { conPct: "Constancia fiscal en PDF (+10%)", sinPct: "Constancia fiscal en PDF" },
 } as const;
 
 /** Muestra barra / % de completar perfil (onboarding y correcciones). */
@@ -45,12 +47,12 @@ export function empresaAprobada(estatus: EstatusEmpresa): boolean {
 }
 
 export function calcularProgresoEmpresa(empresa: EmpresaParaProgreso): ResultadoProgresoEmpresa {
-    let progreso = 10;
+    let progreso = 5;
     const faltantes: string[] = [];
     const faltantesAlerta: string[] = [];
 
     if (empresa.razon_social && empresa.rfc) {
-        progreso += 15;
+        progreso += 10;
     } else {
         faltantes.push(LABELS.legales.conPct);
         faltantesAlerta.push(LABELS.legales.sinPct);
@@ -63,11 +65,11 @@ export function calcularProgresoEmpresa(empresa: EmpresaParaProgreso): Resultado
         faltantesAlerta.push(LABELS.ubicacion.sinPct);
     }
 
-    if (empresa.telefono_contacto) {
+    if (empresa.contactoAutorizado || empresa.estatus_verificacion === "APROBADA") {
         progreso += 10;
     } else {
-        faltantes.push(LABELS.telefono.conPct);
-        faltantesAlerta.push(LABELS.telefono.sinPct);
+        faltantes.push(LABELS.contactoAutorizado.conPct);
+        faltantesAlerta.push(LABELS.contactoAutorizado.sinPct);
     }
 
     if (empresa.descripcion) {
@@ -91,5 +93,33 @@ export function calcularProgresoEmpresa(empresa: EmpresaParaProgreso): Resultado
         faltantesAlerta.push(LABELS.fotos.sinPct);
     }
 
+    const constanciaFiscalLista = empresa.estatus_verificacion === "APROBADA" || empresa.constanciaFiscalLista;
+    if (constanciaFiscalLista) {
+        progreso += 10;
+    } else {
+        faltantes.push(LABELS.constanciaFiscal.conPct);
+        faltantesAlerta.push(LABELS.constanciaFiscal.sinPct);
+    }
+
     return { progreso, faltantes, faltantesAlerta };
+}
+
+/**
+ * RN-EMP-03 (DEC-028): para aprobar se exige lo mismo que para enviar (datos de verificación y perfil público), y
+ * además la CSF validada. Devuelve lo que falta, sin porcentajes; vacío si se puede aprobar.
+ */
+export function faltantesParaAprobar(empresa: Omit<EmpresaParaProgreso, "constanciaFiscalLista" | "estatus_verificacion">, csfValidada: boolean): string[] {
+    // Sin el estado: el bono de «aprobada» no aplica a quien se está revisando
+    const { faltantesAlerta } = calcularProgresoEmpresa({ ...empresa, constanciaFiscalLista: true, estatus_verificacion: undefined });
+    return csfValidada ? faltantesAlerta : [...faltantesAlerta, "Constancia fiscal validada"];
+}
+
+/**
+ * El «!» de la lista y la ficha del admin (PM, 2026-11-29; reemplaza la columna «Salud»): lo que le falta a la empresa
+ * de lo que se exige para enviar su solicitud y para aprobarla, con la misma función, así que nunca contradice al
+ * sistema. No cuenta la constancia, que tiene su propia revisión, ni da por hechos los datos de una aprobada: en una
+ * aprobada no debería faltar nada y, si falta, es un dato raro que conviene revisar.
+ */
+export function faltantesDelExpediente(empresa: Omit<EmpresaParaProgreso, "constanciaFiscalLista" | "estatus_verificacion">): string[] {
+    return faltantesParaAprobar(empresa, true);
 }

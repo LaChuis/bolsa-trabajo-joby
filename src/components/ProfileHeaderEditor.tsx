@@ -2,8 +2,8 @@
 
 import AvatarEmpresa from "@/app/empresa/perfil-empresa/editar/paso-3/AvatarEmpresa";
 import BannerUpload from "@/app/empresa/perfil-empresa/editar/paso-3/BannerUpload";
-import { Shield, Image as ImageIcon } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { Shield } from "lucide-react";
+import type { EstatusEmpresa } from "@prisma/client";
 
 interface ProfileHeaderEditorProps {
     empresa: {
@@ -11,25 +11,30 @@ interface ProfileHeaderEditorProps {
         nombre_comercial: string;
         logo_url: string | null;
         banner_url: string | null;
-        estatus_verificacion: string;
+        estatus_verificacion: EstatusEmpresa;
     };
+    editable: boolean;
+    /** DEC-017: la empresa aprobada cambia su logo, pero no lo quita. */
+    puedeQuitarLogo?: boolean;
 }
 
-export default function ProfileHeaderEditor({ empresa }: ProfileHeaderEditorProps) {
+export default function ProfileHeaderEditor({ empresa, editable, puedeQuitarLogo = true }: ProfileHeaderEditorProps) {
     // Estilos de estatus
-    const estatusStyles: Record<string, { bg: string; text: string; label: string }> = {
-        SIN_ENVIAR: { bg: "bg-gray-50 border-gray-200", text: "text-gray-600", label: "Perfil sin enviar" },
-        PENDIENTE: { bg: "bg-amber-50 border-amber-100", text: "text-amber-700", label: "En revisión" },
-        APROBADA: { bg: "bg-emerald-50 border-emerald-100", text: "text-emerald-700", label: "Cuenta Verificada" },
-        RECHAZADA: { bg: "bg-red-50 border-red-100", text: "text-red-700", label: "Solicitud Rechazada" },
+    const estatusStyles: Record<EstatusEmpresa, { bg: string; text: string; label: string; dot: string }> = {
+        SIN_ENVIAR: { bg: "bg-gray-50 border-gray-200", text: "text-gray-600", label: "Perfil sin enviar", dot: "bg-gray-300" },
+        PENDIENTE: { bg: "bg-amber-50 border-amber-100", text: "text-amber-700", label: "En revisión", dot: "bg-amber-400" },
+        REQUIERE_CAMBIOS: { bg: "bg-orange-50 border-orange-100", text: "text-orange-700", label: "Corrección requerida", dot: "bg-orange-400" },
+        APROBADA: { bg: "bg-emerald-50 border-emerald-100", text: "text-emerald-700", label: "Cuenta verificada", dot: "bg-emerald-500" },
+        RECHAZADA: { bg: "bg-red-50 border-red-100", text: "text-red-700", label: "Solicitud rechazada", dot: "bg-red-400" },
+        SUSPENDIDA: { bg: "bg-red-50 border-red-200", text: "text-red-800", label: "Cuenta suspendida", dot: "bg-red-500" },
     };
-    const estatus = estatusStyles[empresa.estatus_verificacion] || estatusStyles.SIN_ENVIAR;
+    const estatus = estatusStyles[empresa.estatus_verificacion];
 
     return (
         <div className="bg-white rounded-3xl border border-gray-200 shadow-sm overflow-hidden">
             {/* Contenedor de Banner Interactivo */}
             <div className="relative group h-48 sm:h-56 w-full">
-                <BannerUpload bannerActualUrl={empresa.banner_url} />
+                <BannerUpload bannerActualUrl={empresa.banner_url} editable={editable} />
             </div>
 
             <div className="px-8 pb-8 relative pt-4">
@@ -39,13 +44,10 @@ export default function ProfileHeaderEditor({ empresa }: ProfileHeaderEditorProp
                         <AvatarEmpresa 
                             logoActualUrl={empresa.logo_url} 
                             iniciales={empresa.nombre_comercial.charAt(0)} 
+                            editable={editable}
+                            puedeQuitar={puedeQuitarLogo}
                         />
-                        <div className={`absolute -bottom-1 -right-1 w-6 h-6 border-4 border-white rounded-full z-10 ${
-                            empresa.estatus_verificacion === "APROBADA" ? 'bg-emerald-500' :
-                            empresa.estatus_verificacion === "PENDIENTE" ? 'bg-amber-400' :
-                            empresa.estatus_verificacion === "RECHAZADA" ? 'bg-red-400' :
-                            'bg-gray-300'
-                        }`}></div>
+                        <div className={`absolute -bottom-1 -right-1 w-6 h-6 border-4 border-white rounded-full z-10 ${estatus.dot}`}></div>
                     </div>
                 </div>
 

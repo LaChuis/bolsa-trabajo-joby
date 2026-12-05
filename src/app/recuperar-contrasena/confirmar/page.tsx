@@ -17,6 +17,8 @@ function ConfirmarRecuperarForm() {
 
   const [loading, setLoading] = useState(false)
   const [completado, setCompletado] = useState(false)
+  // RN-ADM-02 (KAN-47): un admin nuevo crea aquí su contraseña y entra por el acceso de administradores
+  const [accesoLogin, setAccesoLogin] = useState("/login")
   const [error, setError] = useState<string | null>(null)
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -68,9 +70,11 @@ function ConfirmarRecuperarForm() {
         toast.success("Contraseña actualizada", {
           description: "Tu contraseña ha sido restablecida con éxito. Redirigiendo..."
         })
+        const destino = result.rol === "ADMIN" ? "/admin/login" : "/login"
+        setAccesoLogin(destino)
         setCompletado(true)
         setTimeout(() => {
-          router.push("/login")
+          router.push(destino)
         }, 3000)
       }
     } catch (err) {
@@ -89,9 +93,12 @@ function ConfirmarRecuperarForm() {
     return (
       <div className="min-h-screen flex flex-col font-sans text-foreground bg-background">
         <header className="px-6 py-4 border-b border-border flex items-center justify-between sticky top-0 bg-background/90 backdrop-blur-sm z-50">
-          <Link href="/" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
-            <div className="w-8 h-8 rounded flex items-center justify-center text-white font-bold italic bg-primary">UT</div>
-            <span className="font-bold text-xl tracking-tight text-foreground">Joby</span>
+          <Link href="/" className="flex items-center gap-2.5 hover:opacity-80 transition-opacity">
+            <div className="w-8 h-8 rounded-lg flex items-center justify-center text-white font-bold italic bg-emerald-600 shadow-xs">UT</div>
+            <div className="flex items-center gap-1.5">
+              <span className="font-extrabold text-xl tracking-tight text-foreground">Joby</span>
+              <span className="text-xs text-muted-foreground font-medium hidden sm:inline">· UT Chetumal</span>
+            </div>
           </Link>
         </header>
 
@@ -122,9 +129,12 @@ function ConfirmarRecuperarForm() {
     <div className="min-h-screen flex flex-col font-sans text-foreground bg-background">
       {/* HEADER */}
       <header className="px-6 py-4 border-b border-border flex items-center justify-between sticky top-0 bg-background/90 backdrop-blur-sm z-50">
-        <Link href="/" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
-          <div className="w-8 h-8 rounded flex items-center justify-center text-white font-bold italic bg-primary">UT</div>
-          <span className="font-bold text-xl tracking-tight text-foreground">Joby</span>
+        <Link href="/" className="flex items-center gap-2.5 hover:opacity-80 transition-opacity">
+          <div className="w-8 h-8 rounded-lg flex items-center justify-center text-white font-bold italic bg-emerald-600 shadow-xs">UT</div>
+          <div className="flex items-center gap-1.5">
+            <span className="font-extrabold text-xl tracking-tight text-foreground">Joby</span>
+            <span className="text-xs text-muted-foreground font-medium hidden sm:inline">· UT Chetumal</span>
+          </div>
         </Link>
       </header>
 
@@ -200,7 +210,7 @@ function ConfirmarRecuperarForm() {
 
           <div className="border-t border-border pt-4 text-center">
             <Link
-              href="/login"
+              href={accesoLogin}
               className="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
             >
               <ArrowLeft className="w-4 h-4" /> Volver al inicio de sesión

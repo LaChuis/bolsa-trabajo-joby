@@ -1,24 +1,28 @@
-import { getSession } from "@/lib/session";
+import { getUsuarioAutenticado } from "@/lib/auth/requireUser";
 import { prisma } from "@/lib/prisma";
-import { decodeId, encodeId } from "@/lib/utils/hash";
+import { MOTIVO_BAJA_ESTUDIANTE, esCandidaturaVisibleParaEmpresa } from "@/lib/reglasPostulacion";
+import { SELECT_VISIBILIDAD_ESTUDIANTE, estudianteVisible } from "@/lib/cuentas/visibilidad";
+import { decodeId } from "@/lib/utils/hash";
+import { resumenCandidato } from "@/lib/postulaciones/snapshot";
 import { notFound, redirect } from "next/navigation";
-import { 
-    Users, 
-    Download, 
-    Eye, 
-    Mail, 
-    ChevronLeft,
-    FileText,
-    Calendar,
-    Briefcase
-} from "lucide-react";
+import { ChevronLeft, Calendar, Lock } from "lucide-react";
 import Link from "next/link";
-import { cn } from "@/lib/utils";
+import TablaCandidatosClient from "@/components/empresa/TablaCandidatosClient";
+import { formatearInstante } from "@/lib/fechasChetumal";
+import { motivoSinPermiso, permisosEmpresa } from "@/lib/empresas/permisosEmpresa";
 
-interface CandidatoSnapshot {
-    bio: string;
-    habilidades: string[];
-    idiomas: string[];
+function VolverAMisVacantes() {
+    return (
+        <Link
+            href="/empresa/vacantes"
+            className="inline-flex items-center gap-2 text-gray-400 hover:text-teal-600 font-bold mb-8 transition-colors group"
+        >
+            <div className="p-2 bg-gray-50 rounded-xl group-hover:bg-teal-50 transition-colors">
+                <ChevronLeft className="w-4 h-4" />
+            </div>
+            Volver a mis vacantes
+        </Link>
+    );
 }
 
 export default async function CandidatosVacantePage({ params }: { params: Promise<{ vacanteHashId: string }> }) {
@@ -27,152 +31,133 @@ export default async function CandidatosVacantePage({ params }: { params: Promis
     
     if (!vacanteId) notFound();
 
-    const session = await getSession();
-    if (!session) redirect("/login");
+    const usuario = await getUsuarioAutenticado({ rolesPermitidos: ["EMPRESA"], incluirDetalles: false });
+    if (!usuario) redirect("/login");
+    if (!usuario.empresa || usuario.empresa.usuarioId !== usuario.id) notFound();
 
-    // Verificar que la vacante pertenezca a la empresa logueada
+    // RN-EMP-07 (DEC-026): una empresa que no puede ver a sus candidatos (suspendida) no los lee
+    const permisos = permisosEmpresa(usuario.empresa);
+    if (!permisos.verCandidatos) {
+        return (
+            <div className="max-w-3xl mx-auto px-6 py-12">
+                <VolverAMisVacantes />
+                <div role="status" className="bg-white border border-gray-200 rounded-3xl p-8 flex flex-col sm:flex-row gap-4 items-start shadow-sm">
+                    <div className="w-12 h-12 bg-gray-100 rounded-2xl flex items-center justify-center shrink-0">
+                        <Lock className="w-6 h-6 text-gray-500" />
+                    </div>
+                    <div>
+                        <h1 className="text-xl font-black text-gray-900">No puedes ver a tus candidatos</h1>
+                        <p className="text-sm text-gray-600 mt-2 leading-relaxed">{motivoSinPermiso(usuario.empresa, "ver")}</p>
+                    </div>
+                </div>
+            </div>
+        );
+    }
+
+    // Verificar que la vacante pertenezca a la empresa logueada.
+    // Solo se seleccionan los campos que la tabla necesita (sin perfiles completos).
     const vacante = await prisma.vacante.findUnique({
         where: { id: vacanteId },
-        include: {
-            empresa: true,
+        select: {
+            id: true,
+            titulo: true,
+            createdAt: true,
+            empresaId: true,
+            procesoConcluidoAt: true,
+            empresa: { select: { usuarioId: true } },
             postulaciones: {
-                include: {
-                    estudiante: true
+                select: {
+                    id: true,
+                    estatus: true,
+                    version: true,
+                    createdAt: true,
+                    editableHasta: true,
+                    canceladaAt: true,
+                    motivoResolucion: true,
+                    primeraVistaAt: true,
+                    // Solo en el servidor: a la tabla llega su resumen (RN-POS-05)
+                    perfil_snapshot: true,
+                    estudiante: {
+                        select: { id: true, nombre: true, apellidoPaterno: true, matricula: true, ...SELECT_VISIBILIDAD_ESTUDIANTE },
+                    },
                 },
                 orderBy: { createdAt: "desc" }
             }
         }
     });
 
-    if (!vacante || vacante.empresa.usuarioId !== session.userId) {
+    if (!vacante || vacante.empresaId !== usuario.empresa.id || vacante.empresa.usuarioId !== usuario.id) {
         notFound();
     }
 
-    return (
-        <div className="max-w-7xl mx-auto px-6 py-12">
-            <Link 
-                href="/empresa/vacantes" 
-                className="inline-flex items-center gap-2 text-gray-400 hover:text-teal-600 font-bold mb-8 transition-colors group"
-            >
-                <div className="p-2 bg-gray-50 rounded-xl group-hover:bg-teal-50 transition-colors">
-                    <ChevronLeft className="w-4 h-4" />
-                </div>
-                Volver a mis vacantes
-            </Link>
+    // Regla D01 y D04: Ocultar candidaturas que aún están en periodo de gracia de 5 min o canceladas
+    // (RN-CTA-12: salvo las canceladas por la baja del estudiante, que la empresa ya tenía)
+    const postulacionesVisibles = vacante.postulaciones.filter((postulacion) =>
+        esCandidaturaVisibleParaEmpresa(postulacion)
+    );
 
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-6 mb-12">
+    // RN-GEN-05: la postulación de un estudiante que ya no se muestra queda con su estatus, pero sin
+    // nombre, matrícula, expediente ni CV ("Usuario no disponible"). RN-CTA-12: si su cuenta ya se borró,
+    // llega sin estudiante ("Estudiante dado de baja"). RN-POS-05 (HZ-58): de la copia solo viaja lo que la
+    // tabla muestra; el CV se abre en el expediente.
+    const candidatos = postulacionesVisibles.map(({ estudiante, motivoResolucion, perfil_snapshot, ...postulacion }) => {
+        const porBaja = postulacion.estatus === "CANCELADA" && motivoResolucion === MOTIVO_BAJA_ESTUDIANTE;
+        return estudiante && estudianteVisible(estudiante)
+            ? {
+                ...postulacion,
+                disponible: true,
+                dadoDeBaja: false,
+                canceladaPorBaja: porBaja,
+                resumen: resumenCandidato(perfil_snapshot),
+                estudiante: {
+                    id: estudiante.id, nombre: estudiante.nombre,
+                    apellidoPaterno: estudiante.apellidoPaterno, matricula: estudiante.matricula,
+                },
+            }
+            : {
+                ...postulacion,
+                disponible: false,
+                dadoDeBaja: !estudiante,
+                canceladaPorBaja: porBaja,
+                resumen: null,
+                estudiante: null,
+            };
+    });
+
+    // Sin margen lateral propio: el panel de empresa ya lo pone (con los dos, la tabla perdía 48 px)
+    return (
+        <div className="max-w-7xl mx-auto py-6">
+            <VolverAMisVacantes />
+
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-6 mb-10">
                 <div>
-                    <div className="flex items-center gap-3 mb-4">
+                    <div className="flex items-center gap-3 mb-3">
                         <span className="px-3 py-1 bg-teal-50 text-teal-700 text-[10px] font-black uppercase tracking-widest rounded-lg border border-teal-100">
-                            {vacante.postulaciones.length} Candidatos
+                            {postulacionesVisibles.length} {postulacionesVisibles.length === 1 ? "Candidato Recibido" : "Candidatos Recibidos"}
                         </span>
                         <span className="text-xs font-bold text-gray-400 flex items-center gap-1">
                             <Calendar className="w-3.5 h-3.5" />
-                            Publicado el {new Date(vacante.createdAt).toLocaleDateString()}
+                            Publicado el {formatearInstante(vacante.createdAt, "numerica")}
                         </span>
                     </div>
-                    <h1 className="text-4xl md:text-5xl font-black text-gray-900 tracking-tighter leading-none">
+                    <h1 className="text-3xl md:text-4xl font-black text-gray-900 tracking-tight leading-none">
                         Candidatos para: <span className="text-teal-600">{vacante.titulo}</span>
                     </h1>
                 </div>
             </div>
 
-            {vacante.postulaciones.length === 0 ? (
-                <div className="bg-white rounded-[40px] p-20 border-2 border-dashed border-gray-100 flex flex-col items-center text-center">
-                    <div className="w-24 h-24 bg-gray-50 rounded-full flex items-center justify-center mb-8">
-                        <Users className="w-12 h-12 text-gray-200" />
-                    </div>
-                    <h3 className="text-2xl font-black text-gray-800 mb-2">Aún no hay postulaciones</h3>
-                    <p className="text-gray-500 font-bold max-w-sm">Tu vacante está activa y esperando por el mejor talento. Te notificaremos cuando alguien aplique.</p>
-                </div>
-            ) : (
-                <div className="bg-white rounded-[40px] overflow-hidden border border-gray-100 shadow-xl shadow-gray-200/50">
-                    <table className="w-full text-left">
-                        <thead>
-                            <tr className="bg-gray-50/50 border-b border-gray-100">
-                                <th className="px-8 py-6 text-[10px] font-black text-gray-400 uppercase tracking-widest">Candidato / Info Snapshot</th>
-                                <th className="px-8 py-6 text-[10px] font-black text-gray-400 uppercase tracking-widest">Habilidades (Frozen)</th>
-                                <th className="px-8 py-6 text-[10px] font-black text-gray-400 uppercase tracking-widest">Estatus</th>
-                                <th className="px-8 py-6 text-[10px] font-black text-gray-400 uppercase tracking-widest text-right">Acciones</th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-gray-50">
-                            {vacante.postulaciones.map((post) => {
-                                const snapshot = post.perfil_snapshot as unknown as CandidatoSnapshot;
-                                return (
-                                    <tr key={post.id} className="hover:bg-gray-50/50 transition-colors group">
-                                        <td className="px-8 py-8">
-                                            <div className="flex items-center gap-4">
-                                                <div className="w-14 h-14 bg-gradient-to-br from-teal-500 to-teal-700 rounded-2xl flex items-center justify-center text-white text-xl font-black shadow-lg shadow-teal-100">
-                                                    {post.estudiante.nombre.charAt(0)}
-                                                </div>
-                                                <div>
-                                                    <p className="font-black text-gray-900 text-lg leading-tight">
-                                                        {post.estudiante.nombre} {post.estudiante.apellidoPaterno}
-                                                    </p>
-                                                    <p className="text-sm font-bold text-gray-400 flex items-center gap-1.5 mt-1">
-                                                        <Mail className="w-3.5 h-3.5 text-teal-500" />
-                                                        {post.estudiante.matricula}
-                                                    </p>
-                                                </div>
-                                            </div>
-                                            <div className="mt-4 max-w-xs">
-                                                <p className="text-[11px] text-gray-500 line-clamp-2 italic leading-relaxed">
-                                                    "{snapshot?.bio || "Sin biografia capturada"}"
-                                                </p>
-                                            </div>
-                                        </td>
-                                        <td className="px-8 py-8">
-                                            <div className="flex flex-wrap gap-1.5 max-w-xs">
-                                                {snapshot?.habilidades?.slice(0, 5).map((h, i) => (
-                                                    <span key={i} className="px-2 py-0.5 bg-gray-100 text-gray-600 text-[10px] font-black rounded-full uppercase tracking-tighter">
-                                                        {h}
-                                                    </span>
-                                                ))}
-                                                {snapshot?.habilidades?.length > 5 && (
-                                                    <span className="text-[10px] font-bold text-gray-400">+{snapshot.habilidades.length - 5}</span>
-                                                )}
-                                            </div>
-                                        </td>
-                                        <td className="px-8 py-8">
-                                            <span className={cn(
-                                                "px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest border",
-                                                post.estatus === "ENVIADA" ? "bg-blue-50 text-blue-600 border-blue-100" :
-                                                post.estatus === "ACEPTADA" ? "bg-emerald-50 text-emerald-600 border-emerald-100" :
-                                                "bg-gray-50 text-gray-400 border-gray-200"
-                                            )}>
-                                                {post.estatus}
-                                            </span>
-                                        </td>
-                                        <td className="px-8 py-8 text-right">
-                                            <div className="flex items-center justify-end gap-3">
-                                                <Link 
-                                                    href={`/perfil-estudiante-snapshot/${encodeId(post.id)}`}
-                                                    className="p-3 bg-white hover:bg-teal-50 text-gray-400 hover:text-teal-600 rounded-xl border border-gray-100 hover:border-teal-100 shadow-sm transition-all"
-                                                    title="Ver Perfil Snapshot"
-                                                >
-                                                    <Eye className="w-5 h-5" />
-                                                </Link>
-                                                {post.cv_url_snapshot && (
-                                                    <a 
-                                                        href={post.cv_url_snapshot} 
-                                                        target="_blank"
-                                                        className="p-3 bg-gray-900 hover:bg-teal-600 text-white rounded-xl shadow-lg shadow-gray-200 hover:shadow-teal-100 transition-all font-black flex items-center gap-2"
-                                                        title="Descargar CV Inmutable"
-                                                    >
-                                                        <Download className="w-5 h-5" />
-                                                        <span className="text-xs uppercase">CV</span>
-                                                    </a>
-                                                )}
-                                            </div>
-                                        </td>
-                                    </tr>
-                                );
-                            })}
-                        </tbody>
-                    </table>
-                </div>
+            {!permisos.avanzarCandidatos && (
+                <p role="status" className="mb-6 bg-amber-50 border border-amber-200 rounded-2xl p-4 text-sm font-semibold text-amber-800">
+                    {motivoSinPermiso(usuario.empresa, "avanzar")}
+                </p>
             )}
+
+            {/* RN-POS-06 (DEC-019, DEC-029): en correcciones decide sin seleccionar; en revisión solo consulta */}
+            <TablaCandidatosClient
+                candidatos={candidatos}
+                puedeDecidir={permisos.avanzarCandidatos && !vacante.procesoConcluidoAt}
+                puedeSeleccionar={permisos.seleccionar}
+            />
         </div>
     );
 }

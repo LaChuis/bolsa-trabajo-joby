@@ -8,9 +8,10 @@ import { toast } from "sonner";
 interface LoginModalProps {
     onClose: () => void;
     onSuccess: () => void;
+    redirect?: string;
 }
 
-export default function LoginModal({ onClose, onSuccess }: LoginModalProps) {
+export default function LoginModal({ onClose, onSuccess, redirect }: LoginModalProps) {
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [loading, setLoading] = useState(false);
@@ -24,6 +25,7 @@ export default function LoginModal({ onClose, onSuccess }: LoginModalProps) {
         formData.append("email", email);
         formData.append("password", password);
         formData.append("tipo", "estudiante");
+        if (redirect) formData.append("redirect", redirect);
 
         try {
             const result = await loginAction(formData);
@@ -55,6 +57,7 @@ export default function LoginModal({ onClose, onSuccess }: LoginModalProps) {
                     <button 
                         type="button"
                         onClick={onClose}
+                        aria-label="Cerrar"
                         className="absolute top-6 right-6 p-2 hover:bg-white/10 rounded-full transition-all text-white/80 hover:text-white"
                     >
                         <X className="w-5 h-5" />

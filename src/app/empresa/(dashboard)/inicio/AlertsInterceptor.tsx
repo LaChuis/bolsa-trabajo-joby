@@ -12,8 +12,10 @@ export default function AlertsInterceptor() {
         const errorType = searchParams.get("error");
         
         if (errorType === "locked") {
-            toast.error("Edición Bloqueada", {
-                description: "Tu perfil empresarial se encuentra bajo revisión o restricción y no puede ser editado."
+            // RN-EMP-11, RN-EMP-13: la aprobada edita su perfil público; esto pasa en revisión, rechazada o suspendida.
+            // Texto provisional, fila 13 de «Detalles por definir»
+            toast.error("Edición no disponible", {
+                description: "Tu perfil no se puede editar en el estado actual de tu empresa. Si tienes dudas, comunícate con Vinculación de la UT Chetumal."
             });
             // Opcional: Limpiar la URL sin recargar
             router.replace("/empresa/inicio", { scroll: false });

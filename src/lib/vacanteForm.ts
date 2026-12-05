@@ -2,14 +2,23 @@ import * as z from "zod";
 import {
   esFechaCierreVacanteValida,
   getMinimaFechaCierreVacanteString,
+  MENSAJE_FECHA_CIERRE_FUERA_DE_RANGO,
 } from "@/lib/vacanteFechaLimite";
+import { fechaGuardadaComoCalendario, type FechaCalendario } from "@/lib/fechasChetumal";
 
 /** Rango de horario "HH:MM - HH:MM" en formato 24h. */
 export const horarioRegex =
   /^([01][0-9]|2[0-3]):[0-5][0-9] - ([01][0-9]|2[0-3]):[0-5][0-9]$/;
 
-/** Alineado con `vacanteSchema` del servidor (mismos límites y mensajes clave). */
-export const vacanteFormSchema = z.object({
+/** Sueldo como texto de input: vacío (sin sueldo) o solo dígitos (entero no negativo). */
+const sueldoTextoSchema = z
+  .string()
+  .optional()
+  .refine((val) => val === undefined || val.trim() === "" || /^\d+$/.test(val.trim()), {
+    message: "Ingresa un sueldo entero no negativo o deja el campo vacío.",
+  });
+
+const camposVacanteForm = z.object({
   titulo: z
     .string()
     .trim()
@@ -27,17 +36,50 @@ export const vacanteFormSchema = z.object({
   }),
   estado: z.string().min(2, "Selecciona un estado"),
   municipio: z.string().min(2, "Selecciona un municipio"),
-  sueldo_min: z.string().optional(),
-  sueldo_max: z.string().optional(),
+  sueldo_min: sueldoTextoSchema,
+  sueldo_max: sueldoTextoSchema,
   fecha_limite: z
     .string()
     .min(1, "Selecciona la fecha de cierre de la vacante")
-    .refine(esFechaCierreVacanteValida, {
-      message: "La fecha de cierre debe ser como mínimo mañana",
+    // RN-VAC-11: de mañana a 90 días, igual que el servidor
+    .refine((fecha) => esFechaCierreVacanteValida(fecha), {
+      message: MENSAJE_FECHA_CIERRE_FUERA_DE_RANGO,
     }),
 });
 
+type CamposVacanteForm = z.infer<typeof camposVacanteForm>;
+
+/** Alineado con `vacanteSchema` del servidor (mismos límites y mensajes clave). */
+export const vacanteFormSchema = camposVacanteForm.refine(
+  (data) => {
+    const min = parseSueldo(data.sueldo_min);
+    const max = parseSueldo(data.sueldo_max);
+    return min === null || max === null || min <= max;
+  },
+  {
+    message: "El sueldo mínimo no puede ser mayor que el máximo.",
+    path: ["sueldo_max"],
+  },
+);
+
 export type VacanteFormValues = z.infer<typeof vacanteFormSchema>;
+
+/** Acepta el valor tal como llega, con el mismo tipo que el campo que reemplaza. */
+const sinValidar = <T,>() => z.custom<T>(() => true);
+
+/**
+ * RN-VAC-09: con postulantes, las condiciones están bloqueadas y se envían tal como están guardadas, así que
+ * no se validan, igual que en el servidor. Una vacante antigua sin estado ni municipio, o con un sueldo en
+ * otro formato, se puede editar igual.
+ */
+export const vacanteFormSchemaCondicionesFijas = camposVacanteForm.extend({
+  tipo_contrato: sinValidar<CamposVacanteForm["tipo_contrato"]>(),
+  modalidad: sinValidar<CamposVacanteForm["modalidad"]>(),
+  estado: sinValidar<string>(),
+  municipio: sinValidar<string>(),
+  sueldo_min: sinValidar<CamposVacanteForm["sueldo_min"]>(),
+  sueldo_max: sinValidar<CamposVacanteForm["sueldo_max"]>(),
+});
 
 /** Convierte el texto de un input numérico a número, o null si está vacío/no es finito. */
 export function parseSueldo(raw: string | undefined): number | null {
@@ -47,17 +89,14 @@ export function parseSueldo(raw: string | undefined): number | null {
 }
 
 /**
- * Formatea una fecha a "YYYY-MM-DD" en hora local. Si la entrada es vacía o
- * inválida, devuelve la fecha mínima permitida (mañana).
+ * Fecha límite guardada como "AAAA-MM-DD" para el input de fecha. Se lee la fecha de calendario (en
+ * UTC), no la del navegador, que la correría un día. Si la entrada es vacía o inválida, devuelve la
+ * fecha mínima permitida (mañana en Chetumal).
  */
-export function formatFechaToLocalString(
+export function fechaLimiteParaFormulario(
   fechaInput: Date | string | number | null | undefined,
-): string {
-  if (!fechaInput) return getMinimaFechaCierreVacanteString();
-  const d = new Date(fechaInput);
-  if (isNaN(d.getTime())) return getMinimaFechaCierreVacanteString();
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}-${m}-${day}`;
+): FechaCalendario {
+  if (fechaInput == null || fechaInput === "") return getMinimaFechaCierreVacanteString();
+  if (Number.isNaN(new Date(fechaInput).getTime())) return getMinimaFechaCierreVacanteString();
+  return fechaGuardadaComoCalendario(fechaInput);
 }

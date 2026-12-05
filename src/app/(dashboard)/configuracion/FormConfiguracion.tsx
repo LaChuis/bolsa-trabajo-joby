@@ -18,15 +18,18 @@ interface FormConfiguracionProps {
         nombre_modificado_at: Date | string | null;
         cambio_carrera_usado: boolean;
         periodo_academico: number | null;
+        estatus_academico: "ACTIVO" | "EGRESADO";
     };
     carreras: {
         id: number;
         nombre: string;
     }[];
+    /** Interruptor del reloj (RN-GEN-01), leído en el servidor. */
+    relojDisponible: boolean;
     relojVinculado?: boolean;
 }
 
-export default function FormConfiguracion({ estudiante, carreras, relojVinculado = false }: FormConfiguracionProps) {
+export default function FormConfiguracion({ estudiante, carreras, relojDisponible, relojVinculado = false }: FormConfiguracionProps) {
     // Acordeón: solo una sección abierta a la vez.
     const [openSection, setOpenSection] = useState<"profile" | "security" | "smartwatch" | "settings" | "">("");
 
@@ -39,7 +42,7 @@ export default function FormConfiguracion({ estudiante, carreras, relojVinculado
             <div>
                 <Link
                     href="/perfil"
-                    className="inline-flex items-center text-sm font-medium text-gray-500 hover:text-teal-600 transition-colors"
+                    className="inline-flex items-center text-sm font-medium text-muted-foreground hover:text-primary transition-colors"
                 >
                     <ArrowLeft className="w-4 h-4 mr-1" />
                     Volver a mi perfil
@@ -48,8 +51,8 @@ export default function FormConfiguracion({ estudiante, carreras, relojVinculado
 
             {/* Encabezado */}
             <div>
-                <h1 className="text-3xl font-bold text-gray-800 tracking-tight">Configuración de la Cuenta</h1>
-                <p className="text-gray-500 mt-1">Gestiona tu identidad, datos escolares y contraseña.</p>
+                <h1 className="text-3xl font-bold text-foreground tracking-tight">Configuración de la Cuenta</h1>
+                <p className="text-muted-foreground mt-1">Gestiona tu identidad, datos escolares y contraseña.</p>
             </div>
 
             {/* Acordeón de Secciones */}
@@ -68,12 +71,14 @@ export default function FormConfiguracion({ estudiante, carreras, relojVinculado
                     onToggle={() => toggle("security")}
                 />
 
-                {/* Sección 3: Reloj Inteligente */}
-                <SeccionSmartwatch
-                    isOpen={openSection === "smartwatch"}
-                    onToggle={() => toggle("smartwatch")}
-                    relojVinculado={relojVinculado}
-                />
+                {/* Sección 3: Reloj Inteligente (congelado con su interruptor, DEC-058) */}
+                {relojDisponible && (
+                    <SeccionSmartwatch
+                        isOpen={openSection === "smartwatch"}
+                        onToggle={() => toggle("smartwatch")}
+                        relojVinculado={relojVinculado}
+                    />
+                )}
 
                 {/* Sección 4: Ajustes (Suspender Cuenta) */}
                 <SeccionSuspension

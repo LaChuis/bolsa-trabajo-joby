@@ -5,6 +5,16 @@
   "instructions": [
     ".opencode/AGENTS.md"
   ],
+  "plugin": [
+    ".opencode/node_modules/superpowers"
+  ],
+  "mcp": {
+    "Neon": {
+      "type": "remote",
+      "url": "https://mcp.neon.tech/mcp",
+      "enabled": true
+    }
+  },
   "permission": {
     "edit": "ask",
     "bash": "ask",

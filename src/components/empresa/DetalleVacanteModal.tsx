@@ -24,9 +24,11 @@ import {
     cerrarVacanteAction,
     eliminarVacanteAction,
 } from "@/actions/vacantes"
+import type { VacanteItemConPostulaciones } from "@/actions/vacantes"
 import { toast } from "sonner"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
+import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from "@/components/ui/alert-dialog"
 import {
     clasesBadgeEstatus,
     clasesEncabezadoDetalleVacante,
@@ -35,13 +37,19 @@ import {
 import { urlCortaVacante } from "@/lib/vacanteUrls"
 import { separarHabilidadesEIdiomas } from "@/lib/habilidadesVacante"
 import CompartirVacanteModal from "@/components/CompartirVacanteModal"
+import { formatearFechaGuardada, formatearInstante } from "@/lib/fechasChetumal"
+import { etiquetaContrato, etiquetaModalidad } from "@/lib/etiquetasVacante"
 
 
 interface DetalleVacanteModalProps {
-    vacante: any
+    vacante: VacanteItemConPostulaciones
     onClose: () => void
     onUpdate: () => void
     onExtender?: () => void
+    /** RN-VAC-06, RN-POS-06: la aprobada y la que está en correcciones tras haber sido aprobada (`permisosEmpresa`). */
+    puedeCerrarVacante?: boolean
+    /** RN-VAC-01: solo una empresa aprobada reactiva, extiende o elimina vacantes. Pausar no lo exige. */
+    puedeGestionarVacante?: boolean
 }
 
 export default function DetalleVacanteModal({
@@ -49,6 +57,8 @@ export default function DetalleVacanteModal({
     onClose,
     onUpdate,
     onExtender,
+    puedeCerrarVacante = false,
+    puedeGestionarVacante = false,
 }: DetalleVacanteModalProps) {
     const [isPending, setIsPending] = useState(false)
     const [confirmarEliminar, setConfirmarEliminar] = useState(false)
@@ -58,13 +68,20 @@ export default function DetalleVacanteModal({
     const origin = typeof window !== "undefined" ? window.location.origin : ""
     const publicUrl = urlCortaVacante(vacante.empresaId, vacante.id, origin)
 
-    const estatus = vacante.estatus as string
+    const estatus = vacante.estatus
     const esCerrada = estatus === "CERRADA"
     const esVencida = estatus === "VENCIDA"
     const esAbierta = estatus === "ABIERTA"
     const esPausada = estatus === "PAUSADA"
+    const concluida = Boolean(vacante.procesoConcluidoAt)
+    // RN-VAC-06: también una vacante con la recepción cerrada sin concluir (el botón anterior) se puede cerrar
+    const puedeCerrar = puedeCerrarVacante && !concluida
+    // RN-VAC-08: `eliminable` viene de la misma revisión que hace el servidor al eliminar
+    const puedeEliminar = puedeGestionarVacante && vacante.eliminable
+    const puedeReactivar = puedeGestionarVacante && esPausada && !concluida
 
     const handlePausar = async () => {
+        if (!esAbierta || concluida || isPending) return
         setIsPending(true)
         try {
             const res = await cambiarEstatusVacanteAction(vacante.id, "PAUSADA")
@@ -83,6 +100,7 @@ export default function DetalleVacanteModal({
     }
 
     const handleReactivar = async () => {
+        if (!puedeReactivar || isPending) return
         setIsPending(true)
         try {
             const res = await cambiarEstatusVacanteAction(vacante.id, "ABIERTA")
@@ -101,6 +119,7 @@ export default function DetalleVacanteModal({
     }
 
     const handleCerrar = async () => {
+        if (!puedeCerrar || isPending) return
         setIsPending(true)
         try {
             const res = await cerrarVacanteAction(vacante.id)
@@ -120,6 +139,7 @@ export default function DetalleVacanteModal({
     }
 
     const handleEliminar = async () => {
+        if (!puedeEliminar || isPending) return
         setIsPending(true)
         try {
             const res = await eliminarVacanteAction(vacante.id)
@@ -168,15 +188,31 @@ export default function DetalleVacanteModal({
                         <X className="w-5 h-5" />
                     </Button>
                 </div>
-                {esVencida && (
+                {esVencida && !concluida && (
                     <p className="text-xs text-red-700 font-medium">
-                        La fecha de cierre ya pasó. Extiende la convocatoria o ciérrala definitivamente.
+                        {puedeGestionarVacante
+                            ? "La recepción venció. Puedes extenderla o continuar la selección de los candidatos recibidos."
+                            : "La recepción venció. Puedes continuar la selección de los candidatos recibidos."}
                     </p>
                 )}
-                {esCerrada && (
+                {esCerrada && !concluida && (
                     <p className="text-xs text-slate-600 font-medium">
-                        Convocatoria cerrada. Solo puedes consultar el detalle y los candidatos.
+                        {puedeCerrar
+                            ? "Esta vacante ya no recibe postulaciones. Ciérrala para dar respuesta a los candidatos pendientes."
+                            : "Esta vacante ya no recibe postulaciones."}
                     </p>
+                )}
+                {concluida && !vacante.retiro && (
+                    <p className="text-xs text-slate-600 font-medium">
+                        Vacante cerrada: ya no recibe postulaciones ni se puede reabrir.
+                    </p>
+                )}
+                {/* RN-VAC-12 (DEC-046): la retiró la escuela; la empresa ve el motivo. Texto provisional (fila 21) */}
+                {vacante.retiro && (
+                    <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">
+                        <p className="font-semibold">La escuela retiró esta vacante: ya no recibe postulaciones ni se puede reabrir.</p>
+                        {vacante.retiro.motivo && <p className="mt-1">Motivo: {vacante.retiro.motivo}</p>}
+                    </div>
                 )}
                 <div>
                     <h2 className="text-lg font-bold text-violet-900 flex items-center gap-2">
@@ -193,7 +229,7 @@ export default function DetalleVacanteModal({
                         <div className="flex items-center gap-1.5">
                             <Clock className="w-4 h-4 text-violet-600 shrink-0" />
                             <span>
-                                {vacante.tipo_contrato} • {vacante.modalidad}
+                                {etiquetaContrato(vacante.tipo_contrato)} • {etiquetaModalidad(vacante.modalidad)}
                                 {vacante.horario && ` • ${vacante.horario}`}
                             </span>
                         </div>
@@ -242,8 +278,11 @@ export default function DetalleVacanteModal({
                         <div className="rounded-xl border border-violet-100 bg-white p-4 italic">
                             {vacante.sueldo_min || vacante.sueldo_max ? (
                                 <p className="text-lg font-black text-gray-900">
-                                    ${(vacante.sueldo_min || 0).toLocaleString()} - $
-                                    {(vacante.sueldo_max || 0).toLocaleString()}
+                                    {vacante.sueldo_min && vacante.sueldo_max
+                                        ? `$${vacante.sueldo_min.toLocaleString()} - $${vacante.sueldo_max.toLocaleString()}`
+                                        : vacante.sueldo_min
+                                          ? `Desde $${vacante.sueldo_min.toLocaleString()}`
+                                          : `Hasta $${(vacante.sueldo_max ?? 0).toLocaleString()}`}
                                     <span className="text-xs font-normal text-gray-500 ml-2">
                                         MXN Mensuales
                                     </span>
@@ -285,7 +324,7 @@ export default function DetalleVacanteModal({
                         </h3>
                         <div className="space-y-2 text-sm">
                             <p className="text-xs text-gray-500 font-medium tracking-tight">
-                                Publicada el: {new Date(vacante.createdAt).toLocaleDateString()}
+                                Publicada el: {formatearInstante(vacante.createdAt, "numerica")}
                             </p>
                             {vacante.fecha_limite && (
                                 <p
@@ -295,12 +334,12 @@ export default function DetalleVacanteModal({
                                     )}
                                 >
                                     Límite de postulación:{" "}
-                                    {new Date(vacante.fecha_limite).toLocaleDateString()}
+                                    {formatearFechaGuardada(vacante.fecha_limite, "numerica")}
                                 </p>
                             )}
                             {vacante.cerrada_en && (
                                 <p className="text-xs text-slate-600 font-medium">
-                                    Cerrada el: {new Date(vacante.cerrada_en).toLocaleDateString()}
+                                    Cerrada el: {formatearInstante(vacante.cerrada_en, "numerica")}
                                 </p>
                             )}
                         </div>
@@ -310,7 +349,7 @@ export default function DetalleVacanteModal({
 
             <div className="p-5 bg-gray-50 border-t border-gray-100 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4 shrink-0">
                 <div className="flex flex-wrap items-center gap-2">
-                    {!esCerrada &&
+                    {puedeEliminar &&
                         (confirmarEliminar ? (
                             <div className="flex flex-wrap items-center gap-2 animate-in slide-in-from-left-2">
                                 <span className="text-xs font-semibold text-red-700 flex items-center gap-1.5 bg-red-50 px-3 py-2 rounded-lg border border-red-100">
@@ -358,7 +397,7 @@ export default function DetalleVacanteModal({
                         Código QR
                     </Button>
 
-                    {esVencida && onExtender && (
+                    {puedeGestionarVacante && esVencida && !concluida && onExtender && (
                         <Button
                             type="button"
                             onClick={onExtender}
@@ -370,7 +409,7 @@ export default function DetalleVacanteModal({
                         </Button>
                     )}
 
-                    {esAbierta && (
+                    {esAbierta && !concluida && (
                         <Button
                             type="button"
                             onClick={handlePausar}
@@ -382,7 +421,7 @@ export default function DetalleVacanteModal({
                         </Button>
                     )}
 
-                    {esPausada && (
+                    {puedeReactivar && (
                         <Button
                             type="button"
                             onClick={handleReactivar}
@@ -394,47 +433,40 @@ export default function DetalleVacanteModal({
                         </Button>
                     )}
 
-                    {!esCerrada &&
-                        (confirmarCerrar ? (
-                            <div className="flex flex-wrap items-center gap-2">
-                                <Button
-                                    type="button"
-                                    size="sm"
-                                    onClick={handleCerrar}
-                                    disabled={isPending}
-                                    className="bg-red-600 hover:bg-red-700 text-white font-semibold rounded-xl"
-                                >
-                                    Confirmar cierre
-                                </Button>
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="sm"
-                                    onClick={() => setConfirmarCerrar(false)}
-                                >
-                                    No
-                                </Button>
-                            </div>
-                        ) : (
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={() => setConfirmarCerrar(true)}
-                                disabled={isPending}
-                                className="border-red-300 bg-red-50 text-red-700 hover:bg-red-100 hover:text-red-800 font-semibold rounded-xl"
-                            >
-                                Cerrar convocatoria
-                            </Button>
-                        ))}
+                    {puedeCerrar && (
+                        <Button type="button" variant="outline" disabled={isPending}
+                            onClick={() => setConfirmarCerrar(true)}
+                            className="border-red-300 bg-red-50 text-red-700 hover:bg-red-100 hover:text-red-800 font-semibold rounded-xl">
+                            Cerrar vacante
+                        </Button>
+                    )}
                 </div>
             </div>
+
+            {/* RN-VAC-06 (DEC-033): la confirmación explica que es definitivo y qué reciben los pendientes */}
+            <AlertDialog open={confirmarCerrar && puedeCerrar} onOpenChange={setConfirmarCerrar}>
+                <AlertDialogContent className="z-[110]">
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>Cerrar vacante</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            Cerrar la vacante es definitivo: deja de recibir postulaciones y no se puede reabrir. Los candidatos
+                            que siguen pendientes, también los que se postularon hace menos de 5 minutos, recibirán «No
+                            seleccionada» con un aviso y un correo. Los que ya seleccionaste no cambian.
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel disabled={isPending}>Cancelar</AlertDialogCancel>
+                        <AlertDialogAction disabled={isPending} onClick={handleCerrar}>Sí, cerrar vacante</AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
 
             {/* Modal de Compartir QR */}
             <CompartirVacanteModal
                 isOpen={showQrModal}
                 onClose={() => setShowQrModal(false)}
                 tituloVacante={vacante.titulo}
-                nombreEmpresa={vacante.empresa?.nombre_comercial || "Nuestra Empresa"}
+                nombreEmpresa="Nuestra Empresa"
                 publicUrl={publicUrl}
                 colorTheme="violet"
             />

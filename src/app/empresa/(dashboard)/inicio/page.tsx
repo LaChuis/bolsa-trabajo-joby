@@ -1,5 +1,6 @@
-import { getSession } from "@/lib/session";
+import { getUsuarioAutenticado } from "@/lib/auth/requireUser";
 import { prisma } from "@/lib/prisma";
+import { empresaEditable } from "@/lib/transicionesEmpresa";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 
@@ -9,41 +10,61 @@ import BienvenidaAprobado from "./BienvenidaAprobado";
 import TimelineComunicaciones from "./TimelineComunicaciones";
 import { Suspense } from "react";
 import { calcularProgresoEmpresa, debeMostrarBarraProgreso, empresaAprobada } from "@/lib/perfilEmpresa";
+import { avisoSuspensionLevantadaVigente } from "@/lib/empresas/textosRevision";
+import { plazoSuspension } from "@/lib/empresas/permisosEmpresa";
+import { formatearInstante } from "@/lib/fechasChetumal";
 
 export default async function EmpresaInicioPage() {
-    const session = await getSession();
-    if (!session) redirect("/login?tipo=empresa");
+    const usuario = await getUsuarioAutenticado({
+        rolesPermitidos: ["EMPRESA"],
+        incluirDetalles: false,
+        exigirVerificado: false,
+    });
+    if (!usuario?.empresa) redirect("/login?tipo=empresa");
+    // DEC-014: el estado se lee de estadoCuenta
+    if (usuario.estadoCuenta === "PENDIENTE") {
+        redirect("/verificar-correo");
+    }
 
-    const usuarioInfo = await prisma.user.findUnique({
-        where: { id: session.userId },
+    const empresa = await prisma.empresa.findUnique({
+        where: { usuarioId: usuario.id },
         include: {
-            empresa: {
-                include: {
-                    vacantes: true,
-                    comunicaciones: {
-                        orderBy: { createdAt: 'desc' },
-                        take: 5
-                    }
-                }
-            }
+            vacantes: { select: { id: true, estatus: true } },
+            comunicaciones: {
+                select: { id: true, asunto: true, mensaje: true, createdAt: true },
+                orderBy: { createdAt: 'desc' },
+                take: 5
+            },
+            constanciaFiscal: {
+                select: { archivoSubidoAt: true, resultado: true },
+            },
         }
     });
 
-    if (!usuarioInfo || !usuarioInfo.empresa) {
+    if (!empresa) {
         redirect("/login?tipo=empresa");
     }
 
-    const empresa = usuarioInfo.empresa;
-
-    // Cálculo de métricas
+    // Cálculo de métricas con agregados reales (candidaturas no canceladas)
     const totalVacantes = empresa.vacantes.length;
-    const vacantesActivas = empresa.vacantes.filter((v: any) => v.estado === "ACTIVA").length;
-    const vacantesBorrador = empresa.vacantes.filter((v: any) => v.estado === "BORRADOR").length;
+    const vacantesActivas = empresa.vacantes.filter((v) => v.estatus === "ABIERTA").length;
+    const postulacionesRecibidas = await prisma.postulacion.count({
+        where: {
+            vacante: { empresaId: empresa.id },
+            estatus: { not: "CANCELADA" },
+        },
+    });
 
-    const { progreso, faltantesAlerta } = calcularProgresoEmpresa(empresa);
+    const constanciaFiscalLista =
+        empresa.constanciaFiscal?.resultado === "VALIDADA" ||
+        (empresa.constanciaFiscal?.resultado === "PENDIENTE" && Boolean(empresa.constanciaFiscal.archivoSubidoAt));
+    const { progreso, faltantesAlerta } = calcularProgresoEmpresa({ ...empresa, constanciaFiscalLista });
     const estatus = empresa.estatus_verificacion;
     const mostrarBarra = debeMostrarBarraProgreso(estatus);
     const aprobada = empresaAprobada(estatus);
+    const editable = empresaEditable(estatus);
+    // RN-EMP-05 (DEC-022): tras levantar una suspensión, la aprobada ve el motivo en su panel por un tiempo
+    const avisoSuspensionLevantada = aprobada ? avisoSuspensionLevantadaVigente(empresa.comunicaciones[0]) : null;
 
     return (
         <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 space-y-8">
@@ -56,6 +77,20 @@ export default async function EmpresaInicioPage() {
             <Suspense fallback={null}>
                 <AlertsInterceptor />
             </Suspense>
+
+            {/* BANNER: se levantó la suspensión (texto provisional, fila 11 de «Detalles por definir») */}
+            {avisoSuspensionLevantada && (
+                <div className="bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-200 rounded-2xl p-6 flex flex-col sm:flex-row gap-4 items-start shadow-sm">
+                    <div className="w-12 h-12 bg-emerald-100 rounded-xl flex items-center justify-center shrink-0">
+                        <CheckCircle2 className="w-6 h-6 text-emerald-600" />
+                    </div>
+                    <div className="flex-1">
+                        <h3 className="font-bold text-emerald-900 text-lg">La escuela levantó la suspensión de tu cuenta</h3>
+                        <p className="text-sm text-emerald-800/80 mt-1 leading-relaxed whitespace-pre-wrap">{avisoSuspensionLevantada.mensaje}</p>
+                        <p className="text-sm text-emerald-800/80 mt-2">Si tus vacantes quedaron pausadas, reábrelas desde «Mis Vacantes» cuando quieras.</p>
+                    </div>
+                </div>
+            )}
 
             {/* BANNER: perfil aprobado pero falta información recomendada */}
             {aprobada && faltantesAlerta.length > 0 && (
@@ -73,12 +108,15 @@ export default async function EmpresaInicioPage() {
                                 <li key={i}>{falta}</li>
                             ))}
                         </ul>
-                        <Link
-                            href="/empresa/perfil-empresa/editar/paso-3"
-                            className="inline-flex items-center px-4 py-2 mt-4 bg-amber-600 hover:bg-amber-700 text-white text-sm font-medium rounded-xl transition-colors shadow-sm"
-                        >
-                            Completar información
-                        </Link>
+                        {/* RN-EMP-11: la aprobada completa su perfil público sin volver a revisión; los datos legales,
+                            con Vinculación (DEC-017). Texto provisional (fila 13) */}
+                        <p className="text-sm text-amber-800/80 mt-4">
+                            La descripción, el logo y las fotos los completas en{" "}
+                            <Link href="/empresa/perfil-empresa/editar/paso-3" className="font-semibold text-amber-900 underline">
+                                Editar perfil
+                            </Link>
+                            , sin volver a revisión. Para los datos legales, comunícate con Vinculación de la UT Chetumal.
+                        </p>
                     </div>
                 </div>
             )}
@@ -129,9 +167,19 @@ export default async function EmpresaInicioPage() {
                     </div>
                     <div className="flex-1">
                         <h3 className="font-bold text-amber-900 text-lg">Solicitud en Revisión</h3>
+                        {/* RN-ADM-10 (DEC-051): desde cuándo espera; no se promete plazo. Texto provisional (fila 22) */}
+                        {empresa.solicitudEnviadaAt && (
+                            <p className="text-sm font-semibold text-amber-900 mt-1">
+                                Enviada el {formatearInstante(empresa.solicitudEnviadaAt, "larga")}
+                            </p>
+                        )}
                         <p className="text-sm text-amber-800/80 mt-1 leading-relaxed">
                             Tu solicitud de verificación fue enviada. El equipo de la UTCH está revisando tu información.
                             Te notificaremos cuando tu cuenta sea aprobada.
+                        </p>
+                        {/* RN-EMP-13 (DEC-016). Texto provisional (fila 11) */}
+                        <p className="text-sm text-amber-800/80 mt-2 leading-relaxed">
+                            Mientras la revisamos no puedes editar tu perfil. Si necesitas cambiar algo, comunícate con Vinculación de la UT Chetumal.
                         </p>
                         <span className="inline-flex items-center px-4 py-2 mt-3 bg-white border border-amber-200 text-amber-700 text-sm font-medium rounded-xl">
                             <Clock className="w-4 h-4 mr-1.5" />
@@ -174,8 +222,9 @@ export default async function EmpresaInicioPage() {
                     </div>
                     <div className="flex-1">
                         <h3 className="font-bold text-red-900 text-lg">Solicitud Rechazada</h3>
+                        {/* RN-EMP-19 (DEC-023): no puede reenviarla; la escuela la reabre si hace falta. Texto provisional (fila 12) */}
                         <p className="text-sm text-red-800/80 mt-1 leading-relaxed">
-                            Tu solicitud ha sido declinada. Si consideras que se trata de un error o deseas aclarar tus datos corporativos, comunícate con la administración de UTCH.
+                            La escuela no aprobó tu solicitud y no puedes volver a enviarla. Si consideras que se trata de un error o quieres aclarar tus datos, escríbenos desde el Centro de ayuda.
                         </p>
                         {empresa.motivo_rechazo && (
                             <div className="bg-white border border-red-200 rounded-xl p-3 mt-3">
@@ -183,7 +232,12 @@ export default async function EmpresaInicioPage() {
                                 <p className="text-sm text-red-800">{empresa.motivo_rechazo}</p>
                             </div>
                         )}
-                        {/* Se suprime el botón de arreglar */}
+                        <Link
+                            href="/centro-de-ayuda"
+                            className="inline-flex items-center px-5 py-2.5 mt-4 bg-red-600 hover:bg-red-700 text-white text-sm font-medium rounded-xl transition-colors shadow-sm"
+                        >
+                            Ir al Centro de ayuda
+                        </Link>
                     </div>
                 </div>
             )}
@@ -195,10 +249,12 @@ export default async function EmpresaInicioPage() {
                         <XCircle className="w-6 h-6 text-red-400" />
                     </div>
                     <div className="flex-1 w-full">
-                        <h3 className="font-bold text-white text-lg">Cuenta Suspendida Temporalmente</h3>
+                        {/* HZ-54, RN-EMP-09 (DEC-026): la suspensión no vence sola. Textos provisionales (fila 12) */}
+                        <h3 className="font-bold text-white text-lg">Tu cuenta está suspendida</h3>
                         <p className="text-sm text-gray-300 mt-1 leading-relaxed">
-                            Se han detectado infracciones recientes y tu cuenta ha sido suspendida. Tus vacantes no son visibles.
+                            La escuela suspendió tu cuenta. Puedes entrar y ver el motivo, pero tus vacantes no reciben postulaciones y no puedes ver a tus candidatos ni comentar o dar «me gusta» en la comunidad.
                         </p>
+                        <p className="text-sm text-gray-300 mt-2 leading-relaxed">{plazoSuspension(empresa.suspendidaAt)}</p>
 
                         {empresa.comunicaciones && empresa.comunicaciones.length > 0 && (
                             <div className="bg-zinc-900/50 border border-red-900/30 rounded-xl p-4 mt-4 w-full">
@@ -256,7 +312,7 @@ export default async function EmpresaInicioPage() {
                         </div>
                         <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400">Candidatos</span>
                     </div>
-                    <p className="text-3xl font-black text-gray-800">0</p>
+                    <p className="text-3xl font-black text-gray-800">{postulacionesRecibidas}</p>
                     <p className="text-xs text-gray-500 mt-1">Postulaciones recibidas</p>
                 </div>
 
@@ -328,20 +384,22 @@ export default async function EmpresaInicioPage() {
                         </div>
                     </Link>
 
-                    <Link
-                        href="/empresa/perfil-empresa/editar/paso-1"
-                        className="flex items-center gap-3 p-4 bg-gray-50 hover:bg-violet-50 rounded-xl transition-colors group"
-                    >
-                        <div className="w-9 h-9 bg-violet-100 rounded-lg flex items-center justify-center group-hover:bg-violet-200 transition-colors">
-                            <svg className="w-4 h-4 text-violet-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
-                        </div>
-                        <div>
-                            <p className="text-sm font-semibold text-gray-800">
-                                {aprobada || (mostrarBarra && progreso === 100) ? "Editar Perfil" : "Completar Perfil"}
-                            </p>
-                            <p className="text-[11px] text-gray-400">Edita tu información</p>
-                        </div>
-                    </Link>
+                    {editable && (
+                        <Link
+                            href="/empresa/perfil-empresa/editar/paso-1"
+                            className="flex items-center gap-3 p-4 bg-gray-50 hover:bg-violet-50 rounded-xl transition-colors group"
+                        >
+                            <div className="w-9 h-9 bg-violet-100 rounded-lg flex items-center justify-center group-hover:bg-violet-200 transition-colors">
+                                <svg className="w-4 h-4 text-violet-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
+                            </div>
+                            <div>
+                                <p className="text-sm font-semibold text-gray-800">
+                                    {progreso === 100 ? "Editar Perfil" : "Completar Perfil"}
+                                </p>
+                                <p className="text-[11px] text-gray-400">Edita tu información</p>
+                            </div>
+                        </Link>
+                    )}
 
                     {/* Botón de Crear Vacante dinámico */}
                     {empresa.estatus_verificacion === "APROBADA" ? (

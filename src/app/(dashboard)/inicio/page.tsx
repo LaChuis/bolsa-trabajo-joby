@@ -13,10 +13,15 @@ import {
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 import { urlPerfilPublicoVacante } from "@/lib/vacanteUrls";
+import { filtroVacanteVisibleParaEstudiantes } from "@/lib/vacanteEstatus";
 import { calcularProgresoEstudiante } from "@/lib/perfilEstudiante";
 import { obtenerEstudianteYSincronizarHito } from "@/lib/syncPerfilEstudiante";
 import BienvenidaPerfilCompleto from "./BienvenidaPerfilCompleto";
 import FiltrosVacantes from "./FiltrosVacantes";
+import { obtenerRecomendacionesExplicablesAction } from "@/actions/vacantes/recomendaciones";
+import RecomendacionesExplicablesWidget from "@/components/vacantes/RecomendacionesExplicablesWidget";
+import { etiquetaContrato, etiquetaModalidad } from "@/lib/etiquetasVacante";
+import { urlImagenEmpresa } from "@/lib/imagenes/imagenesEmpresa";
 
 // FASE 2: Forzar Datos Frescos (Anti-Stale Cache)
 export const dynamic = 'force-dynamic';
@@ -38,7 +43,7 @@ function calcularTiempoRelativo(fecha: Date) {
 
 export default async function InicioPage(props: { searchParams?: Promise<{ [key: string]: string | string[] | undefined }> | { [key: string]: string | string[] | undefined } }) {
     const session = await getSession();
-    
+
     // Resolver searchParams de forma segura (compatible con Next.js 14 y 15)
     const resolvedSearchParams = await props.searchParams;
     const q = typeof resolvedSearchParams?.q === "string" ? resolvedSearchParams.q : "";
@@ -66,21 +71,19 @@ export default async function InicioPage(props: { searchParams?: Promise<{ [key:
     }
 
     // Construir consulta dinámica
+    // RN-VAC-04 + RN-GEN-05: abiertas, vigentes y de empresas aprobadas con la cuenta activa.
     const whereClause: any = {
-        estatus: "ABIERTA",
-        empresa: {
-            estatus_verificacion: "APROBADA",
-        },
         AND: [
-            { OR: [{ fecha_limite: null }, { fecha_limite: { gte: new Date() } }] }
+            filtroVacanteVisibleParaEstudiantes()
         ]
     };
 
     if (q) {
         whereClause.AND.push({
             OR: [
-                { titulo: { contains: q } },
-                { empresa: { nombre_comercial: { contains: q } } }
+                // Sin distinguir mayúsculas, como el catálogo público
+                { titulo: { contains: q, mode: "insensitive" } },
+                { empresa: { nombre_comercial: { contains: q, mode: "insensitive" } } }
             ]
         });
     }
@@ -94,7 +97,7 @@ export default async function InicioPage(props: { searchParams?: Promise<{ [key:
     }
 
     // FASE 1: Consulta Prisma Blindada (Anti Over-fetching & Zero Trust)
-    const vacantes = await prisma.vacante.findMany({
+    const vacantesLeidas = await prisma.vacante.findMany({
         take: 30, // Anti-DoS
         where: whereClause,
         select: {
@@ -118,8 +121,15 @@ export default async function InicioPage(props: { searchParams?: Promise<{ [key:
         }
     });
 
+    // HZ-133: el logo va por su dirección, no dentro del HTML
+    const vacantes = vacantesLeidas.map((v) => ({
+        ...v, empresa: { ...v.empresa, logo_url: urlImagenEmpresa(v.empresa.id, "logo", v.empresa.logo_url) },
+    }));
+
+    const recRes = await obtenerRecomendacionesExplicablesAction();
+
     return (
-        <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 max-w-6xl mx-auto">
+        <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 max-w-6xl mx-auto space-y-8">
 
             {perfilCompletado && estudianteId && (
                 <BienvenidaPerfilCompleto estudianteId={estudianteId} />
@@ -127,19 +137,19 @@ export default async function InicioPage(props: { searchParams?: Promise<{ [key:
 
             {/* Banner: perfil incompleto (antes del hito) */}
             {!perfilCompletado && progreso < 100 && (
-                <div className="mb-8 bg-gradient-to-r from-gray-50 to-slate-50 border border-gray-200 rounded-2xl p-6 flex flex-col sm:flex-row gap-4 items-start shadow-sm">
-                    <div className="w-12 h-12 bg-gray-100 rounded-xl flex items-center justify-center shrink-0">
-                        <Clock className="w-6 h-6 text-gray-500" />
+                <div className="mb-8 bg-gradient-to-r from-card to-muted border border-border rounded-2xl p-6 flex flex-col sm:flex-row gap-4 items-start shadow-sm">
+                    <div className="w-12 h-12 bg-muted rounded-xl flex items-center justify-center shrink-0">
+                        <Clock className="w-6 h-6 text-muted-foreground" />
                     </div>
                     <div className="flex-1">
-                        <h3 className="font-bold text-gray-800 text-lg">Completa tu perfil</h3>
-                        <p className="text-sm text-gray-600 mt-1 leading-relaxed">
-                            Un perfil completo te ayuda a destacar ante las empresas. Llévalo al <b>100%</b> para desbloquear tu mejor presentación profesional.
+                        <h3 className="font-bold text-foreground text-lg">Completa tu perfil</h3>
+                        <p className="text-sm text-muted-foreground mt-1 leading-relaxed">
+                            Un perfil completo te ayuda a destacar ante las empresas. Llévalo al <b className="text-foreground">100%</b> para desbloquear tu mejor presentación profesional.
                         </p>
                         <div className="flex flex-wrap gap-3 mt-4">
                             <Link
                                 href="/perfil/editar/paso-1"
-                                className="inline-flex items-center px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white text-sm font-medium rounded-xl transition-colors shadow-sm"
+                                className="inline-flex items-center px-4 py-2 bg-primary hover:bg-primary/90 text-primary-foreground text-sm font-medium rounded-xl transition-colors shadow-sm"
                             >
                                 Completar perfil ({progreso}%)
                             </Link>
@@ -150,18 +160,21 @@ export default async function InicioPage(props: { searchParams?: Promise<{ [key:
 
             {/* Banner: hito alcanzado pero falta información */}
             {perfilCompletado && faltantesAlerta.length > 0 && (
-                <div className="mb-8 bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 rounded-2xl p-6 flex flex-col sm:flex-row gap-4 items-start shadow-sm">
-                    <div className="w-12 h-12 bg-amber-100 rounded-xl flex items-center justify-center shrink-0">
-                        <AlertTriangle className="w-6 h-6 text-amber-600" />
+                <div className="mb-8 bg-amber-500/10 border border-amber-500/30 rounded-2xl p-6 flex flex-col sm:flex-row gap-4 items-start shadow-sm">
+                    <div className="w-12 h-12 bg-amber-500/15 text-amber-600 dark:text-amber-400 rounded-xl flex items-center justify-center shrink-0">
+                        <AlertTriangle className="w-6 h-6" />
                     </div>
                     <div className="flex-1">
-                        <h3 className="font-bold text-amber-900 text-lg">Tu perfil necesita atención</h3>
-                        <p className="text-sm text-amber-800/80 mt-1 leading-relaxed">
+                        <h3 className="font-bold text-foreground text-lg">Tu perfil necesita atención</h3>
+                        <p className="text-sm text-muted-foreground mt-1 leading-relaxed">
                             Completaste tu perfil, pero falta información importante para las empresas:
                         </p>
-                        <ul className="text-sm text-red-700/90 list-disc list-inside mt-2 space-y-0.5">
+                        <ul className="text-sm text-destructive list-none mt-2 space-y-0.5">
                             {faltantesAlerta.map((falta, i) => (
-                                <li key={i}>{falta}</li>
+                                <li key={i} className="flex items-start gap-1.5">
+                                    <span className="text-destructive">•</span>
+                                    <span>{falta}</span>
+                                </li>
                             ))}
                         </ul>
                         <Link
@@ -176,41 +189,46 @@ export default async function InicioPage(props: { searchParams?: Promise<{ [key:
 
             {/* Header de Sección */}
             <div className="mb-8">
-                <h1 className="text-3xl font-black text-gray-900 mb-2 tracking-tight flex items-center gap-3">
-                    <Search className="w-8 h-8 text-teal-600" />
+                <h1 className="text-3xl font-black text-foreground mb-2 tracking-tight flex items-center gap-3">
+                    <Search className="w-8 h-8 text-primary" />
                     Buscar Vacantes
                 </h1>
-                <p className="text-gray-500 font-medium">
-                    Oportunidades recomendadas para ti cerca de <span className="text-teal-600 font-bold underline decoration-teal-200 underline-offset-4">{ubicacionSugerida}</span>.
+                <p className="text-muted-foreground font-medium">
+                    Oportunidades recomendadas para ti cerca de <span className="text-primary font-bold underline decoration-primary/30 underline-offset-4">{ubicacionSugerida}</span>.
                 </p>
             </div>
 
             <FiltrosVacantes />
 
+            {/* Recomendaciones Explicables (Fase 5) */}
+            {recRes.success && recRes.recomendaciones && recRes.recomendaciones.length > 0 && (
+                <RecomendacionesExplicablesWidget recomendaciones={recRes.recomendaciones} />
+            )}
+
             {/* FASE 3: Renderizado UI Dinámico */}
             {vacantes && vacantes.length > 0 ? (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-6 pb-12">
                     {vacantes.map((v) => (
-                        <div key={v.id} className="bg-white p-6 rounded-[24px] border border-gray-100 shadow-sm hover:shadow-xl hover:border-teal-100 transition-all duration-300 group relative overflow-hidden">
+                        <div key={v.id} className="bg-card p-6 rounded-[24px] border border-border shadow-sm hover:shadow-xl hover:border-primary/30 transition-all duration-300 group relative overflow-hidden">
                             {/* Decoración de fondo */}
-                            <div className="absolute -right-4 -top-4 w-24 h-24 bg-teal-50/50 rounded-full blur-2xl group-hover:bg-teal-100/50 transition-colors"></div>
-                            
+                            <div className="absolute -right-4 -top-4 w-24 h-24 bg-primary/[0.04] rounded-full blur-2xl group-hover:bg-primary/[0.08] transition-colors"></div>
+
                             <div className="relative z-10">
                                 <div className="flex justify-between items-start mb-5">
                                     <div className="flex gap-2">
                                         <span className={cn(
                                             "px-3 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider",
-                                            v.tipo_contrato === 'ESTADIA' ? 'bg-blue-50 text-blue-700 border border-blue-100' :
-                                            v.tipo_contrato === 'MEDIO_TIEMPO' ? 'bg-emerald-50 text-emerald-700 border border-emerald-100' :
-                                            'bg-teal-50 text-teal-700 border border-teal-100'
+                                            v.tipo_contrato === 'ESTADIA' ? 'bg-blue-500/10 text-blue-700 dark:text-blue-400 border border-blue-500/30' :
+                                            v.tipo_contrato === 'MEDIO_TIEMPO' ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30' :
+                                            'bg-primary/10 text-primary border border-primary/30'
                                         )}>
-                                            {v.tipo_contrato.replace('_', ' ')}
+                                            {etiquetaContrato(v.tipo_contrato)}
                                         </span>
-                                        <span className="px-3 py-1 bg-gray-50 text-gray-500 border border-gray-100 rounded-lg text-[10px] font-bold uppercase tracking-wider">
-                                            {v.modalidad}
+                                        <span className="px-3 py-1 bg-muted text-muted-foreground border border-border rounded-lg text-[10px] font-bold uppercase tracking-wider">
+                                            {etiquetaModalidad(v.modalidad)}
                                         </span>
                                     </div>
-                                    <div className="flex items-center gap-1 text-[11px] font-bold text-gray-400">
+                                    <div className="flex items-center gap-1 text-[11px] font-bold text-muted-foreground">
                                         <Clock className="w-3 h-3" />
                                         {calcularTiempoRelativo(new Date(v.createdAt))}
                                     </div>
@@ -218,28 +236,28 @@ export default async function InicioPage(props: { searchParams?: Promise<{ [key:
 
                                 <div className="flex items-center gap-4 mb-4">
                                     {/* Logo de Empresa */}
-                                    <div className="w-12 h-12 bg-gray-50 rounded-xl flex items-center justify-center border border-gray-100 shrink-0 overflow-hidden">
+                                    <div className="w-12 h-12 bg-muted rounded-xl flex items-center justify-center border border-border shrink-0 overflow-hidden">
                                         {v.empresa.logo_url ? (
                                             <img src={v.empresa.logo_url} alt={v.empresa.nombre_comercial} className="w-full h-full object-cover" />
                                         ) : (
-                                            <Building2 className="w-6 h-6 text-gray-300" />
+                                            <Building2 className="w-6 h-6 text-muted-foreground/50" />
                                         )}
                                     </div>
                                     <div>
-                                        <h3 className="text-lg font-black text-gray-800 leading-tight group-hover:text-teal-700 transition-colors">
+                                        <h3 className="text-lg font-black text-foreground leading-tight group-hover:text-primary transition-colors">
                                             {v.titulo}
                                         </h3>
-                                        <p className="text-sm font-bold text-gray-500">{v.empresa.nombre_comercial}</p>
+                                        <p className="text-sm font-bold text-muted-foreground">{v.empresa.nombre_comercial}</p>
                                     </div>
                                 </div>
 
-                                <div className="flex flex-wrap items-center gap-4 text-xs font-semibold text-gray-400 mt-4 pt-4 border-t border-gray-50">
+                                <div className="flex flex-wrap items-center gap-4 text-xs font-semibold text-muted-foreground mt-4 pt-4 border-t border-border/60">
                                     <div className="flex items-center gap-1.5">
-                                        <MapPin className="w-4 h-4 text-teal-500" />
+                                        <MapPin className="w-4 h-4 text-primary" />
                                         {v.municipio}, {v.estado}
                                     </div>
                                     <div className="flex items-center gap-1.5 ml-auto">
-                                        <Calendar className="w-4 h-4 text-teal-500" />
+                                        <Calendar className="w-4 h-4 text-primary" />
                                         Publicado recientemente
                                     </div>
                                 </div>
@@ -249,7 +267,7 @@ export default async function InicioPage(props: { searchParams?: Promise<{ [key:
                                         href={urlPerfilPublicoVacante(v.empresa.id, v.id)}
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className="w-full py-3.5 bg-gray-900 hover:bg-teal-600 text-white font-black rounded-2xl transition-all shadow-lg shadow-gray-200 hover:shadow-teal-200 flex items-center justify-center gap-2 group/btn"
+                                        className="w-full py-3.5 bg-foreground text-background hover:bg-primary hover:text-primary-foreground font-black rounded-2xl transition-all shadow-lg shadow-foreground/10 hover:shadow-primary/30 flex items-center justify-center gap-2 group/btn"
                                     >
                                         Postularme ahora
                                         <ChevronRight className="w-4 h-4 group-hover/btn:translate-x-1 transition-transform" />
@@ -261,15 +279,15 @@ export default async function InicioPage(props: { searchParams?: Promise<{ [key:
                 </div>
             ) : (
                 /* Empty State: Requisito de Diseño */
-                <div className="flex flex-col items-center justify-center py-20 px-4 bg-white rounded-[32px] border-2 border-dashed border-gray-100 text-center animate-in fade-in zoom-in duration-700">
-                    <div className="w-20 h-20 bg-teal-50 rounded-full flex items-center justify-center mb-6">
-                        <Briefcase className="w-10 h-10 text-teal-600 opacity-40" />
+                <div className="flex flex-col items-center justify-center py-20 px-4 bg-card rounded-[32px] border-2 border-dashed border-border text-center animate-in fade-in zoom-in duration-700">
+                    <div className="w-20 h-20 bg-primary/10 rounded-full flex items-center justify-center mb-6">
+                        <Briefcase className="w-10 h-10 text-primary opacity-50" />
                     </div>
-                    <h3 className="text-xl font-black text-gray-800 mb-2">Sin vacantes por el momento</h3>
-                    <p className="text-gray-500 max-w-sm font-medium">
+                    <h3 className="text-xl font-black text-foreground mb-2">Sin vacantes por el momento</h3>
+                    <p className="text-muted-foreground max-w-sm font-medium">
                         Por el momento no hay vacantes disponibles. Nuestro equipo está validando nuevas oportunidades para ti.
                     </p>
-                    <button className="mt-8 px-6 py-2 bg-teal-600 text-white font-bold rounded-xl text-sm shadow-lg shadow-teal-100">
+                    <button className="mt-8 px-6 py-2 bg-primary text-primary-foreground font-bold rounded-xl text-sm shadow-lg shadow-primary/20 hover:bg-primary/90 transition-colors">
                         Notificarme de nuevas vacantes
                     </button>
                 </div>
