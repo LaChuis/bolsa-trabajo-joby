@@ -9,6 +9,7 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
+    "test:ci": "vitest run --exclude \"src/**/*.integration.test.*\"",
     "test:watch": "vitest",
     "test:integracion": "vitest run --no-file-parallelism .integration.test.",
     "test:coverage": "vitest run --coverage",

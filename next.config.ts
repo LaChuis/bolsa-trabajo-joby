@@ -7,6 +7,9 @@ import { verificarSecretosObligatorios } from "./src/lib/env";
 verificarSecretosObligatorios();
 
 const nextConfig: NextConfig = {
+  // Permite empaquetar un servidor autónomo ligero (`server.js`) para Azure App Service
+  // cuando STANDALONE_BUILD=true en el pipeline CI/CD, sin alterar el despliegue en Vercel.
+  output: process.env.STANDALONE_BUILD === "true" ? "standalone" : undefined,
   reactCompiler: true,
   experimental: {
     serverActions: {

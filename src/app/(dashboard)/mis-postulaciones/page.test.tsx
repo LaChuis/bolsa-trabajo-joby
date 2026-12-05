@@ -21,9 +21,10 @@ vi.mock("./PostulacionCard", () => ({ default: mocks.tarjeta }));
 import MisPostulacionesPage from "./page";
 
 const DIA = 24 * 60 * 60 * 1000;
+const FECHA_BASE = new Date("2026-12-01T12:00:00Z");
 
 function postulacion(id: number, empresa: { estatus_verificacion: EstatusEmpresa; estadoCuenta: EstadoCuenta }, extra: Record<string, unknown> = {}) {
-    const fecha = new Date();
+    const fecha = FECHA_BASE;
     return {
         id, estatus: "ACEPTADA", createdAt: fecha, editableHasta: fecha, motivoResolucion: null, vacanteId: 3,
         cvArchivoId: null, perfil_snapshot: null, solicitudesContacto: [], eventos: [],

@@ -1,0 +1,115 @@
+name: CI/CD Pipeline - Joby (Pruebas, Entrega y Despliegue en Azure)
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+env:
+  NODE_VERSION: "22.14.0"
+
+jobs:
+  # ============================================================================
+  # ETAPA 1: INTEGRACIÓN CONTINUA (CI) Y PRUEBAS UNITARIAS AUTOMATIZADAS
+  # ============================================================================
+  integracion_continua_pruebas:
+    name: 1. Integración Continua y Pruebas Unitarias
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar código fuente del repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar entorno Node.js ${{ env.NODE_VERSION }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: "npm"
+
+      - name: Instalar dependencias limpias y generar cliente Prisma
+        run: npm ci
+
+      - name: Verificar tipado estático (TypeScript)
+        run: npx tsc --noEmit
+
+      - name: Ejecutar suite de Pruebas Unitarias (Vitest)
+        run: npm run test:ci
+
+  # ============================================================================
+  # ETAPA 2: ENTREGA CONTINUA (CONTINUOUS DELIVERY - BUILD & ARTIFACT)
+  # ============================================================================
+  entrega_continua_build:
+    name: 2. Compilación y Empaquetado de Producción
+    runs-on: ubuntu-latest
+    needs: integracion_continua_pruebas
+
+    steps:
+      - name: Descargar código fuente del repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar entorno Node.js ${{ env.NODE_VERSION }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: "npm"
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Compilar aplicación Next.js en modo autónomo (Standalone)
+        env:
+          STANDALONE_BUILD: "true"
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          NEXT_PUBLIC_APP_URL: ${{ secrets.NEXT_PUBLIC_APP_URL }}
+          SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
+          ENCRYPTION_KEY: ${{ secrets.ENCRYPTION_KEY }}
+          POSTULAR_INTENT_SECRET: ${{ secrets.POSTULAR_INTENT_SECRET }}
+          INTERRUPTOR_COMUNIDAD: "true"
+          INTERRUPTOR_RELOJ: "apagado"
+          INTERRUPTOR_TV: "apagado"
+        run: npm run build
+
+      - name: Preparar paquete ejecutable para Azure App Service
+        run: |
+          cp -r public .next/standalone/public
+          cp -r .next/static .next/standalone/.next/static
+
+      - name: Comprimir artefacto de liberación (release.zip)
+        working-directory: .next/standalone
+        run: zip -qr ../../release.zip .
+
+      - name: Publicar artefacto de entrega en GitHub Actions
+        uses: actions/upload-artifact@v4
+        with:
+          name: joby-production-release
+          path: release.zip
+          retention-days: 5
+
+  # ============================================================================
+  # ETAPA 3: DESPLIEGUE CONTINUO (CONTINUOUS DEPLOYMENT - AZURE APP SERVICE)
+  # ============================================================================
+  despliegue_continuo_azure:
+    name: 3. Despliegue Continuo a Azure App Service
+    runs-on: ubuntu-latest
+    needs: entrega_continua_build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    environment:
+      name: production
+      url: ${{ steps.deploy_azure.outputs.webapp-url }}
+
+    steps:
+      - name: Descargar artefacto compilado (release.zip)
+        uses: actions/download-artifact@v4
+        with:
+          name: joby-production-release
+
+      - name: Desplegar aplicación en Azure Web App
+        id: deploy_azure
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ secrets.AZURE_WEBAPP_NAME }}
+          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
+          package: release.zip

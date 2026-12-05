@@ -20,6 +20,7 @@ export default defineConfig({
       INTERRUPTOR_CHAT: "true",
       INTERRUPTOR_COMUNIDAD: "true",
       INTERRUPTOR_ACREDITACIONES: "true",
+      INTERRUPTOR_TV: "true",
     },
     coverage: {
       provider: "v8",

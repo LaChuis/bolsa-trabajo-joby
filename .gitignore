@@ -45,6 +45,9 @@ next-env.d.ts
 
 # local scratchpads and test scripts
 /scratch/
+scratch_*.js
+.opencode/
+.superpowers/
 
 # claude code (config local de máquina; el resto de .claude/ sí se versiona)
 .claude/settings.local.json
